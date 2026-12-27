@@ -1,0 +1,625 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f4f7;
+  --card: #ffffff;
+  --line: #e2e2e8;
+  --text: #1b1b1e;
+  --sub: #62626a;
+  --run: #0a62d0;
+  --you: #ee9000;
+  --you-text: #8a5200;
+  --ok: #2a9f4a;
+  --bad: #c62f2f;
+  --fill: #ececf1;
+  --main: #2558b8;
+  --on-main: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111113;
+    --card: #1f1f22;
+    --line: #343438;
+    --text: #f4f4f6;
+    --sub: #a3a3ab;
+    --run: #58a6ff;
+    --you-text: #ffb84d;
+    --ok: #35d05d;
+    --bad: #ff7b72;
+    --fill: #2c2c30;
+  }
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.42 -apple-system, BlinkMacSystemFont, 'SF Pro Text', Roboto, sans-serif;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+}
+#root {
+  max-width: 560px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ph-top {
+  padding: calc(env(safe-area-inset-top) + 14px) 18px 4px;
+}
+.ph-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 10px;
+}
+.ph-top h1 {
+  font-size: 27px;
+  letter-spacing: -0.02em;
+}
+main {
+  padding: 0 calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);
+}
+section h2 {
+  margin: 18px 4px 8px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.ph-work {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-work.you {
+  box-shadow: 0 0 0 1.5px var(--you);
+}
+.ph-work h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+}
+.ph-work h3 span {
+  flex: 1;
+  min-width: 0;
+}
+.ph-work small {
+  flex: none;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 400;
+}
+.ph-work p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.ph-work .ph-asks {
+  margin: 8px 0;
+  font-size: 17px;
+}
+.ph-work .ph-of {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-top b {
+  color: var(--you-text);
+}
+.ph-work.you > h3 {
+  margin-bottom: 6px;
+}
+/* As the Mac's: closed as far as its parts are. */
+.ph-ring {
+  --c: var(--sub);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--card) 82%, transparent 84%), conic-gradient(var(--c) var(--p), var(--line) 0);
+  font-size: 13px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+/* What is said of a work goes under its name, beside its mark. */
+.ph-work.marked {
+  position: relative;
+  min-height: 68px;
+  padding-inline-start: 68px;
+}
+.marked > h3 > i {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 14px;
+}
+.marked .ph-dot {
+  margin: 15px;
+}
+.ph-tick {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ok) 18%, var(--card));
+  color: var(--ok);
+}
+.ph-ring.working {
+  --c: var(--run);
+}
+.ph-ring.done {
+  --c: var(--ok);
+}
+.ph-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sub);
+}
+.ph-dot.working {
+  background: var(--run);
+}
+.ph-dot.needs-you {
+  background: var(--you);
+}
+.ph-dot.done {
+  background: var(--ok);
+}
+.ph-lost:not(:empty) {
+  margin: 10px 0 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.ph-none {
+  margin: 24px 4px;
+  color: var(--sub);
+}
+.ph-out {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 24px 28px;
+}
+.ph-out h1 {
+  font-size: 24px;
+}
+.ph-changed:not(:empty) {
+  color: var(--sub);
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+.ph-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+button.ph-opt {
+  width: 100%;
+  border: 0;
+  text-align: start;
+  touch-action: manipulation;
+}
+button.ph-opt.best {
+  background: color-mix(in srgb, var(--run) 14%, var(--card));
+}
+fieldset:disabled .ph-opt {
+  opacity: 0.5;
+}
+.ph-opt:has(:checked) {
+  box-shadow: 0 0 0 2px var(--run);
+}
+.ph-opt input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--run);
+}
+.ph-opt span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ph-opt em {
+  margin-left: 8px;
+  color: var(--run);
+  font-size: 13px;
+  font-style: normal;
+}
+.ph-work .ph-opt small {
+  display: block;
+  font-size: 14px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+pre {
+  max-height: 50dvh;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fill);
+  font: 14px/1.5 ui-monospace, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-opt pre {
+  background: var(--card);
+  white-space: pre;
+}
+.ph-b {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.ph-b.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-b:disabled {
+  opacity: 0.5;
+}
+.ph-two {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.ph-failed {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--bad);
+}
+:focus-visible {
+  outline: 2px solid var(--run);
+  outline-offset: 2px;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.ph-open {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ph-open::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.ph-talk {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.ph-talk .ph-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 6px) 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.ph-talk .ph-top div {
+  flex: 1;
+  min-width: 0;
+}
+.ph-talk h1 {
+  overflow: hidden;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-top p {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-talk main {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ph-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  touch-action: manipulation;
+}
+.ph-round.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-round:disabled {
+  opacity: 0.4;
+}
+.ph-me {
+  width: fit-content;
+  max-width: 84%;
+  margin: 14px 0 14px auto;
+  padding: 11px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--main);
+  color: var(--on-main);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-me small {
+  display: block;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ph-me.going {
+  opacity: 0.6;
+}
+.ph-did {
+  margin: 10px 4px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-why:not(:empty) {
+  padding: 10px 18px;
+  color: var(--bad);
+}
+.ph-box {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
+  border-top: 1px solid var(--line);
+}
+.ph-box textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 40dvh;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 22px;
+  field-sizing: content;
+}
+.md {
+  margin: 0 4px 12px;
+  overflow-wrap: anywhere;
+}
+.md > * {
+  margin: 0 0 10px;
+}
+.md :is(h2, h3, h4, h5, h6) {
+  font-size: 17px;
+}
+.md :is(ul, ol) {
+  padding-inline-start: 22px;
+}
+.md blockquote {
+  margin-inline: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--line);
+  color: var(--sub);
+}
+.md code {
+  font: 0.9em ui-monospace, Menlo, monospace;
+}
+.md pre {
+  margin: 0;
+  white-space: pre;
+}
+/* Without https a page may not copy; the phone's own menu does. */
+.md-code-h {
+  display: none;
+}
+.md-table {
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+}
+.md :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.md-a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  text-align: start;
+  text-decoration: underline;
+}
+/* The last one can be brought out from under them. */
+main:has(~ .ph-bar) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
+}
+.ph-bar {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.ph-bar button {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  max-width: 280px;
+  min-height: 60px;
+  padding: 8px 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font-size: 13px;
+  touch-action: manipulation;
+}
+.ph-bar button[aria-current] {
+  color: var(--run);
+  font-weight: 600;
+}
+.ph-bar .ph-new {
+  color: var(--text);
+}
+.ph-new i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-top: -30px;
+  border-radius: 50%;
+  background: var(--main);
+  color: var(--on-main);
+  box-shadow: 0 0 0 5px var(--card);
+}
+.ph-bar b {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--you);
+  color: #1b1b1e;
+  font-size: 13px;
+  line-height: 20px;
+}
+.ph-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ph-about {
+  margin: 14px 0;
+}
+.ph-talk main > .ph-file:first-of-type {
+  margin-top: 14px;
+}
+.ph-file .ph-open small {
+  display: block;
+}
+.ph-code {
+  max-height: none;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.ph-code > span {
+  display: block;
+  padding: 0 12px;
+}
+.ph-code .added {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+.ph-code .removed {
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+.ph-code .gap {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--sub);
+}
+pre.ph-code:not(:has(span)) {
+  padding: 8px 12px;
+}
+.ph-reply .ph-b {
+  padding-inline: 6px;
+}
+.ph-said {
+  margin-top: 12px;
+}
+.ph-said .md {
+  margin: 4px 0 0;
+}
+.ph-foot {
+  padding: 4px 14px calc(env(safe-area-inset-bottom) + 10px);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.ph-foot p {
+  margin-top: 8px;
+  text-align: center;
+}
+.ph-f {
+  display: block;
+  margin-top: 16px;
+  font-weight: 600;
+}
+.ph-f :is(textarea, select) {
+  margin-top: 8px;
+  font-weight: 400;
+}
+select {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}

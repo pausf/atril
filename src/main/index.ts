@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, safeStorage, shell } from 'electron'
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
@@ -17,6 +17,9 @@ import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { servePods } from './pods'
 import { heard, serveDoor } from './mcp/door'
+import { network } from './phone/network'
+import { servePhones } from './phone/server'
+import phonePage, { icon } from 'virtual:phone-page'
 import { launchQa } from './qa'
 import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
@@ -85,6 +88,7 @@ import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
 import { createClosing } from './cleanup'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, codeOf, panelBoxDiff, panelBoxes, workBase } from './workspaces'
+import { serveTrees } from './worktrees'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
@@ -492,6 +496,7 @@ app.whenReady().then(async () => {
   if (!SNAPSHOT) mrPoll.start()
   const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'notices'
   const closable = (a: Notice): Promise<string | undefined> => workOfNotice(run, a)
+  servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage, icon: Buffer.from(icon, 'base64') }, (cb) => powerMonitor.on('resume', cb))
   const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion(), tell: (a) => tell(notices.onLeave(a)), changed: (shown) => (void notices.left(shown), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:leave:changed', shown))) })
   const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
@@ -816,6 +821,7 @@ app.whenReady().then(async () => {
   sweep = closer.sweep
   ipcMain.handle('atril:ws:remove', (_e, id: string) => closer.close(id))
   ipcMain.handle('atril:ws:cleanup', (_e, id: unknown) => sweep(String(id)))
+  serveTrees(ipcMain, run, (path) => shell.showItemInFolder(path))
   ipcMain.handle('atril:ws:forget', async (_e, id: unknown) => {
     pty.detach(String(id))
     flow.forget(String(id))

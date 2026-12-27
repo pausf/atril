@@ -30,7 +30,7 @@ const talk = (): HTMLElement => screen.getByRole('region', { name: 'Conversació
 const box = (): HTMLElement => within(talk()).getByRole('group', { name: 'Mensajes' })
 const center = (): HTMLElement => document.querySelector('main.center') as HTMLElement
 const composer = (): HTMLTextAreaElement => within(center()).getByRole('textbox', { name: 'Escribe al agente' })
-const view = (name: string): HTMLElement => within(screen.getByRole('group', { name: 'Ver el trabajo como' })).getByRole('button', { name })
+const view = (name: string): HTMLElement => within(screen.getByRole('tablist', { name: 'Ver el trabajo como' })).getByRole('tab', { name })
 const texts = (): (string | null)[] => [...talk().querySelectorAll('.ch-me, .md, .ch-did summary, .ch-cut')].map((e) => e.textContent)
 
 /** jsdom has no layout: the box is 100 px high and every message adds 50. */
@@ -127,10 +127,10 @@ describe('chat', () => {
     const chat = { aaaaaaa1: page([agent('1', 'hola')]), aaaaaaa2: page([]) }
     const first = await open(chat, {}, stored)
     await waitFor(() => expect(texts()).toEqual(['hola']))
-    expect([view('Chat').ariaPressed, screen.queryByTestId('term')]).toEqual(['true', null])
+    expect([view('Chat').ariaSelected, screen.queryByTestId('term')]).toEqual(['true', null])
     composer()
     await first.user.click(view('Terminal'))
-    expect([screen.getByTestId('term').textContent, screen.queryByRole('region', { name: 'Conversación' }), view('Terminal').ariaPressed]).toEqual(['aaaaaaa1', null, 'true'])
+    expect([screen.getByTestId('term').textContent, screen.queryByRole('region', { name: 'Conversación' }), view('Terminal').ariaSelected]).toEqual(['aaaaaaa1', null, 'true'])
     composer()
     expect(first.api.chat.follow).toHaveBeenLastCalledWith(null)
     first.unmount()

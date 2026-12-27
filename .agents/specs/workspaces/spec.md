@@ -913,6 +913,14 @@ has its picture and a line with its selector, `#pay`, its size and its words. I 
 
 Whoever asks for it, the window or another AI, words typed into an agent never say yes to what it asks permission for; and a command is read as it will run.
 
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+A person who asks for four things at once sees under the work's row which four folders are open, how far each one is and which is finished, without opening anything. Folded, only the rings are seen, beside a caret.
+
+### Tabs beside the chat (center-tabs, 27 dic 2026)
+
+The person presses a picture and it opens as wide as the chat, with a tab; presses a file's name and the code does; goes from one to another and back to the conversation, which is where it was. When Claude asks something meanwhile, a line above says so. With one button, the chat and what is open are seen side by side.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1935,6 +1943,18 @@ Out: closed works; contracts, code and tools' output; keeping an index on disk; 
 
 - Out: seeing the prompt of the tests' agent any other way than on its screen.
 
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+In: worktrees of the same repo made by the work's agent or by its subagents.
+
+Out: creating, removing or merging worktrees; a conversation for each; works that hang from another; the phone, «All» and ⌘1–9, which stay as they are.
+
+### Tabs beside the chat (center-tabs, 27 dic 2026)
+
+In: a picture or video of a message, the work's code, the device under test.
+
+Out: a browser with an address bar; QA's own screens and its comparisons, that keep their dialog; moving tabs by dragging; the phone; the enlarged code of a box; the panel on the right, that keeps its own «Code» tab (⌘E).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2749,6 +2769,18 @@ its ceiling of lines.
 ### Another AI does what Atril does (mcp-acts, 27 dic 2026)
 
 - The hook writes to disk no more of a tool than now: its name, a command or a path.
+
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+- The hook writes nothing of what a command says but the names after `worktree add`: a command may hold a key.
+- No watcher per worktree: they are read together, every 10 seconds and only while the window is in sight.
+- At most 20 rows per work.
+
+### Tabs beside the chat (center-tabs, 27 dic 2026)
+
+- The conversation stays mounted while another tab is in front: its place, its draft and its search are not lost.
+- A picture may be 25 MB: only the one in front is held.
+- Every colour from the theme; at 900 px wide the pill fits, scrolling inside itself.
 
 ## Prior decisions
 
@@ -6768,6 +6800,59 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 
 - What Atril itself types is a message like the person's: it takes the place of a permission and never lands over the options of a question (assumed).
 
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+- **What a command names is evidence, a branch's history is not.** Two agents may cut worktrees from the same commit; only the one that ran the command knows which are its own.
+- **A row says less than a card.** Name, ring and time: who wants more opens the folder.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A worktree goes with the work whose branch it was cut from | two works on the same commit are the usual case |
+| Claude Code's `WorktreeCreate` hook | it takes the place of the creation, and only sees Claude's own |
+| Watching the folder where the hook writes | it writes before git makes the worktree: the reading would come too early |
+| Finished when its branch is merged | one just cut looks merged too |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: whose is a worktree? → A: of the work whose agent asked git for it, read from its own commands by the hook that already sees them; else, of the one whose own folder holds it (assumed)
+- Q: and one nobody claims? → A: it is not shown: a guess would hang it from the wrong work (assumed)
+- Q: what does pressing a row do? → A: shows its folder in Finder, the only thing there is of it (assumed)
+- Q: does Atril remove them? → A: no: whoever made them does; the row goes when git no longer lists it (assumed)
+- Q: and works that come from another, opened through MCP? → A: a change of its own: a work has a close button, a fact, an order and a filter that a thin row does not (assumed, after the cold reading)
+- Q: the amber of the sketch? → A: a worktree has no conversation, so it cannot ask: that colour waits for the works that hang (assumed)
+
+### Tabs beside the chat (center-tabs, 27 dic 2026)
+
+- **What opens from the conversation opens beside it, never over it.** One covering the other was the complaint.
+- **A tab says where to find the thing, not the thing.** It is asked for again when it comes to the front, so ten open tabs cost ten names.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Tabs in the panel on the right | He said no: as wide as the chat |
+| The state in `App` | `App` is 900 lines and needs none of it |
+| Unmounting the conversation | It would lose its place, its draft and its search |
+| Keeping each picture in its tab | Ten pictures of 25 MB |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: where does the pill go? → A: centred, in a line of its own under the work's header; the «Chat» and «Terminal» switch of the header becomes its two first tabs, so that there is one control and not two (assumed)
+- Q: one tab per file of code, or one for the code? → A: one, named after the file in sight: ten files pressed are not ten tabs (assumed)
+- Q: and pictures? → A: one for each message's group, with the arrows among them as today; pressing another of the same group goes to it (assumed)
+- Q: do tabs survive a restart? → A: no, only a change of work: they are what is being looked at, not something kept (assumed)
+- Q: the box that writes to Claude, with another tab in front? → A: not there; a request is written on the code's own lines. If Claude asks, a line says so and takes to the chat (assumed)
+- Q: the browser? → A: the one under test, which Atril already shows live; a browser to go anywhere is another change (assumed)
+- Q: the code of a box (⌘⇧E)? → A: stays as it is, over the centre, tabs included: it belongs to the checklist, not to the conversation (assumed)
+
+After the cold reading, all (assumed):
+- Q: do the arrows change the tab or the picture? → A: whichever has the focus: on a tab they move among tabs, without bringing them; in the picture, among pictures
+- Q: where does the focus go on closing? → A: to what opened it when the conversation comes to the front and it is still there; else to the tab that comes to the front
+- Q: side by side, who answers Claude? → A: its card, which is in sight: no line then
+- Q: pointing at something in the device's tab? → A: brings the chat, where the box that receives it is
+- Q: the file cards at the end of a turn? → A: open where a name does: beside the conversation
+- Q: what does «+» know of the device? → A: it asks when pressed, and is always there
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7129,7 +7214,7 @@ A cold reader found, before any code, that an end of turn with a question is `ne
   Proof: src/main/agent-hook-waits.test.ts the hook keeps what an option shows
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
-- **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
+- **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, hidden with the conversation when a tab is in front and alone (W1700), and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 - **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
@@ -8634,8 +8719,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/chat.test.ts reading further up is not interrupted
 - **W1469** When the person reaches the top and `more` is true, the older page shall be added above with the message being read kept in place; «Show earlier messages» shall do the same by keyboard.
   Proof: src/renderer/chat.test.ts earlier messages come on asking
-- **W1470** The work's header shall have a «Chat» and «Terminal» switch, «Chat» at first, whose choice is kept across works and restarts; the terminal shall attach only while it is chosen, and in the chat the strip for the question, permission or approval (W76) and the composer (W204) shall show as they do with the terminal.
+- **W1470** Under the header of a work there shall be a list of tabs with «Chat» and «Terminal» first, which cannot be closed, «Chat» at first; which of the two was chosen last is kept across works and restarts; the terminal shall attach only while it is chosen, and in the chat the strip for the question, permission or approval (W76) and the composer (W204) shall show as they do with the terminal. With no work selected, or with a box's code enlarged (F39), there shall be no tabs.
   Proof: src/renderer/chat.test.ts the terminal is one press away
+  Proof: src/renderer/tabs.test.tsx the code of a box takes the place of the tabs
 - **W1471** While the agent is working, the end of the chat shall say what it is doing with its latest activity line, and nothing while it is not.
   Proof: src/renderer/chat.test.ts the chat says what is being done now
 - **W1472** Agent text shall be drawn with headings, bold, italics, inline code, fenced code with a «Copy» button, lists, quotes, tables, rules and links; anything else, HTML included, shall show as the text it is; only `http:` and `https:` links shall be links, opened by a press in the person's browser through main, which shall refuse any other scheme, and an image shall show as a link with its name.
@@ -8698,7 +8784,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/code.test.ts the code follows the agent until the person chooses
 - **W1498** From 1240 px up, while the «Code» tab is chosen, the panel's column shall take `minmax(420px, 46%)`; pressing «See it large» shall hide the centre and give the panel its room, and «Back to the chat», another tab or another work shall bring it back; below 1240 px, where the drawer already covers the chat, there shall be no «See it large». Ceiling: jsdom has no layout; the test reads the rules and the classes, and the room is measured in the real app.
   Proof: src/renderer/code.test.ts the code can be seen large and gives the chat back
-- **W1499** When the person presses inline code of the conversation that is the path of one changed file, or its end after a `/`, as written or with `:line` after it, the window shall open the «Code» tab on that file, with that line in sight in «Whole file»; inline code that fits no changed file, or more than one, or that is inside a link, shall be text and not a button. Ceiling: one test holds a case per clause.
+- **W1499** When the person presses inline code of the conversation that is the path of one changed file, or its end after a `/`, as written or with `:line` after it, a tab beside the conversation (W1702) shall show that file, with that line in sight in «Whole file»; inline code that fits no changed file, or more than one, or that is inside a link, shall be text and not a button. Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts a name in the conversation opens its code
 - **W1502** When the person presses ⌘E with a work selected, the window shall show the «Code» tab, or go back to «Libretto» when «Code» is in sight. Every way into the tab shall unfold the panel (W1460) or open the drawer (W522). Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts the code is one key away
@@ -8717,8 +8803,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1507** The conversation shall show a message's `shots` under it as buttons named «Capture {n} of {total}», the newest four and, when there are more, one «{n} more» that shows them all; each picture shall be asked for when it nears the screen and once, keep its room while it comes, and be left out when main answers null, with the others numbered and counted without it. Under a folded stretch of tools they shall stay in sight. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts the captures show under what they belong to
   Proof: src/renderer/media.test.ts the hidden captures show when asked for
-- **W1508** When the person presses a capture, a dialog shall show it large with the number it has in its message, going with the arrows to all the others of it, also those not shown yet, and closing with Escape, the button or a press outside; the focus shall go back to the capture, or to the first one shown when that one is no longer. Ceiling: one test holds a case per clause.
+- **W1508** When the person presses a capture of a conversation, a tab shall show it large, named «Capture» or, when it has one, as its file, with the number it has in its message when there are several, going with the arrows, while the focus is in it, and with two buttons to all the others of it, also those not shown yet; Escape in it shall close the tab. The captures of one message are one tab: pressing another of them shall go to it with those the message has by then. One that can no longer be read shall keep its number and say so. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a capture opens large and gives the focus back
+  Proof: src/renderer/tabs.test.tsx two messages that name the same picture have a tab each
   Proof: src/renderer/media.test.ts the large view goes through the captures not drawn yet
 - **W1509** Where a message of the agent's names, in inline code or as a Markdown image and outside a block of code, a path that ends, in capitals or not, in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov` or `.webm`, taken as written and with no scheme such as `https:` or `file:`, the conversation shall ask main, once and when the message nears the screen, one after another, for the first 8 different ones, and show under it those it answers: a picture as a capture that opens large among the pictures so named in that message, a video with its controls, never playing on its own; for one that is `big`, its name and that it is over 25 MB. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a file the agent names is shown under its message
@@ -9007,8 +9094,9 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/qa-live.test.ts a text is only a text to the shell of the device
 - **W1629** While a work is held, «Probar este», «Reprobar todo» and «Volver a probar» (W116) shall send nothing and answer that the person has the screen and must give it back first.
   Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
-- **W1625** While a work's conversation is on screen and the window is not hidden, the window shall ask for its live QA: again 1 s after an answer with one, and 5 s after `null`, never two at once. With one, the conversation shall have, after everything read and before what the person has just sent, a card «En directo» with the platform, the device and the last picture; with none yet, «Arrancando…». A question that fails, or an answer with no picture, shall leave the last one of that same `run`; `null` shall take the card away.
+- **W1625** While a work's conversation, or the tab of its device (W1703), is on screen and the window is not hidden, the window shall ask for its live QA: again 1 s after an answer with one, and 5 s after `null`, never two at once. With one, the conversation shall have, after everything read and before what the person has just sent, a card «En directo» with the platform, the device and the last picture, that is not there while the tab of the device is in front; with none yet, «Arrancando…». A question that fails, or an answer with no picture, shall leave the last one of that same `run`; `null` shall take the card away.
   Proof: src/renderer/chat/live.test.tsx the conversation shows the device under test
+  Proof: src/renderer/tabs.test.tsx a device that nobody sees is not asked for
 - **W1626** Once there is a picture, «Tomar el control» shall take the screen (W1623) and turn into «Devolvérselo a Claude»; while held, the card shall be marked and say that the person has it and that Claude will see what they leave on the screen, a press on the picture shall go to the device, and there shall be a box whose Enter writes what it has and, when it is empty, presses Enter on the device, and two buttons to scroll. On an iPhone, instead of those, «Abrir el simulador», that shall bring the Simulator to the front, and the card shall name the iPhone to press on. What is done while something is on its way shall go after it, in its order. An error shall be said in the card and go with the next press. The box shall be emptied as it is sent, and what could not be written shall come back to it, before what was written since. All but pressing on a point of the picture shall be reachable with the keyboard. (ceiling: a point needs a pointer; with several iPhones on, the Simulator shows them all)
   Proof: src/renderer/chat/live.test.tsx the person takes the device and gives it back
 
@@ -9180,3 +9268,44 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/status-free-text.test.ts nothing Atril types chooses for the person
 - **W1672** If the tests' agent shows a numbered prompt when a test is asked again (W116), then nothing shall be typed and the answer shall be «El agente espera tu respuesta: contéstale antes.».
   Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
+
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+- **W1692** When an agent runs a Bash command that has `git worktree add` or `git -C <folder> worktree add` where a command starts (the beginning, a new line, or after `&&`, `||`, `;`, `|` or `(`), the hook shall add to `worktrees/<session>` in Atril's folder a line with the time and the last part of the path, and another with the branch given by `-b` or `-B`, and nothing else of the command, neither the point it is cut from nor the values of other options; when a subagent starts, `agent-<its id>`. A name that was there moves to the end; past 200 the oldest go. One with anything but letters, digits, `.`, `_`, `-` and `/`, or made of dots, shall not be kept. Ceiling: a name that a variable holds whole is not known, and a text that only quotes such a command adds a name that matters only if git lists it.
+  Proof: src/main/worktrees.test.ts the hook keeps only the names
+- **W1693** For each work that is not merged, the system shall list the worktrees of its repo that git lists, but the repo's own folder, those that are a work's folder and those whose folder is gone, whose folder's last part or branch is among its session's names; one that several named is of the one that named it last, and one that nobody named, of the work whose folder holds it, if that folder is not the repo's own. Any other shall not be listed. Ceiling: one test holds a case per clause.
+  Proof: src/main/worktrees.test.ts each worktree goes with who made it
+- **W1694** Of each one the system shall say its name (that of its own change, else its branch, else its folder), how many parts of that change's checklist are closed and in total when it has any, whether it is finished (all of them closed, or made for a subagent that ended) and the later of its latest commit and its making. Its own change is the latest in flight in it with a file that is not as it was when the worktree was cut: the rest came with the cut. Ceiling: one test holds a case per clause; one it brought from another branch since reads as its own.
+  Proof: src/main/worktrees.test.ts how far each one is
+- **W1695** The row of a work with worktrees shall have after its row a button with `aria-expanded` named «{n} worktrees of {work}» («1 worktree of {work}») that folds them, remembered as W28 does, unfolded at first; under the row, one per worktree, the latest first, 20 at most and the text «{n} more» after them. They show and go with their work's row, also under the filter (W1459). They shall be read again every 10 seconds while the window is in sight, and at once when it comes back or the works change. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/worktrees.test.tsx the worktrees hang from their work
+- **W1696** Each row shall have a ring filled as far as its closed parts, whole when it has no checklist, `--run` while the work's agent is working and `--sub` while it is not, and a tick in `--ok` when it is finished; its name in one line; and its time. Its words («{closed} of {total} parts», «Finished», or the state's) shall be its text for a screen reader. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/worktrees.test.tsx each ring says how far it is
+- **W1697** Folded, the button shall show the rings, 6 at most, and its name shall end with «: {n} finished» when any is.
+  Proof: src/renderer/worktrees.test.tsx folded, the rings are still seen
+- **W1698** When a row is pressed, its folder shall be shown in Finder, if it is still among those of that work; if not, nothing shall be opened and they shall be read again.
+  Proof: src/renderer/worktrees.test.tsx pressing one shows its folder
+  Proof: src/main/worktrees.test.ts only what is listed is shown in Finder
+
+### Tabs beside the chat (center-tabs, 27 dic 2026)
+
+- **W1699** What is opened shall add its tab after the ones there, or go to it when it is already open, and come to the front with the focus in it; each shall have its icon, its name and a button to close it. On a tab, the arrows, Home and End shall move the focus among tabs, Enter or Space bring that one to the front, and Delete, or the middle button of the mouse, close it. Closing the one in front shall bring the one that was in front before it, or the chat or terminal; the focus shall go to what opened it when the conversation comes to the front and it is still there, else to the tab that comes to the front; closing another one shall leave the focus where it was, or take it to the tab in front when it was on the one closed. What is not in front shall not be drawn, the conversation aside. When they do not all fit, the one in front shall be brought into sight whole, also when the pill gets narrower. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/tabs.test.tsx tabs open, go and close
+  Proof: src/renderer/tabs.test.tsx the tab in front is always in sight
+  Proof: src/renderer/tabs.test.tsx closing another one leaves the focus where it was
+  Proof: src/renderer/tabs.test.tsx a tab is told to who does not see it
+- **W1700** Each work shall keep its own tabs and which is in front while Atril is open, and lose them when it is closed or forgotten. While another tab is in front and alone, the conversation, the composer and the agent's card shall be hidden and stay mounted; the notes under the header (stuck, clashes, files carried) shall stay in sight, and the cards «While you were away» and «To review» go with the conversation; ⌘F and a message to go to (W1668) shall bring the conversation, also from the enlarged code of a box, or leave the tab beside it when they are side by side (W1705). Ceiling: one test holds a case per clause; that the conversation is where it was read is seen in the real app.
+  Proof: src/renderer/tabs.test.tsx each work keeps its tabs and its conversation
+  Proof: src/renderer/tabs.test.tsx what the work has to say stays over what is open
+- **W1701** A video of a conversation shall have a button «Open large», that opens it in a tab with its controls, never playing on its own, and stops it in the conversation.
+  Proof: src/renderer/tabs.test.tsx a video opens large
+- **W1702** The work's code shall be one tab, with the name of the file in sight, which another file named, or a card of a turn (W1600), changes, and «+» does not; its list of files, its lines, its folds and what is asked on them shall be those of the panel's (W1496, W1503), without «See it large». The file chosen shall stay when the tab is left and come back to; opened from «+», with none chosen, it shall follow the agent (W1497). ⌘E shall still show the panel's. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/tabs.test.tsx a file named in the chat opens beside it
+- **W1703** The card «Live» (W1625) shall have a button «Open large», that opens the device under test in a tab with the same card without that button; when there is no longer a test, the tab shall say so. What is pointed at there (W1661) shall bring the conversation, or leave the tab beside it when they are side by side (W1705). Ceiling: that it takes the height there is, is seen in the real app.
+  Proof: src/renderer/tabs.test.tsx the device under test opens large
+- **W1704** While a tab that is not the chat or the terminal is in front and alone, and Claude waits for the person (a question, a permission or an approval), a line above it shall say so, with «Answer», that brings the conversation; while the agent works or is done, there shall be no line.
+  Proof: src/renderer/tabs.test.tsx Claude asks while something else is looked at
+- **W1705** With such a tab in front and the centre 760 px wide or more, a button «Side by side» shall show the conversation, or the terminal, to the left of what is open, with its composer and the agent's card; pressed again, only what is open. It shall be kept across works and restarts, and with less room one alone shall be seen, and no button. Ceiling: jsdom has no layout; the test gives the width.
+  Proof: src/renderer/tabs.test.tsx the chat and what is open, side by side
+- **W1706** At the end of the tabs, a button «+» shall open a menu with «Code», when the work has changed something, and «Live», when main, asked as it opens, says that there is a test; with neither, it shall say that there is nothing to open yet.
+  Proof: src/renderer/tabs.test.tsx the plus opens what there is

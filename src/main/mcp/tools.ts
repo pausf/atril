@@ -38,6 +38,7 @@ export const LOOKS: Tool[] = [
   tool('list_states', 'status:list', 'What each agent is doing, by the id of its work: working, done, needs-you…'),
   tool('what_next', 'nextup:get', 'What is up to the person now, in order: agents that wait and tasks.'),
   tool('list_closed_works', 'history:list', 'The works already closed.'),
+  tool('list_worktrees', 'ws:trees', 'The worktrees each work has made for itself, by its id: how far each one is and when it last moved.'),
   tool('list_clashes', 'radar:get', 'The works that change the same files.'),
   tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing.", { work: WORK }),
   tool('work_request', 'open:request', 'What a work was asked to do.', { work: WORK }),
@@ -361,6 +362,7 @@ const PHOTOS = 'it is only for taking photos of Atril'
 /** What stays out, and why: without a reason it is a hole. */
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
+  'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
   'atril:bots:open': IN_FRONT,
   'atril:chat:open': IN_FRONT,
   'atril:code:edit': IN_FRONT,
@@ -390,6 +392,10 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:open:address': "it only tidies what is typed in a box",
   'atril:out:picture': IN_FRONT,
   'atril:out:share': IN_FRONT,
+  'atril:phone:code': DOOR,
+  'atril:phone:get': DOOR,
+  'atril:phone:remove': DOOR,
+  'atril:phone:turn': DOOR,
   'atril:pods:install': IN_FRONT,
   'atril:qa:simulator': IN_FRONT,
   'atril:repos:add': CHOOSER,
@@ -406,5 +412,6 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:state:reveal': IN_FRONT,
   'atril:term:attach': "the terminal is drawn, not read; the conversation says what is in it",
   'atril:usage:fix': IN_FRONT,
-  'atril:ws:terminal': IN_FRONT
+  'atril:ws:terminal': IN_FRONT,
+  'atril:ws:tree-reveal': IN_FRONT
 }

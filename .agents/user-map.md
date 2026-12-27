@@ -13,9 +13,10 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `notices` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
 - `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the tab «En fila» (`#auto-tab-line`) holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
-- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (character, colour, own picture, name, title, description, instructions). Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
+- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (its face in three ways, «Personajes», «Tu imagen» and «Dibújalo»; name, title, description, instructions). Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
-- `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
+- `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, phone (its code to scan), other AIs, diagnostics, failures.
+- The phone's own page (after scanning that code): at the bottom «Trabajos», «Nueva tarea» and «MR»; under the title, how many wait, work and are ready; an option of a question is given with one press; a work opens its conversation; «Ver cambios», on a ready work or as a pencil in its conversation, lists its files, and each opens its changed lines; an MR opens with its threads («Contestar», «Que conteste la IA»), «Conversación», «Archivos» and, when it waits for your review, «Aprobar» then «Sí, aprobar».
 
 ## Trabajo (`work`)
 
@@ -117,7 +118,7 @@ Selectors:
 
 - `.ch-me` a bubble of the person's; `.ch-who` «Claude» and the hour before what the agent says or does; `.ch-day` where each day starts.
 - The panel's «Código»: «+» (`Pedir algo sobre la línea n`), a number, ⇧ or a drag marks lines and opens `.ask-box` («Qué pedirle a Claude», «Explícame esto» / «Hazlo más simple» / «Quítalo», «Cancelar», «Añadir otra», «Pedírselo a Claude» ⌘↩). Kept ones: `.ask-kept` under their lines («Cambiar», «Quitar») and `.ask-bar` at the foot («n peticiones sin enviar», «Pedirle las n a Claude»).
-- `.ch-did` a stretch of steps: icons with their count, what failed apart; its line opens the list. `.ch-files` after a turn: a card per file changed, which opens the panel's Code; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
+- `.ch-did` a stretch of steps: icons with their count, what failed apart; its line opens the list. `.ch-files` after a turn: a card per file changed, which opens it in the tab of the code; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
 
 ## Going back to a message (the chat)
 
@@ -183,7 +184,7 @@ Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', 
 
 ## Work view
 
-- Centre: header line (`.whead`), notes under it when there are any (`.wnotes`: stuck, clashes, files carried), switcher (Uno / Todos, focus button, panel button), conversation pane (`[data-tour="terminal"]`) with a «Chat» / «Terminal» switch in the header (chat by default: `.ch-box`, `.ch-me`, `.md`, `.ch-did`; terminal: xterm, read-only), composer below, then the model and effort button (`.eff-chip`, `aria-label` «Modelo y esfuerzo: …»; its card `.eff-card`: models, the `.eff-rise input` slider 0–5, `.eff-stops`, «Dejarlo así en») and then the context line (`.ctx-line`: «Contexto n %», «Compactar»).
+- Centre: header line (`.whead`), notes under it when there are any (`.wnotes`: stuck, clashes, files carried), switcher (Uno / Todos, focus button, panel button), conversation pane (`[data-tour="terminal"]`) under the tabs (chat by default: `.ch-box`, `.ch-me`, `.md`, `.ch-did`; terminal: xterm, read-only), composer below, then the model and effort button (`.eff-chip`, `aria-label` «Modelo y esfuerzo: …»; its card `.eff-card`: models, the `.eff-rise input` slider 0–5, `.eff-stops`, «Dejarlo así en») and then the context line (`.ctx-line`: «Contexto n %», «Compactar»).
 - A question of the agent sits on the message box (`.ask`): its options as buttons, or cards side by side with a drawing of each (`.ask-cmp`) when it brings previews; what is typed in the box is the answer.
 - Saved requests (`.asks`): the button «Guardadas» in the composer and under the text of the new-task dialog opens `.asks-card` (`getByRole('dialog', { name: 'Peticiones guardadas' })`): `.asks-use` puts one in the box, its × deletes it after asking, a field saves what the box holds with a name; `{{cliente}}` in a text asks for it first.
 - «Por revisar» (`.review`, above the terminal): on a finished work, one row per part (`.review-points > li`) with its proof, unfolding to its criteria; «Aceptar», «Devolver…» (text box «Qué falta»). On a waiting work with every part closed it is folded: «Ver las partes».
@@ -192,6 +193,7 @@ Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', 
 - Subagents: card `.team` in the conversation, one `.tm-row` each, which opens the panel's tab «Subagentes» (`.tm-tab`: group «Elegir un subagente»; what it was asked, did and answered), there while the work has any.
 - Activity tab: list «Actividad del agente, lo más reciente primero» (`.feed`).
 - Focus mode (`CmdOrCtrl+Shift+F`, snapshot `focus`): sidebar hidden, bar with «Modo foco», jump button `.nx.agent`, `.back` «Volver a {branch}», `.exit` «Salir del foco».
+- Tabs (`.tab-pill`, tablist «Ver el trabajo como»), above the conversation: «Chat», «Terminal» and what is opened from the chat: a capture, a video («Abrir en grande»), a changed file named or pressed in a card, the device under test («Abrir en grande» of its card); «+» (`Abrir otra cosa`) opens «Código» and «En directo». Arrows move, Enter brings, Delete or the middle button closes; Escape closes a picture. What is open is `.tab-in`, in the place of the conversation (`.talk-side`), or beside it with «Lado a lado» (`.tabs-beside`, from 760 px of centre). While it hides the chat and Claude waits, `.tab-asks` with «Contestar».
 - Big code (`CmdOrCtrl+Shift+E`): region «Código ampliado» (`.bigcode`) with file outline nav «Archivos».
 - All agents (`CmdOrCtrl+Shift+A`, snapshot `overview`): section «Todos los agentes» (`.overview`), one card per work with «Pausar» / «Reanudar».
 

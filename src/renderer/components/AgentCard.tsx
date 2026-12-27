@@ -1,12 +1,12 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
-import { localiseActivity } from '../../preload/activity-i18n'
 import { unmarked, isRecommended } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
 import { useT } from '../ui'
 import { Icon } from './Icon'
 import { bare, CELL, wireframe, type Wireframe } from './wireframe'
 import { ReplyProblem } from './Problem'
+import { turnWords } from './turnWords'
 import { ApprovalModal } from './ApprovalModal'
 import { DocModal } from '../flow/DocModal'
 import { ago } from '../flow/ActivityFeed'
@@ -222,7 +222,6 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
         <span className="quick-sent">{t('Sent')}</span>
       </div>
     )
-  const said = wait.text ? localiseActivity(wait.text, t) : ''
   let head: string
   let buttons: Button[] = []
   if (wait.kind === 'permission') {
@@ -243,13 +242,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
         choice: { option, question: wait.next }
       }))
   } else {
-    // An end of turn, or a wait the hook did not name: why it stopped (W293), else what it said, and «Sigue».
-    const words = wait.text?.startsWith('Claude dice: ') ? wait.text.slice('Claude dice: '.length) : ''
-    head = words ? t('Finished: {text}', { text: words }) : wait.kind === 'turn-end' || !said ? t('Finished its turn') : said
-    if (wait.said) head = t('Stopped because: “{said}”', { said: wait.said })
-    if (wait.why === 'cap') head = t('Stopped 5 times with open boxes: it may be stuck')
-    if (wait.why === 'stuck') head = t('Goes round without moving forward: it may be stuck')
-    if (wait.why === 'loop') head = t('It repeats itself: looks like a loop')
+    head = turnWords(t, wait)
     buttons = [{ label: t('Go on'), choice: { continue: true } }, ...(wait.why === 'loop' ? [{ label: t('Pause'), choice: 'pause' as const }] : [])]
   }
 

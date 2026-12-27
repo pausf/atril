@@ -281,6 +281,7 @@ const api: AtrilApi = {
     turnRoutine: (id, routine, on) => ipcRenderer.invoke('atril:bots:turn-routine', id, routine, on),
     runRoutine: (id, routine, name) => ipcRenderer.invoke('atril:bots:run-routine', id, routine, name),
     setFace: (id, face) => ipcRenderer.invoke('atril:bots:face', id, face),
+    draw: (phrase) => ipcRenderer.invoke('atril:bots:draw', phrase),
     profile: (id, to) => ipcRenderer.invoke('atril:bots:profile', id, to),
     instructions: (id) => ipcRenderer.invoke('atril:bots:instructions', id),
     instruct: (id, text, expected) => ipcRenderer.invoke('atril:bots:instruct', id, text, expected),
@@ -303,6 +304,12 @@ const api: AtrilApi = {
     acts: (on) => ipcRenderer.invoke('atril:mcp:acts', on),
     renew: () => ipcRenderer.invoke('atril:mcp:renew'),
     copy: (what) => ipcRenderer.invoke('atril:mcp:copy', what)
+  },
+  phone: {
+    get: () => ipcRenderer.invoke('atril:phone:get'),
+    turn: (on) => ipcRenderer.invoke('atril:phone:turn', on),
+    code: () => ipcRenderer.invoke('atril:phone:code'),
+    remove: (id) => ipcRenderer.invoke('atril:phone:remove', id)
   },
   leave: {
     list: () => ipcRenderer.invoke('atril:leave:list'),
@@ -336,7 +343,9 @@ const api: AtrilApi = {
     tune: (id, choice) => ipcRenderer.invoke('atril:ws:tune', id, choice),
     reopen: (id, more) => ipcRenderer.invoke('atril:ws:reopen', id, more),
     terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target),
-    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id)
+    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id),
+    trees: () => ipcRenderer.invoke('atril:ws:trees'),
+    revealTree: (id, path) => ipcRenderer.invoke('atril:ws:tree-reveal', id, path)
   },
   jira: {
     inbox: () => ipcRenderer.invoke('atril:jira:inbox'),

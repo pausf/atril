@@ -1,5 +1,5 @@
 import type { Palette } from './themes'
-import type { BotFace } from './bot-faces'
+import type { BotFace, DrawnFaces } from './bot-faces'
 import type { Lang, LangChoice } from './i18n'
 import type { Change } from './suggestion'
 export interface ToolReport {
@@ -306,6 +306,8 @@ export interface BotsApi {
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
   setFace(botId: string, face: BotFace): Promise<BotResult>
+  /** BT20: asks Claude, so it spends the person's plan. */
+  draw(phrase: string): Promise<DrawnFaces>
   /** BT13: what is empty stays as OpenBot has it. */
   profile(botId: string, to: BotProfile): Promise<BotResult>
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
@@ -405,6 +407,18 @@ export type WorkRefusal = { error: string; detail?: string; fix?: WorkFix; file?
 export type WorkspaceResult = { workspace: WorkspaceView } | WorkRefusal
 export type RemoveResult = { ok: true } | WorkRefusal
 
+/** W1694: a worktree that a work's agent made for itself. */
+export interface WorkTree {
+  path: string
+  name: string
+  /** Of the checklist of its own change, when it has one. */
+  closed?: number
+  total?: number
+  finished: boolean
+  /** Epoch seconds of its latest commit, or of its making. */
+  at: number
+}
+
 export interface WorkspacesApi {
   list(): Promise<Listed<WorkspaceView>>
   /** `task`: an own task's text; main turns it into the Libretto flow's request (W40). */
@@ -420,6 +434,10 @@ export interface WorkspacesApi {
   terminal(target: { repoId: string } | { id: string }): Promise<{ ok: true } | { error: string }>
   /** W1207: sweeps this merged work again; the list follows through `history.onChange`. */
   cleanup(id: string): Promise<void>
+  /** W1693: by the id of their work. */
+  trees(): Promise<Record<string, WorkTree[]>>
+  /** W1698: shows it in Finder; false if it is no longer there. */
+  revealTree(id: string, path: string): Promise<boolean>
 }
 
 export type TermAttach = { ok: boolean } | { error: string; detail: string }
@@ -1978,6 +1996,23 @@ export interface DoorApi {
   copy(what: DoorCopy): Promise<boolean>
 }
 
+/** PH1–PH7: the door by which the person's phone comes in. */
+export interface PhoneDoor {
+  on: boolean
+  /** PH2: turned on and yet shut. */
+  trouble?: { why: 'taken' | 'keychain' | 'no-network' | 'moved'; detail: string }
+  /** `since` and `last` are epoch ms; no `last`: it has not come since Atril opened. */
+  phones: { id: string; name: string; since: number; last?: number }[]
+  /** PH3: the address to be scanned, and until when. */
+  code?: { url: string; until: number }
+}
+export interface PhoneApi {
+  get(): Promise<PhoneDoor>
+  turn(on: boolean): Promise<PhoneDoor>
+  code(): Promise<PhoneDoor>
+  remove(id: string): Promise<PhoneDoor>
+}
+
 export interface UiState {
   tutorialSeen: boolean
   /** «Ya lo tengo» on «Primeros pasos» (W97); missing reads as not dismissed. */
@@ -2285,6 +2320,7 @@ export interface AtrilApi {
   bots: BotsApi
   pods: PodsApi
   mcp: DoorApi
+  phone: PhoneApi
   leave: LeaveApi
   harness: HarnessApi
   workspaces: WorkspacesApi
