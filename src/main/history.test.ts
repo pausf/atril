@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { WorkspaceRecord } from '../preload/api'
-import { historyEntry, stepTimes } from './history'
+import { historyEntry, readHistory, stepTimes } from './history'
 import { run } from './run'
 import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
 import { openWorktree, readRecords, removeWorkspace, writeRecords } from './workspaces'
@@ -188,6 +188,12 @@ describe('history', () => {
     const plain = repo()
     expect(await historyEntry(record(plain.path, plain.base), run)).not.toHaveProperty('steps')
   }, 30_000)
+
+  it('a line that is not a closed work is left out', async () => {
+    const whole = { branch: 'feat/a', closedAt: 7 }
+    writeFileSync(join(home, 'history.jsonl'), ['null', '{}', '{"branch":"feat/b"}', '{"closedAt":8}', 'cut in ha', JSON.stringify(whole)].join('\n'))
+    expect(await readHistory()).toEqual([whole])
+  })
 
   it('missing marks leave their steps out', async () => {
     // No createdAt and no checklist yet: only the time from the spec to closing.

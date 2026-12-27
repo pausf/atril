@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FileChange, FlowStage, UiState } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { stagesOf } from './stages'
 
 const changes: FileChange[] = [{ path: 'src/A.php', status: 'A', added: 4, removed: 0 }]
 
@@ -21,6 +22,11 @@ const text = (e: Element): string => (e.textContent ?? '').replace(/\s+/g, ' ').
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
+
+it('each stage has its name and its icon', () => {
+  const names = ['intake', 'spec', 'plan', 'build', 'done', 'landed']
+  expect(stagesOf((s) => s).map((s) => [s.name, s.label, s.icon])).toEqual(names.map((n) => [n, n[0]!.toUpperCase() + n.slice(1), `s-${n}`]))
+})
 
 describe('libretto panel', () => {
   it('the steps show as six named segments on top of the panel', async () => {
@@ -69,6 +75,7 @@ describe('libretto panel', () => {
     expect(await line({ stage: 'spec', change: 'add-x', others: [], checklist: { ...checklist, total: 7 } })).toBe('Spec')
     expect(await line({ stage: 'build', change: 'add-x', others: [], checklist })).toBe('Construir')
     expect(await line({ stage: 'build', change: 'add-x', others: [] })).toBe('Construir')
+    for (const [stage, says] of [['intake', 'Entrada'], ['plan', 'Plan'], ['done', 'Revisar'], ['landed', 'Aterrizar']] as const) expect(await line({ stage, change: 'add-x', others: [] })).toBe(says)
     expect(await line({ stage: 'no-libretto', change: 'add-x', others: [] })).toBeUndefined()
 
     // Spec reached, Plan not yet: one button. Without a change, or without Libretto, no steps at all.
