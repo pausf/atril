@@ -20,9 +20,9 @@ const steps = new Map<string, { of: string; at: number; step: PhoneStep | undefi
 async function stepOf(go: Go, id: string, of: string): Promise<PhoneStep | undefined> {
   const was = steps.get(id)
   if (was?.of === of && Date.now() - was.at < STEP) return was.step
-  const flow = await go<FlowStage | null>('flow:get', id).catch(() => null)
-  const { closed, total } = flow?.checklist ?? { closed: 0, total: 0 }
-  const step = flow && flow.stage !== 'no-libretto' ? { stage: flow.stage, ...(total && { parts: { closed, total } }) } : undefined
+  const flow = await go<FlowStage | null>('flow:get', id).catch(() => undefined)
+  const parts = flow?.checklist
+  const step = flow && flow.stage !== 'no-libretto' ? { stage: flow.stage, ...(parts?.total && { parts: { closed: parts.closed, total: parts.total } }) } : undefined
   steps.set(id, { of, at: Date.now(), step })
   return step
 }
