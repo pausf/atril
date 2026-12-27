@@ -46,7 +46,7 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
 
 ## Verification criteria
 
-- **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon and be let load it; any other address shall still answer 404.
+- **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
   Proof: src/main/phone/server.test.ts the icon is served beside the page
 - **PH35** While the page is open in the browser with its works read, the system shall say, below what waits for the person, how it is kept on the home screen in that phone: Share in Safari, the menu of Chrome on Android.
   Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app

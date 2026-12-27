@@ -376,7 +376,11 @@ it('the icon is served beside the page', async () => {
   expect([r.status, r.headers.get('content-type'), await r.text()]).toEqual([200, 'image/png', 'an icon'])
   expect((await fetch(`${d.url}/icon.png`, { method: 'POST' })).status).toBe(404)
   expect((await fetch(`${d.url}/other.png`)).status).toBe(404)
-  // The page names it.
+  // The page names it, and gives the bar of the phone its own colour.
+  const [html, css] = await Promise.all(['index.html', 'page.css'].map((f) => readFile(`src/renderer/phone/${f}`, 'utf8')))
+  const grounds = [...css!.matchAll(/--bg: (#\w+)/g)].map((m) => m[1])
+  expect([...html!.matchAll(/theme-color" content="(#\w+)"/g)].map((m) => m[1])).toEqual(grounds)
+  expect(grounds).toHaveLength(2)
   expect(await readFile('electron.vite.config.ts', 'utf8')).toContain('<link rel="apple-touch-icon" href="/icon.png">')
 })
 
