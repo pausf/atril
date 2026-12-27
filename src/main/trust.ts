@@ -75,9 +75,9 @@ async function update(transform: (c: Config) => Config, file: string, attempts: 
 /** W1556: Claude Code asks for a folder once, and never for one inside another it trusts. */
 export async function isTrusted(path: string, file = claudeConfigPath()): Promise<boolean> {
   try {
-    const projects = (JSON.parse(await readFile(file, 'utf8')) as { projects?: Record<string, { hasTrustDialogAccepted?: unknown } | undefined> }).projects
+    const projects = (JSON.parse(await readFile(file, 'utf8')) as { projects: Record<string, { hasTrustDialogAccepted?: unknown } | undefined> }).projects
     for (let at = path; ; at = dirname(at)) {
-      if (projects?.[at]?.hasTrustDialogAccepted === true) return true
+      if (projects[at]?.hasTrustDialogAccepted === true) return true
       if (at === dirname(at)) return false
     }
   } catch {

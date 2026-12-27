@@ -25,7 +25,7 @@ export async function openTalk(repoId: string, run: Runner): Promise<WorkspaceRe
   const on = await run('git', ['-C', repo.path, 'branch', '--show-current'])
   if (on.code === 0 && !(await isTrusted(repo.path))) return { error: t('Claude Code does not know the folder of {repo} yet: it asks you once whether you trust it.', { repo: repoId }), fix: 'trust' }
   if (open) return reopenWorkspace(open.id, {}, run)
-  const branch = on.stdout.trim() || (await run('git', ['-C', repo.path, 'rev-parse', '--short', 'HEAD'])).stdout.trim() || 'main'
+  const branch = on.stdout.trim() || (await run('git', ['-C', repo.path, 'rev-parse', '--short', 'HEAD'])).stdout.trim()
   return openWorktree({ repoId, branch, agent: 'claude', review: true, talk: true, title: t('Conversation@@project') }, run)
 }
 
@@ -37,7 +37,7 @@ export async function requestOf(id: string, run: Runner): Promise<string> {
   const said = page.messages.flatMap((m) => (m.kind === 'person' && m.asked === undefined && !m.command ? [m.text.trim()] : [])).filter(Boolean)
   if (said.length === 0) return ''
   const answer = page.messages.findLast((m) => m.kind === 'agent')
-  const tail = answer?.kind === 'agent' ? `\n\n${t('The last thing Claude said:')}\n${cut(answer.text.trim(), MAX_ANSWER)}` : ''
+  const tail = answer ? `\n\n${t('The last thing Claude said:')}\n${cut(answer.text.trim(), MAX_ANSWER)}` : ''
   while (said.length > 1 && said.join('\n\n').length + tail.length > MAX_TASK) said.shift()
   return cut(said.join('\n\n'), MAX_TASK - tail.length) + tail
 }

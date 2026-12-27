@@ -46,6 +46,7 @@ function served(picked: string[] = [code], store: Partial<SecretStore> = {}, git
   serveOpenProject({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run: runner, store: store as SecretStore, picked: (f) => picked.includes(f) })
   return {
     calls,
+    names: () => Object.keys(handlers),
     clones: () => calls.filter((c) => c.includes(' clone ')),
     places: () => handlers['atril:open:places']!({}) as Promise<OpenPlaces>,
     repos: (f: unknown) => handlers['atril:open:repos']!({}, f) as Promise<ForgeRepos>,
@@ -56,6 +57,7 @@ function served(picked: string[] = [code], store: Partial<SecretStore> = {}, git
 
 it('the folders beside the projects are offered', async () => {
   const s = served()
+  expect(s.names()).toContain('atril:open:talk')
   expect(await s.places()).toEqual({ near: [], folder: join(process.env['HOME']!, 'Projects') })
   const other = tmp()
   register(['a', repoAt(join(code, 'a'))], ['gone', join(tmp(), 'nowhere', 'gone')], ['b', repoAt(join(other, 'b'))], ['c', repoAt(join(other, 'c'))])
