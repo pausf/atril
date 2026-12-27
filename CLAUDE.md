@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`phone-mrs` (PH5, PH23–PH33): phone MRs
+`phone-home` (PH37–PH41): home
 
 ## Next
 
