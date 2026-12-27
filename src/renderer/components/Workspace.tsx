@@ -20,7 +20,7 @@ import { StuckLine } from './StuckLine'
 
 const NONE: Sent[] = []
 /** W141: one start of the agent; a reopen gives another. */
-export const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt ?? ''}`
+export const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt}`
 
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
 function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (ws: WorkspaceView) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
@@ -115,7 +115,7 @@ export function Workspace({
   /** W1527: a subagent's row was pressed in the conversation. */
   onSub?: (id: string) => void
   /** W1560: a new task in that repo, with that text. */
-  onTask?: (repoId: string, text: string) => void
+  onTask?: (repoId: string, text: string | undefined) => void
   /** The start (`startKey`) the status poll does not know yet: it says «stopped» for up to 2 s after a reopen. */
   fresh?: string | null
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
@@ -249,7 +249,7 @@ export function Workspace({
       {ws && !big && <Composer key={ws.id} workspaceId={ws.id} folder={ws.path} over={over} stopped={stopped} asks={asks} onSending={onSending} tools={
         <>
           {ws.talk && (
-            <button type="button" className="btn" onClick={() => void window.atril.open.request(ws.id).catch(() => '').then((text) => onTask?.(ws.repoId, text))}>
+            <button type="button" className="btn" onClick={() => void window.atril.open.request(ws.id).catch(() => undefined).then((text) => onTask!(ws.repoId, text))}>
               {t('Turn into a task')}
             </button>
           )}

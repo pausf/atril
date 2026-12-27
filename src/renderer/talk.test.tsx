@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RepoView, WorkspaceResult, WorkspaceView } from '../preload/api'
 import { App } from './App'
+import { OwnTaskDialog } from './inbox/OwnTaskDialog'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 beforeEach(() => {
@@ -26,6 +27,7 @@ it('a project is talked with and a task comes out', async () => {
   const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Hablar con shop' })
   expect(button.nextElementSibling!.getAttribute('aria-label')).toBe('Nueva tarea en shop')
   expect(screen.queryByRole('button', { name: 'Hablar con gone' })).toBeNull()
+  expect(button.title).toBe('Hablar con shop')
   const box = (): HTMLElement => document.querySelector<HTMLElement>('[data-project="shop"]')!
 
   // Not yet: Claude has to be told once that the folder is trusted.
@@ -39,6 +41,7 @@ it('a project is talked with and a task comes out', async () => {
   answer({ error: 'Claude no conoce la carpeta', fix: 'trust' })
   const alert = await within(box()).findByRole('alert')
   expect([alert.querySelector('b')!.textContent, button.ariaDisabled]).toEqual(['Claude no conoce la carpeta', 'false'])
+  expect(alert.querySelector('details')).toBeNull()
   await user.click(within(alert).getByRole('button', { name: 'Abrir Claude en Terminal' }))
   expect(window.atril.open.claude).toHaveBeenCalledWith('shop')
   await waitFor(() => expect(within(box()).queryByRole('alert')).toBeNull())
@@ -74,6 +77,13 @@ it('a project is talked with and a task comes out', async () => {
   expect(dialog.querySelector<HTMLDetailsElement>('.refine')!.open).toBe(false)
   await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
+  // What cannot be read opens it empty.
+  vi.mocked(window.atril.open.request).mockRejectedValueOnce(new Error('gone'))
+  await user.click(screen.getByRole('button', { name: 'Convertir en tarea' }))
+  const empty = await screen.findByRole('dialog')
+  expect(within(empty).getByRole<HTMLTextAreaElement>('textbox', { name: /^¿Qué hay que hacer\?/ }).value).toBe('')
+  await user.click(within(empty).getByRole('button', { name: 'Cancelar' }))
+
   // A review of an MR keeps its own word, and is no place for tasks.
   await user.click(screen.getByText('Their MR', { selector: '.ws-branch' }))
   expect(head()).toBe('shop · Revisión')
@@ -95,7 +105,29 @@ it('a talk that was stopped opens ready to write in', async () => {
   await waitFor(() => expect(document.activeElement!.id).toBe('composer-aaaaaaa2'))
   expect(document.querySelector('.ws-stopped')).toBeNull()
   // Once it has, a new «stopped» is one.
+  act(() => api.pushState('aaaaaaa2', 'working'))
+  expect(document.querySelector('.ch-doing')).not.toBeNull()
   act(() => api.pushState('aaaaaaa2', 'needs-you'))
+  expect(document.querySelector('.ch-doing')).toBeNull()
   act(() => api.pushState('aaaaaaa2', 'stopped'))
   expect(document.querySelector('.ws-stopped')).not.toBeNull()
+})
+
+it('a talk that dies as it opens says that it stopped', async () => {
+  const user = userEvent.setup()
+  const talk: WorkspaceView = { ...workspace('aaaaaaa2', 'main'), repoId: 'shop', mode: 'review', talk: true, title: 'Conversación', openedAt: 1 }
+  const api = mockApi({ chat: {}, workspaces: [talk], repos: [repo('shop')] })
+  render(<App />)
+  vi.mocked(window.atril.open.talk).mockResolvedValue({ workspace: talk })
+  await user.click(await screen.findByRole('button', { name: 'Hablar con shop' }))
+  await waitFor(() => expect(document.activeElement!.id).toBe('composer-aaaaaaa2'))
+  act(() => api.pushState('aaaaaaa2', 'stopped'))
+  expect(document.querySelector('.ws-stopped')).not.toBeNull()
+})
+
+it('a task that brings its answers opens showing them', async () => {
+  mockApi({ repos: [repo('shop')] })
+  render(<OwnTaskDialog seed={{ text: 'Pagar', fixed: ['Se paga', '', '', ''] }} onClose={() => undefined} onStarted={async () => undefined} />)
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.querySelector<HTMLDetailsElement>('.refine')!.open).toBe(true)
 })

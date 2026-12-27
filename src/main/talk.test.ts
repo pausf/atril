@@ -41,8 +41,8 @@ const trust = (path: string, yes: unknown = true): void => writeFileSync(claude,
 const run: Runner = async (cmd, args) => {
   calls.push([cmd, ...args])
   const ok = (stdout = '') => ({ code: 0, stdout, stderr: '' })
-  if (args.includes('--show-current')) return { ...ok(branch), code: health }
-  if (args.includes('--short')) return ok('abc1234')
+  if (args.includes('--show-current')) return { ...ok(`${branch}\n`), code: health }
+  if (args.includes('--short')) return ok('abc1234\n')
   if (args.includes('--is-inside-work-tree') || args.includes('--show-toplevel') || args.includes('--git-dir')) return { ...ok(shop), code: health, stderr: health ? 'fatal: not a git repository' : '' }
   if (args.includes('list-panes')) return ok(live.map((s) => `${s} %7 0`).join('\n'))
   if (args.includes('new-session')) return ok('%7')
@@ -66,6 +66,9 @@ const READS = 'Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion'
 
 it('a talk opens once and can only read', async () => {
   const call = serve()
+  // Neither another project's talk nor another work of this one is it.
+  const other = { branch: 'main', path: shop, baseCommit: 'abc', agent: 'claude', mode: 'review', paneId: '%1', createdAt: 1 }
+  writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ ...other, id: 'o', repoId: 'other', session: 'atril-o', talk: true }, { ...other, id: 'mr', repoId: 'shop', session: 'atril-mr' }] }))
   const [a, b] = await Promise.all([call<WorkspaceResult>('talk', 'shop'), call<WorkspaceResult>('talk', 'shop')])
   if (!('workspace' in a)) throw new Error(a.error)
   expect(b).toEqual(a)
@@ -77,9 +80,11 @@ it('a talk opens once and can only read', async () => {
   // Stopped: started again, for its message box to take what is typed.
   live = []
   expect([await again(), started()]).toEqual([{ workspace: expect.objectContaining({ id: a.workspace.id, alive: true }) }, 2])
-  expect(records()).toHaveLength(1)
+  expect(records().map((w) => [w.id, w.agent])).toEqual([['o', 'claude'], ['mr', 'claude'], [a.workspace.id, 'claude']])
+  expect(calls).toContainEqual(['git', '-C', shop, 'branch', '--show-current'])
 
   expect([after('--tools'), argv().includes('--strict-mcp-config'), argv().includes('--no-chrome'), after('--append-system-prompt')]).toEqual([READS, true, true, TALK_NOTE])
+  expect(TALK_NOTE).toContain('solo puedes leer')
   // Nothing that writes, and the person's trust is theirs.
   const gits = calls.filter((c) => c[0] === 'git').map((c) => c.slice(c[1] === '-C' ? 3 : 1).join(' '))
   expect(gits.filter((g) => !/^(check-ref-format|rev-parse|branch --show-current)/.test(g))).toEqual([])
@@ -92,6 +97,7 @@ it('a talk opens once and can only read', async () => {
   writeFileSync(join(shop, '.agents/lessons.md'), '# x')
   trust(dirname(shop))
   expect(await call('talk', 'shop')).toMatchObject({ workspace: { branch: 'abc1234' } })
+  expect(calls).toContainEqual(['git', '-C', shop, 'rev-parse', '--short', 'HEAD'])
   expect(argv().filter((x) => x === '--append-system-prompt')).toHaveLength(1)
   expect(after('--append-system-prompt')).toBe(`${TALK_NOTE} ${LESSONS_NOTE}`)
 
@@ -122,7 +128,8 @@ it("a session in the person's folder goes on with its own conversation", async (
   writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ ...base, id: 't', session: 'atril-t', mode: 'review', talk: true }, { ...base, id: 'r', session: 'atril-r', mode: 'review' }, { ...base, id: 'p', session: 'atril-p', mode: 'in-place' }] }))
   mkdirSync(join(home, 'transcripts'))
   for (const id of ['t', 'r', 'p']) {
-    // None yet, and one that is gone.
+    // None yet, one with none written, and one that is gone.
+    writeFileSync(join(home, 'transcripts', `atril-${id}`), '\n')
     expect(await reopenWorkspace(id, {}, run)).toMatchObject({ workspace: { alive: true } })
     expect(argv().filter((x) => x === '--continue' || x === '--resume')).toEqual([])
     writeFileSync(join(home, 'transcripts', `atril-${id}`), join(home, 'gone.jsonl') + '\n')
@@ -151,7 +158,7 @@ it('what was said becomes a request', async () => {
   const request = (id = 't'): Promise<string> => serve()<string>('request', id)
 
   const card = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'q', content: 'x' }] }, toolUseResult: { answers: { '¿Cuál?': 'La primera' } } }
-  say(me('¿Cómo se paga?'), it('Con tarjeta.'), card, me('<command-name>/clear</command-name>'), me('/tmp se llena al pagar'), it('Sí.\n'))
+  say(me('  ¿Cómo se paga?\n'), { type: 'user', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }] } }, it('Con tarjeta.'), card, me('<command-name>/clear</command-name>'), me('/tmp se llena al pagar'), it('Sí.\n'))
   expect(await request()).toBe('¿Cómo se paga?\n\n/tmp se llena al pagar\n\nLo último que dijo Claude:\nSí.')
   say(me('Solo yo'))
   expect(await request()).toBe('Solo yo')
@@ -168,13 +175,18 @@ it('what was said becomes a request', async () => {
   expect(await request()).toBe(`a${head}${'c'.repeat(800)}`)
   say(me('a'.repeat(1990)), me('b'), it('c'.repeat(801)))
   expect(await request()).toBe(`b${head}${'c'.repeat(799)}…`)
+  say(me('b'), it(`${'c'.repeat(798)} dd`))
+  expect(await request()).toBe(`b${head}${'c'.repeat(798)}…`)
   say(me('b'.repeat(3000)), it('fin'))
   const cut = await request()
   expect([cut.length, cut.endsWith(`b…${head}fin`)]).toEqual([2000, true])
 
   // Neither a work, nor one that is gone, nor a conversation that cannot be read.
-  list({ talk: undefined })
-  expect([await request(), await request('nope')]).toEqual(['', ''])
+  const both = (talks: string): void => writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: ['t', 'u'].map((id) => ({ ...work, id, session: `atril-${id}`, talk: id === talks || undefined })) }))
+  both('t')
+  expect([await request(), await request('nope')]).toEqual([cut, ''])
+  both('u')
+  expect(await request()).toBe('')
   list()
   writeFileSync(join(home, 'transcripts/atril-t'), join(home, 'gone.jsonl') + '\n')
   expect(await request()).toBe('')
