@@ -394,3 +394,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Workspace.tsx | UpdateOperator | --picks.current — the count only has to be another number; an equivalent mutant
 - src/renderer/chat/Chat.tsx | OptionalChaining | qa.liveTab — a device is only asked for where there is qa; an equivalent mutant
 - src/renderer/chat/Live.tsx | StringLiteral | "Stryker was here!" — no work has that name; an equivalent mutant
+- src/main/bots-draw.ts | StringLiteral | "" — the words of the instruction to Claude: that it is sent is tested, how it draws with them only a real Claude tells
+- src/renderer/bots/DrawFace.tsx | StringLiteral | "Stryker was here!" — with no drawing yet its phrase is shown nowhere; an equivalent mutant
