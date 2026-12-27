@@ -9275,12 +9275,12 @@ button.skct[aria-pressed='true'] {
 .body.no-side.no-panel {
   --talk: 1040px;
 }
-.center > :is(.away, .review, .term-ask, .composer) {
+.talk-side > :is(.away, .review, .term-ask, .composer) {
   width: calc(100% - 48px);
   max-width: var(--talk);
   margin-inline: auto;
 }
-.center > :is(.panes, .bigcode) {
+.talk-side > :is(.panes, .bigcode) {
   margin: 0 24px;
 }
 .chat {
@@ -10545,11 +10545,14 @@ button.skct[aria-pressed='true'] {
 }
 /* W1476: in a short window what can be read elsewhere gives its place to the conversation. */
 @media (max-height: 759px) {
-  .center:has(.pane.talk) {
+  .center:has(.pane.talk),
+  .talk-side:has(.pane.talk) {
     gap: 6px;
+  }
+  .center:has(.pane.talk) {
     padding-bottom: 10px;
   }
-  .center:has(.pane.talk) > .term-ask {
+  .talk-side:has(.pane.talk) > .term-ask {
     margin-bottom: -6px;
   }
   .center:has(.pane.talk) .ws-radar.ids {
@@ -12138,4 +12141,224 @@ button.skct[aria-pressed='true'] {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* W1470, W1699: what is open, in one pill over the whole centre. */
+.tabs-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+}
+.tab-pill {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip);
+}
+.tab-pill-list {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  border-radius: 999px;
+  scrollbar-width: none;
+}
+.tab-pill [role='tab'] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab-pill [role='tab']:hover {
+  color: var(--text);
+}
+.tab-pill [role='tab'][aria-selected='true'] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.tab-pill [role='tab']:focus-visible {
+  outline-offset: -2px;
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.tab [role='tab'] {
+  padding-right: 28px;
+}
+.tab [role='tab'] > span {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-x {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.tab-x:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tab-plus {
+  position: relative;
+  flex: none;
+}
+.tab-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.tab-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tab-menu [role='menuitem']:is(:hover, :focus-visible) {
+  background: var(--hover);
+}
+.tab-menu p {
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.tab-menu p:empty {
+  display: none;
+}
+.tabs-beside {
+  flex: none;
+}
+.tabs-beside[aria-pressed='true'] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.tab-asks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 24px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in oklch, var(--you) 45%, var(--line));
+  border-radius: 10px;
+  color: var(--you-text);
+}
+.room {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.talk-side {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.talk-side[hidden] {
+  display: none;
+}
+.tab-in {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 24px;
+  overflow: auto;
+}
+.talk-side:not([hidden]) + .tab-in {
+  border-left: 1px solid var(--line);
+}
+.tab-in:focus {
+  outline: none;
+}
+.tab-in.picture {
+  overflow: hidden;
+}
+.tab-in.picture > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.tab-in [aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.tab-in > :is(img, video) {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.tab-in .shot-wait {
+  width: auto;
+}
+.tab-in .code-head {
+  top: 0;
+  background: var(--win);
+}
+.tab-in .on-air {
+  margin: 0;
+}
+.shots-video {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.shots-video .btn {
+  justify-self: start;
 }

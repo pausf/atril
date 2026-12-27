@@ -59,10 +59,12 @@ interface Props {
   working: boolean
   pick: Pick | null
   onPick: (file: string) => void
+  /** W1702: it already has the centre. */
+  inTab?: boolean
 }
 
 /** W1496: what the work has changed, line by line, beside its conversation. */
-export function Code({ workspaceId, files, working, pick, onPick }: Props) {
+export function Code({ workspaceId, files, working, pick, onPick, inTab = false }: Props) {
   const t = useT()
   const wide = useWide()
   const [whole, setWhole] = useState(false)
@@ -270,7 +272,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
               {t('Open in the editor')}
             </button>
           )}
-          {wide && (
+          {wide && !inTab && (
             <button type="button" className="btn icon" aria-label={size} title={size} onClick={() => setLarge(!large)}>
               <Icon name={large ? 'shrink' : 'enlarge'} size={16} />
             </button>

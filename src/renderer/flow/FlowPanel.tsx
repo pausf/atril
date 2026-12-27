@@ -52,11 +52,9 @@ export interface SubAsk {
   id: string
 }
 
-/** W1502: each new `n` shows the «Code» tab, on a file if it names one; with `back`, it leaves it when it is the one in sight. */
+/** W1502: each new `n` shows the «Code» tab; with `back`, it leaves it when it is the one in sight. */
 export interface CodeAsk {
   n: number
-  file?: string
-  line?: number
   back?: boolean
 }
 interface CodeProps {
@@ -123,8 +121,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     setTab(id)
     if (id !== 'code') setPicked(null)
   }
-  const picks = useRef(0)
-  const pick = (file: string, line?: number): void => setPicked({ of: workspaceId, n: ++picks.current, file, line })
+  const pick = (file: string): void => setPicked({ of: workspaceId, n: 0, file })
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
   const report = useAsked<ReportAnswer>(workspaceId, (id) => window.atril.flow.report(id), (detail) => ({ error: t('I could not copy the report.'), detail }))
   const toJira = useAsked<ToJiraResult>(workspaceId, (id) => window.atril.flow.toJira(id), (detail) => ({ error: t('I could not publish the contract.'), detail, fix: 'retry' }))
@@ -141,7 +138,6 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     seenCode.current = code.ask.n
     const next = code.ask.back && tab === 'code' ? 'libretto' : 'code'
     go(next)
-    if (code.ask.file) pick(code.ask.file, code.ask.line)
     tabs.current[next]?.focus()
   }, [code.ask])
 

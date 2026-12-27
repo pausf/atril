@@ -2941,6 +2941,35 @@ Class: should-fix · rare · sticks
 A list that is read every few seconds moves under the finger, and the press lands on another card with all its checks right.
 Check: src/renderer/phone/phone.test.tsx «a press just after something moved counts for nothing»
 
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · sticks
+
+Closing something moved the focus as if it had been the one in sight, so whoever was writing lost their box. Where the focus goes depends on where it was, not only on what is closed.
+Check: src/renderer/tabs.test.tsx «closing another one leaves the focus where it was»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · sticks
+
+«Go to it when it is open» replaced what was open with an empty order, and the file chosen was lost. An order that says nothing changes nothing.
+Check: src/renderer/tabs.test.tsx «a file named in the chat opens beside it»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · self-heals
+
+A second place that asks every second was given `true` where the first one asked whether it was in sight. What polls takes that answer from the same place.
+Check: src/renderer/tabs.test.tsx «a device that nobody sees is not asked for»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · self-heals
+
+A thing covered by two others was asked for, and only the top one knew: when it went, the other was still over it. Uncovering asks what covers it, not what is seen now.
+Check: src/renderer/tabs.test.tsx «the code of a box takes the place of the tabs»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: nit · sometimes · sticks
+
+What was in front of the window went with the conversation because it lived in the same box: clashes and a stuck agent stopped being said. A warning is not part of what it is about.
+Check: src/renderer/tabs.test.tsx «what the work has to say stays over what is open»
 ## 2026-12-27 · phone-install · 6→7
 Class: should-fix · always · sticks
 
