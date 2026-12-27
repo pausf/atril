@@ -41,7 +41,7 @@ In English and Spanish, light and dark, with ten colour themes.
 - `git`, `tmux` and [Claude Code](https://claude.com/claude-code), signed in to your own account. Whatever is missing, «First steps» installs it for you in Terminal
 - Optional: a Jira account, a GitHub or GitLab token, `kubectl`, Xcode (iOS) or the Android SDK (Android)
 
-Libretto comes with Atril.
+Libretto comes with the app. From source, its skills do too, and its command has to be installed: Atril says how.
 
 ## Install
 

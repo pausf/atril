@@ -105,6 +105,14 @@ The branch's own run on GitHub. Reverting the merge removes it all; a release al
 
 None.
 
+## Review findings
+
+- blocks · always · sticks: on GitHub the slow tests failed for lack of ripgrep, of a terminal type and for colours in an output. Fixed.
+- blocks · sometimes · sticks: tmux did not start an agent once, there. The error now says why; the cause is not known until it happens again.
+- should-fix · rare · sticks: a release built what started the run, not its tag. Fixed.
+- should-fix · always · sticks: the Go modules inside the `libretto` command were not named. Their licences ship now.
+- nit · sometimes · sticks: from source there is no `libretto` command. The README says so.
+
 ## Checklist
 
 - [ ] the checks on every pull request · Closes: D1, D2

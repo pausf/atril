@@ -43,6 +43,6 @@ jobs:
       - uses: ./.github/actions/setup
       # The lockfile's install leaves Electron's own binary out, and some tests load it.
       - run: pnpm exec install-electron
-      - run: brew install tmux
+      - run: brew install tmux ripgrep
         if: matrix.project == 'slow'
       - run: pnpm exec vitest run --project ${{ matrix.project }}

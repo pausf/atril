@@ -3068,3 +3068,21 @@ Class: should-fix · sometimes · sticks
 
 A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
 Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
+
+## 2026-12-27 · delivery · 6→7
+Class: blocks · always · sticks
+
+Tests that had only run on the machine they were written on leaned on what it has: ripgrep, a terminal type, an output without colours. A clean machine is the only one that tells.
+Check: scripts/delivery.test.ts «GitHub runs the same gates as the Mac»
+
+## 2026-12-27 · delivery · 6→7
+Class: should-fix · rare · sticks
+
+A job that builds a release took the commit that started its run, and a waiting run is replaced by a later one: what is built is named by its tag.
+Check: scripts/delivery.test.ts «a release is not seen before its files»
+
+## 2026-12-27 · delivery · 6→7
+Class: should-fix · always · sticks
+
+The licences were counted from `package.json`, and a compiled command brings its own dependencies inside.
+Check: none — nothing in the repo knows what is inside a binary built elsewhere; when Libretto's version moves, make `resources/libretto-modules.LICENSE` again
