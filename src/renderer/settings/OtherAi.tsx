@@ -8,7 +8,7 @@ import { useT } from '../ui'
 export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck') => void }) {
   const t = useT()
   const [door, setDoor] = useState<DoorState | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [copied, setCopied] = useState<DoorCopy | 'key' | null>(null)
   const [failed, setFailed] = useState<{ detail: string; again: () => void } | null>(null)
 
@@ -65,7 +65,7 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
       <p className="hint2">{t('Another AI of this Mac, or your robot, can see through MCP what Atril sees: works, conversations, MRs, tests, bots and pods, and learn of each notice as it comes. It only looks, unless you let it do things.')}</p>
       <div className="arow">
         <span id="oai-sw">{t('Let them in')}</span>
-        <button type="button" role="switch" className="sw" aria-checked={door?.on === true} aria-labelledby="oai-sw" disabled={busy || !door} onClick={() => turn(!door?.on)} />
+        <button type="button" role="switch" className="sw" aria-checked={door?.on === true} aria-labelledby="oai-sw" disabled={busy || !door} onClick={() => turn(!door!.on)} />
       </div>
       {trouble && (
         <Problem

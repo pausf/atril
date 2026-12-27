@@ -30,7 +30,7 @@ it('the element at a point says where it is', () => {
   // From the nearest id that is only its, else from the top.
   const where = (html: string, pick: string) => at(html, pick)!.selector
   expect([
-    where('<div id="a:b"><ul><li>1</li><li class="x">2</li></ul></div>', '.x'),
+    where('<p id="other"></p><div id="a:b"><ul><li>1</li><li class="x">2</li></ul></div>', '.x'),
     where('<main><p id="two">1</p><p id="two" class="x">2</p></main>', '.x'),
     where('<b>1</b><i>2</i>', 'i')
   ]).toEqual(['#a\\:b > ul > li:nth-of-type(2)', 'html > body > main > p:nth-of-type(2)', 'html > body > i'])
