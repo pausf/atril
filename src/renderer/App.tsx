@@ -42,6 +42,7 @@ import { CloneChips, useClones } from './components/Cloning'
 import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
+import { Board, type BoardKept } from './board/Board'
 import { inOrder } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
@@ -127,6 +128,9 @@ function Shell() {
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
   const [autoRun, setAutoRun] = useState<{ id: string }>()
+  /** W1585: the task the board asked Tareas for. */
+  const [litTask, setLitTask] = useState<{ key: string }>()
+  const [board, setBoard] = useState<BoardKept>({ only: null, merged: [] })
   /** V27: the bot a notice is about. */
   const [botShown, setBotShown] = useState<{ id?: string }>({})
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
@@ -140,6 +144,7 @@ function Shell() {
   useEffect(() => {
     setAutoRun(undefined)
     setBotShown({})
+    setLitTask(undefined)
     if (screen === 'settings') return
     setJiraOpen(false)
     setReveal(undefined)
@@ -555,20 +560,29 @@ function Shell() {
     setScreen('settings')
   }
 
-  const beginStart = async (issue: JiraIssue, optionClick: boolean): Promise<void> => {
-    if (quickBusy.current) return
+  /** `stay`: the board starts it without leaving, and tells what went wrong in the card. */
+  const beginStart = async (issue: JiraIssue, optionClick: boolean, stay = false): Promise<string | Failed | null> => {
+    if (quickBusy.current) return null
     quickBusy.current = true
-    setStartError(null)
+    const say = (e: string | Failed | null): string | Failed | null => {
+      setStartError(e)
+      return e
+    }
+    say(null)
     try {
       const r = await startOrAsk(issue, optionClick)
-      if (r.kind === 'dialog') return setStarting(issue)
-      if (r.kind === 'error') return setStartError(r.error)
+      if (r.kind === 'dialog') {
+        setStarting(issue)
+        return null
+      }
+      if (r.kind === 'error') return say(r.error)
       await started(r.workspace)
       void inbox.refresh()
-      if (r.transitionError) setStartError(t('It is running, but {detail}', { detail: `${r.transitionError.charAt(0).toLowerCase()}${r.transitionError.slice(1)}` }))
-      else openWorkspace(r.workspace.id)
+      if (r.transitionError) return say(t('It is running, but {detail}', { detail: `${r.transitionError.charAt(0).toLowerCase()}${r.transitionError.slice(1)}` }))
+      if (!stay) openWorkspace(r.workspace.id)
+      return null
     } catch (e) {
-      setStartError({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void beginStart(issue, optionClick) })
+      return say({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void beginStart(issue, optionClick) })
     } finally {
       quickBusy.current = false
     }
@@ -741,11 +755,34 @@ function Shell() {
               repos={repos ?? []}
               works={workspaces}
               states={states}
+              lit={litTask}
               onStart={(i, alt) => void beginStart(i, alt)}
               startError={startError}
               onOpenWorkspace={openWorkspace}
               onNewTask={() => setDialog('task')}
               onOpenProject={(then) => setOpeningProject({ then })}
+            />
+          )}
+          {screen === 'board' && (
+            <Board
+              works={inOrder(repos ?? [], workspaces)}
+              inbox={inbox}
+              states={states}
+              refreshMrs={() => void mrs.refresh()}
+              kept={board}
+              keep={setBoard}
+              onStart={(i) => beginStart(i, false, true)}
+              onOpen={openWorkspace}
+              onTask={(key) => {
+                setLitTask({ key })
+                setScreen('tasks')
+              }}
+              onNewTask={() => setDialog('task')}
+              onQa={showQa}
+              onMr={(url) => {
+                setOpenUrl(url)
+                setScreen('mr')
+              }}
             />
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
@@ -785,6 +822,7 @@ function Shell() {
       {starting && (
         <StartDialog
           issue={starting}
+          stay={screen === 'board'}
           onClose={() => setStarting(null)}
           onStarted={async (ws) => {
             await started(ws)

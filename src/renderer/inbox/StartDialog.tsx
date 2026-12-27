@@ -16,11 +16,13 @@ interface Props {
   /** The workspace exists: refresh lists. Returns once the app knows about it. */
   onStarted: (ws: WorkspaceView) => Promise<void>
   onOpenWorkspace: (id: string) => void
+  /** Asked from the board: it starts and the person stays there. */
+  stay?: boolean
 }
 
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled)'
 
-export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Props) {
+export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }: Props) {
   const t = useT()
   const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const dialog = useRef<HTMLDivElement>(null)
@@ -89,6 +91,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)
       if (r.transitionError) setWarning({ ws: r.workspace, text: r.transitionError })
+      else if (stay) onClose()
       else onOpenWorkspace(r.workspace.id)
     } catch (e) {
       setFailed({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void submit(worktree) })

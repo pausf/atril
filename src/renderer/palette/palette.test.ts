@@ -76,6 +76,7 @@ describe('command palette', () => {
     expect(labels()).toEqual([
       'Trabajo',
       'Tareas',
+      'Tablero',
       'MR',
       'Libretto',
       'QA',
@@ -127,9 +128,9 @@ describe('command palette', () => {
     render(createElement(App))
     await vi.waitFor(() => expect(many.mrApi.list).toHaveBeenCalled())
     act(() => many.menu({ kind: 'palette' }))
-    await vi.waitFor(() => expect(labels()).toContain('PF-123 Tarea 23'))
+    await vi.waitFor(() => expect(labels()).toContain('PF-122 Tarea 22'))
     expect(labels()).toHaveLength(50)
-    expect(labels()).not.toContain('PF-124 Tarea 24')
+    expect(labels()).not.toContain('PF-123 Tarea 23')
     await user.type(box(), 'tarea')
     expect(labels()).toHaveLength(50)
     expect(labels().slice(0, 3)).toEqual(['Tareas', 'Nueva tarea', 'PF-100 Tarea 0'])

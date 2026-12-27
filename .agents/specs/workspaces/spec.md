@@ -880,6 +880,13 @@ From a message of the agent the person takes it elsewhere without copying and pa
 
 At a glance each work is one box that says who it is, how it is in words, and what it wants from the person without opening it. Nothing moves when the pointer goes over it.
 
+### the board (board, 27 dic 2026)
+
+- «Tablero» is a section of the rail. It shows every project's tasks and works in four columns, or one project's.
+- A card is where its work is without anybody moving it, and moves when the agent moves it.
+- Each step forward is one press or one drag: start, test, send back, merge.
+- What waits for the person is first in its column and is answered there.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1865,6 +1872,18 @@ In: messages of the conversation. Out: asking any forge, Jira or Figma for a lin
 - In: the rows of works that are not merged.
 - Out: answering from the row; the rows of «Finished»; the headings of the projects.
 
+### the board (board, 27 dic 2026)
+
+In: the screen, its rule for each column, its filter by project, its buttons, dragging with the mouse.
+
+Out:
+- Columns of the person's own, limits per column, and moving Jira's cards: Tareas has Jira's own board.
+- An order kept by hand inside a column.
+- Tasks that are neither in Jira nor started.
+- Reading merges that Atril neither marks nor has just made from the board.
+- Closing works or answering a question of several choices: the card leads to Trabajo.
+- Dragging with the keyboard: each card has its button, which does the same.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2646,6 +2665,13 @@ its ceiling of lines.
 
 - Colours only from the tokens of the themes.
 - The name of the row for a screen reader keeps the state.
+
+### the board (board, 27 dic 2026)
+
+- Works, states, stages, issues and MRs are the ones the window already holds. QA has no push: it is asked for as W1587 says, only while the board is on screen.
+- It starts no agent and calls no Claude by itself.
+- 900×520 is the smallest window: the columns scroll sideways inside the screen, never the page.
+- Colours only tokens; texts through `t()`.
 
 ## Prior decisions
 
@@ -6538,6 +6564,37 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 - Q: the time of a work that did not ask? → A: since it ended; while it works or is stopped, none: Atril does not know since when it works (assumed)
 
 - Q: is the recommended one chosen by itself? → A: only in Automático, as today (W205); otherwise it is marked and the person presses it (assumed)
+
+### the board (board, 27 dic 2026)
+
+- W313: a merged work is done, whatever its agent says.
+- W116: «Reprobar todo» types the request into the live QA pane; W113's launch comes first when nothing is live.
+- W117, W118: what failed goes to the agent with `qa.bug` `to: 'agent'`.
+- M41–M43: a merge needs `confirmed === true`, and its question starts on «Cancelar».
+- The column is worked out and never stored: a stored one would disagree with the agent the first time it moved by itself.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A stored column per work | it lies as soon as the agent goes on by itself |
+| A drag library | one kind of drag, between four targets, is what the browser already does |
+| Another view of Tareas | Tareas is Jira's; half of the works have no issue |
+| Merging on the drop | a slip of the hand would publish code |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: who moves the cards? → A: they move by themselves, from what Atril already knows of each work; the person only pushes one when they want something to happen (assumed; if wrong, a stored column is another change)
+- Q: what does dragging do? → A: what the button of that card does, and nothing else; a drop that means nothing is refused in words (assumed)
+- Q: what goes in Tasks? → A: the Jira issues with no work yet, in the order of Tareas (assumed; tasks written by hand and not started need a store of their own, `night-queue` brings one)
+- Q: may a drop merge? → A: no: it asks in the card first, with the focus on «Cancelar» (assumed)
+- Q: are the questions answered in the card? → A: yes, with the card there is in «Todos», unfolded from the board's one (assumed)
+
+### After the cold read, 2026-12-25
+- Q: a merged work is swept away; what stays in Completado? → A: the merged works that are still there and the ten newest closed ones of the history, by their branch, as «Terminados» names them (assumed)
+- Q: what happens to a card between its merge and Atril marking the work? → A: the board remembers what it merged and shows it in Completado at once (assumed)
+- Q: how does it know that a test runs, with nothing that says so? → A: it asks while it is on screen, every 5 s for the works with a live test, and once for the others and again when their state changes (assumed; the constraint against polling said more than could be kept)
+- Q: does a start leave the board? → A: no: the card moves and the person stays (assumed)
+- Q: can a card go from En progreso straight to Completado? → A: no: a drop does only what a button of that card does, and nothing merges untested (assumed)
 
 ## Task breakdown
 

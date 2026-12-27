@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`row-cards` (W1673, W1681, W1682): cards
+`board` (W1576–W1588): board
 
 ## Next
 
