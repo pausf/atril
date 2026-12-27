@@ -233,7 +233,7 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
   }
   /** MC13: nobody does things with the door shut. */
   const kept = async (): Promise<{ on: boolean; acts: boolean }> => {
-    const s = await readFile(file(), 'utf8').then((text) => JSON.parse(text) as { on?: unknown; acts?: unknown } | null).catch(() => null)
+    const s = await readFile(file()).then((raw) => JSON.parse(String(raw)) as { on?: unknown; acts?: unknown } | null).catch(() => undefined)
     return { on: s?.on === true, acts: s?.on === true && s.acts === true }
   }
   const keep = async (what: { on: boolean; acts: boolean }): Promise<void> => {

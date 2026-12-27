@@ -357,3 +357,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/settings/OtherAi.tsx | BooleanLiteral | false — it asks as it opens, and asking is what makes it busy; an equivalent mutant
 - src/renderer/settings/OtherAi.tsx | UpdateOperator | presses.current-- — the count of presses only has to be another number; an equivalent mutant
 - src/renderer/settings/OtherAi.tsx | ArrayDeclaration | ["Stryker was here"] — a list that never changes is the same as an empty one; an equivalent mutant
+- src/main/mcp/door.ts | UpdateOperator | era-- — it is only compared with what it was: any other number tells the same; an equivalent mutant
+- src/main/mcp/tools.ts | ArrayDeclaration | ["Stryker was here"] — a text has none of the fields looked for in a row; an equivalent mutant
+- src/renderer/mcp/Leave.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/mcp/Leave.tsx | ArrowFunction | () => undefined — a clock of a card already gone: React ignores what it sets; an equivalent mutant
