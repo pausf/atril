@@ -2633,5 +2633,18 @@ export const ES: Record<string, string> = {
   'Create a repository': 'Crear un repositorio',
   'Change which notices reach the Mac': 'Cambiar qué avisos llegan al Mac',
   'Disconnect GitHub or GitLab': 'Desconectar GitHub o GitLab',
-  'Disconnect Jira': 'Desconectar Jira'
+  'Disconnect Jira': 'Desconectar Jira',
+  'All up to date': 'Todo al día',
+  'Nothing is going on now': 'Ahora no hay nada en marcha',
+  '1 waits for you': '1 te espera',
+  '{n} wait for you': '{n} te esperan',
+  '{n} working': '{n} en marcha',
+  '1 ready': '1 listo',
+  '{n} ready': '{n} listos',
+  'Ready@@works': 'Listos',
+  'See changes': 'Ver cambios',
+  'new@@file': 'nuevo',
+  'It is not a file that can be read here, or it is not there any more.': 'No es un archivo que se pueda leer aquí, o ya no está.',
+  'It is over 1 MB: look at it on your Mac.': 'Pasa de 1 MB: míralo en tu Mac.',
+  'No line of it has changed.': 'No ha cambiado ninguna línea.'
 }

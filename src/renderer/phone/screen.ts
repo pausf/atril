@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 /** PH18: what is on screen; nothing, the works. In the history, so the phone's own gesture goes back. */
 export interface Screen {
   work?: string
+  /** PH40: what that work has changed, over its conversation or the works. */
+  changes?: true
   /** A new task. */
   fresh?: true
   /** PH24: the MRs, and the one that is open as it was listed: approved, the next listing may not have it. */
