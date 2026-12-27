@@ -125,7 +125,9 @@ it('each subagent says what it is at, and pressed, all it did', async () => {
   now({ alive: false })
   await later(3000)
   await settled()
-  expect(cards()[1]!.at(-1)).toBe('cortado')
+  // Of these there is no knowing for how long they ran.
+  expect(cards()[1]).toEqual(['Bare', '', 'Ask Bare', 'cortado'])
+  expect(cards()[2]![1]).toMatch(/^1 min/)
   expect(document.querySelector('article .ph-dot')!.className).toBe('ph-dot stopped')
 })
 
@@ -184,7 +186,7 @@ it('a line is spoken about', async () => {
   expect(args![2]).toContain('src/a.ts')
   expect(args![2]).toContain('TWO')
   expect(args![2]).toContain('Lower case')
-  expect(screen.getByText('Enviado')).toBeTruthy()
+  expect(screen.getByText('Enviado')).toBe(document.activeElement)
   expect(screen.queryByRole('textbox')).toBeNull()
   await press('línea 2 +TWO')
   expect(screen.queryByText('Enviado')).toBeNull()
@@ -232,4 +234,75 @@ it('what does not land keeps its words', async () => {
   await press('Pedírselo a Claude')
   expect(calls('write')).toHaveLength(sent + 1)
   expect(calls('write').at(-1)![1]).toEqual({ questions: [], next: 0, idle: true })
+})
+
+it('why it did not land is there for who looked away meanwhile', async () => {
+  await boot()
+  await openFile()
+  await press('línea 1 one')
+  write('Rename it')
+  let land: (s: Said<unknown>) => void = () => undefined
+  mac['write'] = () => new Promise((done) => (land = done))
+  await press('Pedírselo a Claude')
+  await press('Chat')
+  await openFile()
+  await press('línea 1 one')
+  expect([box().readOnly, alerts()]).toEqual([true, []])
+  await act(async () => land({ silent: true }))
+  expect([alerts(), box().value]).toEqual([['Tu Mac no ha respondido: no sé si ha llegado.'], 'Rename it'])
+  await settled()
+  // It is that line's: not the other's.
+  await press('línea 2 +TWO')
+  expect(alerts()).toEqual([])
+
+  // The same in the conversation.
+  await press('Chat')
+  write('Hurry')
+  await press('Enviar')
+  await press(/^Equipo/)
+  await act(async () => land({ ok: { error: 'No.' } }))
+  await press('Chat')
+  expect([alerts(), box().value]).toEqual([['No.'], 'Hurry'])
+  // It is of those words: with none left, there is nothing to say.
+  write('')
+  expect(alerts()).toEqual([])
+  write('Hurry')
+  mac['write'] = { ok: { ok: true } }
+  await press('Enviar')
+  expect([alerts(), box().value]).toEqual([[], ''])
+  // That what came before could not be read is of that look alone.
+  mac['page'] = { ok: { messages: [{ id: '1', kind: 'agent', text: 'Hi' }], more: true, cursor: 'c' } }
+  await later(3000)
+  await settled()
+  mac['page'] = { silent: true }
+  await press('Mensajes anteriores')
+  expect(alerts()[0]).toMatch(/^Tu Mac no ha respondido/)
+  await press(/^Equipo/)
+  await press('Chat')
+  expect(alerts()).toEqual([])
+})
+
+it('a press just after the Mac is back counts for nothing', async () => {
+  await boot()
+  mac['answer'] = { ok: { ok: true } }
+  now({ state: 'needs-you', wait: { kind: 'permission', questions: [], next: 0, idle: false, permission: { tool: 'Bash', summary: 'pnpm test' } } })
+  await later(3000)
+  await settled()
+  const allow = (): boolean => fireEvent.click(screen.getByRole('button', { name: 'Permitir' }))
+  // It is lost: a line comes over the question, and the question goes down.
+  act(() => void window.dispatchEvent(new Event('offline')))
+  await later(0)
+  expect(screen.getByText(/^Reconectando con tu Mac/)).toBeTruthy()
+  expect(allow()).toBe(false)
+  await settled()
+  // Back: the line goes, and the question goes up.
+  act(() => void window.dispatchEvent(new Event('online')))
+  await later(0)
+  expect(screen.queryByText(/^Reconectando con tu Mac/)).toBeNull()
+  expect(allow()).toBe(false)
+  expect(calls('answer')).toEqual([])
+  await settled()
+  allow()
+  await later(0)
+  expect(calls('answer')).toHaveLength(1)
 })

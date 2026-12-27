@@ -8,7 +8,7 @@ import { useT } from '../ui'
 import { BotAnswer } from './Answer'
 import { Back } from './Back'
 import { MacContext, refusal, useFollowed, whyNot } from './mac'
-import { useStill } from './screen'
+import { useStill, useWhy } from './screen'
 import { Box, openWeb } from './Talk'
 
 /** PH58: a bot's conversation. */
@@ -19,7 +19,7 @@ export function BotTalk({ id }: { id: string }) {
   const still = useStill(box)
   const [bot, setBot] = useState<Extract<PhoneTalk, { id: string }> | null>(null)
   const [no, setNo] = useState('')
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useWhy(`bot ${id}`)
   const read = useFollowed<PhoneTalk>(
     'bot',
     [id],
@@ -36,7 +36,7 @@ export function BotTalk({ id }: { id: string }) {
   const last = bot?.turns.at(-1)
   useLayoutEffect(() => {
     box.current!.scrollTop = box.current!.scrollHeight
-  }, [bot?.turns.length, last?.state, wait?.id])
+  }, [last?.id, last?.state, wait?.id])
   const send = async (text: string): Promise<boolean> => {
     const why = refusal(t, await ask<BotResult>('bot-say', id, text))
     setFailed(why)

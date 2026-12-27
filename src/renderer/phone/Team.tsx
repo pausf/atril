@@ -45,7 +45,7 @@ function Member({ m: { type, startedAt, endedAt, ask, prompt, steps, count, said
         <button type="button" className="ph-open" aria-expanded={open} onClick={() => setOpen(!open)}>
           {type}
         </button>
-        <small>{duration(t, (endedAt ?? Date.now() / 1000) - startedAt)}</small>
+        <small>{how !== 'stopped' && duration(t, (endedAt ?? Date.now() / 1000) - startedAt)}</small>
       </h3>
       <p>{asked}</p>
       {at && <p className="ph-of ph-line">{at}</p>}

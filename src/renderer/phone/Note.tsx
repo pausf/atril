@@ -1,20 +1,24 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { MrPageLine } from '../../preload/api'
 import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
 import { messageOf } from '../code/asks'
 import { useT } from '../ui'
 import { MacContext, refusal } from './mac'
-import { useDraft, useGoing } from './screen'
+import { useDraft, useGoing, useWhy } from './screen'
 
 /** PH57: what to ask the agent about a line. */
 export function Note({ work: { id, wait }, path, line }: { work: PhoneWork; path: string; line: MrPageLine }) {
   const t = useT()
   const { ask, look } = useContext(MacContext)
   const n = line.new!
-  const [words, setWords] = useDraft(`line ${id} ${path} ${n}`)
-  const [busy, going] = useGoing(`line ${id} ${path} ${n}`)
-  const [failed, setFailed] = useState('')
+  const at = `line ${id} ${path} ${n}`
+  const [words, setWords] = useDraft(at)
+  const [busy, going] = useGoing(at)
+  const [failed, setFailed] = useWhy(at)
   const [sent, setSent] = useState(false)
+  const said = useRef<HTMLParagraphElement>(null)
+  // The box it was written in goes: the focus stays here, and it is read out.
+  useEffect(() => said.current?.focus(), [sent])
   const first = wait?.kind === 'question' || wait?.kind === 'permission'
   const give = async (): Promise<void> => {
     const text = messageOf([{ id: 0, path, first: n, from: n, to: n, code: line.text, words }])
@@ -27,7 +31,7 @@ export function Note({ work: { id, wait }, path, line }: { work: PhoneWork; path
   }
   if (sent)
     return (
-      <p role="status" className="ph-note">
+      <p ref={said} role="status" tabIndex={-1} className="ph-note">
         {t('Sent')}
       </p>
     )

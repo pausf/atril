@@ -114,3 +114,22 @@ it('what a bot does not get stays in the box', async () => {
   await press('Enviar')
   expect([alerts(), box().value]).toEqual([[], ''])
 })
+
+it('why a bot did not get it is there for who left meanwhile, and what is new is in sight', async () => {
+  let land: (s: Said<unknown>) => void = () => undefined
+  const all = Array.from({ length: 30 }, (_, n) => turn(`${n}`))
+  mac = { bot: talk(all, [leave]), 'bot-say': () => new Promise((done) => (land = done)) }
+  await boot([leave])
+  fireEvent.change(box(), { target: { value: 'Hello' } })
+  await press('Enviar')
+  await press('Volver')
+  await act(async () => land({ silent: true }))
+  await press('Ada', document.querySelector<HTMLElement>('.ph-balloon')!)
+  expect([alerts(), box().value]).toEqual([['Tu Mac no ha respondido: no sé si ha llegado.'], 'Hello'])
+  // As many as there were, but another at the end.
+  const main = screen.getByRole('main')
+  Object.defineProperty(main, 'scrollHeight', { configurable: true, value: 700 })
+  mac['bot'] = talk([...all.slice(1), turn('new')], [leave])
+  await later(3000)
+  expect(main.scrollTop).toBe(700)
+})

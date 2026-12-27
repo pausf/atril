@@ -57,7 +57,7 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 
 - **PH54** While a work is open, the page shall show under its title three tabs, «Chat», «Team» with how many subagents run, as the home says it (PH53), and «Changes» with how many files, the number only when it is known and not zero; pressing one shall show that side, and the phone's back gesture shall leave the work from any of them. «See changes» of a card shall open the work on «Changes».
   Proof: src/renderer/phone/team.test.tsx a work has three sides, and going back leaves it
-- **PH55** While «Team» is on screen, the page shall ask with each look of the works for the subagents of that work, and list them as PH56 orders them, each with its kind, how long it has run or ran, what it was asked in a line, its last step or, once it ended, the first line of its answer, and how many steps, of the latest 200; the step of Libretto with its parts is in the heading, that every side has. Pressed, one shall show its whole ask as the Mac keeps it when it says more than that line, its latest steps and its answer. Without subagents it shall say so.
+- **PH55** While «Team» is on screen, the page shall ask with each look of the works for the subagents of that work, and list them as PH56 orders them, each with its kind, how long it has run or ran (nothing when it was cut off: it is not known), what it was asked in a line, its last step or, once it ended, the first line of its answer, and how many steps, of the latest 200; the step of Libretto with its parts is in the heading, that every side has. Pressed, one shall show its whole ask as the Mac keeps it when it says more than that line, its latest steps and its answer. Without subagents it shall say so.
   Proof: src/renderer/phone/team.test.tsx each subagent says what it is at, and pressed, all it did
   Proof: src/renderer/phone/team.test.tsx the team is asked for only while it is on screen
 - **PH56** When a phone asks for `team` with a work, the system shall answer its subagents joined by id, those that run first and the latest of each first, with what each was asked (its description, and its prompt), its latest 40 steps and how many of them the Mac read, and its answer; in all three a file of the work from its folder and the home as `~`; a subagent whose transcript cannot be read shall come with its kind, its times and its description alone.
@@ -65,9 +65,11 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 - **PH57** When a line of a changed file is pressed, the page shall open a box under it with its number; «Ask for it» shall give the agent the file, the line, its code and the words by the message box's door, and close the box saying «Sent»; if it does not land, the box shall stay with the words and why. While the agent waits for a question or a permission, the box shall say to answer it first and not send. A line that was removed shall take no words. One box is open at a time in a file; the words of each line are its own and stay with its number (PH19), also after folding the file, leaving, or the agent writing it again; what is sent is the line as it is on screen.
   Proof: src/renderer/phone/team.test.tsx a line is spoken about
   Proof: src/renderer/phone/team.test.tsx what does not land keeps its words
+  Proof: src/renderer/phone/team.test.tsx why it did not land is there for who looked away meanwhile
 - **PH58** When the name of a bot is pressed in the balloon or among all that wait, the page shall open its conversation over the home: what it was asked and what it answered, oldest first, with how each message stands, the first thing it waits for with its answers, as its balloon has it, and a box to write to it. What is written shall stay in the box until it lands, and be in the conversation as soon as it does.
   Proof: src/renderer/phone/bot.test.tsx a bot is talked to
   Proof: src/renderer/phone/bot.test.tsx what a bot does not get stays in the box
+  Proof: src/renderer/phone/bot.test.tsx why a bot did not get it is there for who left meanwhile, and what is new is in sight
 - **PH59** When a phone asks for `bot` with its id, the system shall answer its name, its face, what it waits for and its latest 30 messages; with one that OpenBot no longer lists, that it is gone; with OpenBot closed, that it is, and the page shall keep what it had read. When it asks for `bot-say`, the system shall send the text through the window's own handler.
   Proof: src/main/phone/ops.test.ts a bot's conversation is read and written in
 - **PH21** (amended) If the Mac does not answer, or the phone says that it has no network, then every screen of the page shall say, in a line under its title that stays in sight however far one has scrolled, «Reconnecting with your Mac…» and from when what is seen is: the last look at the works, or in the MRs the last reading of theirs; when nothing was ever read, or the clocks do not agree, what PH22 and the pairing already say. It shall keep what is seen on screen, go on asking each 3 seconds and at once when the network is back, and take the line away when it answers. What is written meanwhile shall stay in its box.
@@ -86,6 +88,7 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
   Proof: src/renderer/phone/bot.test.tsx a bot is talked to
 - **PH23** (amended) If something moves in the home, in all that waits, in the MRs, in one of them, in any side of a work, in the search or in a bot's conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
   Proof: src/renderer/phone/phone.test.tsx a press just after something moved counts for nothing
+  Proof: src/renderer/phone/team.test.tsx a press just after the Mac is back counts for nothing
 
 ## Approach
 
@@ -104,6 +107,17 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 ### Validation and rollback
 
 The proofs named above, red first; the app driven at 390 px, light and dark. Rollback: revert the request.
+
+## Review findings
+
+A cold reviewer ran the 20 proofs: all passed. Three findings and two questions.
+
+- should-fix · sometimes · sticks: the line «Reconnecting» comes and goes over what is pressed, and nothing held a press just after it (PH23). Fixed: that line is watched too.
+- should-fix · sometimes · sticks: why words did not land was lost with the side that was closed meanwhile (PH57, PH58). Fixed: it is kept while the words are.
+- should-fix · sometimes · sticks: a subagent that was cut off went on counting its time (PH55). Fixed: it shows none.
+- Question: where the focus goes once a line is asked for. Fixed: to «Sent».
+- Question: what is new in a bot's conversation past its 30 messages was not scrolled to. Fixed: it follows the last one, not how many.
+- Left: a bot's conversation goes to its end when its state changes, also while older turns are read.
 
 ## Checklist
 

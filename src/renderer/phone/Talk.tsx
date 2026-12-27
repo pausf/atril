@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon'
 import { useT } from '../ui'
 import { Answer, Changed } from './Answer'
 import { MacContext, refusal, useFollowed } from './mac'
-import { useDraft, useGoing, useStill } from './screen'
+import { useDraft, useGoing, useStill, useWhy } from './screen'
 
 /** So near the end that what comes next is followed. */
 const NEAR = 80
@@ -23,7 +23,8 @@ export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
   const [reading, setReading] = useState(false)
   /** What was sent and the conversation has not yet: with how many of the person's messages it had. */
   const [sent, setSent] = useState<{ text: string; after: number }[]>([])
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useWhy(id)
+  const [unread, setUnread] = useState('')
   const box = useRef<HTMLElement>(null)
   /** How far from its end it is to be left: 0 follows it. */
   const fromEnd = useRef(0)
@@ -51,7 +52,8 @@ export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
     if ('ok' in r && 'messages' in r.ok) {
       const { ok } = r
       setPage((was) => (was && 'messages' in was ? { ...ok, messages: [...ok.messages, ...was.messages] } : was))
-    } else setFailed(t('Your Mac did not answer. Try again.'))
+      setUnread('')
+    } else setUnread(t('Your Mac did not answer. Try again.'))
   }
   const send = async (text: string): Promise<boolean> => {
     const why = refusal(t, await ask<PhoneAnswer>('write', id, wait ?? null, text), t('It changed while you were writing: look at what it asks now.'))
@@ -99,7 +101,7 @@ export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
         )}
       </main>
       <p role="alert" className="ph-why">
-        {failed}
+        {failed || unread}
       </p>
       {/* A question is answered in its card, that has a place for other words. */}
       {!(question && !question.multiSelect) && <Box name={id} label={t('Write to the agent')} onSend={send} />}
