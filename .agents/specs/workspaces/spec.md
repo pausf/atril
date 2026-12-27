@@ -7210,6 +7210,9 @@ A cold reader found, before any code, that an end of turn with a question is `ne
   Proof: src/main/packaging.test.ts the terminal's helper can run
 - **W1690** While `record` runs, when no screencast frame has come for `stillMs` (200) after the last one, it shall keep one photo of the page as the next frame, unless a frame came meanwhile or the recording stopped: Chrome drops a change that lands while the frame before it waits for its ack.
   Proof: scripts/cdp-record.test.ts a screen that goes still is recorded as it ended
+- **W1691** When main asks Claude one question and reads one answer (a score, a review, a draft, a new MR's words, a split, a refined request), it shall do it through `oneShot`, which passes no tool of Claude Code's (`--tools ''`), none of the person's MCP servers (`--strict-mcp-config`, for the first flag leaves them in) and not the browser: what goes in is written by others.
+  Proof: src/main/oneshot.test.ts one question to Claude carries no tool and no server of the person
+  Proof: src/main/oneshot.test.ts nobody asks Claude by hand
 - **W161** When the terminal gets that error for the workspace it is showing, it shall show over the empty terminal a problem titled with the `error` field, «Tu agente sigue en tmux: solo falla esta vista.» under it and the detail folded; an answer for a workspace no longer shown is dropped.
   Proof: src/renderer/terminal.test.ts a terminal that cannot attach says so
 - **W162** «Volver a intentar» shall ask to attach again with the terminal's current size; on `{ ok: true }` the problem goes, and on another error it is replaced by the new one.

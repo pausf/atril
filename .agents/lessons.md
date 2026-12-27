@@ -2574,3 +2574,9 @@ Class: should-fix · sometimes · sticks
 
 A video showed a card without its reason while the page had it: the recorder had lost the last change before the screen went still. A video that contradicts the page is compared with a photo taken in the same second.
 Check: scripts/cdp-record.test.ts «a screen that goes still is recorded as it ended»
+
+## 2026-12-27 · one-shot · 6→7
+Class: blocks · rare · sticks
+
+`--tools ''` was taken for «no tools», and it only takes away those of Claude Code: a diff written by a stranger was read with the person's own MCP servers at hand. The same line was copied in six places, so it was wrong in six.
+Check: src/main/oneshot.test.ts «nobody asks Claude by hand»
