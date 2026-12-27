@@ -88,7 +88,7 @@ export function Kube({ shown, onCount }: { /** It is the section on screen. */ s
                       : t('Finish in the Terminal, and then check again.')
                     : [podsTrouble(t, wrong!.trouble, name), wrong!.trouble === 'signed-out' && !wrong!.way && t('Whoever runs the cluster gives you a new way in.')].filter(Boolean).join(' ')
           return (
-            <li key={name} className={typeof state === 'object' ? 'bad' : state}>
+            <li key={name} className={typeof state === 'object' ? 'out' : state}>
               <i aria-hidden="true" />
               <p title={wrong?.detail || undefined}>
                 <strong>{name}</strong>

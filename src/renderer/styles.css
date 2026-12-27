@@ -11597,7 +11597,7 @@ p.ch-ev :is(span, code) {
 .kube li.in i {
   background: var(--ok);
 }
-.kube li.bad i {
+.kube li.out i {
   background: var(--bad);
 }
 .kube li p {
