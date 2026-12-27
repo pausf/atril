@@ -14,6 +14,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
+import { clearTimeout, setTimeout } from 'node:timers'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { attachVerified, connectOverCdp } from './cdp-drive.mjs'
 
@@ -159,19 +160,32 @@ export async function launch({ root, seed, spawn = nodeSpawn, attach = (port, to
 }
 
 /** Screencast frames of `page` while `drive(page)` runs, encoded with their real timing to `<out>.mp4` and `<out>.gif`. */
-export async function record(page, out, drive, { exec = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit' }), tmpRoot = tmpdir() } = {}) {
+export async function record(page, out, drive, { exec = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit' }), tmpRoot = tmpdir(), stillMs = 200 } = {}) {
   const dir = mkdtempSync(join(tmpRoot, 'frames-'))
   try {
     const cdp = await page.context().newCDPSession(page)
     const frames = []
     const acks = []
     let stopped = false
+    let quiet
+    const keep = (data, ts) => {
+      const file = join(dir, `f${String(frames.length).padStart(5, '0')}.jpg`)
+      writeFileSync(file, Buffer.from(data, 'base64'))
+      frames.push({ file, ts })
+    }
+    // Chrome drops a change that lands while the frame before it waits for its ack, and says nothing more until the
+    // next one: a screen that goes still is photographed, so the video holds how it ended.
+    const still = async () => {
+      const [seen, ts] = [frames.length, Date.now() / 1000]
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 }).catch(() => undefined)
+      if (shot?.data && !stopped && frames.length === seen) keep(shot.data, ts)
+    }
     cdp.on('Page.screencastFrame', (f) => {
       // Frames still in flight after the stop would land in a folder about to go.
       if (stopped) return
-      const file = join(dir, `f${String(frames.length).padStart(5, '0')}.jpg`)
-      writeFileSync(file, Buffer.from(f.data, 'base64'))
-      frames.push({ file, ts: f.metadata?.timestamp ?? Date.now() / 1000 })
+      keep(f.data, f.metadata?.timestamp ?? Date.now() / 1000)
+      clearTimeout(quiet)
+      quiet = setTimeout(still, stillMs)
       acks.push(cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined))
     })
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 })
@@ -182,6 +196,7 @@ export async function record(page, out, drive, { exec = (cmd, args) => execFileS
     } finally {
       await cdp.send('Page.stopScreencast').catch(() => undefined)
       stopped = true
+      clearTimeout(quiet)
       await Promise.all(acks)
     }
     const list = join(dir, 'list.txt')

@@ -863,6 +863,23 @@ While a QA runs, whoever is in that work's conversation sees the screen it is te
 - The agent says «he abierto la MR» with its address: below there is a card with its title, its project, its number and how it stands, and a press opens it inside Atril.
 - A pasted task or Figma file is told apart at a glance.
 
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+From a message of the agent the person takes it elsewhere without copying and pasting: to an app of the Mac, as a picture, to the work's Jira task or to its MR. Nothing leaves without a press that names where it goes.
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- ⌘F in a conversation opens a box; a word gives the messages that say it, the latest first, each with who said it, when and the words around; a press goes to that message, however far back it is.
+- A message is kept with one press under it, and is found in the same place, also after the conversation is gone.
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- When a turn ends, up to three answers to it are over the message box; a press writes one there, to be sent or changed.
+
+### one card per work (row-cards, 27 dic 2026)
+
+At a glance each work is one box that says who it is, how it is in words, and what it wants from the person without opening it. Nothing moves when the pointer goes over it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1827,6 +1844,27 @@ In: the run's card, in the conversation and in «Todas las pruebas» (it is the 
 
 In: messages of the conversation. Out: asking any forge, Jira or Figma for a link; links in the bots' chat, in an MR's comments and in the subagents' text; other sites; a preview picture; links in code blocks.
 
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- In: the agent's messages, one at a time.
+- Out: the person's own messages; several at once; the whole conversation; pictures attached to a Jira or MR comment; Slack or mail of Atril's own (the Mac's menu has them).
+- Already there and not touched: copy as text (W1616), open in the editor (W1495), open in the browser (W1472).
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- In: what the person and the agent said in the conversation of the work that is open.
+- Out: a sent text that has not arrived yet; other works and closed ones (`search-everything`); what the tools did and answered; searching by meaning (it would spend the plan); notes or names on what is kept; replacing.
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- In: the conversation on screen.
+- Out: suggestions by Claude; the person's own phrases; dictating; the terminal's view.
+
+### one card per work (row-cards, 27 dic 2026)
+
+- In: the rows of works that are not merged.
+- Out: answering from the row; the rows of «Finished»; the headings of the projects.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2588,6 +2626,26 @@ its ceiling of lines.
 
 - A link in a message is data: main only reads its text and looks it up in what it already has.
 - A card is a button, by keyboard too; its state is said in words, not only by its colour. Both themes, colours by token.
+
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- Tokens live only in main. Main checks what the window asks: the MR has to be in its latest lists; the task is the work's own `jiraKey`, never one the window names.
+- The words go as they are: an agent's message is data, and Atril runs nothing of it.
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- No Claude call and nothing sent out: main reads the transcript, read only, as W1462 does.
+- What is written in a transcript is data: it is shown as text, never as Markdown nor as an address, in the list.
+- A conversation can be of hundreds of megabytes: a search is dropped as soon as another one is asked for.
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- No Claude call, and nothing new read from main.
+
+### one card per work (row-cards, 27 dic 2026)
+
+- Colours only from the tokens of the themes.
+- The name of the row for a screen reader keeps the state.
 
 ## Prior decisions
 
@@ -6422,6 +6480,65 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: which message? → A: the agent's and the person's, under their text; the text keeps its link as it is (assumed)
 - Q: where does it lead? → A: an MR of the lists opens in Atril's MR screen; everything else, in the browser, as links do (assumed)
 
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- The MR gets the message with the existing reply to its general conversation (M21), and Jira with one new comment: F56 edits its own comment, the contract's, and this one never touches it.
+- Markdown: the forges read it as it is; Jira gets paragraphs, lists and code as its own document, and what it does not know as it was written: a line-by-line reading in main, of one level of list. Ceiling: a nested list keeps its lines and loses its steps.
+- The work's MR is found by its branch and its project: the one of a fork with a branch of the same name would be offered too, as the lists do not say which is a fork's. The button names the MR.
+
+#### Decision log, answers as given (2026-12-26)
+- Q: a screen of its own to share, or the Mac's menu? → A: the Mac's: it knows the person's apps (assumed)
+- Q: post to Jira and to the MR on one press? → A: no: others read it. A box shows the words, to be changed, and its button says where they go (assumed)
+- Q: which MR is the work's? → A: the one in any of the three lists whose branch and project are the work's, a work of review included; main matches it, since only main knows the repo's origin; with none, the way is not there (assumed)
+- Q: closing the box with words changed? → A: they are kept for that message until posted or the app is closed, so nothing has to be asked (assumed)
+- Q: a picture of a message taller than the window? → A: what is in sight, and it is said (assumed)
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- Capitals and accents do not count: «sesion» finds «Sesión». The words are looked for as one piece, as they are written. Ceiling: words that another mark splits (`_se_sión`, a link) are not found.
+- What is kept is a copy of the words with the id of its message, and not only its id: the transcript is Claude Code's, which deletes it by itself after some weeks.
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: one screen for searching and another for what is kept? → A: one place, opened with ⌘F: with nothing written it shows what is kept, with words, what matches (assumed). If wrong: a second button.
+- Q: only what is loaded, or the whole conversation? → A: the whole of it, read in main (assumed): what is loaded is only the last sixty messages.
+- Q: all the works? → A: no, that is `search-everything`, queued apart (assumed).
+- Q: where is what is kept? → A: with its words, in Atril's folder, so it is still there when Claude Code deletes the conversation (assumed).
+- Q: dictate and suggested next steps? → A: another change; nothing here waits on them (assumed).
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- A suggestion is written in the box and never sent by its press.
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: who thinks the suggestions, Claude? → A: no, Atril, by what it already knows of the turn (assumed): asking Claude would spend the plan at the end of every turn.
+- Q: does a press send it? → A: no, it writes it in the box (assumed): nothing goes to the agent that the person has not seen written.
+- Q: a button to dictate? → A: not here (assumed): the Mac already dictates in any text box with its own key, and a button for it cannot be tried without turning on the person's microphone.
+
+A cold reader found, before any code, that an end of turn with a question is `needs-you` and never `done` (W219), as is any end in Entrada, Spec or Plan (W1161): the first draft's «Sí, adelante» would never have been seen. Settled here: both states. Also settled: a message just sent hides the group, a turn that ends in tools offers nothing, only `Bash` is a command, any edited file counts, and «Mensajes nuevos» goes first.
+
+### one card per work (row-cards, 27 dic 2026)
+
+- The open work is told by its edge, with no bar of colour and no box inside another (Pau, 26 dic 2026).
+- A class of one plain word that a row uses as a state (`live`) is nobody's own style: the chat's live card, called the same, put its box around every row.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the other four proposals | the person chose this one |
+| a close button that keeps its own place | it takes 24 px of every name for something used once per work |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: which of the five? → A: La 2
+- Q: how much of a long question? → A: three lines, and whole in its title: a list of works has to stay a list (assumed)
+- Q: the close button, that the picture does not show? → A: over the time when the pointer or the keyboard is on the card, and always on a stopped one (assumed)
+- Q: a work that is building? → A: its state and then its step, «Trabajando · Construir · 1 de 3 partes» (assumed)
+- Q: the time of a work that did not ask? → A: since it ended; while it works or is stopped, none: Atril does not know since when it works (assumed)
+
+- Q: is the recommended one chosen by itself? → A: only in Automático, as today (W205); otherwise it is marked and the person presses it (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7124,6 +7241,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W160** When `atril:term:attach` is asked, main shall answer `{ ok: true }` once the tmux client started, `{ ok: false }` for an unknown or not-alive workspace, and, if starting the client throws, `{ error: «No he podido abrir la terminal de {branch}.», detail }` with the thrown message as `detail`, keeping no client for that workspace; it never rejects.
   Proof: src/main/pty.test.ts a client that cannot start answers an error and keeps nothing
+- **W1689** After `pnpm install`, `node-pty`'s `spawn-helper` shall be executable in both architectures, without `pnpm run rebuild`: the package ships it without the permission.
+  Proof: src/main/packaging.test.ts the terminal's helper can run
+- **W1690** While `record` runs, when no screencast frame has come for `stillMs` (200) after the last one, it shall keep one photo of the page as the next frame, unless a frame came meanwhile or the recording stopped: Chrome drops a change that lands while the frame before it waits for its ack.
+  Proof: scripts/cdp-record.test.ts a screen that goes still is recorded as it ended
+- **W1691** When main asks Claude one question and reads one answer (a score, a review, a draft, a new MR's words, a split, a refined request), it shall do it through `oneShot`, which passes no tool of Claude Code's (`--tools ''`), none of the person's MCP servers (`--strict-mcp-config`, for the first flag leaves them in) and not the browser: what goes in is written by others.
+  Proof: src/main/oneshot.test.ts one question to Claude carries no tool and no server of the person
+  Proof: src/main/oneshot.test.ts nobody asks Claude by hand
 - **W161** When the terminal gets that error for the workspace it is showing, it shall show over the empty terminal a problem titled with the `error` field, «Tu agente sigue en tmux: solo falla esta vista.» under it and the detail folded; an answer for a workspace no longer shown is dropped.
   Proof: src/renderer/terminal.test.ts a terminal that cannot attach says so
 - **W162** «Volver a intentar» shall ask to attach again with the terminal's current size; on `{ ok: true }` the problem goes, and on another error it is replaced by the new one.
@@ -7722,12 +7846,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/doctor.test.ts rg is not a doctor row
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
-- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, as its fact, the next question's text for a `question`, «Asks for permission» for a `permission`, «Finished its turn» for any other kind, or «Sent» once every question of the call is answered, whole in its `title`; the row shall show no option, «Otra…», text field or answer button. Ceiling: one test holds a case per clause.
+- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button the next question's text for a `question`, and as its fact «Asks you»; for a question whose text is not known «Asks you something», for a `permission` «Asks for permission», for any other kind «Finished its turn», and «Sent» once every question of the call is answered, each as its fact; the text whole in its `title`; the row shall show no option, «Otra…», text field or answer button. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
 - **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) over its message box, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
-- **W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis` and `color: var(--you-text)`. Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window.
-  Proof: src/renderer/components/agentcard.test.tsx the needs-you row stays one line
+- **W802** `styles.css` shall show a row's question over up to three lines, and what a row that needs the person says as its fact in one line, in `--you-text`. Ceiling: jsdom has no layout; the rules are read from the file and the lines are seen in the real window.
+  Proof: src/renderer/components/agentcard.test.tsx what needs you is amber and one line
+  Proof: src/renderer/projects.test.ts a work is one card
 ### One screen header (one-screen-header, 9 dic 2026)
 
 - **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
@@ -8162,8 +8287,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Rows readable at a glance (scan-rows, 22 dic 2026)
 
-- **W1422** A row that needs the person shall carry no border or background of its own: its mark and its fact say it.
-  Proof: src/renderer/rows.test.ts the selected row keeps its look while it needs you
+- **W1422** A row that needs the person shall carry no edge or background of its own: its mark and its words say it.
+  Proof: src/renderer/projects.test.ts a work is one card
 - **W1423** The row of a work that is stopped or merged shall carry the class `over`, and no other.
   Proof: src/renderer/rows.test.ts close shows on the selected row and on works that are over
 - **W1424** While a work's flow is unknown or `no-libretto`, its row shall show no step and no bar.
@@ -8238,10 +8363,11 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/projects.test.ts works hang from their project in one order
 - **W1453** A group's heading shall be a button with `aria-expanded` that holds the repo's id and its first two letters, followed by its number of works when there is any; pressing it shall fold the group, remembered as W28 does; while folded it shall show one mark, that of its first work in the order needs-you, to review, working, or none. Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a folded project shows its most urgent work
-- **W1454** The row of a work that is not merged shall hold one mark for its state, the first that applies of: a grey dot while it is stopped or paused, an amber dot while `needs-you`, a green ring while its flow is `landed` and it has no accepted commit, a spinner while `working`, and an empty slot otherwise; with the state's words («To review» for the ring) as its `title` and as text for a screen reader. Ceiling: one test holds a case per mark and one per pair that can hold at once; any accepted commit clears the ring, so later commits do not bring it back.
+- **W1454** The row of a work that is not merged shall hold one mark for its state, the first that applies of: a grey dot while it is stopped or paused, an amber dot while `needs-you`, a green ring while its flow is `landed` and it has no accepted commit, a spinner while `working`, a green dot while `done`, and none otherwise; with the state's words («To review» for the ring) as its `title` and as text for a screen reader. Ceiling: one test holds a case per mark and one per pair that can hold at once; any accepted commit clears the ring, so later commits do not bring it back.
   Proof: src/renderer/projects.test.ts a row has one mark with its words
-- **W1455** Under the name, the row of a work that is not merged shall show one fact, the first that applies of: the state's words while it is stopped or paused; W800's line; W933's line; W914's text; «To review» while its mark is the green ring; the step's name with «{closed} of {total} parts» when it has a checklist; the state's words. While it is `working` with a checklist it shall also show a bar whose width is closed over total. It shall show no repo, model, automatic mode, subagents, clashes or last action. Ceiling: one test holds a case per fact and one per neighbouring pair.
+- **W1455** Beside its mark, the row of a work that is not merged shall say one fact, the first that applies of: the state's words while it is stopped or paused; W800's; W933's line; W914's text; «To review» while its mark is the green ring; the step's name with «{closed} of {total} parts» when it has a checklist, after the state's words while it is `working`; the state's words. While it is `working` with a checklist it shall also show a bar whose width is closed over total. It shall show no repo, model, automatic mode, subagents, clashes or last action. Ceiling: one test holds a case per fact and one per neighbouring pair.
   Proof: src/renderer/projects.test.ts a row says one fact, the most useful first
+  Proof: src/renderer/rows.test.ts a row says its step and how far it is
 - **W1456** While a work's hits share files or ids, its header shall show W168's and W311's lines, with their titles; the sidebar shall show neither.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
 - **W1457** When the «+» of a group, named «New task in {repo}», is pressed, the new-task dialog shall open with that repo chosen; a group whose folder is missing, that is not a git repo or whose repo is not in `repos.json` shall show no «+» and, beside its name, «Folder not found», «Not a git repo» or «Not in your repos». Ceiling: one test holds a case per clause.
@@ -8254,9 +8380,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/panel.test.ts the Libretto panel hides at any width and stays hidden
 - **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; a hidden sidebar shall come back for it (W1574).
   Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
-- **W1461** `styles.css` shall give a row's name and its fact one line each, cut with an ellipsis, and `.ws-close` a place that is always kept, `visibility: hidden` unless its row is hovered, holds the focus or is the selected one, or it carries `over`; the selected row a raised background with a 2 px `--ring` edge that a row that needs the person keeps. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
-  Proof: src/renderer/projects.test.ts the close button never moves a row
-
+- **W1461** `styles.css` shall make the row of a work that is not merged one box with a 1 px `--line` edge over `--card`, whose only change when it is the selected one is a `--sub` edge; give its name and its fact one line each, cut with an ellipsis; and put `.ws-close` over the place of its time, `visibility: hidden` unless its row is hovered, holds the keyboard's focus or carries `over`, when the time is hidden instead. No rule of another part shall style `.live`. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
+  Proof: src/renderer/projects.test.ts a work is one card
 ### The conversation in a chat (agent-chat, 24 dic 2026)
 
 - **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall go back at most 4 MB of file beside the lines that carry a picture, and 32 MB with them, and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
@@ -8692,3 +8817,58 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/links.test.ts each address says what it is without asking anybody
 - **W1642** Under an agent's message, once it is whole, and under a person's, the chat shall show the cards W1641 answers for the links that its text draws (W1472), those in code left out: an icon, the title, or the `ref` when it has none, and below, the `ref` beside a title, and its state in words. There shall be no card and no room for it while it is not known, when there is none, or if it cannot be asked. It shall be asked again when the lists of MRs or of tasks are read again. The card of one that is `here` shall open it in the MR screen; any other, in the browser through `atril:chat:open`.
   Proof: src/renderer/chat/links.test.tsx a message shows what its links are
+
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- **W1643** Under each message of the agent there shall be «Compartir», which opens at the button the Mac's own menu with the message's text as it was written. Main shall open it only for a text that is not empty and has at most 100,000 characters; for a longer one the button shall say «Es demasiado largo para compartirlo». Ceiling: the menu itself is the Mac's and is seen in the app.
+  Proof: src/main/out.test.ts the Mac's menu gets the message
+  Proof: src/renderer/chat/out.test.tsx a message is shared, or copied as a picture
+  Proof: src/renderer/chat/out.test.tsx a message too long is not shared
+- **W1644** Beside it there shall be «Copiar como imagen», which puts in the clipboard a picture of the message's written text as it is on screen, with its code and links but without any button nor the files and cards under it, and a little air around, brought into sight first, and says «Copiado» for two seconds; when it does not fit, the picture shall be of the part inside the conversation's own scrolling area, never of what is above or below it, and it shall say «Copiado: solo lo que cabe en pantalla»; when there is no picture, «No se ha copiado». Main shall take only what is inside the window that asks, and nothing for a part with no size.
+  Proof: src/main/out.test.ts a picture of the window's own part
+  Proof: src/renderer/chat/out.test.tsx a message is shared, or copied as a picture
+- **W1645** Where main answers that the work has a Jira task, or an MR in its latest lists whose branch and project are the work's, there shall be «Publicar…», which opens under the message a box with its words, to be changed, and one button for each place, «Publicar en WEB-7», «Publicar en la MR !44». Nothing is sent before one is pressed. While it is sent no button takes a press; afterwards the box closes and says where it was posted; if it fails, the box stays with its words and the error in words, with its way out, and trying again sends the words that are there then. Going to another work and back changes nothing of it: what is being sent is still being sent, and what failed is told. Escape, «Cancelar» and «Publicar…» again close it and the focus goes back to «Publicar…»; the words changed are there when it is opened again, until they are posted or Atril is closed. An empty text is not sent.
+  Proof: src/main/out.test.ts where a message of the work can be posted
+  Proof: src/renderer/chat/out.test.tsx a message is posted where the person says
+  Proof: src/renderer/chat/out.test.tsx only the places there are, and Settings when Jira is not connected
+  Proof: src/renderer/chat/out.test.tsx what is being posted is posted once, with the words on screen
+  Proof: src/renderer/chat/out.test.tsx two messages that say the same have each their own words
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- **W1646** When the window asks main for words in a work's conversation, main shall answer the messages of the person, their answers to questions included, and of the agent that have them, the latest first, 100 at most and whether there are more, each with its id, its time, who said it and a piece: up to 60 characters before and after the first match, with every run of spaces and line breaks as one space, and where in it the match is. Capitals, accents and the marks of Markdown for bold, code and headings shall not count, nor be in the piece, and the files under the person's words (W1608) are not words. It shall look for the words with the spaces around taken out, their first 200 characters; for fewer than 2 it shall answer none. When the same window asks again before the answer, the earlier search shall stop reading and answer null. A transcript that cannot be read shall answer the same `unreadable` as its page (W1462).
+  Proof: src/main/chat-find.test.ts the words are found in the whole conversation
+  Proof: src/main/chat-find.test.ts a new search stops the one before
+- **W1647** When the person presses ⌘F, «Buscar en la conversación» in the menu «Trabajo», while a work is on screen in «Uno», its conversation shall show, also from its terminal, with a box above it and the focus in it, «Buscar en la conversación»; otherwise the entry shall be disabled. 200 ms after the last key it shall search, and show the matches as a list of buttons with who, when and the piece with the match marked, «Buscando…» meanwhile, «Nadie ha dicho eso aquí» with none, «Hay más: escribe algo más concreto» when there are more, and «No puedo leer esta conversación» when it cannot be read. With fewer than 2 characters it shall show no matches and no words of there being none. An answer to words that are no longer the ones written shall not be shown. ⌘F again shall go to the box and select what is written. Escape with the focus in the box or its list, or «Cerrar», shall close it, and the focus shall go to the messages. Going to another work closes it.
+  Proof: src/renderer/chat/find.test.tsx a word is found in the conversation
+  Proof: src/renderer/chat/find.test.tsx searching the conversation is in the menu
+- **W1648** When a match is pressed, the conversation shall show that message, asking for the pages before one after another until it is there and drawing them at once, saying «Buscándolo…» meanwhile; then it shall scroll it to the top of what is seen, or as near as the end lets it, put the focus on it, outline it in the accent until another one is pressed or the box is closed, and mark the match in it where its text has it in one piece. From then on, and until the person goes to the end, new messages shall not move what is seen, and are told by «Mensajes nuevos» as when reading further up (W1468). When the pages end without it, it shall say «Ese mensaje ya no está en la conversación», until other words are written. The box stays open; closing it while it asks stops asking. Ceiling: where it is left on screen is seen in the app, as jsdom has no layout.
+  Proof: src/renderer/chat/find.test.tsx it goes to a message however far back it is
+  Proof: src/renderer/chat/find.test.tsx it goes to a message that is still being written
+  Proof: src/renderer/chat/find.test.tsx a match near the end stays where it was left when more comes
+  Proof: src/renderer/chat/find.test.tsx closing it while it asks stops asking
+- **W1649** Under each message of the transcript, the agent's, the person's and their answers, and not under one still being sent, there shall be «Guardar», shown as pressed when it is kept; a press shall keep it, or take it away, in `$ATRIL_HOME/kept/<work>.json`, with the message's id, time, who said it and its words, without the files under them and cut to 20,000 characters. With 200 kept in the work it shall say «No caben más: quita alguno» and keep nothing. Two presses at once shall leave both. A file that cannot be understood shall be renamed to `<work>.damaged-<time>.json` and start empty; one that cannot be read or written shall change nothing, and the press shall say «No se ha guardado».
+  Proof: src/main/kept.test.ts what is kept is there after closing Atril
+  Proof: src/main/kept.test.ts two at once, one too many, and a file that is damaged or cannot be written
+  Proof: src/renderer/chat/find.test.tsx a message is kept from under it
+- **W1650** While fewer than 2 characters are written in the box of W1647, it shall show what is kept in the work, the latest message first, each as a match without mark, with the start of its words, and «Quitar»; with none, «Lo que guardes estará aquí». A press goes to the message as W1648; when it is no longer there, or the conversation cannot be read, it shall show its whole words under it, as text.
+  Proof: src/renderer/chat/find.test.tsx what is kept is found again, also without its conversation
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- **W1651** While the conversation is on screen with its end in sight or nothing new under it, its work's agent is `done`, or is `needs-you` and waits neither for a permission nor for a question with options, the last message is words of the agent, nothing was sent from the box after it, and the message box takes messages (W1619) and has neither words nor files, there shall be under the messages a group «Respuestas rápidas» with a button for each of these that holds for the last turn, the first three, in this order: «Sí, adelante», when that message ends in a question mark, with no letter nor number after it; «Arregla lo que ha fallado», when the turn's last step failed; «Pasa las pruebas», when a step of the turn edited a file (Edit, Write, MultiEdit, NotebookEdit; one that failed did not) and no `Bash` came after the last of them; «Explícame lo que has cambiado», when a step of the turn edited a file. With none there shall be no group. A turn goes from the person's last message, as in W1600.
+  Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/next.test.tsx a turn that ends offers what is usually answered
+- **W1652** When one of them is pressed, its words shall be in the message box with the focus at their end, nothing shall be sent, and the group shall be gone until the box is empty again.
+  Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/next.test.tsx a suggestion is written and not sent
+
+### one card per work (row-cards, 27 dic 2026)
+
+- **W1673** While a work that is not merged is `done` and its last activity is known, its row shall say how long ago that was, as W1425 does for one that waits.
+  Proof: src/renderer/rows.test.ts a row that ended says since when
+- **W1681** Atril shall take as the recommended option one whose label ends in «Recommended», «Recomendado» or «Recomendada» between round or square brackets, in any case, and shall show it without them.
+  Proof: src/preload/recommended.test.ts the recommended option is known however it is marked
+- **W1682** The recommended option of a question shall have a darker edge and the word «Recommended», which a screen reader says after its name; where several can be chosen, the word alone.
+  Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
+  Proof: src/renderer/components/questionbox.test.tsx options with something to see are compared
