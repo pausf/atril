@@ -8,7 +8,7 @@ export function Bar({ mrs, waiting, onMrs, onNew }: { mrs: boolean; waiting: num
     <nav className="ph-bar">
       <button type="button" aria-current={mrs ? undefined : 'page'} onClick={() => mrs && history.back()}>
         <Icon name="work" size={22} />
-        {t('Works')}
+        {t('Home')}
         {waiting > 0 && (
           <b>
             {waiting}

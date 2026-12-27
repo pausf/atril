@@ -13,6 +13,15 @@
   --fill: #ececf1;
   --main: #2558b8;
   --on-main: #ffffff;
+  --face-blue: #3b82e0;
+  --face-orange: #d9741a;
+  --face-green: #1f9d63;
+  --face-pink: #d646a5;
+  --face-violet: #8b5cf6;
+  --face-red: #e0483f;
+  --face-teal: #16958a;
+  --face-brown: #8b5e3c;
+  --face-eye: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -306,6 +315,12 @@ pre {
 }
 .ph-b:disabled {
   opacity: 0.5;
+}
+.ph-b.small {
+  width: auto;
+  min-height: 44px;
+  border-radius: 22px;
+  padding: 6px 18px;
 }
 .ph-two {
   display: grid;
@@ -649,4 +664,272 @@ select {
   background: var(--card);
   color: inherit;
   font: inherit;
+}
+/* PH48: who waits, and every bot, in one row. */
+.ph-faces {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.ph-faces > div {
+  display: flex;
+}
+.ph-faces > div:not(.ph-bots) {
+  flex: none;
+}
+.ph-faces > div + .ph-bots {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--line);
+}
+.ph-bots {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ph-bots:first-child {
+  justify-content: space-around;
+}
+.ph-face {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 68px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  touch-action: manipulation;
+}
+.ph-face :is(b, small) {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-face small {
+  color: var(--sub);
+  font-weight: 400;
+}
+.ph-face.you small {
+  color: var(--you-text);
+  font-weight: 600;
+}
+.ph-face .ph-ring {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  background: radial-gradient(closest-side, var(--bg) 86%, transparent 88%), conic-gradient(var(--c) var(--p), var(--line) 0);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ph-face.you .ph-ring {
+  --c: var(--you);
+  color: var(--you-text);
+}
+.ph-face.busy .ph-ring {
+  --c: var(--run);
+}
+.ph-face[aria-pressed='true'] b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bot-face :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bot-face img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.bot-face path {
+  fill: var(--face);
+  stroke: var(--face);
+  stroke-linejoin: round;
+}
+.bot-face .eye {
+  fill: var(--face-eye);
+}
+.face-blue {
+  --face: var(--face-blue);
+}
+.face-orange {
+  --face: var(--face-orange);
+}
+.face-green {
+  --face: var(--face-green);
+}
+.face-pink {
+  --face: var(--face-pink);
+}
+.face-violet {
+  --face: var(--face-violet);
+}
+.face-red {
+  --face: var(--face-red);
+}
+.face-teal {
+  --face: var(--face-teal);
+}
+.face-brown {
+  --face: var(--face-brown);
+}
+/* PH49: one that waits, and the edges of the others behind it. */
+.ph-balloon {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-balloon[data-behind='1'] {
+  margin-bottom: 24px;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 0 -4px var(--card), 0 8px 0 -3px var(--line);
+}
+.ph-balloon[data-behind='2'] {
+  margin-bottom: 32px;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 0 -4px var(--card), 0 8px 0 -3px var(--line), 0 16px 0 -8px var(--card), 0 16px 0 -7px var(--line);
+}
+.ph-balloon h3 {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--you-text);
+  font-size: 14px;
+}
+.ph-balloon h3 .ph-open {
+  margin: -13px 0;
+  padding: 13px 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-balloon h3 small {
+  flex: none;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 400;
+}
+.ph-asks {
+  margin: 4px 0 8px;
+  font-weight: 620;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+.ph-balloon fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ph-balloon fieldset > :is(legend, textarea, label, .main) {
+  flex: 1 0 100%;
+}
+.ph-balloon button.ph-opt {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 17px;
+  border-radius: 22px;
+  font-weight: 600;
+}
+.ph-balloon button.ph-opt.best {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-balloon button.ph-opt em {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.ph-balloon .ph-opt small {
+  display: none;
+}
+.ph-balloon.more button.ph-opt {
+  width: 100%;
+}
+.ph-balloon.more .ph-opt small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.ph-balloon pre {
+  max-height: 24dvh;
+  margin: 0;
+  padding: 8px 12px;
+}
+.ph-balloon :is(.ph-two, .ph-two + .ph-b) {
+  margin-top: 8px;
+}
+.ph-balloon .ph-b {
+  min-height: 44px;
+  margin-top: 0;
+  border-radius: 22px;
+}
+.ph-more {
+  min-height: 44px;
+  margin-bottom: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  font-size: 14px;
+}
+.ph-says {
+  margin-top: 4px;
+}
+.ph-balloon.calm h3 {
+  color: var(--text);
+}
+/* PH15: the works in one card. */
+.ph-list {
+  overflow: clip;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-list .ph-work {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ph-list .ph-work + .ph-work {
+  border-top: 1px solid var(--line);
+}
+.ph-subs {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.ph-subs li {
+  overflow: hidden;
+  padding: 2px 0 2px 16px;
+  background: radial-gradient(circle 4px at 5px 50%, var(--run) 92%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-subs li.done {
+  background: radial-gradient(circle 4px at 5px 50%, var(--ok) 92%, transparent);
+}
+.ph-subs li.rest {
+  background: none;
+  color: var(--sub);
+}
+.ph-subs b {
+  font-weight: 600;
+}
+.ph-subs i {
+  font-style: normal;
+}
+.ph-subs span {
+  color: var(--sub);
 }

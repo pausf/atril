@@ -20,7 +20,7 @@ beforeEach(() => {
   // Already kept as an app: nothing says how to.
   Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-  mac = { now: { ok: { works: [], lang: 'es' } }, projects: { ok: [] } }
+  mac = { now: { ok: { works: [], bots: [], lang: 'es' } }, projects: { ok: [] } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
     const a = mac[op]!
     return (typeof a === 'function' ? a(...args) : a) as never
@@ -82,14 +82,14 @@ const seenAgain = async (): Promise<void> => {
 
 it('two places, and the way back', async () => {
   const waiting: PhoneWork = { id: 'w', project: 'shop-web', title: 'Holidays', alive: true, state: 'needs-you', at: 1 }
-  mac['now'] = { ok: { works: [waiting, { ...waiting, id: 'x', state: 'done' }], lang: 'es' } }
+  mac['now'] = { ok: { works: [waiting, { ...waiting, id: 'x', state: 'done' }], bots: [], lang: 'es' } }
   mac['mrs'] = mrs({ review: [row('u1')] })
   mac['mr'] = page([])
   await boot()
   const bar = () => within(screen.getByRole('navigation'))
   const current = () => bar().getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page').map((b) => b.textContent)
-  expect(bar().getAllByRole('button').map((b) => b.textContent)).toEqual(['Trabajos1 te espera', 'Nueva tarea', 'MR'])
-  expect(current()).toEqual(['Trabajos1 te espera'])
+  expect(bar().getAllByRole('button').map((b) => b.textContent)).toEqual(['Inicio1 te espera', 'Nueva tarea', 'MR'])
+  expect(current()).toEqual(['Inicio1 te espera'])
   expect(calls('mrs')).toEqual([])
   await press('MR')
   expect(current()).toEqual(['MR'])
@@ -100,13 +100,13 @@ it('two places, and the way back', async () => {
   expect(screen.queryByRole('navigation')).toBeNull()
   await press('Volver')
   expect(current()).toEqual(['MR'])
-  await press(/^Trabajos/)
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
-  await press(/^Trabajos/)
+  await press(/^Inicio/)
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('1 te espera')
+  await press(/^Inicio/)
   await press('MR')
   act(() => history.back())
   await later(500)
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('1 te espera')
   await press('Nueva tarea')
   expect(screen.queryByRole('navigation')).toBeNull()
   // From the MRs too, and back to them.
@@ -220,7 +220,7 @@ it('the forge is not asked on a clock', async () => {
   history.replaceState(null, '', location.href)
 
   // Asleep from the start.
-  mac['now'] = { ok: { works: [], lang: 'es' } }
+  mac['now'] = { ok: { works: [], bots: [], lang: 'es' } }
   await boot()
   mac['now'] = mac['mrs'] = { silent: true }
   await later(3000)
@@ -553,10 +553,10 @@ it('what is on its way says so, and only the first time', async () => {
   mac['mrs'] = mac['mr'] = pending
   await boot()
   const place = () => within(screen.getByRole('navigation')).getAllByRole('button')[0]!.textContent
-  expect(place()).toBe('Trabajos')
-  mac['now'] = { ok: { works: works(2), lang: 'es' } }
+  expect(place()).toBe('Inicio')
+  mac['now'] = { ok: { works: works(2), bots: [], lang: 'es' } }
   await later(3000)
-  expect(place()).toBe('Trabajos2 te esperan')
+  expect(place()).toBe('Inicio2 te esperan')
   await press('MR')
   expect(screen.getByRole('main').textContent).toBe('Leyendo…')
   await lands(mrs({ review: [row('u1')], mine: [row('calm')] }))
