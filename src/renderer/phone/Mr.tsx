@@ -58,7 +58,7 @@ export function Mr({ row, review, mrs, lost }: { row: MrItem; review: boolean; m
   }
   const threads = said?.threads
   const saidIn = (id: string): MrComment[] => {
-    const there = threads?.find((th) => th.id === id)?.comments ?? []
+    const there = threads!.find((th) => th.id === id)?.comments ?? []
     return [...there, ...sent.filter((s) => s.thread === id && !there.some((c) => c.id === s.comment.id)).map((s) => s.comment)]
   }
   /** Where each came when it was first seen: answering one does not take it from under the person's eyes. */
@@ -67,7 +67,7 @@ export function Mr({ row, review, mrs, lost }: { row: MrItem; review: boolean; m
   for (const th of lines) if (!places.current.has(th.id)) places.current.set(th.id, th.resolved ? 2 : th.yourTurn ? 0 : 1)
   lines.sort((a, b) => places.current.get(a.id)! - places.current.get(b.id)!)
   const reply = (id: string) => ({ url, id, onSent: (comment: MrComment) => setSent((was) => [...was, { thread: id, comment }]), onLanded: () => void read() })
-  const score = mrs.got?.scores[url]
+  const score = mrs.got!.scores[url]
   return (
     <div className="ph-talk">
       <header className="ph-top">
@@ -152,8 +152,8 @@ function Comment({ c }: { c: MrComment }) {
 
 /** The line a thread is about and the two before it, when they are in the diff. */
 function near(files: MrPageFile[], th: MrThread): MrPageLine[] {
-  const f = th.outdated ? undefined : files.find((x) => x.path === th.file || x.oldPath === th.file)
-  const i = f ? f.lines.findIndex((l) => (th.side === 'old' ? l.kind !== 'added' && l.old === th.line : l.new === th.line)) : -1
+  const f = th.outdated || !th.line ? undefined : files.find((x) => x.path === th.file || x.oldPath === th.file)
+  const i = f ? f.lines.findIndex((l) => (th.side === 'old' ? l.old === th.line : l.new === th.line)) : -1
   if (i < 0) return []
   const cut = Math.max(0, i - 2, ...[...gapsOf(f!.lines)].filter((g) => g <= i))
   return f!.lines.slice(cut, i + 1)
@@ -226,7 +226,7 @@ function Reply({ url, id, label, always, onSent, onLanded }: ReplyTo & { label: 
   const suggest = async (): Promise<void> => {
     setFailed('')
     // Changed since, what Claude wrote is the person's.
-    const hint = mine !== undefined && text === written ? mine : text
+    const hint = text === written ? mine! : text
     const r = await write(() => ask<MrSuggestResult>('suggest', url, id === GENERAL ? NEW : id, hint))
     const got = 'ok' in r ? r.ok : r
     if ('text' in got) {
