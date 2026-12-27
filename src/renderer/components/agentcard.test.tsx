@@ -135,7 +135,8 @@ describe('agent card', () => {
       waits: {
         aaaaaaa2: ask('¿Cómo seguimos?'),
         aaaaaaa3: { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false },
-        aaaaaaa4: { kind: 'turn-end', questions: [], next: 0, idle: false },
+        // The questions of before may still be in its file: it has sent nothing.
+        aaaaaaa4: { kind: 'turn-end', questions: ask('¿Antes?').questions, next: 0, idle: false },
         aaaaaaa5: { ...ask('¿Ya?'), next: 1 },
         aaaaaaa6: { kind: 'question', questions: [q('¿Cuáles?', [['A'], ['B']], true)], next: 0, idle: false },
         aaaaaaa7: { kind: 'question', questions: [], next: 0, idle: false }
