@@ -887,6 +887,13 @@ At a glance each work is one box that says who it is, how it is in words, and wh
 - Each step forward is one press or one drag: start, test, send back, merge.
 - What waits for the person is first in its column and is answered there.
 
+### saved requests (saved-asks, 27 dic 2026)
+
+- In the message box and in the new-task dialog a «Saved» button opens a small panel with the person's saved requests.
+- Picking one with no blanks puts its text in the box and closes the panel, with the keyboard in the box. One with blanks shows a field for each first.
+- With something written in the box, the same panel saves it with a name.
+- A request can be deleted there. It is the same list in every project and it is there after a restart.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1180,7 +1187,7 @@ Never outside: validating `.atril/qa.json` (the repo writes it, not Atril); the 
 
 ### Damaged state files (state-files, 11 nov 2026)
 
-**In:** `src/main/state.ts` (new), `readRecords` and the reading of `repos.json` (`src/main/workspaces.ts`, `src/main/repos.ts`), the poll in `src/main/status.ts`, IPC `atril:state:reveal`, the sidebar (`WorkspaceList`/`Sidebar`), Ajustes → Repos, the new-work dialog. **Out:** `ui.json`, `qa-targets.json` (they already tolerate garbage), repairing the file automatically.
+**In:** `src/main/state.ts` (new), `readRecords` and the reading of `repos.json` (`src/main/workspaces.ts`, `src/main/repos.ts`), the poll in `src/main/status.ts`, IPC `atril:state:reveal`, the sidebar (`WorkspaceList`/`Sidebar`), Ajustes → Repos, the new-work dialog. **Out:** `ui.json` (a damaged one is set aside and starts again, W1551), `qa-targets.json` (it already tolerates garbage), repairing the file automatically.
 
 ### Jira, GitHub and GitLab (net-errors, 11 nov 2026)
 
@@ -1883,6 +1890,11 @@ Out:
 - Reading merges that Atril neither marks nor has just made from the board.
 - Closing works or answering a question of several choices: the card leads to Trabajo.
 - Dragging with the keyboard: each card has its button, which does the same.
+
+### saved requests (saved-asks, 27 dic 2026)
+
+In: save, use, blanks, replace, delete, in the two boxes.
+Out: editing in place (use it, change it, save it with the same name), folders, sharing with a team, ready-made ones, the command palette, automations.
 
 ## Constraints
 
@@ -2672,6 +2684,11 @@ its ceiling of lines.
 - It starts no agent and calls no Claude by itself.
 - 900×520 is the smallest window: the columns scroll sideways inside the screen, never the page.
 - Colours only tokens; texts through `t()`.
+
+### saved requests (saved-asks, 27 dic 2026)
+
+- No Claude call: it only writes in a box. The two boxes keep their own limits: a new task's 2000 characters.
+- `src/main/index.ts` does not grow; `atril:ui:set` already carries the patch.
 
 ## Prior decisions
 
@@ -3874,7 +3891,7 @@ its ceiling of lines.
 - Q: (cold review) order with `reopen-work` → A: this branch comes from landed `reopen-work`; `reopenWorkspace` goes through the same reader.
 - Q: What fix is offered for a damaged file? → A: «Mostrar en Finder» (the file selected); Atril does not rewrite or delete it on its own, and does not invent a copy it does not have (assumed).
 - Q: What counts as «wrong shape»? → A: `workspaces` or `repos` that is not a list, or an entry without a text `id`, `path` (and `branch`, `session` for workspaces) (assumed).
-- Q: And a damaged `ui.json` (finding 14)? → A: out of scope: it only repeats the tutorial, nothing is lost (assumed).
+- Q: And a damaged `ui.json` (finding 14)? → A: out of scope: it only repeats the tutorial, nothing is lost (assumed). No longer so: it holds the saved requests, and W1551 sets a damaged one aside.
 
 ### Libretto models (libretto-models, 11 nov 2026)
 
@@ -6596,6 +6613,21 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 - Q: does a start leave the board? → A: no: the card moves and the person stays (assumed)
 - Q: can a card go from En progreso straight to Completado? → A: no: a drop does only what a button of that card does, and nothing merges untested (assumed)
 
+### saved requests (saved-asks, 27 dic 2026)
+
+- Saved requests live in `ui.json` as `asks`, name to text; an empty text deletes. Ceiling: meant for tens, not thousands; a file of its own when they need folders or sharing.
+- `{{word}}` is the blank; the same word twice is one field.
+
+#### Decision log, answers as given (2026-12-27)
+- Q: One store with the automations? → A: no. An automation has a time, a project and runs; a saved request has a name and a text. Sharing would make every reader of one skip the other (assumed). If wrong: «Make it automatic» on a saved request opens the automation dialog with its text.
+- Q: Where is it kept? → A: in `ui.json`, name to text, with the patch queue it already has (assumed). If wrong: a file of its own, same shape.
+- Q: Does picking one send it? → A: no. It fills the box; the person reads it and sends (assumed).
+- Q: What is written already in the box? → A: it stays; the request goes at the end, after a line break (assumed).
+- Q: How is a blank written? → A: `{{word}}`, because one brace and brackets are common in code (assumed).
+- Q: Same name again? → A: it replaces the text, and the button says «Replace» before (assumed).
+
+- (spec-reviewer) six findings, all settled in the criteria: limits, a new task's 2000, the focus, a stopped agent, what a blank is, an unreadable file.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8929,3 +8961,18 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1682** The recommended option of a question shall have a darker edge and the word «Recommended», which a screen reader says after its name; where several can be chosen, the word alone.
   Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
   Proof: src/renderer/components/questionbox.test.tsx options with something to see are compared
+
+### saved requests (saved-asks, 27 dic 2026)
+
+- **W1550** WHEN the person saves the text of a box under a name THE SYSTEM shall keep it in `ui.json` under that name, trimmed, up to 60 characters of name and 4000 of text, and WHEN the name exists shall replace its text; an empty text shall delete it, one past those limits shall change nothing (the panel says so instead of offering to save), and no other setting shall change.
+  Proof: src/main/ui.test.ts saved requests merge by name and an empty one goes
+- **W1551** WHEN `ui.json` cannot be parsed and a setting is about to be written THE SYSTEM shall first keep the damaged file beside it as `ui.damaged-<ms>.json`; IF it is there and cannot be read THEN it shall write nothing and say it failed.
+  Proof: src/main/ui.test.ts a damaged file is kept before it is written over
+- **W1552** WHEN the person picks a saved request without blanks, in the message box or in the new-task dialog, THE SYSTEM shall add its text at the end of what the box holds, on a line of its own if it held something, close the panel, leave the focus in the box and send nothing; a new task that goes past its 2000 characters shall keep it all and say so, with «Start» disabled. While the agent is stopped the message box and this button are both disabled.
+  Proof: src/renderer/asks/asks.test.tsx a saved request fills the box
+- **W1553** WHEN it has blanks THE SYSTEM shall show one field per different `{{word}}` (letters, digits, spaces, `_` and `-`; anything else between braces is text), labelled with the word, keep «Use» disabled until every field has text, and put the text with each blank filled as written.
+  Proof: src/renderer/asks/asks.test.tsx a saved request asks for its blanks
+- **W1554** WHEN the box holds text THE SYSTEM shall offer to save it with a name, say «Replace» when that name exists, and IF the settings cannot be written THEN say so in the panel and keep what was typed.
+  Proof: src/renderer/asks/asks.test.tsx what is written is saved with a name
+- **W1555** WHEN the panel is open THE SYSTEM shall close it, and only it, with Escape, a click outside or the keyboard leaving it, keep the keyboard inside while it is open, giving the focus back to its button after Escape, and shall ask before deleting a request.
+  Proof: src/renderer/asks/asks.test.tsx the panel closes alone and asks before deleting

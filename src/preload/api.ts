@@ -1850,6 +1850,8 @@ export interface UiState {
   lang?: Lang
   /** W1534: what new works start with; missing reads as Claude Code's own. */
   startWith?: { model: Model; effort: Effort }
+  /** W1550: the requests the person keeps, name to text; merges by name, an empty text deletes. */
+  asks?: Record<string, string>
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
   bigDismissed?: Record<string, number>
   /** W852/W854: `<change>\n<question>` of each «(assumed)» decision the person reviewed; merges key by key. */

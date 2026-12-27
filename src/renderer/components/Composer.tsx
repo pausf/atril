@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { draftOf, messageOf, setDraft, take, useDraft, type Draft } from '../given'
 import { useT } from '../ui'
+import { SavedAsks } from '../asks/SavedAsks'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
 import { AddFiles, Given } from './Given'
 import { Icon } from './Icon'
@@ -93,6 +94,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
         />
         <div className="composer-tools">
           <AddFiles work={workspaceId} disabled={!takes} />
+          <SavedAsks text={text} disabled={stopped || pick} onText={(to) => set({ text: to })} box={() => box.current!} />
           {tools}
           <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ⌘↩`} disabled={stopped || pick || busy || blank}>
             <Icon name="send" size={16} />

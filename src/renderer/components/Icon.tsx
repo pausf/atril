@@ -1,5 +1,6 @@
 // The app's own icon set (bocetos/iconos.html): 24px grid, 1.75 stroke, round caps. No dependency.
 const PATHS = {
+  bookmark: '<path d="M7 4.5h10v15l-5-3.5-5 3.5z"/>',
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
   check: '<path d="M5.5 12.5l4.2 4.2L18.5 7.5"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M5.5 15.5h-.5a1.500 1.500 0 0 1-1.500-1.500V5.500A2 2 0 0 1 5.500 3.500H14a1.500 1.500 0 0 1 1.500 1.500v.5"/>',

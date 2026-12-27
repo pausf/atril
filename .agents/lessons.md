@@ -1787,6 +1787,25 @@ Class: nit · rare · sticks
 A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
 Check: src/main/jira/place.test.ts «each task carries the project it goes to»
 
+## 2026-12-24 · saved-asks · 6→7
+Class: should-fix · always · sticks
+The third time: a button that turns itself off after its press took the keyboard out of the panel, and Escape was heard by nobody. The test saved with Enter, which hides it. A test of a panel presses its buttons and then Escape.
+Check: src/renderer/asks/asks.test.tsx «what is written is saved with a name»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: should-fix · rare · sticks
+A blank called `constructor` found the method every object has and the screen broke, each time it was picked. What the person names goes in a Map, never as a key of a plain object.
+Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: nit · rare · self-heals
+The button was off with the agent stopped, but a panel already open went on working over a box that was off too. What turns a button off closes what it opened.
+Check: src/renderer/asks/asks.test.tsx «a saved request fills the box»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: nit · always · sticks
+The change made false a sentence of the capability («`ui.json` is out: nothing is lost») and its contract did not say so. Search the capability for the file a change touches before writing its contract.
+Check: none — a sentence of a spec has no test; the landing corrects it
 ## 2026-12-24 · add-automations · 6→7
 Class: blocks · sometimes · sticks
 Two requests due at the same time each read the works, added their own and wrote: one agent ran in a work Atril did not list. A list in a file is changed by one function that takes turns, never read and written by each caller.
@@ -2639,3 +2658,10 @@ Class: nit · rare · self-heals
 A test said that a text does not hold «W9», and the text carries a temporary folder whose random name did. What must be absent is looked for by words that nothing random can write.
 
 Check: src/main/qa-report.test.ts «the qa prompt asks for a report per criterion»
+
+## 2026-12-27 · saved-asks · 6→7
+Class: should-fix · rare · sticks
+
+A test compared the focused field with `toEqual`, which takes two empty fields for the same one: it stayed green with the focus in the wrong field. An element is compared with `toBe`.
+
+Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»

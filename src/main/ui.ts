@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
+import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
 import { PALETTES } from '../preload/themes'
 import { EFFORTS, MODELS } from './agent'
@@ -30,6 +31,9 @@ const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record
 const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
 const COMMIT = /^[0-9a-f]{40,64}$/
 
+function isAsk(v: unknown, k: string): v is string {
+  return typeof v === 'string' && v.trim() !== '' && v.length <= MAX_ASK && k.trim() === k && k !== '' && k.length <= 60
+}
 const SEEN_MRS = 200
 /** M80: an MR with no file left is gone; the ones touched last are at the end. */
 function seenOf(v: unknown): UiState['seen'] {
@@ -43,6 +47,7 @@ function clean(raw: unknown): UiState {
   const big = orNone(entries(r['bigDismissed'], (v): v is number => Number.isInteger(v) && (v as number) > 0))
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
+  const asks = orNone(entries(r['asks'], isAsk))
   const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
@@ -62,7 +67,22 @@ function clean(raw: unknown): UiState {
     ...(seen && { seen }),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {}),
-    ...(start && { startWith: start })
+    ...(start && { startWith: start }),
+    ...(asks && { asks })
+  }
+}
+
+/** W1551: a file that cannot be parsed reads as the defaults; writing them over it would lose what it holds. */
+async function keepDamaged(): Promise<void> {
+  const was = await readFile(file(), 'utf8').catch((err: NodeJS.ErrnoException) => {
+    // Not there is a first start; there and not readable is not ours to write over.
+    if (err.code === 'ENOENT') return '{}'
+    throw err
+  })
+  try {
+    JSON.parse(was)
+  } catch {
+    await rename(file(), join(atrilHome(), `ui.damaged-${Date.now()}.json`))
   }
 }
 
@@ -77,7 +97,7 @@ export async function readUi(): Promise<UiState> {
 // Patches are serialised: two quick fold clicks must not overwrite each other.
 let queue: Promise<unknown> = Promise.resolve()
 
-/** `folded`, `bigDismissed`, `assumedOk` and `reviewed` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
+/** `folded`, `bigDismissed`, `assumedOk`, `reviewed` and `asks` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
 export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
@@ -90,9 +110,12 @@ export function patchUi(patch: unknown): Promise<UiState> {
       bigDismissed: { ...current.bigDismissed, ...own.bigDismissed },
       assumedOk: { ...current.assumedOk, ...own.assumedOk },
       reviewed: { ...current.reviewed, ...own.reviewed },
-      seen: { ...Object.fromEntries(Object.entries(current.seen ?? {}).filter(([url]) => !(url in touched))), ...touched }
+      seen: { ...Object.fromEntries(Object.entries(current.seen ?? {}).filter(([url]) => !(url in touched))), ...touched },
+      // One that cannot be kept changes nothing: only the empty text deletes.
+      asks: { ...current.asks, ...entries((patch as { asks?: unknown } | null)?.asks, (v, k): v is string => v === '' || isAsk(v, k)) }
     })
     await mkdir(atrilHome(), { recursive: true })
+    await keepDamaged()
     const tmp = `${file()}.tmp`
     await writeFile(tmp, JSON.stringify(p, null, 2))
     await rename(tmp, file())

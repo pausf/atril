@@ -3350,6 +3350,111 @@ svg.ask-look {
   overflow: auto;
   padding: 0 0 28px;
 }
+/* W1552: the requests kept, over the message box and inside the new-task dialog. */
+.asks {
+  flex: none;
+}
+/* Over the whole message box: what is being saved stays in sight. */
+.asks-card {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: 380px;
+  max-width: calc(100vw - 100px);
+  max-height: min(420px, calc(100vh - 220px));
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 12px 34px var(--shadow);
+  font-size: 13px;
+}
+.asks-card:focus {
+  outline: none;
+}
+/* Its long lines are cut, never the width of the dialog. */
+.f.stack:has(> .asks) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dlg .asks-card {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin-top: 6px;
+  box-shadow: none;
+}
+.asks-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.asks-card li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.asks-card li > span {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.asks-use {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.asks-use:hover {
+  background: var(--hover);
+}
+.asks-use :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asks-use b {
+  font-weight: 500;
+}
+.asks-card :is(small, p, label) {
+  color: var(--sub);
+  font-size: 12px;
+}
+.asks-card p {
+  margin: 6px 8px;
+}
+.asks-card label {
+  display: grid;
+  gap: 4px;
+  margin: 8px 8px 0;
+}
+.asks-card input {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--faint);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.asks-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin: 10px 8px 0;
+}
 /* W1576, W1586: four columns that scroll inside their screen. */
 .board-screen {
   flex: 1;
