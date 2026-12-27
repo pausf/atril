@@ -913,6 +913,10 @@ has its picture and a line with its selector, `#pay`, its size and its words. I 
 
 Whoever asks for it, the window or another AI, words typed into an agent never say yes to what it asks permission for; and a command is read as it will run.
 
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+A person who asks for four things at once sees under the work's row which four folders are open, how far each one is and which is finished, without opening anything. Folded, only the rings are seen, beside a caret.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1935,6 +1939,12 @@ Out: closed works; contracts, code and tools' output; keeping an index on disk; 
 
 - Out: seeing the prompt of the tests' agent any other way than on its screen.
 
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+In: worktrees of the same repo made by the work's agent or by its subagents.
+
+Out: creating, removing or merging worktrees; a conversation for each; works that hang from another; the phone, «All» and ⌘1–9, which stay as they are.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2749,6 +2759,12 @@ its ceiling of lines.
 ### Another AI does what Atril does (mcp-acts, 27 dic 2026)
 
 - The hook writes to disk no more of a tool than now: its name, a command or a path.
+
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+- The hook writes nothing of what a command says but the names after `worktree add`: a command may hold a key.
+- No watcher per worktree: they are read together, every 10 seconds and only while the window is in sight.
+- At most 20 rows per work.
 
 ## Prior decisions
 
@@ -6768,6 +6784,28 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 
 - What Atril itself types is a message like the person's: it takes the place of a permission and never lands over the options of a question (assumed).
 
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+- **What a command names is evidence, a branch's history is not.** Two agents may cut worktrees from the same commit; only the one that ran the command knows which are its own.
+- **A row says less than a card.** Name, ring and time: who wants more opens the folder.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A worktree goes with the work whose branch it was cut from | two works on the same commit are the usual case |
+| Claude Code's `WorktreeCreate` hook | it takes the place of the creation, and only sees Claude's own |
+| Watching the folder where the hook writes | it writes before git makes the worktree: the reading would come too early |
+| Finished when its branch is merged | one just cut looks merged too |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: whose is a worktree? → A: of the work whose agent asked git for it, read from its own commands by the hook that already sees them; else, of the one whose own folder holds it (assumed)
+- Q: and one nobody claims? → A: it is not shown: a guess would hang it from the wrong work (assumed)
+- Q: what does pressing a row do? → A: shows its folder in Finder, the only thing there is of it (assumed)
+- Q: does Atril remove them? → A: no: whoever made them does; the row goes when git no longer lists it (assumed)
+- Q: and works that come from another, opened through MCP? → A: a change of its own: a work has a close button, a fact, an order and a filter that a thin row does not (assumed, after the cold reading)
+- Q: the amber of the sketch? → A: a worktree has no conversation, so it cannot ask: that colour waits for the works that hang (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9180,3 +9218,21 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/status-free-text.test.ts nothing Atril types chooses for the person
 - **W1672** If the tests' agent shows a numbered prompt when a test is asked again (W116), then nothing shall be typed and the answer shall be «El agente espera tu respuesta: contéstale antes.».
   Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
+
+### The worktrees of each work (worktree-rows, 27 dic 2026)
+
+- **W1692** When an agent runs a Bash command that has `git worktree add` or `git -C <folder> worktree add` where a command starts (the beginning, a new line, or after `&&`, `||`, `;`, `|` or `(`), the hook shall add to `worktrees/<session>` in Atril's folder a line with the time and the last part of the path, and another with the branch given by `-b` or `-B`, and nothing else of the command, neither the point it is cut from nor the values of other options; when a subagent starts, `agent-<its id>`. A name that was there moves to the end; past 200 the oldest go. One with anything but letters, digits, `.`, `_`, `-` and `/`, or made of dots, shall not be kept. Ceiling: a name that a variable holds whole is not known, and a text that only quotes such a command adds a name that matters only if git lists it.
+  Proof: src/main/worktrees.test.ts the hook keeps only the names
+- **W1693** For each work that is not merged, the system shall list the worktrees of its repo that git lists, but the repo's own folder, those that are a work's folder and those whose folder is gone, whose folder's last part or branch is among its session's names; one that several named is of the one that named it last, and one that nobody named, of the work whose folder holds it, if that folder is not the repo's own. Any other shall not be listed. Ceiling: one test holds a case per clause.
+  Proof: src/main/worktrees.test.ts each worktree goes with who made it
+- **W1694** Of each one the system shall say its name (that of its own change, else its branch, else its folder), how many parts of that change's checklist are closed and in total when it has any, whether it is finished (all of them closed, or made for a subagent that ended) and the later of its latest commit and its making. Its own change is the latest in flight in it with a file that is not as it was when the worktree was cut: the rest came with the cut. Ceiling: one test holds a case per clause; one it brought from another branch since reads as its own.
+  Proof: src/main/worktrees.test.ts how far each one is
+- **W1695** The row of a work with worktrees shall have after its row a button with `aria-expanded` named «{n} worktrees of {work}» («1 worktree of {work}») that folds them, remembered as W28 does, unfolded at first; under the row, one per worktree, the latest first, 20 at most and the text «{n} more» after them. They show and go with their work's row, also under the filter (W1459). They shall be read again every 10 seconds while the window is in sight, and at once when it comes back or the works change. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/worktrees.test.tsx the worktrees hang from their work
+- **W1696** Each row shall have a ring filled as far as its closed parts, whole when it has no checklist, `--run` while the work's agent is working and `--sub` while it is not, and a tick in `--ok` when it is finished; its name in one line; and its time. Its words («{closed} of {total} parts», «Finished», or the state's) shall be its text for a screen reader. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/worktrees.test.tsx each ring says how far it is
+- **W1697** Folded, the button shall show the rings, 6 at most, and its name shall end with «: {n} finished» when any is.
+  Proof: src/renderer/worktrees.test.tsx folded, the rings are still seen
+- **W1698** When a row is pressed, its folder shall be shown in Finder, if it is still among those of that work; if not, nothing shall be opened and they shall be read again.
+  Proof: src/renderer/worktrees.test.tsx pressing one shows its folder
+  Proof: src/main/worktrees.test.ts only what is listed is shown in Finder
