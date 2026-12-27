@@ -103,7 +103,8 @@ None.
 
 ## Checklist
 
-- [ ] save, use with blanks and delete, in both boxes · Closes: W1550, W1551, W1552, W1553, W1554, W1555
+- [x] save, use with blanks and delete, in both boxes · Closes: W1550, W1551, W1552, W1553, W1554, W1555
+  Evidence: driven in the app: saved, used with its blank filled in and deleted; the proofs red, then green · Mutation: ui.ts 98.4% (63/64), SavedAsks.tsx 99.5% (216/217), Composer.tsx 100.0% (6/6), OwnTaskDialog.tsx 100.0% (8/8); survivors justified in the allowlist
 
 ## Review findings
 
