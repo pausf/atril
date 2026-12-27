@@ -188,13 +188,14 @@ it('the line counts the week of the automations and waits for the work it opened
   writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [record] }))
   const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
   const pct = (n: number) => ({ pct: n, resetsAt: null })
+  const run = vi.fn<Runner>(async (_cmd, args) => ({ code: 0, stdout: args.includes('-a') ? 'atril-w1 %1 0\n' : '', stderr: '' }))
   let week = 1
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   const open = vi.mocked(openWorktree)
   open.mockClear()
   open.mockResolvedValue({ workspace: { ...record, alive: true } } as never)
   const autos = startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, {
-    run: async (_cmd, args) => ({ code: 0, stdout: args.includes('-a') ? 'atril-w1 %1 0\n' : '', stderr: '' }),
+    run,
     lists: async () => null,
     usage: () => ({ fiveHour: pct(1), sevenDay: pct(week) }),
     tell: () => undefined,
@@ -212,8 +213,10 @@ it('the line counts the week of the automations and waits for the work it opened
   autos.start()
   // The clock of the automations and that of the line.
   expect(vi.getTimerCount()).toBe(2)
+  run.mockClear()
   vi.advanceTimersByTime(30_000)
-  await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: true }))
+  await vi.waitFor(() => expect(run.mock.calls.some(([, args]) => args.includes('-a'))).toBe(true))
+  expect(await line('get')).toMatchObject({ on: true })
   // It is gone: now it would be the turn of the next, and the week says no.
   writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [] }))
   await vi.waitFor(async () => {
