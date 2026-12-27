@@ -3199,3 +3199,31 @@ Class: should-fix · always · sticks
 
 A delta carried two criteria of the capability copied as they were, unmarked: landing stops halfway on an id that already exists.
 Check: scripts/land.py, which refuses it
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · rare · sticks
+
+A screen that is kept to come back to was only tried by going to it: opened first, without the list that is read on the way, it broke whole. Each screen that is kept is tried also as the first one.
+Check: src/renderer/phone/mrs.test.tsx «an MR is still there after the page is read again»
+## 2026-12-27 · delivery · 6→7
+Class: blocks · always · sticks
+
+Tests that had only run on the machine they were written on leaned on what it has: ripgrep, a terminal type, an output without colours. A clean machine is the only one that tells.
+Check: scripts/delivery.test.ts «GitHub runs the same gates as the Mac»
+
+## 2026-12-27 · delivery · 6→7
+Class: should-fix · rare · sticks
+
+A job that builds a release took the commit that started its run, and a waiting run is replaced by a later one: what is built is named by its tag.
+Check: scripts/delivery.test.ts «a release is not seen before its files»
+
+## 2026-12-27 · delivery · 6→7
+Class: should-fix · always · sticks
+
+The licences were counted from `package.json`, and a compiled command brings its own dependencies inside.
+Check: none — nothing in the repo knows what is inside a binary built elsewhere; when Libretto's version moves, make `resources/libretto-modules.LICENSE` again
+
+## 2026-12-27 · delivery · 8
+Class: blocks · sometimes · sticks
+
+A test ended while work it had started was still going, and what that work did next failed the whole run on a slower Mac. A test waits for what it starts.
+Check: none — Vitest already fails the run on an unhandled rejection; which test left it is read in its trace

@@ -67,7 +67,7 @@ export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: Mr
   for (const th of lines) if (!places.current.has(th.id)) places.current.set(th.id, th.resolved ? 2 : th.yourTurn ? 0 : 1)
   lines.sort((a, b) => places.current.get(a.id)! - places.current.get(b.id)!)
   const reply = (id: string) => ({ url, id, onSent: (comment: MrComment) => setSent((was) => [...was, { thread: id, comment }]), onLanded: () => void read() })
-  const score = mrs.got!.scores[url]
+  const score = mrs.got?.scores[url]
   return (
     <div className="ph-talk">
       <header className="ph-top">

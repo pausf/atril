@@ -120,6 +120,9 @@ it('a file that cannot be read says why', async () => {
   await act(async () => answer({ error: 'Git is not there.' }))
   expect(screen.getByRole('alert').textContent).toBe('Git is not there.Volver a intentar')
   await press('Volver a intentar')
+  await act(async () => answer({ silent: true }))
+  expect(screen.getByRole('alert').textContent).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.Volver a intentar')
+  await press('Volver a intentar')
   await act(async () => answer({ ok: lines }))
   expect([screen.queryByRole('alert'), code().length]).toEqual([null, 4])
 
