@@ -2580,6 +2580,8 @@ svg.ask-look {
   color: var(--on-main);
 }
 .perm-acts .ask-opt.main kbd {
+  background: none;
+  border-color: currentColor;
   color: inherit;
 }
 .perm-acts .ask-opt.picked {

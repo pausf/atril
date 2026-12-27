@@ -159,6 +159,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   }, [workspaceId])
   // W1713: a second request may come in the same second as the first, so with the same `activityAt`.
   useEffect(() => window.atril.activity.onChange((of) => of === workspaceId && setAnswers((n) => n + 1)), [workspaceId])
+  // W1712: one may also take the place of another with no line of its own.
+  useEffect(() => window.atril.status.onChange((of) => of === workspaceId && setAnswers((n) => n + 1)), [workspaceId])
   const seen = useRef<{ at: number | undefined; next: number } | null>(null)
   useEffect(() => {
     let live = true

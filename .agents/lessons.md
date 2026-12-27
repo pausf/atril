@@ -3257,3 +3257,9 @@ Class: blocks · sometimes · sticks
 
 A test ended while work it had started was still going, and what that work did next failed the whole run on a slower Mac. A test waits for what it starts.
 Check: none — Vitest already fails the run on an unhandled rejection; which test left it is read in its trace
+
+## 2026-12-28 · permission-facts · 6→7
+Class: blocks · sometimes · sticks
+
+The window is told of a change of state and not of what waits, so a second permission straight after the first left the first command on its card. Driving the app with one wait after another shows it; the time of the wait is what tells one from the next.
+Check: src/main/status.test.ts «a wait that takes the place of another is told»

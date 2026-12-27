@@ -672,7 +672,12 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
         }
         const wait = next === 'needs-you' ? waits.get(ws.id) : undefined
         if (!wait) continue
-        const { text } = await hookFile(ws.session)
+        const { text, at = 0 } = await hookFile(ws.session)
+        // W1712: another wait straight after the last: what is on screen reads it again.
+        if (at !== since.get(ws.id)) {
+          since.set(ws.id, at)
+          onChange(ws.id, next)
+        }
         const now_ = typeof text === 'string' ? plainWait(text) : undefined
         // W176: a question after an end of turn, in the same wait, is news.
         if (seeded && wait.text?.startsWith('Claude dice: ') && now_?.startsWith('Te pregunta: ')) notify(ws, 'ask', now_)

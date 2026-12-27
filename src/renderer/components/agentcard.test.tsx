@@ -399,6 +399,12 @@ describe('agent card', () => {
     expect(buttons()).toEqual(['Denegar', 'Permitir'])
     await user.click(screen.getByRole('button', { name: 'Permitir' }))
     expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
+    // The other one ends, and it has no line for it: only the state says it.
+    wait = one
+    act(() => api.pushState('w2', 'needs-you'))
+    expect(screen.queryByText('pnpm test')).toBeNull()
+    act(() => api.pushState('w1', 'needs-you'))
+    expect(await screen.findByText('pnpm test')).toBeTruthy()
   })
 
   it('the card says sending until the answer lands and offers to send again', async () => {
