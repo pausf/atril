@@ -42,7 +42,7 @@ const failed = (e: Ended | undefined): e is Ended => e !== undefined && (e.exitC
 export function podOf({ metadata, status = {} }: Item, now: number): Pod {
   const lately = (c: Container): Ended | undefined => {
     const last = c.lastState?.terminated
-    return failed(last) && now - Date.parse(last.finishedAt ?? '') < RECENT_MS ? last : undefined
+    return failed(last) && now - Date.parse(last.finishedAt!) < RECENT_MS ? last : undefined
   }
   const stuck = (c: Container): string | undefined => {
     const why = c.state?.waiting?.reason
