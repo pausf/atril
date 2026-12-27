@@ -7206,6 +7206,10 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 
 - **W160** When `atril:term:attach` is asked, main shall answer `{ ok: true }` once the tmux client started, `{ ok: false }` for an unknown or not-alive workspace, and, if starting the client throws, `{ error: «No he podido abrir la terminal de {branch}.», detail }` with the thrown message as `detail`, keeping no client for that workspace; it never rejects.
   Proof: src/main/pty.test.ts a client that cannot start answers an error and keeps nothing
+- **W1689** After `pnpm install`, `node-pty`'s `spawn-helper` shall be executable in both architectures, without `pnpm run rebuild`: the package ships it without the permission.
+  Proof: src/main/packaging.test.ts the terminal's helper can run
+- **W1690** While `record` runs, when no screencast frame has come for `stillMs` (200) after the last one, it shall keep one photo of the page as the next frame, unless a frame came meanwhile or the recording stopped: Chrome drops a change that lands while the frame before it waits for its ack.
+  Proof: scripts/cdp-record.test.ts a screen that goes still is recorded as it ended
 - **W161** When the terminal gets that error for the workspace it is showing, it shall show over the empty terminal a problem titled with the `error` field, «Tu agente sigue en tmux: solo falla esta vista.» under it and the detail folded; an answer for a workspace no longer shown is dropped.
   Proof: src/renderer/terminal.test.ts a terminal that cannot attach says so
 - **W162** «Volver a intentar» shall ask to attach again with the terminal's current size; on `{ ok: true }` the problem goes, and on another error it is replaced by the new one.
