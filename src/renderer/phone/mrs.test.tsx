@@ -553,10 +553,10 @@ it('what is on its way says so, and only the first time', async () => {
   mac['mrs'] = mac['mr'] = pending
   await boot()
   const place = () => within(screen.getByRole('navigation')).getAllByRole('button')[0]!.textContent
-  expect(place()).toBe('Trabajos')
-  mac['now'] = { ok: { works: works(2), lang: 'es' } }
+  expect(place()).toBe('Inicio')
+  mac['now'] = { ok: { works: works(2), bots: [], lang: 'es' } }
   await later(3000)
-  expect(place()).toBe('Trabajos2 te esperan')
+  expect(place()).toBe('Inicio2 te esperan')
   await press('MR')
   expect(screen.getByRole('main').textContent).toBe('Leyendo…')
   await lands(mrs({ review: [row('u1')], mine: [row('calm')] }))
