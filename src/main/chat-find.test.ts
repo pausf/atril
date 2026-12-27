@@ -116,7 +116,7 @@ function everywhere(pages: Record<string, (cursor?: string) => ChatPage | Promis
     seen.now--
     return pages[id]!(cursor)
   }
-  serveFind({ handle: (ch: string, h: never) => void (ch === 'atril:chat:find-all' && (ask = h)) } as unknown as Pick<IpcMain, 'handle'>, page, async () => ids)
+  serveFind({ handle: (ch: string, h: never) => void (ch === 'atril:chat:find-all' && (ask = h)) } as unknown as Pick<IpcMain, 'handle'>, page, async () => ids.map((id) => ({ id })))
   return { seen, ask: (words: unknown, window = 1) => ask({ sender: { id: window } }, words) }
 }
 /** `n` messages of a work, one a minute, the last one `from` minutes in. */

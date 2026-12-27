@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`project-talk` (W1556–W1560): talk
+`pods-see` (P1–P15, W1152): pods
 
 ## Next
 
