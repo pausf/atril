@@ -41,6 +41,8 @@ it('an answer to something else is not given', async () => {
   // Reminded of it, it still waits for the same.
   expect(await answer({ ...waits, idle: true }, seen)).toEqual({ ok: true })
   given.mockClear()
+  // One that allows with nothing waited for.
+  expect(await answer(null, null)).toEqual({ error: expect.stringContaining('nombre de la herramienta') })
   for (const other of [null, { ...waits, since: 6 }, { ...waits, permission: { tool: 'Bash', summary: 'npm i -g' } }, { ...waits, next: 1 }]) expect(await answer(other, seen)).toEqual({ changed: true })
   // Only the name of a tool is not enough to allow it, but it is to refuse.
   const named = { ...waits, permission: { tool: 'WebFetch' } }
@@ -85,18 +87,18 @@ it('nothing says where things are on the Mac', async () => {
       { id: '1', at: '', kind: 'person', text: `Look\n\n- ${home}/given/a/plan.md\n- ./docs/b.md`, shots: [`${home}/1.png`] },
       { id: '2', at: '', kind: 'person', text: 'Only words' },
       { id: '3', at: '', kind: 'did', steps: [{ name: 'Read', arg: `${home}/wt/a.ts`, failed: true }], shots: [`${home}/2.png`] },
-      { id: '4', at: '', kind: 'agent', text: 'Done' },
+      { id: '4', at: '', kind: 'agent', text: 'Done\n\n- ./docs/plan.md' },
       { id: '5', at: '', kind: 'cut' }
     ],
     more: true,
     cursor: 'c'
   })
-  expect(sent).toEqual({
+  expect(sent).toStrictEqual({
     messages: [
       { id: '1', at: '', kind: 'person', text: 'Look\n\n- ./plan.md\n- ./b.md', shots: [''] },
       { id: '2', at: '', kind: 'person', text: 'Only words' },
       { id: '3', at: '', kind: 'did', steps: [{ name: 'Read', arg: '', failed: true }], shots: [''] },
-      { id: '4', at: '', kind: 'agent', text: 'Done' },
+      { id: '4', at: '', kind: 'agent', text: 'Done\n\n- ./docs/plan.md' },
       { id: '5', at: '', kind: 'cut' }
     ],
     more: true,

@@ -361,3 +361,23 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/mcp/tools.ts | ArrayDeclaration | ["Stryker was here"] — a text has none of the fields looked for in a row; an equivalent mutant
 - src/renderer/mcp/Leave.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
 - src/renderer/mcp/Leave.tsx | ArrowFunction | () => undefined — a clock of a card already gone: React ignores what it sets; an equivalent mutant
+- src/main/phone/server.ts | ArrowFunction | () => undefined — a call cut half way: its socket is already closed, and destroying it again shows nothing
+- src/main/phone/seal.ts | ObjectLiteral | {} — the length of the tag: it is always cut at that length, and one shorter leaves no words to read
+- src/renderer/phone/Phone.tsx | StringLiteral | "" — the link that goes well, which only has to be none of those that are said; an equivalent mutant
+- src/renderer/phone/Phone.tsx | StringLiteral | "Stryker was here!" — no work has that name, and the browser reads no title there; an equivalent mutant
+- src/renderer/phone/Phone.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ArrayDeclaration | [] — the deps of what tells how it went: the language does not change while it is open; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ConditionalExpression | false — a message that did not change is drawn again: the same is seen; an equivalent mutant
+- src/renderer/phone/screen.ts | StringLiteral | "" — a listener of a page already gone; an equivalent mutant
+- src/renderer/phone/screen.ts | StringLiteral | "Stryker was here!" — the title of a step of the history, that no browser reads; an equivalent mutant
+- src/renderer/phone/screen.ts | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/screen.ts | ArrayDeclaration | [] — the deps are a ref, that is always the same; an equivalent mutant
+- src/renderer/phone/screen.ts | ArrowFunction | () => undefined — what is left listening of a page already gone; an equivalent mutant
+- src/renderer/phone/Answer.tsx | StringLiteral | "Stryker was here!" — no work has that name; an equivalent mutant
+- src/renderer/phone/ask.ts | ArrayDeclaration | ["Stryker was here"] — only its second to fourth are read; an equivalent mutant
+- src/renderer/phone/ask.ts | LogicalOperator | id || key — the pattern gives both or neither; an equivalent mutant
+- src/renderer/phone/NewTask.tsx | StringLiteral | "" — the name a draft is kept under, which only has to be its own; an equivalent mutant
+- src/renderer/phone/NewTask.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, and a text that is no usable project; an equivalent mutant
+- src/renderer/settings/Phone.tsx | BooleanLiteral | true — it asks as it opens, and asking is what makes it busy; an equivalent mutant
+- src/renderer/settings/Phone.tsx | UpdateOperator | presses.current-- — the count of presses only has to be another number; an equivalent mutant
+- src/renderer/settings/Phone.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant

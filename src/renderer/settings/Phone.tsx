@@ -71,14 +71,14 @@ export function Phone({ onState }: { onState: (door: 'open' | 'shut' | 'stuck') 
 
   const trouble = door?.trouble
   const open = door?.on === true && !trouble
-  const came = before && door?.phones.find((p) => !before.includes(p.id))
+  const came = before && door!.phones.find((p) => !before.includes(p.id))
   return (
     <section className="scard oai" aria-labelledby="phone-h">
       <h3 id="phone-h">{t('Your phone')}</h3>
-      <p className="hint2">{t('See your works from your phone, on the same Wi-Fi as this Mac: there is nothing to install.')}</p>
+      <p className="hint2">{t('See your works from your phone, on the same Wi-Fi as this Mac. It is kept as an app from its browser, with no store.')}</p>
       <div className="arow">
         <span id="phone-sw">{t('Let your phone in')}</span>
-        <button type="button" role="switch" className="sw" aria-checked={door?.on === true} aria-labelledby="phone-sw" disabled={busy || !door} onClick={() => turn(!door?.on)} />
+        <button type="button" role="switch" className="sw" aria-checked={door?.on === true} aria-labelledby="phone-sw" disabled={busy || !door} onClick={() => turn(!door!.on)} />
       </div>
       <p className="hint2">{t('Only turn it on in a network you trust: someone in that same network could get in between and write to your agents.')}</p>
       {trouble && (

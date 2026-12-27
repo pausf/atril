@@ -10,7 +10,7 @@ export interface Mac {
   changed: string
   setChanged: (work: string) => void
 }
-export const MacContext = createContext<Mac>({ ask: async () => ({ silent: true }), look: () => {}, changed: '', setChanged: () => {} })
+export const MacContext = createContext<Mac>(null!)
 
 export const clocks = (t: T): string => t("This phone's clock and the Mac's do not agree. Set both to be on time by themselves.")
 /** Why something was not done: in the Mac's words, or in `unknown` when it did not say. */

@@ -2,4 +2,6 @@
 declare module 'virtual:phone-page' {
   const page: string
   export default page
+  /** Its PNG, in base64. */
+  export const icon: string
 }
