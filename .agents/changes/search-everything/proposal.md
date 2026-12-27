@@ -1,7 +1,6 @@
 # search-everything
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 
@@ -124,4 +123,5 @@ A cold work-reviewer ran the eight proofs (all green) and found three; all fixed
 
 ## Checklist
 
-- [ ] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668, W1669, W1670
+- [x] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668, W1669, W1670
+  Evidence: found, gone to and marked in the real app, on video; the tests of said.test.tsx and chat-find.test.ts · Mutation: chat-find.ts 100.0% (42/42), App.tsx 100.0% (16/16), Chat.tsx 86.7% (13/15), Find.tsx 100.0% (20/20), Workspace.tsx 95.0% (57/60), Palette.tsx 96.9% (63/65), items.ts 95.0% (19/20), chat.ts 100.0% (1/1); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
