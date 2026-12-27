@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`worktree-rows` (W1692–W1698): worktree-rows
+`center-tabs` (W1699–W1706): tabs
 
 ## Next
 

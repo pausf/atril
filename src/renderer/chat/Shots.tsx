@@ -139,7 +139,7 @@ export function Shots({ workspaceId, message, refs }: { workspaceId: string; mes
         </button>
       )}
       {good.slice(hidden).map((r) => (
-        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => open?.({ kind: 'picture', of: message, from: 'shot', all: good, at: good.indexOf(r) })} />
+        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => open!({ kind: 'picture', of: message, from: 'shot', all: good, at: good.indexOf(r) })} />
       ))}
     </div>
   )
