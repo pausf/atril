@@ -100,8 +100,7 @@ export function useStill(box: RefObject<HTMLElement | null>): (e: { preventDefau
     const all = { childList: true, characterData: true, subtree: true }
     seen.observe(box.current!, all)
     // The line that says it is reconnecting is over it, and pushes it down and up.
-    const over = box.current!.parentElement!.querySelector(':scope > .ph-lost')
-    if (over) seen.observe(over, all)
+    seen.observe(box.current!.parentElement!.querySelector(':scope > .ph-lost')!, all)
     return () => seen.disconnect()
   }, [box])
   return (e) => {

@@ -83,8 +83,12 @@ it('a work has three sides, and going back leaves it', async () => {
   expect(history.length).toBe(steps)
   // Paused from any side; what the Mac refuses is said.
   mac['pause'] = { ok: { error: 'That agent is gone.' } }
+  const looks = calls('now').length
   await press('Pausar')
-  expect([calls('pause'), alerts()]).toEqual([[['w']], ['That agent is gone.']])
+  expect([calls('pause'), alerts(), calls('now').length]).toEqual([[['w']], ['That agent is gone.'], looks + 1])
+  mac['pause'] = { ok: { changed: true } }
+  await press('Pausar')
+  expect(alerts()).toEqual(['Tu Mac no ha respondido: no sé si ha llegado.'])
   mac['pause'] = { ok: { ok: true } }
   await press('Pausar')
   expect(alerts()).toEqual([])
@@ -103,14 +107,17 @@ it('a work has three sides, and going back leaves it', async () => {
 it('each subagent says what it is at, and pressed, all it did', async () => {
   await boot({ step: { stage: 'build', parts: { closed: 1, total: 4 } } })
   const done = member('Plan', { endedAt: T0 / 1000 - 30, ask: '', prompt: '**Plan** it', count: 1, steps: [{ name: 'Read', arg: 'a.ts', failed: false }], said: '## Ready\n\nAll done' })
-  mac['team'] = { ok: [member('Explore', { count: 45, steps: [{ name: 'Read', arg: 'a.ts', failed: false }, { name: 'Bash', arg: 'pnpm test', failed: false }] }), member('Bare', { prompt: 'Ask Bare' }), done] }
+  mac['team'] = { ok: [member('Explore', { count: 45, steps: [{ name: 'Glob', arg: '*', failed: false }, { name: 'Read', arg: 'a.ts', failed: false }, { name: 'Bash', arg: 'pnpm test', failed: false }] }), member('Bare', { prompt: 'Ask Bare' }), done, member('Last', { count: 1, steps: [{ name: 'Bash', arg: '', failed: false }] })] }
   await press(/^Equipo/)
   expect([...screen.getByRole('banner').querySelectorAll('p')].at(-1)!.textContent).toMatch(/1 de 4/)
   const seen = cards()
   expect(seen[0]).toEqual(['Explore', expect.stringMatching(/^1 min/), 'Ask Explore', 'Bash pnpm test', 'trabajando · 45 pasos'])
   expect(seen[1]!.slice(2)).toEqual(['Ask Bare', 'trabajando'])
   expect(seen[2]).toEqual(['Plan', expect.stringMatching(/^1 min/), 'Plan it', expect.stringContaining('Ready'), 'ha terminado · 1 paso'])
-  expect([...document.querySelectorAll('article .ph-sign')].map((d) => d.className)).toEqual(['ph-sign working', 'ph-sign working', 'ph-sign done'])
+  expect(seen[3]![3]).toBe('Bash')
+  expect([...document.querySelectorAll('article .ph-sign')].map((d) => d.className)).toEqual(['ph-sign working', 'ph-sign working', 'ph-sign done', 'ph-sign working'])
+  expect(screen.getByRole('region', { name: 'Subagentes' }).children).toHaveLength(4)
+  expect(screen.queryByText(/ningún subagente/)).toBeNull()
 
   await press('Plan')
   const open = document.querySelector('.ph-all')!
@@ -156,6 +163,7 @@ it('the team is asked for only while it is on screen', async () => {
   mac['team'] = { ok: [] }
   await press('Volver a intentar')
   expect(screen.getByText('Aquí aún no ha trabajado ningún subagente.')).toBeTruthy()
+  expect(screen.queryByRole('region')).toBeNull()
   expect(alerts()).toEqual([])
   const asked = calls('team').length
   await later(3000)
@@ -182,19 +190,27 @@ it('a line is spoken about', async () => {
   expect(box()).toBe(document.activeElement)
   // Under its line, and the rest after it.
   expect([...document.querySelectorAll('.ph-code')].map((c) => c.children.length)).toEqual([1, 2])
+  expect([box().getAttribute('aria-label'), box().placeholder, document.querySelector('.ph-note b')!.textContent]).toEqual(['Qué pedirle a Claude', 'Pídele a Claude qué cambiar aquí', 'línea 1'])
+  expect([...document.querySelectorAll('.ph-code button')].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false'])
+  write('   ')
   expect(say().disabled).toBe(true)
   write('Rename it')
   mac['write'] = { ok: { ok: true } }
   await press('línea 2 +TWO')
   expect([box().value, document.querySelectorAll('.ph-code').length]).toEqual(['', 1])
   write('  Lower case  ')
-  await press('Pedírselo a Claude')
+  const looks = calls('now').length
+  expect(fireEvent.submit(box().closest('form')!)).toBe(false)
+  await later(0)
+  expect(calls('now')).toHaveLength(looks + 1)
+  await settled()
   const [args] = calls('write')
   expect(args!.slice(0, 2)).toEqual(['w', null])
   expect(args![2]).toContain('src/a.ts')
   expect(args![2]).toContain('TWO')
   expect(args![2]).toContain('Lower case')
   expect(screen.getByText('Enviado')).toBe(document.activeElement)
+  expect(screen.getByText('Enviado').tabIndex).toBe(-1)
   expect(screen.queryByRole('textbox')).toBeNull()
   await press('línea 2 +TWO')
   expect(screen.queryByText('Enviado')).toBeNull()
@@ -261,6 +277,7 @@ it('why it did not land is there for who looked away meanwhile', async () => {
   await settled()
   // It is that line's: not the other's.
   await press('línea 2 +TWO')
+  write('Louder')
   expect(alerts()).toEqual([])
 
   // The same in the conversation.

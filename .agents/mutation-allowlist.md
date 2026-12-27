@@ -410,3 +410,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Changes.tsx | ArrayDeclaration | [] — the deps of the reading: `ask`, the operation and the work do not change while the page is open; an equivalent mutant
 - src/renderer/phone/Search.tsx | StringLiteral | "" — the name something is kept under, which only has to be its own; an equivalent mutant
 - src/renderer/phone/Search.tsx | ArrayDeclaration | ["Stryker was here"] — a text among projects is of no usable one, and constant deps; an equivalent mutant
+- src/renderer/phone/Home.tsx | StringLiteral | "" — the name something is kept under, which only has to be its own; an equivalent mutant
+- src/renderer/phone/Bot.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Team.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Work.tsx | EqualityOperator | side !== 'changes' — only that it changes is looked at, and both change at once; an equivalent mutant
+- src/renderer/phone/mac.ts | ArrayDeclaration | [] — each work and each bot has its own screen, where none of them changes; an equivalent mutant
