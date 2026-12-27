@@ -64,38 +64,38 @@ Out: a browser with an address bar; QA's own screens and its comparisons, that k
 
 - **W1470** (amended) Under the header of a work there shall be a list of tabs with «Chat» and «Terminal» first, which cannot be closed, «Chat» at first; which of the two was chosen last is kept across works and restarts; the terminal shall attach only while it is chosen, and in the chat the strip for the question, permission or approval (W76) and the composer (W204) shall show as they do with the terminal. With no work selected, or with a box's code enlarged (F39), there shall be no tabs.
   Proof: src/renderer/chat.test.ts the terminal is one press away
-  Proof: src/renderer/tabs.test.tsx "the code of a box takes the place of the tabs"
+  Proof: src/renderer/tabs.test.tsx the code of a box takes the place of the tabs
 - **W1699** What is opened shall add its tab after the ones there, or go to it when it is already open, and come to the front with the focus in it; each shall have its icon, its name and a button to close it. On a tab, the arrows, Home and End shall move the focus among tabs, Enter or Space bring that one to the front, and Delete, or the middle button of the mouse, close it. Closing the one in front shall bring the one that was in front before it, or the chat or terminal; the focus shall go to what opened it when the conversation comes to the front and it is still there, else to the tab that comes to the front; closing another one shall leave the focus where it was, or take it to the tab in front when it was on the one closed. What is not in front shall not be drawn, the conversation aside. When they do not all fit, the one in front shall be brought into sight whole, also when the pill gets narrower. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/tabs.test.tsx "tabs open, go and close"
-  Proof: src/renderer/tabs.test.tsx "the tab in front is always in sight"
-  Proof: src/renderer/tabs.test.tsx "closing another one leaves the focus where it was"
-  Proof: src/renderer/tabs.test.tsx "a tab is told to who does not see it"
+  Proof: src/renderer/tabs.test.tsx tabs open, go and close
+  Proof: src/renderer/tabs.test.tsx the tab in front is always in sight
+  Proof: src/renderer/tabs.test.tsx closing another one leaves the focus where it was
+  Proof: src/renderer/tabs.test.tsx a tab is told to who does not see it
 - **W1700** Each work shall keep its own tabs and which is in front while Atril is open, and lose them when it is closed or forgotten. While another tab is in front and alone, the conversation, the composer and the agent's card shall be hidden and stay mounted; the notes under the header (stuck, clashes, files carried) shall stay in sight, and the cards «While you were away» and «To review» go with the conversation; ⌘F and a message to go to (W1668) shall bring the conversation, also from the enlarged code of a box, or leave the tab beside it when they are side by side (W1705). Ceiling: one test holds a case per clause; that the conversation is where it was read is seen in the real app.
-  Proof: src/renderer/tabs.test.tsx "each work keeps its tabs and its conversation"
-  Proof: src/renderer/tabs.test.tsx "what the work has to say stays over what is open"
+  Proof: src/renderer/tabs.test.tsx each work keeps its tabs and its conversation
+  Proof: src/renderer/tabs.test.tsx what the work has to say stays over what is open
 - **W76** (amended) While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, hidden with the conversation when a tab is in front and alone (W1700), and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 - **W1508** (amended) When the person presses a capture of a conversation, a tab shall show it large, named «Capture» or, when it has one, as its file, with the number it has in its message when there are several, going with the arrows, while the focus is in it, and with two buttons to all the others of it, also those not shown yet; Escape in it shall close the tab. The captures of one message are one tab: pressing another of them shall go to it with those the message has by then. One that can no longer be read shall keep its number and say so. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a capture opens large and gives the focus back
-  Proof: src/renderer/tabs.test.tsx "two messages that name the same picture have a tab each"
+  Proof: src/renderer/tabs.test.tsx two messages that name the same picture have a tab each
   Proof: src/renderer/media.test.ts the large view goes through the captures not drawn yet
 - **W1701** A video of a conversation shall have a button «Open large», that opens it in a tab with its controls, never playing on its own, and stops it in the conversation.
-  Proof: src/renderer/tabs.test.tsx "a video opens large"
+  Proof: src/renderer/tabs.test.tsx a video opens large
 - **W1499** (amended) When the person presses inline code of the conversation that is the path of one changed file, or its end after a `/`, as written or with `:line` after it, a tab beside the conversation (W1702) shall show that file, with that line in sight in «Whole file»; inline code that fits no changed file, or more than one, or that is inside a link, shall be text and not a button. Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts a name in the conversation opens its code
 - **W1702** The work's code shall be one tab, with the name of the file in sight, which another file named, or a card of a turn (W1600), changes, and «+» does not; its list of files, its lines, its folds and what is asked on them shall be those of the panel's (W1496, W1503), without «See it large». The file chosen shall stay when the tab is left and come back to; opened from «+», with none chosen, it shall follow the agent (W1497). ⌘E shall still show the panel's. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/tabs.test.tsx "a file named in the chat opens beside it"
+  Proof: src/renderer/tabs.test.tsx a file named in the chat opens beside it
 - **W1625** (amended) While a work's conversation, or the tab of its device (W1703), is on screen and the window is not hidden, the window shall ask for its live QA: again 1 s after an answer with one, and 5 s after `null`, never two at once. With one, the conversation shall have, after everything read and before what the person has just sent, a card «En directo» with the platform, the device and the last picture, that is not there while the tab of the device is in front; with none yet, «Arrancando…». A question that fails, or an answer with no picture, shall leave the last one of that same `run`; `null` shall take the card away.
   Proof: src/renderer/chat/live.test.tsx the conversation shows the device under test
-  Proof: src/renderer/tabs.test.tsx "a device that nobody sees is not asked for"
+  Proof: src/renderer/tabs.test.tsx a device that nobody sees is not asked for
 - **W1703** The card «Live» (W1625) shall have a button «Open large», that opens the device under test in a tab with the same card without that button; when there is no longer a test, the tab shall say so. What is pointed at there (W1661) shall bring the conversation, or leave the tab beside it when they are side by side (W1705). Ceiling: that it takes the height there is, is seen in the real app.
-  Proof: src/renderer/tabs.test.tsx "the device under test opens large"
+  Proof: src/renderer/tabs.test.tsx the device under test opens large
 - **W1704** While a tab that is not the chat or the terminal is in front and alone, and Claude waits for the person (a question, a permission or an approval), a line above it shall say so, with «Answer», that brings the conversation; while the agent works or is done, there shall be no line.
-  Proof: src/renderer/tabs.test.tsx "Claude asks while something else is looked at"
+  Proof: src/renderer/tabs.test.tsx Claude asks while something else is looked at
 - **W1705** With such a tab in front and the centre 760 px wide or more, a button «Side by side» shall show the conversation, or the terminal, to the left of what is open, with its composer and the agent's card; pressed again, only what is open. It shall be kept across works and restarts, and with less room one alone shall be seen, and no button. Ceiling: jsdom has no layout; the test gives the width.
-  Proof: src/renderer/tabs.test.tsx "the chat and what is open, side by side"
+  Proof: src/renderer/tabs.test.tsx the chat and what is open, side by side
 - **W1706** At the end of the tabs, a button «+» shall open a menu with «Code», when the work has changed something, and «Live», when main, asked as it opens, says that there is a test; with neither, it shall say that there is nothing to open yet.
-  Proof: src/renderer/tabs.test.tsx "the plus opens what there is"
+  Proof: src/renderer/tabs.test.tsx the plus opens what there is
 
 ## Approach
 
