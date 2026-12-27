@@ -264,6 +264,10 @@ describe('notify permission and test', () => {
     expect(present(example('pod'))).toEqual({ title: 'payments se ha caído', body: 'Se reinicia sin parar · pay · shop' })
   })
 
+  it('a stuck deployment says what and where', () => {
+    expect(present(notice('pod', { title: 'api', vars: { cluster: 'shop', ns: 'pay', of: 'Deployment/api', stuck: 1 } }))).toEqual({ title: 'api no termina de desplegarse', body: 'pay · shop' })
+  })
+
   it("a click on a fallen pod's notice takes the window to it", async () => {
     const { notifier: ntf, calls } = notifier({ s: settings({ group: false }) })
     await ntf.notify([notice('pod', { title: 'api', vars: POD }), notice('pod', { title: 'shop', vars: { cluster: 'shop', trouble: 'silent' } })])

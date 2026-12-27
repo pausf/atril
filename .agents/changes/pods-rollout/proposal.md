@@ -73,10 +73,11 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
   Proof: src/renderer/pods/rollout.test.tsx another cluster's are not shown
 - **P78** When a line of these is pressed, the screen shall open a pod of that Deployment: the first that is down, else the one born last; one with no pods shall not be a button.
   Proof: src/renderer/pods/rollout.test.tsx a press opens one of its pods
-- **P79** When a watched Deployment that was not stuck becomes stuck and is not down, main shall file one notice, `pod`, «{name} no termina de desplegarse», with its namespace and its cluster, and none more until it is no longer stuck, not even after Atril opens again; then it shall mark it as read, unless it is down: the notice of a fall is read only when it is well (P20), and with it any other of the same thing. What its first round finds stuck, or gets stuck while down, shall be kept with no notice, then or later, and what cannot be read shall leave it as it was. It has the row of Settings and the filter of a fall (P30).
+- **P79** When a watched Deployment that was not stuck becomes stuck and is not down, main shall file one notice, `pod`, «{name} no termina de desplegarse», with its namespace and its cluster, and none more until it is no longer stuck, not even after Atril opens again; then it shall mark it as read, unless it is down: the notice of a fall is read only when it is well (P20), and with it any other of the same thing. What its first round finds stuck, or gets stuck while down, shall be kept with no notice, then or later, and what cannot be read shall leave it as it was. It has the row of Settings and the filter of a fall (P30), and in the list of notices it says «Atascado».
   Proof: src/main/podwatch.test.ts a deployment that gets stuck is told once
   Proof: src/main/podwatch.test.ts stuck while down is one notice
   Proof: src/main/podwatch.test.ts a fall is not read for being unstuck
+  Proof: src/renderer/pods/podnotice.test.tsx a stuck deployment is said in the feed
   Proof: src/main/notify.test.ts a stuck deployment says what and where
 - **P22** (amended) The notice shall say in the person's language what fell, why in the words of the «Pods» screen, and where; or what does not finish deploying, and where; or that a cluster is not being watched and why.
   Proof: src/main/notify.test.ts a fallen pod says what why and where
@@ -104,7 +105,7 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
 
 `rolloutOf(item, now)` is pure: a `PodRollout` (`{ ns, name, state, total, updated, silent, since }`) or undefined. `rolloutsIn(cluster, ns | null, run, now)` asks inside `asked`, where only `signed-out` and `silent` are a `trouble`, and answers undefined whenever they could not be read, whatever the reason: the watcher then leaves things as they were, and the channel answers `[]`.
 
-The watcher keeps `stuck` beside `down` in what it stores. After judging the falls of a namespace it asks for its Deployments, if one is watched there, and judges each: the notice is `{ ...thing, stuck: true }`, and being unstuck calls `over` only when it is not down; being well calls it always, as today.
+The watcher keeps `stuck` beside `down` in what it stores. After judging the falls of a namespace it asks for its Deployments, if one is watched there, and judges each: the notice is `{ ...thing, stuck: 1 }`, as a notice keeps no booleans, and being unstuck calls `over` only when it is not down; being well calls it always, as today.
 
 In the window, `src/renderer/pods/Rollouts.tsx` gives the rows of a namespace; `Pods.tsx` asks with each round of the list and adds the namespaces that only have a rollout.
 

@@ -180,7 +180,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           return (
             <li key={n.id}>
               <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
-                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : claudeFailed(n.detail) ? label.stopped : label[n.kind]}</span>
+                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : claudeFailed(n.detail) ? label.stopped : n.vars?.['stuck'] ? t('Stuck') : label[n.kind]}</span>
                 <span className="s" title={n.title}>
                   {line(t, n)}
                   {detail && <span className="detail">{detail}</span>}

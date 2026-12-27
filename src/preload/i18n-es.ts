@@ -551,6 +551,7 @@ export const ES: Record<string, string> = {
   'No machine has room for it': 'No cabe en ninguna máquina',
   'It does not get ready': 'No llega a estar listo',
   '{name} is down': '{name} se ha caído',
+  '{name} does not finish deploying': '{name} no termina de desplegarse',
   '{cluster} is not being watched': 'Nadie está vigilando {cluster}',
   'Pod down': 'Pod caído',
   'A pod you watch goes down': 'Se cae un pod que vigilas',

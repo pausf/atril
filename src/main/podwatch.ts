@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Pod, PodsTrouble, PodThing, PodWatch } from '../preload/api'
 import { atrilHome } from './paths'
 import { known, NAME, podsIn } from './pods'
-import { rollouts } from './podrollout'
+import { rollouts, rolloutsIn } from './podrollout'
 import { createPodUsage } from './podusage'
 import { createPodWhy } from './podwhy'
 import type { Runner } from './run'
@@ -14,7 +14,7 @@ const EVERY_MS = 30_000
 const DEAF = 10
 
 /** What a notice of these is about; `trouble` when it is the cluster that cannot be read. */
-export type PodNews = (PodThing & { reason: string }) | { cluster: string; trouble: PodsTrouble }
+export type PodNews = (PodThing & ({ reason: string } | { stuck: 1 })) | { cluster: string; trouble: PodsTrouble }
 interface Deps {
   run: Runner
   /** What it filed: nothing when the kind is muted. */
@@ -26,8 +26,8 @@ interface Deps {
   changed: (now: PodWatch) => void
   now?: () => number
 }
-/** `down` is missing until its first round. */
-type Kept = PodThing & { down?: boolean }
+/** `down` and `stuck` are missing until their first round. */
+type Kept = PodThing & { down?: boolean; stuck?: boolean }
 interface Stored {
   things: Kept[]
   /** The clusters whose silence was told. */
@@ -161,6 +161,15 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     await save(s)
   }
 
+  /** P79: being stuck adds nothing to a fall, that was told. */
+  async function judgeRollout(s: Stored, x: Kept, stuck: boolean): Promise<void> {
+    const was = x.stuck
+    if (was === stuck) return
+    if (was !== undefined && !x.down) await (stuck ? tell({ ...bare(x), stuck: 1 }) : over(bare(x)))
+    x.stuck = stuck
+    await save(s)
+  }
+
   /** P65: one namespace after another, apart from the rounds. */
   async function measure(seen: [cluster: string, ns: string, pods: Set<string>][]): Promise<void> {
     for (const [cluster, ns, pods] of seen) if (pods.size > 0) await usage.measure(cluster, ns, pods)
@@ -181,7 +190,12 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
         heard = true
         seen.push([cluster, ns, new Set(r.filter((p) => s.things.some((x) => same(x, { cluster, ns, of: p.of }))).map((p) => p.name))])
         // Read again: something may have been unmarked meanwhile.
-        for (const x of s.things.filter((x) => x.cluster === cluster && x.ns === ns)) await judge(s, x, r)
+        const here = (): Kept[] => s.things.filter((x) => x.cluster === cluster && x.ns === ns)
+        for (const x of here()) await judge(s, x, r)
+        const deployments = (): Kept[] => here().filter((x) => x.of.startsWith('Deployment/'))
+        if (deployments().length === 0) continue
+        const going = await rolloutsIn(cluster, ns, run, now())
+        if (going) for (const x of deployments()) await judgeRollout(s, x, going.some((g) => g.state === 'stuck' && x.of === `Deployment/${g.name}`))
       }
       // All of it unmarked meanwhile.
       if (!watches(s, cluster) || !(heard || trouble)) continue

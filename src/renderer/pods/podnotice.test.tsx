@@ -55,3 +55,12 @@ it("a fallen pod's notice opens it", async () => {
   await user.click(screen.getByRole('button', { name: /^Pods/ }))
   await waitFor(() => expect(open()).toBe('a-down'))
 })
+
+it('a stuck deployment is said in the feed', async () => {
+  const { user } = boot([fall('n1', { ...API, stuck: 1 })])
+  await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+  const row = within(screen.getByRole('list', { name: 'Avisos' })).getByRole('listitem')
+  expect(row.textContent).toBe('Atascadoapi no termina de desplegarsepay · twoahora')
+  await user.click(within(row).getByRole('button'))
+  await waitFor(() => expect(open()).toBe('api-3'))
+})
