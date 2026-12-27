@@ -21,6 +21,14 @@ const feed = (): HTMLElement => screen.getByRole('list', { name: 'Avisos' })
 const rows = (): string[] => within(feed()).queryAllByRole('button').map((b) => b.textContent ?? '')
 
 describe('notices', () => {
+  it('what another AI asks for is said in the feed', async () => {
+    mockApi({ notices: [notice('l', 'leave', 'Merge an MR', 1, { vars: { asked: 4 } })] })
+    render(createElement(App))
+    await userEvent.click(await screen.findByRole('button', { name: 'Avisos: 1 sin leer' }))
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    expect(rows()[0]).toMatch(/Otra IA pide permiso.*Fusionar una MR/)
+  })
+
   it('the feed lists, filters and marks read', async () => {
     const api = mockApi({
       notices: [
