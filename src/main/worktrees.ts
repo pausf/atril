@@ -1,0 +1,117 @@
+import { readFile, realpath, stat } from 'node:fs/promises'
+import { basename, join, sep } from 'node:path'
+import type { IpcMain } from 'electron'
+import type { WorkspaceRecord, WorkTree } from '../preload/api'
+import type { Runner } from './run'
+import { checklistSource, parseBoxes } from './flow/checklist'
+import { changeFolders } from './flow/stage'
+import { atrilHome } from './paths'
+import { readRepos } from './repos'
+import { readSubagents } from './subagents'
+import { readRecordsOrNone } from './workspaces'
+
+interface Listed {
+  path: string
+  head: string
+  branch?: string
+}
+interface Named {
+  name: string
+  at: number
+}
+
+/** The worktrees git has, but those whose folder is gone. */
+async function listed(repo: string, run: Runner): Promise<Listed[]> {
+  const { stdout } = await run('git', ['-C', repo, 'worktree', 'list', '--porcelain'])
+  return stdout.split('\n\n').flatMap((block) => {
+    const of = (word: string): string | undefined => new RegExp(`^${word} (.+)$`, 'm').exec(block)?.[1]
+    const [path, head, branch] = [of('worktree'), of('HEAD'), of('branch')?.replace('refs/heads/', '')]
+    return path && head && !/^prunable\b/m.test(block) ? [{ path, head, ...(branch && { branch }) }] : []
+  })
+}
+
+/** W1692: what its agent named, by the hook. */
+async function namedBy(session: string): Promise<Named[]> {
+  const raw = await readFile(join(atrilHome(), 'worktrees', session), 'utf8').catch(() => '')
+  return raw.split('\n').flatMap((l) => {
+    const [, at, name] = /^(\d+) (.+)$/.exec(l) ?? []
+    return name ? [{ name, at: Number(at) }] : []
+  })
+}
+
+/** Whether a folder is the one made for that subagent: it may carry only the start of its id. */
+const madeFor = (folder: string, id: string): boolean => folder.length > 12 && folder.startsWith('agent-') && `agent-${id}`.startsWith(folder)
+const isNamed = (tree: Listed, name: string): boolean => [basename(tree.path), tree.branch].includes(name) || madeFor(basename(tree.path), name.replace('agent-', ''))
+
+/** W1694: the change it works on by itself: what the work has too, and is no further here, came with the cut. */
+async function changeOf(tree: string, work: string): Promise<{ name: string; closed: number; total: number } | undefined> {
+  const at = (root: string, ...more: string[]): string => join(root, '.agents', 'changes', ...more)
+  const boxes = async (dir: string): Promise<{ closed: number; total: number }> => {
+    const source = await checklistSource(dir)
+    return source ? parseBoxes(source.text, source.file === 'proposal.md') : { closed: 0, total: 0 }
+  }
+  const there = new Set(await changeFolders(at(work)))
+  for (const name of await changeFolders(at(tree))) {
+    const { closed, total } = await boxes(at(tree, name))
+    if (!there.has(name) || closed > (await boxes(at(work, name))).closed) return { name, closed, total }
+  }
+}
+
+/** W1693: whose each one is. */
+async function shared(works: WorkspaceRecord[], repo: string, run: Runner): Promise<[WorkspaceRecord, Listed][]> {
+  const real = (path: string): Promise<string> => realpath(path).catch(() => path)
+  const own = await real(repo)
+  const all = await Promise.all(works.map(async (work) => ({ work, path: await real(work.path), names: await namedBy(work.session) })))
+  const taken = new Set([own, ...all.map((w) => w.path)])
+  return (await listed(repo, run))
+    .filter((tree) => !taken.has(tree.path))
+    .flatMap((tree) => {
+      const last = (names: Named[]): number => Math.max(0, ...names.filter((n) => isNamed(tree, n.name)).map((n) => n.at))
+      const by = all.map((w) => ({ work: w.work, at: last(w.names) })).toSorted((a, b) => b.at - a.at)[0]!
+      const holds = all.find((w) => w.path !== own && tree.path.startsWith(w.path + sep))
+      const work = by.at ? by.work : holds?.work
+      return work ? [[work, tree] as [WorkspaceRecord, Listed]] : []
+    })
+}
+
+/** W1693, W1694: the worktrees of each work, by its id. Nothing is kept from one reading to the next. */
+export async function treesOf(run: Runner): Promise<Record<string, WorkTree[]>> {
+  const [works, repos] = await Promise.all([readRecordsOrNone(), readRepos()])
+  const live = works.filter((w) => !w.merged)
+  const out: Record<string, WorkTree[]> = {}
+  await Promise.all(
+    repos.map(async (repo) => {
+      const mine = live.filter((w) => w.repoId === repo.id)
+      if (!mine.length) return
+      const theirs = await shared(mine, repo.path, run)
+      if (!theirs.length) return
+      const { stdout } = await run('git', ['-C', repo.path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head))])
+      const dates = new Map(stdout.split('\n').map((l) => l.split(' ') as [string, string]))
+      for (const [work, tree] of theirs) {
+        const folder = basename(tree.path)
+        const [change, made, team] = await Promise.all([changeOf(tree.path, work.path), stat(join(tree.path, '.git')).catch(() => null), readSubagents(work.session)])
+        // Whoever ended is forgotten in time, and who runs never is.
+        const ended = folder.startsWith('agent-') && !team?.some((s) => madeFor(folder, s.id) && s.endedAt === undefined)
+        const { closed = 0, total = 0 } = change ?? {}
+        ;(out[work.id] ??= []).push({
+          path: tree.path,
+          name: change?.name ?? tree.branch ?? folder,
+          ...(total && { closed, total }),
+          finished: ended || (total > 0 && closed === total),
+          at: Math.max(Number(dates.get(tree.head) ?? 0), Math.floor((made?.birthtimeMs ?? 0) / 1000))
+        })
+      }
+    })
+  )
+  return out
+}
+
+export function serveTrees(ipc: Pick<IpcMain, 'handle'>, run: Runner, show: (path: string) => void): void {
+  ipc.handle('atril:ws:trees', () => treesOf(run))
+  // W1698: never a path because the window says so.
+  ipc.handle('atril:ws:tree-reveal', async (_e, id: unknown, path: unknown) => {
+    const tree = (await treesOf(run))[String(id)]?.find((w) => w.path === path)
+    if (tree) show(tree.path)
+    return !!tree
+  })
+}

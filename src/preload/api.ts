@@ -405,6 +405,18 @@ export type WorkRefusal = { error: string; detail?: string; fix?: WorkFix; file?
 export type WorkspaceResult = { workspace: WorkspaceView } | WorkRefusal
 export type RemoveResult = { ok: true } | WorkRefusal
 
+/** W1694: a worktree that a work's agent made for itself. */
+export interface WorkTree {
+  path: string
+  name: string
+  /** Of the checklist of its own change, when it has one. */
+  closed?: number
+  total?: number
+  finished: boolean
+  /** Epoch seconds of its latest commit, or of its making. */
+  at: number
+}
+
 export interface WorkspacesApi {
   list(): Promise<Listed<WorkspaceView>>
   /** `task`: an own task's text; main turns it into the Libretto flow's request (W40). */
@@ -420,6 +432,10 @@ export interface WorkspacesApi {
   terminal(target: { repoId: string } | { id: string }): Promise<{ ok: true } | { error: string }>
   /** W1207: sweeps this merged work again; the list follows through `history.onChange`. */
   cleanup(id: string): Promise<void>
+  /** W1693: by the id of their work. */
+  trees(): Promise<Record<string, WorkTree[]>>
+  /** W1698: shows it in Finder; false if it is no longer there. */
+  revealTree(id: string, path: string): Promise<boolean>
 }
 
 export type TermAttach = { ok: boolean } | { error: string; detail: string }

@@ -1,0 +1,160 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { fireIn, home, useHook } from '../../test/hook-harness'
+import { treeNames, withNames } from '../../resources/trees.mjs'
+import { run as execRun } from './run'
+import { serveTrees, treesOf } from './worktrees'
+
+useHook()
+let repo = ''
+const git = (...args: string[]): string => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim()
+
+it('the hook keeps only the names', async () => {
+  const says: [string, string[]][] = [
+    ['git worktree add ../mail', ['mail']],
+    ['git -C /a/shop worktree add -b feat/mail "../my mail/tree one" main', ['feat/mail']],
+    ["git -C '/a b/shop'  worktree  add ./trees/mail/ -B feat/mail origin/main", ['feat/mail', 'mail']],
+    ['cd /x && git worktree add --lock --reason why ../a feat/other; git worktree add "$TMP/b" --detach', ['a', 'b']],
+    ['(git worktree add ../a) || git worktree add ../b | tee log\n  git worktree add \\\n  ../c', ['a', 'b', 'c']],
+    ['git worktree add $WHERE', []],
+    ['git worktree add ..', []],
+    ['git worktree add', []],
+    ['git worktree list', []],
+    ['echo git worktree add ../a', []],
+    ['ls ../a', []]
+  ]
+  for (const [command, names] of says) expect(treeNames(command), command).toEqual(names)
+  expect(withNames('1 a\n2 b\n', ['a', 'c', 'c'], 9)).toBe('2 b\n9 a\n9 c\n')
+  const many = Array.from({ length: 200 }, (_, n) => `1 n${n}`).join('\n') + '\n'
+  expect(withNames(many, ['new'], 2).split('\n').slice(0, -1)).toEqual([...Array.from({ length: 199 }, (_, n) => `1 n${n + 1}`), '2 new'])
+
+  const bash = (command: string): [string, object] => ['PreToolUse', { tool_name: 'Bash', tool_input: { command } }]
+  const { session } = await fireIn([
+    bash('TOKEN=s3cret git status && git worktree add ../mail -b feat/mail --reason s3cret'),
+    bash('ls'),
+    ['PreToolUse', { tool_name: 'Read', tool_input: { command: 'git worktree add ../no' } }],
+    ['PostToolUse', { tool_name: 'Bash', tool_input: { command: 'git worktree add ../late' } }],
+    ['SubagentStart', { agent_type: 'Explore', agent_id: 'abcdef0123456789' }],
+    ['SubagentStop', { agent_type: 'Explore', agent_id: 'abcdef0123456789' }]
+  ])
+  expect(readFileSync(join(home, 'worktrees', session), 'utf8').replace(/^\d{10} /gm, '')).toBe('feat/mail\nmail\nagent-abcdef0123456789\n')
+  const { session: quiet } = await fireIn([bash('git status')])
+  expect(existsSync(join(home, 'worktrees', quiet))).toBe(false)
+})
+
+const work = (id: string, path: string, over = {}) => ({ id, repoId: 'demo', branch: `b/${id}`, mode: 'worktree', path, baseCommit: 'x', agent: 'claude', session: `s-${id}`, paneId: '%1', ...over })
+const save = (...works: object[]): void => writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: works }))
+const named = (id: string, ...lines: string[]): void => {
+  mkdirSync(join(home, 'worktrees'), { recursive: true })
+  writeFileSync(join(home, 'worktrees', `s-${id}`), lines.join('\n') + '\n')
+}
+const add = (path: string, ...more: string[]): string => {
+  git('worktree', 'add', '-q', path, ...more)
+  return realpathSync(path)
+}
+const change = (root: string, name: string, boxes: string): void => {
+  const dir = join(root, '.agents', 'changes', name)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'proposal.md'), `# ${name}\n\n## Checklist\n\n${boxes}`)
+}
+beforeEach(() => {
+  repo = realpathSync((JSON.parse(readFileSync(join(home, 'repos.json'), 'utf8')) as { repos: { path: string }[] }).repos[0]!.path)
+})
+afterEach(() => vi.useRealTimers())
+const paths = async (): Promise<Record<string, string[]>> => Object.fromEntries(Object.entries(await treesOf(execRun)).map(([id, ts]) => [id, ts.map((w) => w.path).toSorted()]))
+
+it('each worktree goes with who made it', async () => {
+  const at = (name: string): string => join(home, 'trees', name)
+  const a = add(at('a'), '-b', 'b/a')
+  const b = add(at('b'), '-b', 'b/b')
+  const mail = add(at('mail'), '-b', 'x1')
+  const branch = add(at('other'), '-b', 'feat/branch')
+  const both = add(at('both'), '-b', 'x2')
+  const held = add(join(a, '.trees', 'held'), '-b', 'x3')
+  add(join(repo, '.trees', 'mine'), '-b', 'x4')
+  add(at('nobody'), '-b', 'x5')
+  const sub = add(join(repo, '.claude', 'worktrees', 'agent-abcdef01'), '-b', 'x6')
+  const gone = add(at('gone'), '-b', 'x7')
+  rmSync(gone, { recursive: true })
+  // `t` talks with the project: its folder is the repo's own, and holds everything.
+  save(work('a', a), work('b', b), work('t', repo), work('old', at('nowhere'), { merged: true }))
+  named('a', '10 mail', '10 both', '10 gone', '10 b', '10 a')
+  named('b', '10 feat/branch', '20 both', '5 mail')
+  named('t', '10 agent-abcdef0123456789', '10 nob')
+  named('old', '99 nobody')
+  expect(await paths()).toEqual({ a: [held, mail].toSorted(), b: [both, branch].toSorted(), t: [sub] })
+
+  // Nobody named any, and nothing to ask git for dates of.
+  rmSync(join(home, 'worktrees'), { recursive: true })
+  save(work('b', b))
+  expect(await paths()).toEqual({})
+  save()
+  const run = vi.fn(execRun)
+  expect(await treesOf(run)).toEqual({})
+  expect(run).not.toHaveBeenCalled()
+})
+
+it('how far each one is', async () => {
+  const at = (name: string): string => join(home, 'trees', name)
+  const a = add(at('a'), '-b', 'b/a')
+  const tree = add(at('mail'), '-b', 'feat/mail')
+  const bare = add(at('bare'), '--detach')
+  const sub = add(at('agent-abcdef01'), '-b', 'x1')
+  save(work('a', a))
+  named('a', '10 mail', '10 bare', '10 agent-abcdef0123456789')
+  const one = async (path: string) => (await treesOf(execRun))['a']!.find((w) => w.path === path)!
+  const seen = async (path: string): Promise<[string, number | undefined, number | undefined, boolean]> => {
+    const { name, closed, total, finished } = await one(path)
+    return [name, closed, total, finished]
+  }
+  expect(await seen(tree)).toEqual(['feat/mail', undefined, undefined, false])
+  expect(await seen(bare)).toEqual(['bare', undefined, undefined, false])
+
+  // The work's own change came with the cut: it is that of the worktree only once it is further there.
+  change(a, 'holidays', '- [x] one\n- [ ] two\n- [ ] three\n')
+  change(tree, 'holidays', '- [x] one\n- [ ] two\n- [ ] three\n')
+  expect(await seen(tree)).toEqual(['feat/mail', undefined, undefined, false])
+  change(tree, 'holidays', '- [x] one\n- [x] two\n- [ ] three\n')
+  expect(await seen(tree)).toEqual(['holidays', 2, 3, false])
+  change(tree, 'holidays', '- [x] one\n- [ ] two\n- [ ] three\n')
+  change(tree, 'texts', '- [ ] one\n')
+  expect(await seen(tree)).toEqual(['texts', 0, 1, false])
+  change(tree, 'texts', '- [x] one\n')
+  expect(await seen(tree)).toEqual(['texts', 1, 1, true])
+  mkdirSync(join(bare, '.agents', 'changes', 'idea'), { recursive: true })
+  expect(await seen(bare)).toEqual(['idea', undefined, undefined, false])
+
+  // One made for a subagent is finished when that one is.
+  const team = (...entries: object[]): void => {
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    writeFileSync(join(home, 'subagents', 's-a.json'), JSON.stringify({ entries }))
+  }
+  team({ id: 'abcdef0123456789', type: 'Explore', startedAt: 1 })
+  expect(await seen(sub)).toEqual(['x1', undefined, undefined, false])
+  team({ id: 'abcdef0123456789', type: 'Explore', startedAt: 1, endedAt: 2 }, { id: 'ffff', type: 'Explore', startedAt: 1 })
+  expect(await seen(sub)).toEqual(['x1', undefined, undefined, true])
+
+  // The later of its latest commit and its making.
+  const now = Math.floor(Date.now() / 1000)
+  expect(Math.abs((await one(bare)).at - now)).toBeLessThan(60)
+  execFileSync('git', ['-C', bare, 'commit', '-q', '--allow-empty', '-m', 'later'], { env: { ...process.env, GIT_COMMITTER_DATE: `${now + 5000} +0000` } })
+  expect((await one(bare)).at).toBe(now + 5000)
+})
+
+it('only what is listed is shown in Finder', async () => {
+  const a = add(join(home, 'trees', 'a'), '-b', 'b/a')
+  const mail = add(join(home, 'trees', 'mail'), '-b', 'x1')
+  save(work('a', a))
+  named('a', '10 mail')
+  const handlers = new Map<string, (...args: unknown[]) => Promise<unknown>>()
+  const show = vi.fn()
+  serveTrees({ handle: (channel, f) => void handlers.set(channel, f as never) }, execRun, show)
+  const reveal = (...args: unknown[]) => handlers.get('atril:ws:tree-reveal')!({}, ...args)
+  expect(Object.keys((await handlers.get('atril:ws:trees')!({})) as object)).toEqual(['a'])
+  for (const no of [['a', '/etc'], ['b', mail], ['a', undefined], []]) expect(await reveal(...no)).toBe(false)
+  expect(show).not.toHaveBeenCalled()
+  expect(await reveal('a', mail)).toBe(true)
+  expect(show.mock.calls).toEqual([[mail]])
+})

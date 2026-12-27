@@ -342,7 +342,9 @@ const api: AtrilApi = {
     tune: (id, choice) => ipcRenderer.invoke('atril:ws:tune', id, choice),
     reopen: (id, more) => ipcRenderer.invoke('atril:ws:reopen', id, more),
     terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target),
-    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id)
+    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id),
+    trees: () => ipcRenderer.invoke('atril:ws:trees'),
+    revealTree: (id, path) => ipcRenderer.invoke('atril:ws:tree-reveal', id, path)
   },
   jira: {
     inbox: () => ipcRenderer.invoke('atril:jira:inbox'),

@@ -38,6 +38,7 @@ export const LOOKS: Tool[] = [
   tool('list_states', 'status:list', 'What each agent is doing, by the id of its work: working, done, needs-you…'),
   tool('what_next', 'nextup:get', 'What is up to the person now, in order: agents that wait and tasks.'),
   tool('list_closed_works', 'history:list', 'The works already closed.'),
+  tool('list_worktrees', 'ws:trees', 'The worktrees each work has made for itself, by its id: how far each one is and when it last moved.'),
   tool('list_clashes', 'radar:get', 'The works that change the same files.'),
   tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing.", { work: WORK }),
   tool('work_request', 'open:request', 'What a work was asked to do.', { work: WORK }),
@@ -410,5 +411,6 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:state:reveal': IN_FRONT,
   'atril:term:attach': "the terminal is drawn, not read; the conversation says what is in it",
   'atril:usage:fix': IN_FRONT,
-  'atril:ws:terminal': IN_FRONT
+  'atril:ws:terminal': IN_FRONT,
+  'atril:ws:tree-reveal': IN_FRONT
 }

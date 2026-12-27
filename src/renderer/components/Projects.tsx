@@ -8,6 +8,7 @@ import { Icon } from './Icon'
 import { Mark, markOf, type WorkMark } from './Mark'
 import { fixLabel, Problem, rejection, sharedFix } from './Problem'
 import { stateWords } from './StateLabel'
+import { useTrees } from './Trees'
 import { closeAsks, WorkspaceList } from './WorkspaceList'
 
 /** W1459: fewer works than this fit without a filter. */
@@ -41,6 +42,7 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
   const states = useAgentStates()
   const live = workspaces.filter((w) => !w.merged)
   const flows = useFlows(live.map((w) => w.id))
+  const [trees, look] = useTrees(live.map((w) => w.id).join(','))
   const [filter, setFilter] = useState('')
   useEffect(() => {
     const clear = (): void => setFilter('')
@@ -69,7 +71,7 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
         <Group key={p.id} project={p} count={all.find((a) => a.id === p.id)!.works.length} open={wanted !== ''} urgent={urgent(p)} problem={repos && wrong(t, p.repo)} onNewTask={() => onNewTask(p.id)} onTalk={() => onTalk(p.id)}>
           {(unfold) =>
             p.works.length > 0 ? (
-              <WorkspaceList workspaces={p.works} flows={flows} selected={selected} onSelect={onSelect} onRemove={onRemove} onForget={onForget} onAsked={unfold} />
+              <WorkspaceList workspaces={p.works} flows={flows} trees={trees} onLook={look} selected={selected} onSelect={onSelect} onRemove={onRemove} onForget={onForget} onAsked={unfold} />
             ) : (
               !damaged && <p className="proj-none">{t('No tasks yet')}</p>
             )

@@ -205,7 +205,7 @@ const startIdle = async (id: string): Promise<void> => {
 
 /** W60, W65, W92, W1606 and W1637: what is kept for a workspace dies with it. */
 const dropFiles = (id: string): Promise<unknown> =>
-  Promise.all([forgetQa(id), ...[autoMarker(id), beforeDir(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id)), join(givenDir(), id)].map((f) => unlink(f, { force: true, recursive: true }))])
+  Promise.all([forgetQa(id), ...[autoMarker(id), beforeDir(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id)), join(home(), 'worktrees', sessionName(id)), join(givenDir(), id)].map((f) => unlink(f, { force: true, recursive: true }))])
 
 const inside = (root: string, p: string): boolean => p === root || p.startsWith(root + sep)
 
