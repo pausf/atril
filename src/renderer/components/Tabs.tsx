@@ -6,7 +6,7 @@ import { Icon, type IconName } from './Icon'
 
 /** What opens beside the conversation: where to find it, never the thing, so ten of them cost ten names. */
 export type Opened =
-  /** `of`: the first of its group, that stays as the message grows. */
+  /** `of`: the message it belongs to: another one may name the same picture. */
   | { kind: 'picture'; of: string; from: 'shot' | 'media'; all: string[]; at: number }
   | { kind: 'video'; at: string }
   | { kind: 'code'; pick: Pick | null }
@@ -24,10 +24,11 @@ export const NO_TABS: WorkTabs = { tabs: [], seen: [] }
 
 export const keyOf = (o: Opened): string => (o.kind === 'picture' ? `${o.from} ${o.of}` : o.kind === 'video' ? `video ${o.at}` : o.kind)
 export const bring = (w: WorkTabs, key: string): WorkTabs => ({ ...w, seen: [...w.seen.filter((k) => k !== key), key] })
+/** The code with no file chosen is the one there, as it was left. */
 export function add(w: WorkTabs, o: Opened): WorkTabs {
   const key = keyOf(o)
   const there = w.tabs.some((x) => keyOf(x) === key)
-  return bring({ ...w, tabs: there ? w.tabs.map((x) => (keyOf(x) === key ? o : x)) : [...w.tabs, o] }, key)
+  return bring({ ...w, tabs: there ? w.tabs.map((x) => (keyOf(x) === key && !(o.kind === 'code' && !o.pick) ? o : x)) : [...w.tabs, o] }, key)
 }
 export const drop = (w: WorkTabs, key: string): WorkTabs => ({ tabs: w.tabs.filter((x) => keyOf(x) !== key), seen: w.seen.filter((k) => k !== key) })
 export const frontOf = (w: WorkTabs): Opened | undefined => w.tabs.find((x) => keyOf(x) === w.seen.at(-1))
@@ -131,6 +132,7 @@ export function Tabs({ id, tabs, chat, onBase, onBring, onClose, onOpen, files, 
   const t = useT()
   const front = frontOf(tabs)
   const frontKey = front && keyOf(front)
+  const frontName = front && tabName(t, front)
   // More than fit: the one in front is brought into the pill, that scrolls by itself; also when the pill gets narrower.
   useEffect(() => {
     const el = list.current!
@@ -145,7 +147,7 @@ export function Tabs({ id, tabs, chat, onBase, onBring, onClose, onOpen, files, 
     const ro = new ResizeObserver(show)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [list, frontKey, chat])
+  }, [list, frontKey, frontName, chat])
   const onKey = (e: KeyboardEvent<HTMLElement>): void => {
     const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')]
     const at = all.indexOf(e.target as HTMLElement)
@@ -160,7 +162,7 @@ export function Tabs({ id, tabs, chat, onBase, onBring, onClose, onOpen, files, 
   const base = (is: boolean, name: string, icon: IconName) => {
     const on = !front && chat === is
     return (
-      <button type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => onBase(is)}>
+      <button type="button" role="tab" aria-selected={on} aria-controls={on ? 'tab-talk' : undefined} tabIndex={on ? 0 : -1} onClick={() => onBase(is)}>
         <Icon name={icon} size={14} />
         {name}
       </button>
@@ -178,12 +180,12 @@ export function Tabs({ id, tabs, chat, onBase, onBring, onClose, onOpen, files, 
             const on = key === frontKey
             return (
               <span key={key} role="presentation" className="tab" onAuxClick={(e) => e.button === 1 && onClose(key)}>
-                <button type="button" role="tab" data-key={key} aria-selected={on} tabIndex={on ? 0 : -1} title={o.kind === 'code' ? o.pick?.file : name} onClick={() => onBring(key)}>
+                <button type="button" role="tab" data-key={key} aria-selected={on} aria-controls={on ? 'tab-in' : undefined} aria-keyshortcuts="Delete" tabIndex={on ? 0 : -1} title={o.kind === 'code' ? o.pick?.file : name} onClick={() => onBring(key)}>
                   <Icon name={ICONS[o.kind]} size={14} />
                   <span>{name}</span>
                 </button>
-                {/* Delete closes it from the keyboard. */}
-                <button type="button" className="tab-x" tabIndex={-1} aria-label={t('Close {name}', { name })} title={t('Close {name}', { name })} onClick={() => onClose(key)}>
+                {/* Delete closes it from the keyboard; the mouse leaves the focus where it was. */}
+                <button type="button" className="tab-x" tabIndex={-1} aria-label={t('Close {name}', { name })} title={t('Close {name}', { name })} onMouseDown={(e) => e.preventDefault()} onClick={() => onClose(key)}>
                   <Icon name="close" size={12} />
                 </button>
               </span>

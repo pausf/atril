@@ -107,7 +107,7 @@ export function Large({ srcs, at, onMove, onClose }: { srcs: (string | undefined
 }
 
 /** W1507: the pictures of one message, asked for as they come near the screen. */
-export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string[] }) {
+export function Shots({ workspaceId, message, refs }: { workspaceId: string; message: string; refs: string[] }) {
   const t = useT()
   const [got, setGot] = useState<Record<string, string | null>>({})
   const [all, setAll] = useState(false)
@@ -139,25 +139,25 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
         </button>
       )}
       {good.slice(hidden).map((r) => (
-        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => open?.({ kind: 'picture', of: refs[0]!, from: 'shot', all: good, at: good.indexOf(r) })} />
+        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => open?.({ kind: 'picture', of: message, from: 'shot', all: good, at: good.indexOf(r) })} />
       ))}
     </div>
   )
 }
 
 /** W1509: the files a message names, once main has said they are in the work and what they are. */
-export function Named({ workspaceId, text }: { workspaceId: string; text: string }) {
+export function Named({ workspaceId, message, text }: { workspaceId: string; message: string; text: string }) {
   const names = useMemo(() => mediaNames(text), [text])
-  return names.length === 0 ? null : <Files workspaceId={workspaceId} names={names} />
+  return names.length === 0 ? null : <Files workspaceId={workspaceId} message={message} names={names} />
 }
 
 /** W1610: the files the person gave with a message; what cannot be shown goes by its name. */
-export function GivenFiles({ workspaceId, text }: { workspaceId: string; text: string }) {
+export function GivenFiles({ workspaceId, message, text }: { workspaceId: string; message: string; text: string }) {
   const names = useMemo(() => filesIn(text).paths, [text])
-  return names.length === 0 ? null : <Files workspaceId={workspaceId} names={names} given />
+  return names.length === 0 ? null : <Files workspaceId={workspaceId} message={message} names={names} given />
 }
 
-function Files({ workspaceId, names, given = false }: { workspaceId: string; names: string[]; given?: boolean }) {
+function Files({ workspaceId, message, names, given = false }: { workspaceId: string; message: string; names: string[]; given?: boolean }) {
   const t = useT()
   const [got, setGot] = useState<Record<string, WorkMedia | null>>({})
   const open = useContext(OpenTab)
@@ -194,7 +194,7 @@ function Files({ workspaceId, names, given = false }: { workspaceId: string; nam
             </div>
           )
         return (
-          <button type="button" className="shot" key={m.name} aria-label={given ? t('Capture {n} of {total}', { n: names.indexOf(m.name) + 1, total: names.length }) : m.name} title={m.name} onClick={() => open?.({ kind: 'picture', of: names[0]!, from: 'media', all: pictures, at: pictures.indexOf(m.name) })}>
+          <button type="button" className="shot" key={m.name} aria-label={given ? t('Capture {n} of {total}', { n: names.indexOf(m.name) + 1, total: names.length }) : m.name} title={m.name} onClick={() => open?.({ kind: 'picture', of: message, from: 'media', all: pictures, at: pictures.indexOf(m.name) })}>
             <img src={m.src} alt="" onError={() => put(m.name, null)} />
           </button>
         )

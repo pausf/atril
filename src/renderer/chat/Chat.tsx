@@ -54,7 +54,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
       <>
         <Markdown text={m.text} live={live} />
         {!live && <Again work={of} id={m.id} at={m.at} who="agent" text={m.text} />}
-        <Named workspaceId={of} text={m.text} />
+        <Named workspaceId={of} message={m.id} text={m.text} />
         {!live && <Links text={m.text} />}
       </>
     )
@@ -63,8 +63,8 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
       <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
         {m.asked && <small>{m.asked}</small>}
         <Said text={filesIn(m.text).words} />
-        <GivenFiles workspaceId={of} text={m.text} />
-        {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+        <GivenFiles workspaceId={of} message={m.id} text={m.text} />
+        {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
         <Links text={filesIn(m.text).words} />
         <Again work={of} id={m.id} at={m.at} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
@@ -100,7 +100,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         ))}
       </ul>
     </details>
-    {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+    {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
     </>
   )
 })
@@ -518,7 +518,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   <Said text={filesIn(s.text).words} />
-                  <GivenFiles workspaceId={id} text={s.text} />
+                  <GivenFiles workspaceId={id} message={`sent ${s.key}`} text={s.text} />
                   {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} id={String(s.key)} who="person" text={s.text} />}
                 </div>
               ))}
