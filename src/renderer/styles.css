@@ -11592,6 +11592,7 @@ p.ch-ev :is(span, code) {
   font-size: 12.5px;
 }
 .pod-why p + p,
+.pod-why p + .btn,
 .pod-why .btn + p {
   margin-top: 8px;
 }

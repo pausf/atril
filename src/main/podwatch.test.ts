@@ -49,6 +49,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     const line = args.join(' ')
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
+      await held
       const said = claudeSays()
       return { code: said ? 0 : 1, stdout: JSON.stringify({ structured_output: said }), stderr: '' }
     }
@@ -64,12 +65,13 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   }
   let claudeSays = (): object | null => WHY
   let muted = false
+  let held: Promise<void> | undefined
   const explained: unknown[][] = []
   const told: PodNews[] = []
   const over: object[] = []
   const changed = vi.fn()
   const handlers: Record<string, (e: unknown, ...a: unknown[]) => unknown> = {}
-  const begin = () => startPodWatch({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, { run, tell: async (n) => (told.push(n), muted ? [] : [n]), explain: async (...a) => explained.push(a), over: async (o) => over.push(o), changed })
+  const begin = () => startPodWatch({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, { run, tell: async (n) => (told.push(n), muted ? [] : [{ id: `n${told.length}` }]), explain: async (...a) => explained.push(a), over: async (o) => over.push(o), changed })
   let watch = begin()
   return {
     pods,
@@ -83,6 +85,11 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     look: (on: unknown = true) => watch.turnWhy(on),
     now: () => watch.list(),
     claude,
+    holdClaude: () => {
+      let go = (): void => undefined
+      held = new Promise((r) => (go = r))
+      return () => ((held = undefined), go())
+    },
     explained,
     says: (f: () => object | null) => void (claudeSays = f),
     mute: () => void (muted = true),
@@ -392,7 +399,7 @@ it('a fall is looked at once', async () => {
   await s.rounds(2)
   expect(s.claude).toEqual([])
   const name = await fall('shop/pay', API.of)
-  expect([s.claude, s.explained]).toEqual([[name], [[API, name, WHY]]])
+  expect([s.claude, s.explained]).toEqual([[name], [['n2', name, WHY]]])
   // Without an answer its notice stays, and it is not asked again.
   s.says(() => null)
   await fall('shop/buy', WEB.of)
@@ -406,10 +413,18 @@ it('a fall is looked at once', async () => {
   s.pods['shop/buy'] = [one(WEB.of, 'down')]
   await s.rounds(2)
   expect([s.told.length, s.claude.length, s.explained.length]).toEqual([5, 3, 2])
-  // Muted, there is no notice to put it on.
+  // One that is well again before the answer comes keeps it as past.
   s.says(() => WHY)
   await s.look()
+  const go = s.holdClaude()
+  const late = await fall('shop/pay', API.of)
+  s.pods['shop/pay'] = [one(API.of, 'well')]
+  await s.rounds()
+  go()
+  await s.rounds()
+  expect([s.claude.at(-1), s.explained.at(-1)]).toEqual([late, ['n6', '', WHY]])
+  // Muted, there is no notice to put it on.
   s.mute()
   await fall('shop/pay', API.of)
-  expect([s.told.length, s.claude.length]).toEqual([6, 3])
+  expect([s.told.length, s.claude.length]).toEqual([7, 4])
 })

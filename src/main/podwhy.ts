@@ -32,10 +32,11 @@ export function blank(text: string): string {
   let out = text
   for (const [re, to] of [
     [/-----BEGIN [^-\n]*KEY-----[^]*?(?:-----END [^-\n]*-----|$)/g, '<token>'],
-    // Bounded and at the start of a run, so a very long line stays cheap.
-    [/((?:key|token|passw(?:or)?d|pwd|secret|authorization|credentials?)[\w.-]{0,40}["']?\s{0,4}[:=]\s*)("[^"\n]*"|'[^'\n]*'|(?:Bearer|Basic)\s+[^\s'"]+|[^\s,;}]+)/gi, '$1<token>'],
+    // Bounded, so a very long line stays cheap. A value with no quotes goes whole, up to the next blank.
+    [/(--[\w-]{0,40}(?:key|token|passw(?:or)?d|pwd|secret|credentials?)[\w-]{0,40}[ \t]+)[^\s=]\S*/gi, '$1<token>'],
+    [/((?:key|token|passw(?:or)?d|pwd|secret|authorization|credentials?)[\w.-]{0,40}\\{0,3}["']?[ \t]{0,4}(?:=>|:=|[:=])[ \t]*)(\\{1,3}"[^"\n]*"|"(?:\\.|[^"\\\n])*"|'[^'\n]*'|(?:Bearer|Basic)\s+[^\s'"]+|\S+)/gi, '$1<token>'],
     ...TOKENS,
-    [/(\w:\/\/)[^\s/@:]*:[^\s/@]+@/g, '$1<token>@'],
+    [/(\w:\/\/)(?:[^\s/@:]{0,100}:\S{0,300}|[^\s/@]{1,300})@/g, '$1<token>@'],
     [/(?<![\w.%+-])[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/g, '<email>']
   ] as [RegExp, string][])
     out = out.replace(re, to)
@@ -55,8 +56,9 @@ export function createPodWhy({ run }: { run: Runner }) {
     const pod = pods.find((p) => p.name === name)
     if (pod?.state !== 'down') return fail(t('It is not down any more.'), 'state')
     const text = await tell(pod, of)
+    if (text === null) return fail(t('What the pod says could not be read.'), 'unread')
     if (!text) return fail(t('The pod has said nothing: there is nothing to look at.'), 'empty')
-    const r = await run('claude', ['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())], { input: text, timeoutMs: CLAUDE_MS, secret: true })
+    const r = await run('claude', ['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())], { input: text, timeoutMs: CLAUDE_MS, secret: true })
     const failure = claudeFailure(r.code)
     if (failure) return fail(failure.error, failure.detail)
     let answer: { is_error?: unknown; structured_output?: { looks?: unknown; first?: unknown } | null } | null = null
@@ -69,12 +71,12 @@ export function createPodWhy({ run }: { run: Runner }) {
     return looks && first && answer?.is_error !== true ? { looks, first } : fail(t('Claude did not say why.'), 'schema')
   }
 
-  /** What Claude reads; empty when the pod has neither lines nor events. */
-  async function tell(pod: Pod, cluster: string): Promise<string> {
+  /** What Claude reads; empty when the pod has neither lines nor events, null when that is not known. */
+  async function tell(pod: Pod, cluster: string): Promise<string | null> {
     const { lines, events } = await podDetail(cluster, pod, run)
     const log = 'why' in lines ? '' : blank(lines.join('\n')).slice(-LINES)
     const happened = 'why' in events ? '' : blank(events.map((e) => `${e.at} x${e.times} ${e.text}`).join('\n')).slice(-EVENTS)
-    if (!log && !happened) return ''
+    if (!log && !happened) return 'why' in lines || 'why' in events ? null : ''
     return [`Pod ${pod.name} (${pod.of})`, `Reason: ${pod.reason || 'not ready'}`, `Restarts: ${pod.restarts}`, `Down since: ${pod.since}`, '', 'Events:', happened, '', 'Last lines:', log].join('\n')
   }
 

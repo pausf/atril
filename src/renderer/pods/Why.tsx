@@ -3,7 +3,7 @@ import { Problem } from '../components/Problem'
 import { useT } from '../ui'
 
 /** P37: why a pod is down, as Claude sees it; `got` is missing until somebody asks. */
-export function Why({ got, onAsk }: { got: PodWhy | 'asking' | undefined; onAsk: () => void }) {
+export function Why({ got, down, onAsk }: { got: PodWhy | 'asking' | undefined; down: boolean; onAsk: () => void }) {
   const t = useT()
   return (
     <div className="pod-why" role="group" aria-label={t('Why, as Claude sees it')} aria-busy={got === 'asking'}>
@@ -27,6 +27,11 @@ export function Why({ got, onAsk }: { got: PodWhy | 'asking' | undefined; onAsk:
           <p>
             <b>{t('Look first at')}</b> {got.first}
           </p>
+          {down && (
+            <button type="button" className="btn" onClick={onAsk}>
+              {t('Look again')}
+            </button>
+          )}
         </>
       )}
     </div>

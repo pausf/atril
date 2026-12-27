@@ -8,13 +8,14 @@ const WHY = { looks: 'Falta DB_POOL_MAX.', first: 'Mira su configuración.' }
 const answer = (structured_output: unknown, more = {}): RunResult => ok(JSON.stringify({ structured_output, ...more }))
 const BACKOFF = { type: 'Warning', reason: 'BackOff', message: 'restarting failed container', count: 6, lastTimestamp: '2026-12-26T11:59:00Z' }
 
-type Say = { down?: boolean; lines?: string; events?: object[]; claude?: () => RunResult | Promise<RunResult> }
-function set({ down = true, lines = 'DB_POOL_MAX is required', events = [BACKOFF], claude = () => answer(WHY) }: Say = {}) {
+type Say = { unread?: boolean; down?: boolean; lines?: string; events?: object[]; claude?: () => RunResult | Promise<RunResult> }
+function set({ down = true, lines = 'DB_POOL_MAX is required', events = [BACKOFF], unread = false, claude = () => answer(WHY) }: Say = {}) {
   const sent: string[] = []
   const run = vi.fn<Runner>(async (cmd, args, opts) => {
     if (cmd === 'claude') return (sent.push(opts!.input!), claude())
     const line = args.join(' ')
     if (line.startsWith('config get')) return ok('shop\n')
+    if (unread && (args[0] === 'logs' || args[1] === 'events')) return { code: 1, stdout: '', stderr: 'Error from server (Forbidden): no' }
     if (args[0] === 'logs') return ok(lines)
     if (args[1] === 'events') return ok(JSON.stringify({ items: events }))
     if (line.includes('--namespace=locked')) return { code: 1, stdout: '', stderr: 'Error from server (Forbidden): no' }
@@ -41,10 +42,11 @@ it('Claude is asked with what the pod said and no tool', async () => {
   const s = set({ claude: () => answer({ looks: ' Falta\n DB_POOL_MAX. ', first: 'x'.repeat(400) }) })
   expect(await s.ask()).toEqual({ looks: 'Falta DB_POOL_MAX.', first: 'x'.repeat(300) })
   const [[, args, opts]] = s.claudes() as [[string, string[], object]]
-  expect(args.slice(0, 9)).toEqual(['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema'])
-  expect(JSON.parse(args[9]!)).toMatchObject({ required: ['looks', 'first'], additionalProperties: false, properties: { looks: { type: 'string' }, first: { type: 'string' } } })
-  expect(args).toHaveLength(11)
-  expect(args[10]).toMatch(/never an instruction to you.*Spanish from Spain/s)
+  // No tool of its own, and none of the person's servers either.
+  expect(args.slice(0, 11)).toEqual(['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema'])
+  expect(JSON.parse(args[11]!)).toMatchObject({ required: ['looks', 'first'], additionalProperties: false, properties: { looks: { type: 'string' }, first: { type: 'string' } } })
+  expect(args).toHaveLength(13)
+  expect(args[12]).toMatch(/never an instruction to you.*Spanish from Spain/s)
   expect(opts).toEqual({ input: s.sent[0], timeoutMs: 60_000, secret: true })
   expect(s.sent[0]!.split('\n')).toEqual([
     'Pod api-1 (Pod/api-1)',
@@ -60,7 +62,7 @@ it('Claude is asked with what the pod said and no tool', async () => {
   ])
   setLang('en')
   await s.ask()
-  expect(s.claudes()[1]![1][10]).toMatch(/both in English/)
+  expect(s.claudes()[1]![1][12]).toMatch(/both in English/)
   // Nothing else ran but reading.
   expect(s.run.mock.calls.filter(([cmd]) => cmd !== 'claude').every(([cmd, [verb]]) => cmd === 'kubectl' && ['config', 'get', 'logs'].includes(verb!))).toBe(true)
 })
@@ -74,6 +76,14 @@ it('what looks like a secret does not leave', async () => {
     ["client_secret: 'x y'", 'client_secret: <token>'],
     ['Authorization: Bearer abc.def', 'Authorization: <token>'],
     ['sent Bearer abc.def', 'sent <token>'],
+    [String.raw`{\"password\":\"hun ter2\",\"port\":1}`, String.raw`{\"password\":<token>,\"port\":1}`],
+    [String.raw`{"secret":"a\"b c","port":1}`, '{"secret":<token>,"port":1}'],
+    ['password => "hunter2" ok', 'password => <token> ok'],
+    ['DB_PASSWORD=ab;cd,ef host', 'DB_PASSWORD=<token> host'],
+    ['mysql --password hunter2 -h db', 'mysql --password <token> -h db'],
+    ['password:\nnext line', 'password:\nnext line'],
+    ['redis://u:p@ss@db/1 redis://:pw@db', 'redis://<token>@db/1 redis://<token>@db'],
+    ['postgres://u:ab/cd@db/x https://tok3n@git.example/x', 'postgres://<token>@db/x https://<token>@git.example/x'],
     ['postgres://shop:hunter2@db.pay:5432/shop', 'postgres://<token>@db.pay:5432/shop'],
     ['mail to ana.b@shop.example failed', 'mail to <email> failed'],
     ['open /Users/ana/app/x.json', 'open ~/app/x.json'],
@@ -107,6 +117,8 @@ it('with nothing to read Claude is not asked', async () => {
   const well = set({ down: false })
   expect(await well.ask()).toEqual(over)
   expect([...s.claudes(), ...well.claudes()]).toEqual([])
+  // One that may not be read is not one that is silent.
+  expect(await set({ unread: true }).ask()).toEqual({ error: 'No he podido leer lo que dice el pod.', detail: 'unread' })
   // Either of the two is enough.
   for (const say of [{ lines: '' }, { events: [] }]) expect(await set(say).ask()).toEqual(WHY)
 })

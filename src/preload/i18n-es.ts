@@ -1780,6 +1780,8 @@ export const ES: Record<string, string> = {
   'I cannot find Claude Code on this Mac.': 'No encuentro Claude Code en este Mac.',
   'Claude failed.': 'Claude ha fallado.',
   'The pod could not be read.': 'No he podido leer el pod.',
+  'What the pod says could not be read.': 'No he podido leer lo que dice el pod.',
+  'Look again': 'Volver a mirar',
   'It is not down any more.': 'Ya no está caído.',
   'The pod has said nothing: there is nothing to look at.': 'El pod no ha dicho nada: no hay qué mirar.',
   'Claude did not say why.': 'Claude no ha sabido decir por qué.',

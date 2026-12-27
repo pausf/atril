@@ -16,9 +16,9 @@ export type PodNews = (PodThing & { reason: string }) | { cluster: string; troub
 interface Deps {
   run: Runner
   /** What it filed: nothing when the kind is muted. */
-  tell: (news: PodNews) => Promise<unknown[]>
-  /** P39: why it fell goes on its notice. */
-  explain: (thing: PodThing, pod: string, why: { looks: string; first: string }) => Promise<unknown>
+  tell: (news: PodNews) => Promise<{ id: string }[]>
+  /** P39: why it fell goes on its notice; `pod` is empty when that fall is over. */
+  explain: (id: string, pod: string, why: { looks: string; first: string }) => Promise<unknown>
   /** What was told is over: its notice has been seen. */
   over: (about: PodThing | { cluster: string }) => Promise<unknown>
   changed: (now: PodWatch) => void
@@ -87,6 +87,8 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     return next
   }
   const failed = new Map<string, number>()
+  /** The notice of the fall each thing is in. */
+  const falls = new WeakMap<Kept, string>()
   let timer: NodeJS.Timeout | undefined
   let round: Promise<void> | undefined
 
@@ -131,9 +133,10 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
   }
 
   /** P39: not waited for, the round goes on. */
-  async function lookInto(s: Stored, thing: PodThing, pod: string): Promise<void> {
-    const got = await why.ask(thing.cluster, thing.ns, pod, () => s.why === true)
-    if ('looks' in got) await explain(thing, pod, got)
+  async function lookInto(s: Stored, x: Kept, pod: string, id: string): Promise<void> {
+    falls.set(x, id)
+    const got = await why.ask(x.cluster, x.ns, pod, () => s.why === true)
+    if ('looks' in got) await explain(id, falls.get(x) === id ? pod : '', got)
   }
 
   /** P19, P20. */
@@ -144,9 +147,12 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     if (was === undefined) x.down = down === true
     else if (down !== undefined && down !== was) {
       if (fall) {
-        const filed = await tell({ ...bare(x), reason: fall.reason })
-        if (s.why && filed.length) void lookInto(s, bare(x), fall.name).catch(() => undefined)
-      } else await over(bare(x))
+        const [filed] = await tell({ ...bare(x), reason: fall.reason })
+        if (s.why && filed) void lookInto(s, x, fall.name, filed.id).catch(() => undefined)
+      } else {
+        falls.delete(x)
+        await over(bare(x))
+      }
       x.down = down
     } else return
     await save(s)

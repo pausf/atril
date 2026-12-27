@@ -53,7 +53,7 @@ it('a press says why it is down', async () => {
   expect(box()!.getAttribute('aria-busy')).toBe('true')
   await act(async () => say(WHY))
   // Plain text: what a pod says is somebody else's.
-  expect(box()!.textContent).toBe('Por qué, según ClaudeFalta **DB_POOL_MAX**.Mira primero: Mira su configuración.')
+  expect(box()!.textContent).toBe('Por qué, según ClaudeFalta **DB_POOL_MAX**.Mira primero: Mira su configuración.Volver a mirar')
   // It is of that pod, and stays with it.
   await openPod(user, 'web-1')
   expect(within(box()!).getByRole('button', { name: ASK })).toBeTruthy()
@@ -62,6 +62,9 @@ it('a press says why it is down', async () => {
   await openPod(user, 'api-1')
   expect(box()!.textContent).toContain('DB_POOL_MAX')
   expect(why).toHaveBeenCalledTimes(1)
+  why.mockResolvedValueOnce({ ...WHY, looks: 'Otra cosa.' })
+  await user.click(within(box()!).getByRole('button', { name: 'Volver a mirar' }))
+  await waitFor(() => expect(box()!.textContent).toContain('Otra cosa.'))
 })
 
 it('a failure can be tried again', async () => {
@@ -110,7 +113,10 @@ it('the switch says what is sent', async () => {
 it('the notice of a fall brings why', async () => {
   const { api, user, go, why } = await boot([pod('api-1'), pod('api-2'), pod('api-1', 'down', 'zeta')], { notices: [fall()] })
   await waitFor(() => expect(screen.getAllByRole('button', { name: ASK })).toBeTruthy())
-  // It comes with the detail open.
+  // It comes with the detail open, and one that failed does not hide it.
+  why.mockResolvedValueOnce({ error: 'Claude ha fallado.', detail: 'x' })
+  await user.click(within(box()!).getByRole('button', { name: ASK }))
+  await screen.findByText('Claude ha fallado.')
   act(() => api.pushNotices([fall({ pod: 'api-1', ...WHY })]))
   await waitFor(() => expect(box()!.textContent).toContain('Mira su configuración.'))
   await user.click(within(screen.getByRole('region', { name: 'zeta' })).getByRole('button', { name: /^api-1/ }))
@@ -122,5 +128,8 @@ it('the notice of a fall brings why', async () => {
   expect([...row.querySelectorAll('.detail')].map((d) => d.textContent)).toEqual(['Se reinicia sin parar · pay · shop', WHY.looks])
   await user.click(row)
   await waitFor(() => expect(box()?.textContent).toContain('Mira su configuración.'))
-  expect(why).not.toHaveBeenCalled()
+  expect(why).toHaveBeenCalledTimes(1)
+  // Once that fall is over it is no more of this pod.
+  act(() => api.pushNotices([fall({ pod: '', ...WHY })]))
+  await waitFor(() => expect(within(box()!).getByRole('button', { name: ASK })).toBeTruthy())
 })

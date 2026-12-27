@@ -29,7 +29,7 @@ The third of the pods: when one is down, Claude reads what it said and what happ
 - Q: is there a cap a day? → A: no (the person, 2026-12-25)
 - Q: and what a log carries that should not leave? → A: what looks like a key, a password, a token, an email or a person's folder is blanked before; the button says that the lines are sent to Claude (assumed)
 - Q: and when another AI asks? → A: the band asks the person each time, saying that the lines go to Claude; turning the switch on asks too, turning it off does not (assumed)
-- Q: and the rule «no automatic Claude calls» of this repository? → A: it gains its exception: what the person turns on. This one is what the person asked for (2026-12-25), and it is off until pressed (assumed)
+- Q: and the rule «no automatic Claude calls» of this repository? → A: this is its exception, written in the decisions of `pods` and not in `CLAUDE.md`, which is the person's to change: what the person turns on (assumed)
 - Q: is it kept? → A: on the notice, for a fall that was told; one asked by hand, while the screen is open (assumed)
 
 ## Outcomes
@@ -46,7 +46,7 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 
 ## Constraints
 
-- No tool goes with the question: `--tools ''`, as in `refine.ts`.
+- No tool goes with the question: `--tools ''` for those of Claude Code and `--strict-mcp-config` for the servers the person has, which the first does not take away.
 - What a pod says is somebody else's text and may try to give orders: the answer is shown as plain text and nothing is done with it.
 - No line of a log goes to a file of Atril's, nor to its diagnostics. The answer does, in the notice, blanked as the question: it amends the constraint of pods-watch, for it may quote a line.
 - One question at a time; each with a limit of 60 s.
@@ -54,7 +54,7 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 ## Prior decisions
 
 - Claude reads what Atril gives it and has no tool: read only by construction and not by asking it to (the person, 2026-12-25: «que no haga nada solo lectura»).
-- It looks by itself only at a fall of something watched, once, with the switch on; there is no cap a day (the person, 2026-12-25 and 26).
+- It is the one automatic call to Claude of Atril's. It looks by itself only at a fall of something watched, once, with the switch on; there is no cap a day (the person, 2026-12-25 and 26).
 - The switch comes off: what a pod says leaves the Mac only when somebody has said so (assumed, 2026-12-27).
 - Blanking is by shape and will miss a secret with the shape of a word. Ceiling: a team that cannot send its logs keeps the switch off (assumed, 2026-12-27).
 
@@ -65,17 +65,17 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 
 ## Verification criteria
 
-- **P32** When asked why a pod is down, main shall read that pod again by its namespace and name, then its detail (P6), and ask Haiku, with no tool and no session kept, with its state, its reason, its restarts, its events and its last lines, and answer `{ looks, first }`: what it looks like and what to look at first, in the person's language, each made one line and cut to 300 characters.
+- **P32** When asked why a pod is down, main shall read that pod again by its namespace and name, then its detail (P6), and ask Haiku, with no tool, none of the person's MCP servers and no session kept, with its state, its reason, its restarts, its events and its last lines, and answer `{ looks, first }`: what it looks like and what to look at first, in the person's language, each made one line and cut to 300 characters.
   Proof: src/main/podwhy.test.ts Claude is asked with what the pod said and no tool
 - **P33** Before it goes, main shall blank in the lines, the events and the answer: the tokens known by their first letters or by the word before them, as a crash report does, the value of whatever is named as a key, token, password, secret or authorization, the password of an address, the emails and the person's folder; and shall leave the other addresses, paths and quotes, which say why. Of the lines it shall send the last 8,000 characters and of the events the last 4,000.
   Proof: src/main/podwhy.test.ts what looks like a secret does not leave
-- **P34** If the pod is gone or no longer down, or has neither lines nor events, then main shall not ask Claude and shall say which.
+- **P34** If the pod is gone or no longer down, has neither lines nor events, or neither could be read, then main shall not ask Claude and shall say which.
   Proof: src/main/podwhy.test.ts with nothing to read Claude is not asked
 - **P35** If Claude fails, takes over 60 s or answers without the two sentences, then main shall answer with a fixed sentence and a code, never with its output.
   Proof: src/main/podwhy.test.ts a Claude that fails says so
 - **P36** While one question is out, main shall make the next wait for it, and give the same pod asked meanwhile the one answer; once answered, asking again shall ask again.
   Proof: src/main/podwhy.test.ts one question at a time
-- **P37** Where a pod is down, its detail shall have a button, «Que Claude mire por qué», that says that its last lines are sent to Claude; pressed, it shall say that it is looking, then what it looks like and what to look at first as plain text, or why it could not with «Volver a intentar»; an answer shall stay with its pod while the screen is open.
+- **P37** Where a pod is down, its detail shall have a button, «Que Claude mire por qué», that says that its last lines are sent to Claude; pressed, it shall say that it is looking, then what it looks like and what to look at first as plain text, or why it could not with «Volver a intentar»; an answer shall stay with its pod while the screen is open, with «Volver a mirar» while it is down.
   Proof: src/renderer/pods/why.test.tsx a press says why it is down
   Proof: src/renderer/pods/why.test.tsx a failure can be tried again
 - **P38** Where something is watched, the «Pods» screen shall have a switch, «Claude mira por qué», off until pressed and kept in `pods-watch.json`, that says that what a pod says when it falls is sent to Claude.
@@ -84,7 +84,7 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 - **P39** When something watched falls and its notice was filed, with the switch on, main shall ask once about the pod that P28 took as down, and put the answer and that pod's name on the notice; without an answer, or with the notice muted, it shall leave things as they were and not ask again for that fall; with the switch turned off before its turn comes, it shall not ask.
   Proof: src/main/podwatch.test.ts a fall is looked at once
   Proof: src/main/notices.test.ts why goes on the notice of its fall
-- **P40** The notice shall show under its words what it looks like; and the detail of the pod it is about, however it is opened and also if the answer comes with it open, shall show the whole answer with no new question; the detail of another pod shall not.
+- **P40** The notice shall show under its words what it looks like; and the detail of the pod it is about, however it is opened and also if the answer comes with it open, shall show the whole answer with no new question, until that fall is over; the detail of another pod shall not.
   Proof: src/renderer/pods/why.test.tsx the notice of a fall brings why
 - **P41** Through MCP, `why_pod` shall answer as P32, asking for permission with a band that says that the pod's lines go to Claude.
   Proof: src/main/mcp/tools.test.ts another AI asks why a pod is down
@@ -143,3 +143,7 @@ None.
 ## Contract review
 
 A cold reader found nine forks, all settled above. The worst: another AI could have sent a pod's lines to Claude with nobody having said yes.
+
+## Review findings
+
+A cold reviewer ran every proof (pass) and found seven, all fixed: the person's own MCP servers went with the question; five shapes of a named secret were not blanked; the answer of a past fall was shown as of the present one and took the button away; what could not be read was told as silence; a late answer could land on a newer fall; a failed press hid a later answer; and the rule of no automatic calls had not its exception written.
