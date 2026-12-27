@@ -52,7 +52,7 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     agent: 'claude',
     argv: ['sh', '-c', `while [ ! -f '${gate}' ]; do sleep 0.02; done; ${steps.join('; ')}; touch '${join(dir, 'done')}'; sleep 300`]
   })
-  if (!('workspace' in r)) throw new Error(r.error)
+  if (!('workspace' in r)) throw new Error(`${r.error} ${r.detail ?? ''}`)
   const session = r.workspace.session
   if (seed?.state) {
     mkdirSync(join(home, 'state'), { recursive: true })

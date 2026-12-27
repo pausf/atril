@@ -1,9 +1,15 @@
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import * as fs from 'node:fs/promises'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { FileFound, FileRead } from '../../preload/api'
 import { serveFiles } from './files'
+
+vi.mock('node:fs/promises', async (real) => {
+  const all = await real<typeof fs>()
+  return { ...all, stat: vi.fn(all.stat) }
+})
 
 let home: string
 let listed: string[]
@@ -36,8 +42,8 @@ afterEach(() => {
 })
 
 it('files are found by name, never the private ones', async () => {
-  const fine = ['Documents/cart.md', 'cart.txt', 'work/shop/tokens.css', 'work/shop/keys.ts', 'work/Library/cart.md', 'work/monkey.txt', 'work/environment.ts', 'work/app.environment.ts', 'clavel.txt', 'two\nlines.md']
-  const kept = ['.ssh/cart', 'work/.git/cart', 'work/.env', 'Library/Mail/cart', 'work/node_modules/cart.js', 'work/id_rsa', 'id_ed25519.pub', 'cart.pem', 'cart.KEY', 'cart.p12', 'cart.kdbx', 'prod.env', 'prod.env.local', 'secrets/cart.md', 'My Secret plan.txt', 'aws-credentials.csv', 'passwords.txt', 'passwd', 'contrasen\u0303as.txt', 'claves.txt', 'claves_banco.txt', 'clave-wifi.txt', 'clavesBanco.txt', 'CLAVES.txt', 'prod.env-backup', 'app.env_old', 'prod.env~', 'token.txt', 'tokens', 'terraform.tfstate']
+  const fine = ['Documents/cart.md', 'cart.txt', 'work/shop/tokens.css', 'work/shop/keys.ts', 'work/Library/cart.md', 'work/monkey.txt', 'work/environment.ts', 'work/app.environment.ts', 'clavel.txt', 'enclaves.md', 'design-tokens.json', 'paid_rsa.md', 'talk.keynote', 'two\nlines.md']
+  const kept = ['.ssh/cart', 'work/.git/cart', 'work/.env', 'Library/Mail/cart', 'work/node_modules/cart.js', 'work/id_rsa', 'id_ed25519.pub', 'cart.pem', 'cart.KEY', 'cart.p12', 'cart.kdbx', 'prod.env', 'prod.env.local', 'secrets/cart.md', 'My Secret plan.txt', 'aws-credentials.csv', 'passwords.txt', 'passwd', 'contrasen\u0303as.txt', 'claves.txt', 'claves_banco.txt', 'clave-wifi.txt', 'clavesBanco.txt', 'CLAVES.txt', 'CLAVE.txt', 'login.keychain', 'prod.env-backup', 'app.env_old', 'prod.env~', 'token.txt', 'tokens', 'terraform.tfstate']
   fine.forEach((p, i) => put(p, 'x', 1000 + i))
   kept.forEach((p) => put(p))
   mkdirSync(join(home, 'cart folder'))
@@ -54,6 +60,11 @@ it('files are found by name, never the private ones', async () => {
   many.forEach((p, i) => put(p, 'x', 5000 + i))
   show(...many)
   expect((await find('md')).map((f) => f.at)).toEqual(Array.from({ length: 50 }, (_, i) => 5059 - i))
+  // Of too many, those that Spotlight says first.
+  show(...Array.from({ length: 5000 }, (_, i) => `gone/${i}`), 'cart.txt')
+  expect(await find('cart')).toEqual([])
+  show(...Array.from({ length: 4999 }, (_, i) => `gone/${i}`), 'cart.txt')
+  expect(await find('cart')).toHaveLength(1)
 })
 
 it('what is typed is never read as anything but a name', async () => {
@@ -83,11 +94,12 @@ it('only what a search showed is read', async () => {
   symlinkSync(join(home, 'work/secrets'), join(home, 'two'))
   symlinkSync(join(outside, 'a.md'), join(home, 'three.md'))
   symlinkSync(join(home, 'notes.md'), join(home, 'four.md'))
+  symlinkSync(join(home, 'notes.md'), join(home, 'my passwords.md'))
   const { find, read } = served()
   const no = { error: expect.stringMatching(/./) }
   for (const p of ['~/notes.md', join(home, 'notes.md'), '~/.ssh/id_rsa', '/etc/passwd', 3, undefined]) expect(await read(p)).toEqual(no)
-  show('notes.md', 'one.md', 'two/a.md', 'three.md', 'four.md')
-  // A link to what is private, or out of the home, is not even shown.
+  show('notes.md', 'one.md', 'two/a.md', 'three.md', 'four.md', 'my passwords.md')
+  // A link to what is private or out of the home, or with such a name, is not even shown.
   expect((await find('md')).map((f) => f.name).sort()).toEqual(['four.md', 'notes.md'])
   expect(await read('~/notes.md')).toEqual({ text: 'mine' })
   expect(await read('~/four.md')).toEqual({ text: 'mine' })
@@ -137,4 +149,10 @@ it('what a file is decides what is given of it', async () => {
     else expect(got, name).toEqual(gives)
   }
   chmodSync(join(home, 'closed'), 0o700)
+  // What macOS says of a folder it was not let into; anything else is told as it is.
+  const fails = (code: string): void => void vi.mocked(fs.stat).mockRejectedValueOnce(Object.assign(new Error(code), { code }))
+  fails('EPERM')
+  expect(await read('~/text.md')).toEqual({ not: 'denied' })
+  fails('EIO')
+  await expect(read('~/text.md')).rejects.toThrow('EIO')
 })

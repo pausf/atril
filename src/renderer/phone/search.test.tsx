@@ -64,6 +64,7 @@ it('projects and repos are found as one types', async () => {
   await boot()
   await press('Buscar')
   expect(document.activeElement).toBe(box())
+  expect([box().placeholder, box().getAttribute('spellcheck')]).toEqual(['Un proyecto, un repo o un archivo', 'false'])
   expect(calls('repos')).toEqual([['github'], ['gitlab']])
   expect(groups()).toEqual({ 'Tus proyectos': ['shop-web', 'mail'] })
   await type(' SHOP')
@@ -100,6 +101,8 @@ it('a repo is downloaded and a task starts in it', async () => {
   await type('shop')
   await press('acme/Shop-api')
   expect(calls('open')).toEqual([['https://github.com/acme/Shop-api']])
+  // Git takes longer than anything else.
+  expect(vi.mocked(ask).mock.calls.find((c) => c[1] === 'open')![3]).toBe(300_000)
   const row = (): HTMLElement => screen.getByRole('button', { name: 'acme/Shop-api' }).closest('article')!
   expect(within(row()).getByRole('status').textContent).toBe('Descargándolo en tu Mac…')
   expect(screen.getAllByRole('status')).toHaveLength(1)
@@ -120,6 +123,7 @@ it('a repo is downloaded and a task starts in it', async () => {
 
   // One that is not listed, by its address; nothing else is looked for with it.
   await back()
+  expect([!!row(), screen.queryByRole('alert')]).toEqual([true, null])
   const found = calls('find').length
   for (const no of ['https://', 'git@ x', 'see https://a.b/c']) {
     await type(no)
@@ -182,6 +186,17 @@ it('a forge that does not answer says why', async () => {
   await type('zzz')
   await later(1000)
   expect(screen.queryByText(/^Nada con ese nombre/)).toBeNull()
+  // Nor while a forge is still to come or could not say, nor when only one of them has it.
+  const no: Said<unknown> = { ok: { repos: [] } }
+  mac['projects'] = { ok: [] }
+  for (const github of [new Promise<Said<unknown>>(() => undefined), { silent: true } as const, { ok: { repos: [repo('acme/zzz')] } }]) {
+    cleanup()
+    mac['repos'] = (forge) => (forge === 'github' ? github : no)
+    await boot()
+    await type('zzz')
+    await later(1000)
+    expect(screen.queryByText(/^Nada con ese nombre/)).toBeNull()
+  }
   cleanup()
   // With one of them there is something to see.
   mac['repos'] = (forge) => ({ ok: forge === 'github' ? { unconnected: true } : { repos: [] } })
@@ -209,9 +224,9 @@ it('files are asked for when one stops typing', async () => {
   // Typed on: what comes for what was there before is not shown.
   await type('cart')
   await later(300)
-  await act(async () => answers[0]!({ ok: [file('car.md')] }))
   expect(groups()).toEqual({})
   await act(async () => answers[1]!({ ok: [file('cart.md'), file('cart.png', '~')] }))
+  await act(async () => answers[0]!({ ok: [file('car.md')] }))
   expect(groups()).toEqual({ 'Archivos de tu Mac': ['cart.mdhace 1 h', 'cart.pnghace 1 h'] })
   expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['~/Documents', '~'])
   expect(screen.queryByText('Buscando…')).toBeNull()
@@ -220,6 +235,7 @@ it('files are asked for when one stops typing', async () => {
   expect(groups()).toEqual({})
   await later(300)
   await act(async () => answers[2]!({ silent: true }))
+  expect(groups()).toEqual({ 'Archivos de tu Mac': [] })
   expect(screen.getByRole('alert').textContent).toBe(`${silent}Volver a intentar`)
   await press('Volver a intentar')
   expect(screen.getByText('Buscando…')).toBeTruthy()
