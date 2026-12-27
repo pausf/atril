@@ -1,4 +1,4 @@
-import type { AgentState, AgentWait, MrLists, MrPage, MrScore, MrThreads, QuickAnswer, UiState } from './api'
+import type { AgentState, AgentWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, QuickAnswer, StageName, UiState } from './api'
 
 /** PH8: what a phone sees of a work; nothing of where it is on the Mac. */
 export interface PhoneWork {
@@ -12,6 +12,15 @@ export interface PhoneWork {
   line?: string
   /** Epoch seconds of that, or of when it began. */
   at: number
+  step?: PhoneStep
+  /** The person accepted it on the Mac. */
+  accepted?: true
+  merged?: true
+}
+/** PH38: where it is in Libretto; the parts, only with a checklist that has any. */
+export interface PhoneStep {
+  stage: Exclude<StageName, 'no-libretto'>
+  parts?: { closed: number; total: number }
 }
 export interface PhoneNow {
   works: PhoneWork[]
@@ -26,6 +35,8 @@ export interface PhoneProject {
 }
 /** PH20: `own`: a folder of its own gets past why it did not start. */
 export type PhoneStarted = { work: string } | { error: string; own: boolean }
+/** PH39: only what changed and what is around it. */
+export type PhoneFile = { lines: MrPageLine[]; binary?: true; cut?: true } | { gone: true }
 /** PH25: `scores` by address, only those that are done. */
 export interface PhoneMrs {
   lists: MrLists

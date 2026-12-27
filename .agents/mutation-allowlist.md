@@ -404,3 +404,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Mrs.tsx | BooleanLiteral | true — whether it is reading before the first drawing: the reading starts in it; an equivalent mutant
 - src/renderer/phone/Mrs.tsx | ArrayDeclaration | [] — the deps of the reading: the key does not change while the page is open; an equivalent mutant
 - src/renderer/phone/screen.ts | ObjectLiteral | {} — written over in the same drawing, before anybody reads it; an equivalent mutant
+- src/main/phone/ops.ts | ArrayDeclaration | ["Stryker was here"] — a text among the line numbers that are near a change: no line has it for a number; an equivalent mutant
+- src/renderer/phone/Changes.tsx | ObjectLiteral | {} — what was read before the first drawing: nothing and no refusal read the same; an equivalent mutant
+- src/renderer/phone/Changes.tsx | BooleanLiteral | true — whether it is reading before the first drawing: the reading starts in it; an equivalent mutant
+- src/renderer/phone/Changes.tsx | ArrayDeclaration | [] — the deps of the reading: `ask`, the operation and the work do not change while the page is open; an equivalent mutant

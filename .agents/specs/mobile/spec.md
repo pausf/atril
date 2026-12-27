@@ -18,6 +18,10 @@ On an iPhone, what is kept on the home screen has Atril's icon and name, opens w
 
 At the bottom of the phone there are two places, «Works» and «MRs». In «MRs» what waits for the person goes first, the most critical above. An MR opens with what it is about, what people say, each with the lines it is about, and its files. The person answers a thread, or has Claude write the answer and changes it before sending, and approves the ones they were asked to review.
 
+### The phone's home (phone-home, 27 dic 2026)
+
+Opening the page, the person reads in one line how many wait for them, how many work and how many are ready. Each work shows how far it is and what it is doing. A question takes one press. From a finished work, or from its conversation, «See changes» lists its files and opens each one with its lines coloured.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -37,6 +41,12 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
 In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the user map.
 
 Out: merging, asking for changes, resolving, reactions, comments on a line, applying a proposed change, giving work to an agent, scoring, lens reviews, commits and checks, creating an MR; notices and pods (next change).
+
+### The phone's home (phone-home, 27 dic 2026)
+
+In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the user map.
+
+Out: searching projects and files, notices, the plan (next changes); commenting on a line, editing a file, tests and proofs; the window of the Mac.
 
 ## Constraints
 
@@ -61,6 +71,12 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
 - Nothing is sent to a forge without a press for that very text or that very commit.
 - Claude is only called by the press that says so.
 - Buttons at least 44 px tall; code no smaller than 13 px, and it never makes the page scroll sideways.
+
+### The phone's home (phone-home, 27 dic 2026)
+
+- The list of what a phone can ask for stays closed; each new thing runs the window's own handler.
+- Buttons at least 44 px tall; code no smaller than 13 px, and it never makes the page scroll sideways.
+- What a colour says is also said in words.
 
 ## Prior decisions
 
@@ -131,6 +147,29 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
 - Q: How often is the list read? → A: when its screen is opened or seen again, at most once a minute, and when it is pressed (assumed: each reading costs calls to the forge, that has a limit; the works are read every 3 seconds because they are on the Mac).
 - Q: One press to approve? → A: two, as on the Mac: the second says who will see it (assumed).
 
+### The phone's home (phone-home, 27 dic 2026)
+
+- (2026-12-27, phone-home) On the phone an option is an answer: one press gives it. What protects from a wrong one is that a press just after something moved counts for nothing (PH23).
+- (2026-12-27, phone-home) Of a changed file the phone gets the changed lines and three around them, never the rest.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Whole files on the phone | hundreds of lines to pass by to find the three that changed |
+| A confirmation after each option | the two presses there were, with another name |
+| Counting the changed files on each card | git on every work every 3 seconds |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: One press to answer, or pick and then «Answer»? → A: one press, as in the sketch (assumed: PH23 already drops the presses that come just after something moved; if it is wrong, «Answer» comes back).
+- Q: And when the options carry sketches to compare? → A: pick and «Answer», as now: a press is how each sketch is seen (assumed).
+- Q: How is progress shown? → A: a ring with the closed parts of Libretto's checklist, the one the worktrees have on the Mac (assumed).
+- Q: Where is «New task»? → A: in the middle of the bar, on every screen that has it (the sketch).
+- Q: Whole files or only what changed? → A: what changed with three lines around it (assumed: a whole file is long to read and to send).
+- Q: A work landed whose agent still works, ready or working? → A: ready, as the Mac's mark (cold review; assumed).
+- Q: Merged works? → A: in «The rest»: the Mac takes them to «Finished» (cold review; assumed).
+- Q: Notices, plan and searching? → A: the next changes: each needs its own reading of the Mac (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -148,7 +187,7 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest` or `approve`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes` or `file`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts only what is on the list is run
   Proof: src/main/phone/ops.test.ts nothing says where things are on the Mac
   Proof: src/main/phone/ops.test.ts only what was on screen goes to the forge
@@ -157,8 +196,9 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
 - **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again and when another phone came in meanwhile.
   Proof: src/main/phone/server.test.ts a removed phone is out at once
   Proof: src/main/phone/server.test.ts one that comes in while another is removed does not bring it back
-- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when), what each one waits for, whatever its state, and the person's language, and none of the works' folders, sessions or comments ids.
+- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when, the step of Libretto it is at, its closed and total parts, whether the person accepted it and whether it is merged), what each one waits for, whatever its state, and the person's language, and none of the works' folders, sessions or comments ids.
   Proof: src/main/phone/ops.test.ts what the phone sees of each work
+  Proof: src/main/phone/ops.test.ts the step of each work, without git at every look
 - **PH9** When a phone answers or writes, the system shall read again what that work waits for and pass it on only if it is what the phone had on screen, also when that was nothing; if not, it shall answer `changed` and give nothing to the agent. It shall refuse to allow a tool of which only the name is known.
   Proof: src/main/phone/ops.test.ts an answer to something else is not given
 - **PH10** The page shall be one document with its code and styles inside, sent with a policy that lets it run only its own code and talk only to where it came from, and never be kept by a cache nor framed by another page.
@@ -175,9 +215,10 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
 ### The page
 - **PH14** When the page opens with a code, it shall say hello, change its address for one with the key it was given, and show the works; opened with a key, it shall show the works at once; without either, or when it is refused, it shall say that this phone is not connected and how to do it from Settings.
   Proof: src/renderer/phone/phone.test.tsx the code becomes this phone's key
-- **PH15** The works shall come in three groups, only those that have any: «Waiting for you», the longest wait first, «Working» and «The rest», each group's works by their latest line, the newest first. While the page is looked at it shall ask every 3 seconds, one request at a time; hidden, never; back in sight, at once.
+- **PH15** The works shall come in four groups, only those that have any: «Waiting for you», the longest wait first, «Ready», «Working» and «The rest», each group's works by their latest line, the newest first. A work is in the first group it belongs to. Ready is what the Mac says is to be reviewed (W1454: its step is `landed`, it is not accepted, and its agent is neither stopped nor paused), even while its agent works, and one of another step whose agent's state is `done`; a merged work is never ready nor working. While the page is looked at it shall ask every 3 seconds, one request at a time; hidden, never; back in sight, at once.
   Proof: src/renderer/phone/phone.test.tsx what waits goes first
-- **PH16** A work that asks a question shall show it with its options, the recommended one picked beforehand, and «Answer»; one that asks permission, the tool and the whole command or file, with «Allow» and «Deny» and nothing picked, and without «Allow», saying to look at it on the Mac, when only the tool's name is known; one that ended its turn, «Go on». Questions with several answers or with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac. A question shall also take the person's own words, and one asked in prose only them; not one whose options carry sketches, as on the Mac (W1568).
+  Proof: src/renderer/phone/phone.test.tsx without the Mac it says how old this is
+- **PH16** A work that asks a question shall show it with its options as buttons, the recommended one first in colour and saying so in words, without moving any from its place, and pressing one shall give it as the answer; when some option carries a sketch, each shall be picked first, the recommended one beforehand, and given with «Answer». One that asks permission shall show the tool and the whole command or file, with «Allow» and «Deny» and nothing picked, and without «Allow», saying to look at it on the Mac, when only the tool's name is known; one that ended its turn, «Go on». Questions with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac. A question shall also take the person's own words, behind «Other…», with «Answer», and one asked in prose only them; not one whose options carry sketches, as on the Mac (W1568).
   Proof: src/renderer/phone/phone.test.tsx a question is answered from the list
 - **PH17** When an answer, a message, a pause or a new task is on its way the system shall not take another, also for who left that screen and came back; when it lands the work shall leave «Waiting for you»; if it comes back `changed`, the page shall show what waits now, or that nothing does, and say that it changed; if it fails, it shall say so with «Try again» and keep what was picked.
   Proof: src/renderer/phone/phone.test.tsx an answer that does not land is said
@@ -192,9 +233,10 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
   Proof: src/renderer/phone/phone.test.tsx without the Mac it says how old this is
 - **PH22** If an answer cannot be opened with this phone's key as the answer to that very request, then the page shall show nothing of it and treat it as the Mac not answering; a 401 shall read as this phone not being connected; a `late` shall say that the two clocks do not agree.
   Proof: src/renderer/phone/ask.test.ts only the answer to this question is believed
-- **PH23** If something moves in the works, in the MRs, in one of them or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
+- **PH23** If something moves in the works, in the MRs, in one of them, in the changes of a work or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
   Proof: src/renderer/phone/phone.test.tsx a press just after something moved counts for nothing
   Proof: src/renderer/phone/mrs.test.tsx a list that moves takes no press
+  Proof: src/renderer/phone/changes.test.tsx what a work has changed is read on the phone
 ### The phone's page is an app (phone-install, 27 dic 2026)
 
 - **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
@@ -206,7 +248,7 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
 
 ### Merge requests on the phone (phone-mrs, 27 dic 2026)
 
-- **PH24** While the works or the MRs are listed, the page shall have at the bottom «Works», with how many wait for the person, and «MRs», the one shown marked as current; from «MRs», «Works» and the phone's back gesture shall both go to the works. In a conversation, an MR or a new task there shall be none.
+- **PH24** While the works or the MRs are listed, the page shall have at the bottom «Works», with how many wait for the person, «New task» and «MRs», the place shown marked as current; from «MRs», «Works» and the phone's back gesture shall both go to the works. In a conversation, an MR, the changes of a work or a new task there shall be none.
   Proof: src/renderer/phone/mrs.test.tsx two places, and the way back
 - **PH25** When a phone asks for `mrs`, the system shall answer what the window's listing gives with the scores that are done of those in it, and score none; for one that is being scored again the page shall keep the score it already had.
   Proof: src/main/phone/ops.test.ts the merge requests, with the scores there are
@@ -232,3 +274,17 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
   Proof: src/main/phone/ops.test.ts only what was on screen goes to the forge
 
 ### Of `phone`
+
+### The phone's home (phone-home, 27 dic 2026)
+
+- **PH37** When the works are listed, the page shall say under its title how many wait for the person, how many work and how many are ready, only those that are not zero; with works and none of the three, that nothing is going on. While something waits its title shall be «Works», and when nothing does, «All up to date»; without works, «Works» and no line.
+  Proof: src/renderer/phone/phone.test.tsx the first line says how everything is
+- **PH38** Where a work has a checklist of Libretto with parts, its card shall have a ring as closed as its parts are, with `closed/total` inside, and say it in words to who cannot see it; without one, the dot of its state; a ready one, a tick instead of either. The card of a work that waits shall keep its dot.
+  Proof: src/renderer/phone/phone.test.tsx each work says how far it is
+- **PH39** When a phone asks for `changes` with a work, the system shall answer what the window's list of changed files gives, without when each was written; when it asks for `file` with a work and a path, that file's changed lines with the three before and after each, or that it is binary, too large, or not there.
+  Proof: src/main/phone/ops.test.ts what a work has changed
+- **PH40** When «See changes» is pressed in a ready work or in a conversation, the page shall list the work's changed files, each with its lines added and removed and whether it is new or deleted, and say so when there are none; pressing one shall read it and show its lines coloured and signed, with a mark between two stretches that are not together; pressing it again shall fold it. Of one that is binary, too large, gone or without a changed line it shall say that and offer nothing. If the Mac does not give the list or a file, then the page shall say why with «Try again». Going back shall return to where it was opened from.
+  Proof: src/renderer/phone/changes.test.tsx what a work has changed is read on the phone
+  Proof: src/renderer/phone/changes.test.tsx a file that cannot be read says why
+- **PH41** While the conversation of a work with a step of Libretto is open, its header shall say the step and, when it has parts, how many are closed. What the phone says of the step may be 30 seconds old while the agent does nothing new.
+  Proof: src/renderer/phone/phone.test.tsx each work says how far it is
