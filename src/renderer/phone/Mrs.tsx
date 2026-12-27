@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useId, useRef, useState, type ReactNode } from 'react'
 import type { MrItem } from '../../preload/api'
 import type { PhoneMrs } from '../../preload/phone'
 import { Icon } from '../components/Icon'
@@ -6,7 +6,7 @@ import { ago } from '../flow/ActivityFeed'
 import { levelName } from '../mr/Criticality'
 import { criticalityOf, groupsOf, type GroupId } from '../mr/groups'
 import { useT } from '../ui'
-import { whyNot, type Mac } from './mac'
+import { MacContext, whyNot, type Mac } from './mac'
 import { Group } from './Phone'
 import { useFresh, useStill } from './screen'
 
@@ -48,8 +48,9 @@ export function Look({ busy, onLook }: { busy: boolean; onLook: () => void }) {
 }
 
 /** PH26. */
-export function Mrs({ mrs: { got, reading, failed, read }, lost, bar, onOpen }: { mrs: MrsRead; lost: ReactNode; bar: ReactNode; onOpen: (mr: { row: MrItem; review: boolean }) => void }) {
+export function Mrs({ mrs: { got, at, reading, failed, read }, bar, onOpen }: { mrs: MrsRead; bar: ReactNode; onOpen: (mr: { row: MrItem; review: boolean }) => void }) {
   const t = useT()
+  const { lost } = useContext(MacContext)
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
   const titles: Record<GroupId, string> = { you: t('Your turn@@mr'), others: t('Waiting for others'), ready: t('Ready to merge'), following: t('Following') }
@@ -60,13 +61,12 @@ export function Mrs({ mrs: { got, reading, failed, read }, lost, bar, onOpen }: 
         <h1>{t('MR')}</h1>
         <Look busy={reading} onLook={() => void read()} />
       </header>
+      {lost(at)}
       <main ref={box} onClickCapture={still}>
-        {failed ? (
+        {failed && (
           <p role="alert" className="ph-lost">
             {whyNot(t, failed, t('Your Mac did not answer. Try again.'))}
           </p>
-        ) : (
-          lost
         )}
         {got?.lists.errors.map((e) => (
           <p key={e.forge} role="alert" className="ph-lost">

@@ -1,11 +1,14 @@
 import type { MrItem } from '../../preload/api'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 
+export type Side = 'team' | 'changes'
 /** PH18: what is on screen; nothing, the works. In the history, so the phone's own gesture goes back. */
 export interface Screen {
   work?: string
-  /** PH40: what that work has changed, over its conversation or the works. */
-  changes?: true
+  /** PH54: which of its sides, when it is not its conversation. */
+  side?: Side
+  /** PH58: a bot's conversation. */
+  bot?: string
   /** PH50: all that waits. */
   all?: true
   /** PH42: the search, and the file that is open over it. */
@@ -85,7 +88,7 @@ export function useGoing(name: string): [boolean, <R>(what: () => Promise<R>) =>
 
 /** So long after what is on screen moved, a press may be for what was there before. */
 const SETTLES = 400
-/** PH23: gives what to do with each press inside `box`: one that comes just after something moved in it counts for nothing. */
+/** PH23: gives what to do with each press inside `box`: one that comes just after something moved in it, or right over it, counts for nothing. */
 export function useStill(box: RefObject<HTMLElement | null>): (e: { preventDefault: () => void; stopPropagation: () => void }) => void {
   const moved = useRef(0)
   /** What a press of the person changes is no surprise to them. */
@@ -94,7 +97,10 @@ export function useStill(box: RefObject<HTMLElement | null>): (e: { preventDefau
     const seen = new MutationObserver(() => {
       if (!own.current) moved.current = Date.now()
     })
-    seen.observe(box.current!, { childList: true, characterData: true, subtree: true })
+    const all = { childList: true, characterData: true, subtree: true }
+    seen.observe(box.current!, all)
+    // The line that says it is reconnecting is over it, and pushes it down and up.
+    seen.observe(box.current!.parentElement!.querySelector(':scope > .ph-lost')!, all)
     return () => seen.disconnect()
   }, [box])
   return (e) => {
@@ -112,6 +118,13 @@ const told = new Map<string, string>()
 export function useTold(name: string): [string, (what: string) => void] {
   const what = useSyncExternalStore(watch, () => told.get(name) ?? '')
   return [what, (next) => (told.set(name, next), tell())]
+}
+
+/** PH57: why what is written under that name (`useDraft`) did not land: for as long as there are words of it. */
+export function useWhy(name: string): [string, (why: string) => void] {
+  const [words] = useDraft(name)
+  const [why, setWhy] = useTold(`why ${name}`)
+  return [words && why, setWhy]
 }
 
 /** `after` once it is no longer on its way, whoever sent it. */

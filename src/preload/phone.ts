@@ -1,5 +1,5 @@
 import type { BotFace } from './bot-faces'
-import type { AgentState, AgentWait, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, QuickAnswer, StageName, UiState } from './api'
+import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState } from './api'
 
 /** PH8: what a phone sees of a work; nothing of where it is on the Mac. */
 export interface PhoneWork {
@@ -33,6 +33,14 @@ export interface PhoneBot {
   /** Its latest message: what it was asked, or how it ended. `at` in milliseconds. */
   last?: { state: BotTurnState; words: string; at: number }
 }
+/** PH56: `ask`, what it was sent for; `prompt`, all it was told; `count`, how many steps were read. */
+export interface PhoneMember extends Pick<SubagentEntry, 'id' | 'type' | 'startedAt' | 'endedAt'>, Pick<TeamMember, 'steps' | 'said'> {
+  ask: string
+  prompt: string
+  count: number
+}
+/** PH59. */
+export type PhoneTalk = (Pick<PhoneBot, 'id' | 'name' | 'face' | 'waits'> & { turns: BotTurn[] }) | { gone: true } | { error: string }
 /** PH52: without any of them, nobody knows what is being allowed. */
 export const canAllow = (w: Extract<BotWait, { kind: 'allow' }>): boolean => !!(w.command ?? w.writes ?? w.permissions)
 /** PH38: where it is in Libretto; the parts, only with a checklist that has any. */

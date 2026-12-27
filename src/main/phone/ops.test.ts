@@ -303,3 +303,50 @@ it('a bot is answered by its request', async () => {
   expect([takes('bot-answer', { a: ['x', 'y'], b: [] }, 'b', 'q'), takes('bot-answer', {}, 'b', 'q'), takes('bot-allow', true, 'b', 'q'), takes('bot-allow', false, 'b', 'q')]).toEqual([true, true, true, true])
   expect([takes('bot-answer', null, 'b', 'q'), takes('bot-answer', { a: 'x' }, 'b', 'q'), takes('bot-answer', { a: [1] }, 'b', 'q'), takes('bot-answer', { a: ['x'], b: [1] }, 'b', 'q'), takes('bot-answer', { a: ['x'] }, 'b'), takes('bot-allow', 'yes', 'b', 'q'), takes('bot-allow', true, 'b')]).toEqual(Array.from({ length: 7 }, () => false))
 })
+
+const does = (op: string, go: ReturnType<typeof goes>, ...args: string[]): Promise<unknown> => OPS.get(op)!.run(go, ...(args as never[]))
+it('a team goes with what each one did, and nothing of where', async () => {
+  const home = homedir()
+  const path = `${home}/code/shop`
+  const steps = Array.from({ length: 45 }, (_, n) => ({ name: 'Read', arg: `${path}/src/${n}.ts` }))
+  const team = vi.fn(() => [
+    { id: 'old', type: 'Explore', ask: `Look at ${path}/src and ${home}/notes`, steps, said: `Done in ${path}/a.ts` },
+    { id: 'run', type: 'Plan', ask: 'Plan it', steps: [{ name: 'Bash', arg: 'pnpm test' }], said: '' }
+  ])
+  const go = goes({
+    'ws:list': [work('x', { path: `${path}/src` }), work('w', { path })],
+    'subagents:get': [
+      { id: 'old', type: 'Explore', startedAt: 9, endedAt: 12, description: `Read ${path}/src` },
+      { id: 'lost', type: 'general-purpose', startedAt: 20, endedAt: 21, description: 'No transcript' },
+      { id: 'bare', type: 'Plan', startedAt: 3 },
+      { id: 'run', type: 'Plan', startedAt: 5, description: 'Plan' }
+    ],
+    'subagents:team': team
+  })
+  const got = (await does('team', go, 'w')) as { id: string; steps: unknown[] }[]
+  expect(got.map((m) => m.id)).toEqual(['run', 'bare', 'lost', 'old'])
+  expect(got[0]).toEqual({ id: 'run', type: 'Plan', startedAt: 5, ask: 'Plan', prompt: 'Plan it', steps: [{ name: 'Bash', arg: 'pnpm test' }], count: 1, said: '' })
+  expect(got[1]).toEqual({ id: 'bare', type: 'Plan', startedAt: 3, ask: '', prompt: '', steps: [], count: 0, said: '' })
+  expect(got[2]).toMatchObject({ endedAt: 21, ask: 'No transcript', prompt: '', count: 0 })
+  expect(got[3]).toMatchObject({ ask: 'Read src', prompt: 'Look at src and ~/notes', count: 45, said: 'Done in a.ts' })
+  expect([got[3]!.steps.length, got[3]!.steps[0], got[3]!.steps[39]]).toEqual([40, { name: 'Read', arg: 'src/5.ts' }, { name: 'Read', arg: 'src/44.ts' }])
+  // Of a work that is no more, what there is.
+  expect(await does('team', go, 'gone')).toHaveLength(4)
+  const damaged = goes({ 'ws:list': { problem: { error: 'x' } }, 'subagents:get': [], 'subagents:team': [] })
+  expect(await does('team', damaged, 'w')).toEqual([])
+})
+
+it("a bot's conversation is read and written in", async () => {
+  const turns = Array.from({ length: 31 }, (_, n) => ({ id: String(n), text: 'x', by: 'me', at: n, state: 'completed', answer: 'y' }))
+  const face = { character: 'ghost', colour: 'blue' }
+  const waits = [{ id: 'r', kind: 'allow', what: 'command', command: 'ls' }]
+  const send = vi.fn(() => ({ ok: true }))
+  const all = { state: 'ok', bots: [{ id: 'a', name: 'Ada', face, waits, turns, more: 1 }, { id: 'b', name: 'Otto', waits: [], turns: [] }] }
+  const go = goes({ 'bots:get': all, 'bots:send': send })
+  expect(await does('bot', go, 'a')).toEqual({ id: 'a', name: 'Ada', face, waits, turns: turns.slice(1) })
+  expect(await does('bot', go, 'b')).toEqual({ id: 'b', name: 'Otto', waits: [], turns: [] })
+  expect(await does('bot', go, 'c')).toEqual({ gone: true })
+  expect(await does('bot', goes({ 'bots:get': { ...all, state: 'closed' } }), 'a')).toEqual({ error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' })
+  expect(await does('bot-say', go, 'a', 'Hola')).toEqual({ ok: true })
+  expect(send.mock.calls).toEqual([['a', 'Hola']])
+})

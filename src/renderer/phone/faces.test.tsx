@@ -42,7 +42,7 @@ const bot = (id: string, over: Partial<PhoneBot> = {}): PhoneBot => ({ id, name:
 const leave = (over: object = {}): BotWait => ({ id: 'r1', kind: 'allow', what: 'command', command: 'rm x', ...over })
 const now = (works: PhoneWork[], bots: PhoneBot[] = []): void => void (mac['now'] = { ok: { works, bots, lang: 'es' } })
 async function boot(works: PhoneWork[], bots: PhoneBot[] = []) {
-  mac = {}
+  mac = { changes: { ok: [] }, bot: { ok: { gone: true } } }
   now(works, bots)
   history.replaceState(null, '', `/#${'a'.repeat(32)}.${'b'.repeat(64)}`)
   render(<Phone />)
@@ -162,6 +162,11 @@ it('all that waits, in one list over the home', async () => {
   await press(/^.+Más/)
   expect([title(), screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)]).toEqual(['3 te esperan', ['Work oldhace 9 min', 'Work latehace 1 min', 'Bot b']])
   expect([document.querySelector('.ph-faces'), screen.queryByRole('navigation')]).toEqual([null, null])
+  mac['bot'] = { ok: { id: 'b', name: 'Bot b', waits: [], turns: [] } }
+  await press('Bot b')
+  expect([title(), calls('bot')[0]]).toEqual(['Bot b', ['b']])
+  act(() => history.back())
+  await settled()
   mac['answer'] = { ok: { ok: true } }
   await press('Sí', screen.getAllByRole('article')[1])
   expect(calls('answer')[0]![0]).toBe('late')
@@ -194,7 +199,7 @@ it('all that waits, in one list over the home', async () => {
   await later(3000)
   mac['now'] = { silent: true }
   await later(3000)
-  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde. Esto es de las 10:0/)
+  expect(screen.getByRole('status').textContent).toMatch(/^Reconectando con tu Mac… Esto es de las 10:0/)
 })
 
 it('what is written to a bot is only for that request', async () => {
@@ -238,7 +243,7 @@ it('a bot tells what it is at, and pressing it again puts it away', async () => 
   expect(head()[0]).toBe('Work w')
   await press(/Bot d/, screen.getByRole('group', { name: 'Tus bots' }))
   expect(balloon().querySelector('p')!.textContent).toMatch(/OpenBot/)
-  expect(within(balloon()).queryAllByRole('button')).toEqual([])
+  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bot d'])
   // One that waited and no longer does leaves its place.
   await then([needs('w', 1)], bots.slice(0, 3).concat(bot('d')))
   expect(head()[0]).toBe('Work w')
@@ -283,7 +288,7 @@ it('what a bot asks leave for is seen whole, or is not allowed', async () => {
   await press('Denegar', balloon())
   expect(calls('bot-allow')).toEqual([[true, 'b', 'r1'], [false, 'b', 'r1']])
   await then([], [bot('b', { waits: [{ id: 'r2', kind: 'allow', what: 'other', reason: 'Porque sí' }] })])
-  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Denegar'])
+  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bot b', 'Denegar'])
   expect(balloon().querySelector('pre')!.textContent).toBe('other\nMotivo: Porque sí')
   expect(balloon().textContent).toMatch(/míralo en tu Mac/i)
   await then([], [bot('b', { waits: [{ id: 'r3', kind: 'allow', what: 'other' }] })])
@@ -337,7 +342,7 @@ it('how to install it goes first', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   await boot([needs('a', 1)], [bot('x')])
   const main = screen.getByRole('main')
-  expect([...main.children].map((c) => c.className)).toEqual(['ph-lost', 'ph-work ph-install', 'ph-faces', 'ph-balloon'])
+  expect([...main.children].map((c) => c.className)).toEqual(['ph-work ph-install', 'ph-faces', 'ph-balloon'])
   expect(screen.getByRole('heading', { level: 3, name: 'Ten Atril como una app' })).toBeTruthy()
   vi.unstubAllGlobals()
 })

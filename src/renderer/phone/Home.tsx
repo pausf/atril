@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { faceOf } from '../../preload/bot-faces'
 import type { PhoneBot, PhoneNow, PhoneSubs, PhoneWork } from '../../preload/phone'
 import { Drawn } from '../bots/BotFace'
@@ -8,7 +8,8 @@ import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Answer, BotAnswer, Changed } from './Answer'
 import { Back } from './Back'
-import { useDraft, useStill } from './screen'
+import { MacContext } from './mac'
+import { useDraft, useStill, type Side } from './screen'
 import { partsWords, stageWords } from './Step'
 
 export const byLatest = (works: PhoneWork[]): PhoneWork[] => works.toSorted((a, b) => b.at - a.at)
@@ -34,15 +35,16 @@ interface Props {
   now: PhoneNow | undefined
   queue: Waiter[]
   coming: boolean
-  lost: ReactNode
   onSearch: () => void
   onAll: () => void
-  onOpen: (id: string, changes?: true) => void
+  onOpen: (id: string, side?: Side) => void
+  onBot: (id: string) => void
 }
 
 /** PH37, PH48: what waits, the bots and the works, in one place. */
-export function Home({ bar, now, queue, coming, lost, onSearch, onAll, onOpen }: Props) {
+export function Home({ bar, now, queue, coming, onSearch, onAll, onOpen, onBot }: Props) {
   const t = useT()
+  const { lost } = useContext(MacContext)
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
   /** `calm`: a bot that waited for nothing when it was pressed; set so by the press, and told below. */
@@ -72,17 +74,17 @@ export function Home({ bar, now, queue, coming, lost, onSearch, onAll, onOpen }:
           <Icon name="find" size={20} />
         </button>
       </header>
+      {lost()}
       <main ref={box} onClickCapture={still}>
-        {lost}
         {now && <Install />}
         {coming && <p className="ph-none">{t('Reading…')}</p>}
         <Faces queue={queue} bots={bots} shown={shown} onPress={(key) => hold(key === held?.key ? null : { key, calm: true })} onAll={onAll} />
-        {shown && <Balloon key={shown.key} waiter={shown} at={queue.indexOf(shown)} of={queue.length} onOpen={onOpen} />}
+        {shown && <Balloon key={shown.key} waiter={shown} at={queue.indexOf(shown)} of={queue.length} onOpen={onOpen} onBot={onBot} />}
         {now && works.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
         {rest.length > 0 && (
           <section className="ph-list" aria-label={t('Works')}>
             {rest.map((w) => (
-              <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} onChanges={() => onOpen(w.id, true)} />
+              <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} onChanges={() => onOpen(w.id, 'changes')} />
             ))}
           </section>
         )}
@@ -144,14 +146,14 @@ function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: 
 const busy = ({ last }: PhoneBot): boolean => last?.state === 'queued' || last?.state === 'running'
 
 /** PH49, PH51: `at` is -1 for a bot that waits for nothing. */
-function Balloon({ waiter, at, of, onOpen }: { waiter: Waiter; at: number; of: number; onOpen: (id: string) => void }) {
+function Balloon({ waiter, at, of, ...on }: { waiter: Waiter; at: number; of: number; onOpen: (id: string) => void; onBot: (id: string) => void }) {
   const t = useT()
   const [more, setMore] = useState(false)
   const { work, bot } = waiter
   const said = work ? work.wait?.questions[work.wait.next]?.options.some((o) => o.description) : bot.waits[0]?.kind === 'ask' && bot.waits[0].questions.some((q) => q.options.some((o) => o.description))
   return (
     <section className={`ph-balloon${more ? ' more' : ''}${at < 0 ? ' calm' : ''}`} data-behind={at < 0 ? 0 : Math.min(2, of - 1)} aria-label={work?.title ?? bot!.name}>
-      <Asker waiter={waiter} onOpen={onOpen} note={at >= 0 && of > 1 ? t('{n} of {total}', { n: at + 1, total: of }) : ''} />
+      <Asker waiter={waiter} {...on} note={at >= 0 && of > 1 ? t('{n} of {total}', { n: at + 1, total: of }) : ''} />
       {said && !more && (
         <button type="button" className="ph-more" onClick={() => setMore(true)}>
           {t('See more')}
@@ -162,7 +164,7 @@ function Balloon({ waiter, at, of, onOpen }: { waiter: Waiter; at: number; of: n
 }
 
 /** Who waits, and what it asks. */
-function Asker({ waiter: { work, bot }, note, onOpen }: { waiter: Waiter; note: string; onOpen: (id: string) => void }) {
+function Asker({ waiter: { work, bot }, note, onOpen, onBot }: { waiter: Waiter; note: string; onOpen: (id: string) => void; onBot: (id: string) => void }) {
   const t = useT()
   if (work)
     return (
@@ -181,7 +183,9 @@ function Asker({ waiter: { work, bot }, note, onOpen }: { waiter: Waiter; note: 
   return (
     <>
       <h3>
-        <span>{bot.name}</span>
+        <button type="button" className="ph-open" onClick={() => onBot(bot.id)}>
+          {bot.name}
+        </button>
         <small>{note || (last && ago(t, last.at / 1000, Date.now()))}</small>
       </h3>
       {wait ? <BotAnswer key={wait.id} bot={bot} wait={wait} /> : <p className="ph-says">{last ? (busy(bot) ? t('It is at this: {what}', { what: last.words }) : last.words) : t('Nobody has asked it anything from Atril yet.')}</p>}
@@ -190,8 +194,9 @@ function Asker({ waiter: { work, bot }, note, onOpen }: { waiter: Waiter; note: 
 }
 
 /** PH50. */
-export function All({ queue, known, lost, onOpen }: { queue: Waiter[]; known: boolean; lost: ReactNode; onOpen: (id: string) => void }) {
+export function All({ queue, known, ...on }: { queue: Waiter[]; known: boolean; onOpen: (id: string) => void; onBot: (id: string) => void }) {
   const t = useT()
+  const { lost } = useContext(MacContext)
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
   const none = known && queue.length === 0
@@ -206,11 +211,11 @@ export function All({ queue, known, lost, onOpen }: { queue: Waiter[]; known: bo
           <h1>{queue.length === 1 ? t('1 waits for you') : t('{n} wait for you', { n: queue.length })}</h1>
         </div>
       </header>
+      {lost()}
       <main ref={box} onClickCapture={still}>
-        {lost}
         {queue.map((w) => (
           <article key={w.key} className="ph-work you">
-            <Asker waiter={w} note="" onOpen={onOpen} />
+            <Asker waiter={w} note="" {...on} />
           </article>
         ))}
       </main>

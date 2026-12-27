@@ -25,7 +25,7 @@ beforeEach(() => {
   kept(true)
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-  mac = { now: { ok: { works: [], bots: [], lang: 'es' } } }
+  mac = { changes: { ok: [] }, now: { ok: { works: [], bots: [], lang: 'es' } } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
     const a = mac[op]!
     return (typeof a === 'function' ? a(...args) : a) as never
@@ -272,7 +272,7 @@ it('without the Mac it says how old this is', async () => {
   expect(line()).toBe('')
   mac['now'] = { silent: true }
   await later(3000)
-  expect(line()).toMatch(/^Tu Mac no responde\. Esto es de las 10:00(?!:)/)
+  expect(line()).toMatch(/^Reconectando con tu Mac… Esto es de las 10:00(?!:)/)
   expect(screen.getByText('Work a')).toBeTruthy()
   mac['now'] = () => ({ late: Date.now() - 60_001 })
   await later(3000)
@@ -281,6 +281,52 @@ it('without the Mac it says how old this is', async () => {
   await later(3000)
   expect(line()).toBe('')
   expect(screen.queryByText('Work a')).toBeNull()
+})
+
+it('a conversation without the Mac says that it is reconnecting', async () => {
+  mac['now'] = now(work('a'))
+  mac['page'] = { ok: { messages: [{ id: '1', at: 1, kind: 'agent', text: 'Still here' }], more: false, cursor: '' } }
+  await boot()
+  await settled()
+  await press('Work a')
+  const line = (): HTMLElement => screen.getByRole('status')
+  expect(line().textContent).toBe('')
+  // At once, with no wait for the next look; and out of what scrolls.
+  act(() => void window.dispatchEvent(new Event('offline')))
+  expect(line().textContent).toMatch(/^Reconectando con tu Mac… Esto es de las 10:00/)
+  expect(screen.getByRole('main').contains(line())).toBe(false)
+  expect(screen.getByText('Still here')).toBeTruthy()
+  mac['now'] = { silent: true }
+  mac['write'] = { silent: true }
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hello' } })
+  await press('Enviar')
+  await later(9000)
+  expect([(screen.getByRole('textbox') as HTMLTextAreaElement).value, line().textContent]).toEqual(['Hello', expect.stringMatching(/^Reconectando/)])
+  // The network is back: it does not wait for its turn.
+  mac['now'] = now(work('a'))
+  const asked = calls('now').length
+  await act(async () => void window.dispatchEvent(new Event('online')))
+  expect([calls('now').length, line().textContent]).toEqual([asked + 1, ''])
+  // A phone that is no longer connected has nothing to go back to.
+  mac['now'] = { out: true }
+  await later(3000)
+  const out = document.body.textContent
+  act(() => void window.dispatchEvent(new Event('offline')))
+  expect(document.body.textContent).toBe(out)
+})
+
+it('every screen says that it is reconnecting', async () => {
+  const mr = { forge: 'github', url: 'https://github.com/a/b/pull/1', number: 1, title: 'Fix', project: 'a/b', author: 'ana' }
+  const at = async (state: object): Promise<string | null | undefined> => {
+    cleanup()
+    mac = { now: { ok: { works: [work('a')], bots: [], lang: 'es' } }, page: { silent: true }, changes: { silent: true }, team: { silent: true }, bot: { silent: true }, mrs: { silent: true }, mr: { silent: true }, projects: { silent: true }, repos: { silent: true }, read: { silent: true } }
+    history.replaceState(state, '', `/${OWN}`)
+    render(<Phone />)
+    await settled()
+    act(() => void window.dispatchEvent(new Event('offline')))
+    return [...document.querySelectorAll('[role=status].ph-lost')].map((l) => l.textContent).join()
+  }
+  for (const state of [{}, { all: true }, { work: 'a' }, { work: 'a', side: 'team' }, { work: 'a', side: 'changes' }, { bot: 'x' }, { mrs: true }, { mrs: true, mr: { row: mr, review: false } }, { search: true }, { search: true, path: '~/a.txt' }, { fresh: true }]) expect([state, await at(state)]).toEqual([state, expect.stringMatching(/^(Reconectando con tu Mac|Tu Mac no responde)/)])
 })
 
 const option = (label: string, over = {}) => ({ label, description: '', ...over })
@@ -635,7 +681,7 @@ it('a conversation is read and written in', async () => {
   await later(3000)
   expect(screen.getByRole('button', { name: 'Reanudar' }).innerHTML).toContain('M8 5l11')
   await press('Reanudar')
-  expect(screen.getByRole('alert').textContent).toBe('That agent is not paused.')
+  expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['That agent is not paused.', ''])
 
   // A question goes in its card, that takes the words; one that takes several leaves the box.
   const q = asking([option('No'), option('Yes')])
@@ -667,7 +713,7 @@ it('a conversation is read and written in', async () => {
   expect(screen.getByText('Esta conversación no se puede leer.')).toBeTruthy()
   mac['now'] = { silent: true }
   await later(3000)
-  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde\. Esto es de las/)
+  expect(screen.getByRole('status').textContent).toMatch(/^Reconectando con tu Mac… Esto es de las/)
   mac['now'] = now()
   await later(3000)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')

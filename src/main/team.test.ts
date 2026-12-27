@@ -75,7 +75,17 @@ describe('team', () => {
     expect(got[3]).toEqual({ id: 'nopath', ...EMPTY })
 
     expect(await createSubagents({ emit: () => undefined }).team('bbbbbbb1')).toEqual([])
+    // A damaged list is none.
+    writeFileSync(join(home, 'subagents', 'atril-aaaaaaa1.json'), '{ half')
+    expect(await team()).toEqual([])
     rmSync(join(home, 'subagents'), { recursive: true })
     expect(await team()).toEqual([])
   })
+})
+
+it('a step names its file from the folder of the work, however long that is', async () => {
+  const deep = 'src/'.repeat(10)
+  seed({ one: [agent('m', [use('a', 'Read', { file_path: `${home}/${deep}cart.ts` }), use('b', 'Bash', { command: `cd ${home}/x && ${'y'.repeat(2000)}` }), use('c', 'Read', { file_path: `/other${home}` })])] })
+  expect((await team())[0]!.steps.map((s) => s.arg)).toEqual([`${deep}cart.ts`, `cd x && ${'y'.repeat(72)}`, `/other${home}`.slice(0, 80)])
+  expect(await createSubagents({ emit: () => undefined }).team('bbbbbbb2')).toEqual([])
 })

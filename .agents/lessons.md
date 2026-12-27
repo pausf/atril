@@ -3146,6 +3146,24 @@ Class: nit · sometimes · sticks
 
 A name for screen readers took the place of the words on the button, so who speaks to the phone could not press it by what it says.
 Check: src/renderer/phone/faces.test.tsx «all that waits, in one list over the home»
+
+## 2026-12-27 · phone-team · 6→7
+Class: should-fix · sometimes · sticks
+
+What moves a list may be outside it: a line that comes over it pushes every button under the finger. What is watched for moving is all that can move it.
+Check: src/renderer/phone/team.test.tsx «a press just after the Mac is back counts for nothing»
+
+## 2026-12-27 · phone-team · 6→7
+Class: should-fix · sometimes · sticks
+
+The words that did not land outlived the screen and the reason did not: who came back found them in the box with nothing said. Both are kept under the same name.
+Check: src/renderer/phone/team.test.tsx «why it did not land is there for who looked away meanwhile»
+
+## 2026-12-27 · phone-team · 6→7
+Class: should-fix · sometimes · sticks
+
+A thing with no end was taken as going on, and one that was cut off has no end either: its time went on for ever.
+Check: src/renderer/phone/team.test.tsx «each subagent says what it is at, and pressed, all it did»
 ## 2026-12-27 · phone-mrs · 6
 Class: should-fix · sometimes · sticks
 

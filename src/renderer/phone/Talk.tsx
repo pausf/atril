@@ -1,48 +1,36 @@
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import type { ChatMessage, ChatPage } from '../../preload/api'
 import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
 import { filesIn } from '../../preload/words'
 import { didLabel } from '../chat/did'
 import { Markdown, OpenWeb } from '../chat/Markdown'
 import { Icon } from '../components/Icon'
-import { stateWords } from '../components/StateLabel'
 import { useT } from '../ui'
 import { Answer, Changed } from './Answer'
-import { Back } from './Back'
-import { MacContext, whyNot } from './mac'
-import { useDraft, useGoing, useStill } from './screen'
-import { partsWords, stageWords } from './Step'
+import { MacContext, refusal, useFollowed } from './mac'
+import { useDraft, useGoing, useStill, useWhy } from './screen'
 
 /** So near the end that what comes next is followed. */
 const NEAR = 80
 export const openWeb = (url: string): void => void window.open(url, '_blank', 'noopener')
 const one = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
-/** PH18: a work's conversation; `at` is when the works were last seen, and it is read again with them. */
-export function Talk({ work, at, lost, onChanges }: { work: PhoneWork; at: number; lost: ReactNode; onChanges: () => void }) {
+/** PH18: a work's conversation. */
+export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
   const t = useT()
   const { ask, look } = useContext(MacContext)
-  const { id, title, project, state, wait, step } = work
   const [page, setPage] = useState<ChatPage | null>(null)
   const [reading, setReading] = useState(false)
   /** What was sent and the conversation has not yet: with how many of the person's messages it had. */
   const [sent, setSent] = useState<{ text: string; after: number }[]>([])
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useWhy(id)
+  const [unread, setUnread] = useState('')
   const box = useRef<HTMLElement>(null)
   /** How far from its end it is to be left: 0 follows it. */
   const fromEnd = useRef(0)
 
   const still = useStill(box)
-  /** One at a time and none thrown away: a long conversation may take more than there is between two looks. */
-  const asked = useRef(false)
-  useEffect(() => {
-    if (asked.current) return
-    asked.current = true
-    void ask<ChatPage>('page', id, '').then((r) => {
-      asked.current = false
-      if ('ok' in r) setPage((was) => joined(was, r.ok))
-    })
-  }, [ask, id, at])
+  useFollowed<ChatPage>('page', [id, ''], useCallback((r) => void ('ok' in r && setPage((was) => joined(was, r.ok))), []))
 
   const messages = page && 'messages' in page ? page.messages : []
   const mine = messages.filter((m) => m.kind === 'person')
@@ -64,49 +52,24 @@ export function Talk({ work, at, lost, onChanges }: { work: PhoneWork; at: numbe
     if ('ok' in r && 'messages' in r.ok) {
       const { ok } = r
       setPage((was) => (was && 'messages' in was ? { ...ok, messages: [...ok.messages, ...was.messages] } : was))
-    } else setFailed(t('Your Mac did not answer. Try again.'))
+      setUnread('')
+    } else setUnread(t('Your Mac did not answer. Try again.'))
   }
-  const said = useCallback(
-    (r: Awaited<ReturnType<typeof ask<PhoneAnswer>>>): boolean => {
-      const got = 'ok' in r ? r.ok : r
-      setFailed('ok' in got ? '' : 'changed' in got ? t('It changed while you were writing: look at what it asks now.') : whyNot(t, got, t('Your Mac did not answer: I do not know whether it arrived.')))
-      look()
-      return 'ok' in got
-    },
-    [t, look]
-  )
   const send = async (text: string): Promise<boolean> => {
-    const ok = said(await ask<PhoneAnswer>('write', id, wait ?? null, text))
-    if (ok) {
+    const why = refusal(t, await ask<PhoneAnswer>('write', id, wait ?? null, text), t('It changed while you were writing: look at what it asks now.'))
+    setFailed(why)
+    look()
+    if (!why) {
       fromEnd.current = 0
       setSent([...going, { text, after: mine.length }])
     }
-    return ok
+    return !why
   }
-  const turn = state === 'working' ? 'pause' : state === 'paused' ? 'resume' : null
-  const [turning, turned] = useGoing(`turn ${id}`)
   const question = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
 
   return (
-    <div className="ph-talk">
-      <header className="ph-top">
-        <Back />
-        <div>
-          <h1>{title}</h1>
-          <p>{[project, state && stateWords(t, state)].filter(Boolean).join(' · ')}</p>
-          {step && <p>{[stageWords(t, step), step.parts && partsWords(t, step.parts)].filter(Boolean).join(' · ')}</p>}
-        </div>
-        <button type="button" className="ph-round" aria-label={t('See changes')} onClick={onChanges}>
-          <Icon name="a-edit" size={20} />
-        </button>
-        {turn && (
-          <button type="button" className="ph-round" aria-label={turn === 'pause' ? t('Pause') : t('Resume')} disabled={turning} onClick={() => void turned(() => ask<PhoneAnswer>(turn, id)).then(said)}>
-            <Icon name={turn === 'pause' ? 'pause' : 'play'} size={20} />
-          </button>
-        )}
-      </header>
+    <>
       <main ref={box} onScroll={moved} onClickCapture={still}>
-        {lost}
         {!page && <p className="ph-none">{t('Reading…')}</p>}
         {page && 'unreadable' in page && <p className="ph-none">{t('This conversation cannot be read.')}</p>}
         {page && 'messages' in page && (
@@ -138,11 +101,11 @@ export function Talk({ work, at, lost, onChanges }: { work: PhoneWork; at: numbe
         )}
       </main>
       <p role="alert" className="ph-why">
-        {failed}
+        {failed || unread}
       </p>
       {/* A question is answered in its card, that has a place for other words. */}
-      {!(question && !question.multiSelect) && <Box id={id} onSend={send} />}
-    </div>
+      {!(question && !question.multiSelect) && <Box name={id} label={t('Write to the agent')} onSend={send} />}
+    </>
   )
 }
 
@@ -176,10 +139,11 @@ const Message = memo(
   (a, b) => JSON.stringify(a.m) === JSON.stringify(b.m)
 )
 
-function Box({ id, onSend }: { id: string; onSend: (text: string) => Promise<boolean> }) {
+/** PH19: `name`, of what is being written. */
+export function Box({ name, label, onSend }: { name: string; label: string; onSend: (text: string) => Promise<boolean> }) {
   const t = useT()
-  const [text, setText] = useDraft(id)
-  const [busy, going] = useGoing(`write ${id}`)
+  const [text, setText] = useDraft(name)
+  const [busy, going] = useGoing(`write ${name}`)
   return (
     <form
       className="ph-box"
@@ -188,7 +152,7 @@ function Box({ id, onSend }: { id: string; onSend: (text: string) => Promise<boo
         void going(() => onSend(text.trim())).then((ok) => ok && setText(''))
       }}
     >
-      <textarea aria-label={t('Write to the agent')} placeholder={t('Write to the agent')} rows={1} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />
+      <textarea aria-label={label} placeholder={label} rows={1} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />
       <button type="submit" className="ph-round main" aria-label={t('Send')} disabled={busy || !text.trim()}>
         <Icon name="send" size={20} />
       </button>
