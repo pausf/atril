@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ALLOWLIST, changedTargets, FLOOR, hunks, mutable, parseAllowlist, summary, verdict } from './mutate.mjs'
 
@@ -106,7 +107,7 @@ describe('mutation gate', () => {
   it('the tests that stub HOME pass in threads, as Stryker runs them', () => {
     // W1319: Stryker's vitest runner uses worker threads, where os.homedir() never sees a test's own HOME.
     const out = execFileSync('pnpm', ['-s', 'vitest', 'run', '--pool', 'threads', 'src/main/qa.test.ts', 'src/main/repos.test.ts', 'src/main/paths.test.ts'], { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1' } })
-    expect(out).toMatch(/Test Files {2}3 passed/)
+    expect(stripVTControlCharacters(out)).toMatch(/Test Files {2}3 passed/)
   }, 120_000)
 
   it('the mutation gate stays out of pnpm test and is a written gate', () => {
