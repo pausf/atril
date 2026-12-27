@@ -118,6 +118,11 @@ it('the person is told', async () => {
   expect([shown, leave.list()]).toEqual([[[asked]], [asked]])
   expect(leave.list()[0]).not.toHaveProperty('run')
   leave.answer(id, false)
+  // Most of what is done answers nothing: that is no failure.
+  const quiet = ask({ run: async () => undefined })!
+  leave.answer(quiet, true)
+  expect(await leave.wait(quiet)).toEqual({ done: undefined })
+  expect(leave.list()).toEqual([])
   // What was let be done and failed is said, whichever way it failed.
   for (const [run, why] of [
     [async () => ({ error: 'not in the list' }), 'not in the list'],
