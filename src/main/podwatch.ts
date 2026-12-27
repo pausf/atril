@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { Pod, PodsTrouble, PodThing, PodWatch } from '../preload/api'
 import { atrilHome } from './paths'
 import { known, NAME, podsIn } from './pods'
+import { podLogs } from './podlogs'
 import { rollouts, rolloutsIn } from './podrollout'
 import { createPodUsage } from './podusage'
 import { createPodWhy } from './podwhy'
@@ -244,6 +245,7 @@ export function startPodWatch(ipc: Pick<IpcMain, 'handle'>, deps: Deps): ReturnT
   const watch = createPodWatch(deps, why, usage)
   ipc.handle('atril:pods:usage', (_e, cluster: unknown, ns: unknown, name: unknown) => usage.ask(cluster, ns, name))
   ipc.handle('atril:pods:rollouts', (_e, cluster: unknown) => rollouts(cluster, deps.run))
+  ipc.handle('atril:pods:logs', (_e, cluster: unknown, ns: unknown, of: unknown, minutes: unknown, find: unknown, pressed: unknown) => podLogs(cluster, ns, of, minutes, find, pressed, deps.run))
   ipc.handle('atril:pods:watched', () => watch.list())
   ipc.handle('atril:pods:watch', (_e, thing: unknown, on: unknown) => watch.set(thing, on))
   ipc.handle('atril:pods:turn-why', (_e, on: unknown) => watch.turnWhy(on))

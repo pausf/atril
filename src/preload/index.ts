@@ -309,6 +309,7 @@ const api: AtrilApi = {
     change: (cluster, ns, of, pressed) => ipcRenderer.invoke('atril:pods:change', cluster, ns, of, pressed),
     usage: (cluster, ns, name) => ipcRenderer.invoke('atril:pods:usage', cluster, ns, name),
     rollouts: (cluster) => ipcRenderer.invoke('atril:pods:rollouts', cluster),
+    logs: (cluster, ns, of, minutes) => ipcRenderer.invoke('atril:pods:logs', cluster, ns, of, minutes, undefined, true),
     brief: (cluster, ns, name, said) => ipcRenderer.invoke('atril:pods:brief', cluster, ns, name, said),
     install: () => ipcRenderer.invoke('atril:pods:install')
   },

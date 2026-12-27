@@ -54,6 +54,13 @@ it('another AI follows a deployment', () => {
   expect([t.channel, t.args.map(([name]) => name)]).toEqual(['atril:pods:rollouts', ['cluster']])
 })
 
+it('another AI searches the logs of a service', () => {
+  const t = LOOKS.find((x) => x.name === 'search_logs')!
+  // Without the sixth, the press: it is only the person's.
+  expect([t.channel, t.args.map(([name, k]) => [name, k.or])]).toEqual(['atril:pods:logs', [['cluster', undefined], ['ns', undefined], ['of', undefined], ['minutes', 60], ['find', '']]])
+  expect(t.args[3]![1]['enum']).toEqual([15, 60, 360])
+})
+
 it('another AI asks why a pod is down', () => {
   const t = tool('why_pod')
   expect([t.channel, t.leave, t.when, t.args.map(([name]) => name)]).toEqual(['atril:pods:why', 'Send the last lines of a pod to Claude', undefined, ['cluster', 'ns', 'pod']])

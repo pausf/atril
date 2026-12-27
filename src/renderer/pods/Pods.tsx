@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import type { Clusters, Notice, Pod, PodBrief, PodDetail, PodRollout, PodState, PodThing, PodWatch, PodWhy, PodsAsked, PodsProblem } from '../../preload/api'
 import { nameOf, podState } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
@@ -6,6 +7,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Changed } from './Changed'
+import { Logs } from './Logs'
 import { Looker } from './Looker'
 import { Rollouts } from './Rollouts'
 import { Usage } from './Usage'
@@ -48,12 +50,12 @@ function ToTask({ write, onTask }: { write: () => Promise<PodBrief>; onTask: (re
 }
 
 /** Mounted for one pod: what was said of another goes with it. */
-function Detail({ pod, got, changed, why, task, usage }: { pod: Pod; got: PodDetail | null; changed: ReactNode; why: ReactNode; task: ReactNode; usage: ReactNode }) {
+function Detail({ pod, got, changed, why, task, usage, search, hidden }: { pod: Pod; got: PodDetail | null; changed: ReactNode; why: ReactNode; task: ReactNode; usage: ReactNode; search: ReactNode; /** P86: under the search of its service. */ hidden: boolean }) {
   const t = useT()
   const now = Date.now()
   const at = (iso: string): string => (iso ? ago(t, Date.parse(iso) / 1000, now) : '')
   return (
-    <aside className="pod-detail" aria-label={pod.name}>
+    <aside className="pod-detail" aria-label={pod.name} hidden={hidden}>
       <h2>{pod.name}</h2>
       <p className="m">
         {[pod.ns, podState(t, pod), at(pod.since)].join(' · ')}
@@ -72,6 +74,7 @@ function Detail({ pod, got, changed, why, task, usage }: { pod: Pod; got: PodDet
       ) : (
         <pre tabIndex={0}>{got.lines.join('\n')}</pre>
       )}
+      {search}
       <h3>{t('What happened')}</h3>
       {!got ? null : 'why' in got.events ? (
         <Problem what={t('What happened to it could not be read.')} detail={got.events.why} />
@@ -110,10 +113,21 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   const [stay, setStay] = useState<PodThing[]>([])
   const [refused, setRefused] = useState('')
   const [about, setAbout] = useState(asked)
+  /** P86: the service whose lines are being searched. */
+  const [searching, setSearching] = useState<PodThing | null>(null)
+  const toSearch = useRef<HTMLButtonElement>(null)
+  const pick = (id: string): void => {
+    setPicked(id)
+    setSearching(null)
+  }
+  const back = (): void => {
+    flushSync(() => setSearching(null))
+    toSearch.current?.focus()
+  }
   useEffect(() => {
     if (!asked) return
     setAbout(asked)
-    setPicked('')
+    pick('')
   }, [asked])
   useEffect(() => {
     void window.atril.pods.watched().then(setWatched, () => undefined)
@@ -124,6 +138,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   const failed = (e: unknown): PodsProblem => ({ trouble: 'other', detail: rejection(e) })
   const choose = (name: string): void => {
     setSeen(null)
+    setSearching(null)
     setWrong(null)
     onDown(0)
     onCluster(name)
@@ -216,7 +231,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   const opener = (r: PodRollout): (() => void) | undefined => {
     const its = pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`).sort((a, b) => b.born.localeCompare(a.born))
     const p = its.find((p) => p.state === 'down') ?? its[0]
-    return p && (() => setPicked(idOf(p)))
+    return p && (() => pick(idOf(p)))
   }
 
   const whyKey = (p: Pod): string => `${cluster} ${p.ns} ${p.name}`
@@ -274,7 +289,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   )
   const row = (p: Pod) => (
     <li key={p.name} className="pod-row">
-      <button type="button" className={`pod ${p.state}`} aria-current={p === pod || undefined} onClick={() => setPicked(idOf(p))}>
+      <button type="button" className={`pod ${p.state}`} aria-current={p === pod || undefined} onClick={() => pick(idOf(p))}>
         <i aria-hidden="true" />
         <b>{p.name}</b>
         <span>{podState(t, p)}</span>
@@ -357,7 +372,8 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
               </section>
             )}
           </div>
-          {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} usage={<Usage cluster={cluster} ns={pod.ns} name={pod.name} state={pod.state} tick={mine!.at} />} />}
+          {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} usage={<Usage cluster={cluster} ns={pod.ns} name={pod.name} state={pod.state} tick={mine!.at} />} hidden={searching !== null} search={<button ref={toSearch} type="button" className="btn" onClick={() => setSearching(thing(pod))}>{t('Search in all of {name}', { name: nameOf(pod.of) })}</button>} />}
+          {searching && <Logs {...searching} onBack={back} />}
         </div>
       )}
     </section>

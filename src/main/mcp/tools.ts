@@ -124,6 +124,13 @@ export const LOOKS: Tool[] = [
   tool('pod_change', 'pods:change', 'What the last deployment of a pod changed: its versions and, when a project here has them, the commits between with their MRs.', { cluster: CLUSTER, ns: text('Its namespace'), of: text('Its `of` in list_pods') }),
   tool('pod_usage', 'pods:usage', 'What the containers of a pod use now and in what Atril has seen, up to three hours: `measures` are [time in ms, thousandths of a core, bytes], beside their limits.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name') }),
   tool('list_rollouts', 'pods:rollouts', 'The Deployments of a cluster that are changing their pods, stuck or paused, or ended in the last five minutes: how many pods each wants, how many have the new version and how many do not answer yet. None also when they cannot be read.', { cluster: CLUSTER }),
+  tool('search_logs', 'pods:logs', 'What all the pods of a service said lately: `groups`, its errors, the same ones together with how many times and in how many pods; and `lines`, the last 200, or the last 200 that have a text. `more` and `wrong` say when something is missing.', {
+    cluster: CLUSTER,
+    ns: text('Its namespace'),
+    of: text('Its `of` in list_pods'),
+    minutes: { type: 'integer', enum: [15, 60, 360], description: 'How far back', or: 60 },
+    find: { type: 'string', description: 'What the lines have to have', or: '' }
+  }),
   tool('pod_brief', 'pods:brief', 'A pod that is down told in a text for a new task, without what looks like a key.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name'), said: { type: 'string', description: 'What is known already of why it fell', or: undefined } }),
   tool('list_notices', 'notices:list', 'The notices, the newest first.'),
   tool('notice_settings', 'notify:get', 'Which notices reach the Mac, and when.'),

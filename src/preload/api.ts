@@ -2009,6 +2009,31 @@ export interface PodRollout {
   /** Its last progress; empty when the cluster has not said. */
   since: string
 }
+/** P83: `at` as the cluster says it. */
+export interface PodLine {
+  at: string
+  pod: string
+  text: string
+}
+/** P85: errors that say the same, told by the last one. */
+export interface PodFault {
+  says: string
+  text: string
+  trace: string[]
+  times: number
+  pods: number
+  first: string
+  last: string
+}
+/** What the pods of a service said lately; `more` when lines were left out, `wrong` why some could not be read. */
+export interface PodLogs {
+  pods: number
+  read: number
+  more: boolean
+  wrong: string[]
+  groups: PodFault[]
+  lines: PodLine[]
+}
 /** P60: what to write in a new task. */
 export interface PodBrief {
   project?: string
@@ -2037,6 +2062,8 @@ export interface PodsApi {
   usage(cluster: string, ns: string, name: string): Promise<PodUsage>
   /** P75: none when they cannot be read. */
   rollouts(cluster: string): Promise<PodRollout[]>
+  /** P82: `of` as in `Pod`; `minutes`, 15, 60 or 360. */
+  logs(cluster: string, ns: string, of: string, minutes: number): Promise<PodLogs | PodsProblem>
   /** P60: `said`, what Claude answered, if it did. */
   brief(cluster: string, ns: string, name: string, said?: string): Promise<PodBrief>
   /** The page that says how to install kubectl. */
