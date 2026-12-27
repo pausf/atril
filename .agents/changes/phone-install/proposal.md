@@ -95,8 +95,8 @@ None.
 
 ## Checklist
 
-- [x] The icon, served and named by the page · Closes: PH4, PH34
-- [x] How it is installed, told by the page · Closes: PH35, PH36
+- [ ] The icon, served and named by the page · Closes: PH4, PH34
+- [ ] How it is installed, told by the page · Closes: PH35, PH36
 
 ## Review findings
 
