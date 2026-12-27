@@ -516,6 +516,9 @@ main:has(+ .ph-new) {
 pre.ph-code:not(:has(span)) {
   padding: 8px 12px;
 }
+.ph-reply .ph-b {
+  padding-inline: 6px;
+}
 .ph-said {
   margin-top: 12px;
 }

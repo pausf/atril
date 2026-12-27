@@ -48,8 +48,11 @@ export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: Mr
     const there = threads?.find((th) => th.id === id)?.comments ?? []
     return [...there, ...sent.filter((s) => s.thread === id && !there.some((c) => c.id === s.comment.id)).map((s) => s.comment)]
   }
-  const rank = (th: MrThread): number => (th.resolved ? 2 : th.yourTurn ? 0 : 1)
-  const lines = threads?.filter((th) => th.id !== GENERAL).sort((a, b) => rank(a) - rank(b)) ?? []
+  /** Where each came when it was first seen: answering one does not take it from under the person's eyes. */
+  const places = useRef(new Map<string, number>())
+  const lines = threads?.filter((th) => th.id !== GENERAL) ?? []
+  for (const th of lines) if (!places.current.has(th.id)) places.current.set(th.id, th.resolved ? 2 : th.yourTurn ? 0 : 1)
+  lines.sort((a, b) => places.current.get(a.id)! - places.current.get(b.id)!)
   const reply = (id: string) => ({ url, id, onSent: (comment: MrComment) => setSent((was) => [...was, { thread: id, comment }]), onLanded: () => void read() })
   const score = mrs.got?.scores[url]
   return (

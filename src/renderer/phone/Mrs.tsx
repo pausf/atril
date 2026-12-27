@@ -40,7 +40,7 @@ export function Look({ busy, onLook }: { busy: boolean; onLook: () => void }) {
   const t = useT()
   return (
     <button type="button" className="ph-round" aria-label={t('Check again')} disabled={busy} onClick={onLook}>
-      <Icon name="again" size={20} />
+      <Icon name="reload" size={20} />
     </button>
   )
 }

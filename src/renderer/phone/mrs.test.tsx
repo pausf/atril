@@ -309,6 +309,12 @@ it('a thread is answered', async () => {
   await press('Volver a comprobar')
   expect(thread(name).getAllByText('It is hidden')).toHaveLength(1)
 
+  // Answered, it is no longer the person's turn, and it does not move from where they are reading.
+  const places = (): string[] => within(screen.getByRole('region', { name: 'Hilos' })).getAllByRole('heading', { level: 3 }).map((h) => h.textContent!)
+  mac['mr'] = page([said('a', { file: 'src/sizes.ts', line: 10 }), said('z', { file: 'src/sizes.ts', line: 9, yourTurn: true })])
+  await press('Volver a comprobar')
+  expect(places()).toEqual(['src/sizes.ts:10', 'src/sizes.ts:9Te toca responder'])
+
   // With nothing said yet, a comment on no line.
   const talk = within(screen.getByRole('region', { name: 'Conversación' }))
   fireEvent.change(talk.getByRole('textbox', { name: 'Escribe un comentario' }), { target: { value: 'Good' } })
