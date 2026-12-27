@@ -128,5 +128,7 @@ A cold reviewer ran the proofs, all green, and found four things. All fixed.
 
 ## Checklist
 
-- [ ] a work in the sidebar is one card with its state in words · Closes: W1422, W1454, W1455, W800, W802, W1461, W1673
-- [ ] the recommended answer is always known and seen · Closes: W1681, W1682
+- [x] a work in the sidebar is one card with its state in words · Closes: W1422, W1454, W1455, W800, W802, W1461, W1673
+  Evidence: driven in the app with eight works, light and dark, 1240 and 900 wide; the proofs red, then green · Mutation: status.ts 100.0% (7/7), recommended.ts 100.0% (18/18), Live.tsx 100.0% (3/3), AgentCard.tsx 100.0% (52/52), WorkspaceList.tsx 100.0% (43/43), stop.ts 100.0% (3/3); survivors justified in the allowlist
+- [x] the recommended answer is always known and seen · Closes: W1681, W1682
+  Evidence: driven in the app with eight works, light and dark, 1240 and 900 wide; the proofs red, then green · Mutation: status.ts 100.0% (7/7), recommended.ts 100.0% (18/18), Live.tsx 100.0% (3/3), AgentCard.tsx 100.0% (52/52), WorkspaceList.tsx 100.0% (43/43), stop.ts 100.0% (3/3); survivors justified in the allowlist
