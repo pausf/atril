@@ -55,8 +55,8 @@ export async function stageOf(workspacePath: string, baseCommit: string, run: Ru
   let stage: StageName
   if (checklist) stage = checklist.closed === checklist.total ? 'done' : 'build'
   else {
-    const proposal = await readFile(join(dir, 'proposal.md'), 'utf8').catch(() => null)
-    if (proposal === null || !/^##\s+Verification criteria\b/m.test(proposal)) stage = 'intake'
+    const proposal = await readFile(join(dir, 'proposal.md'), 'utf8').catch(() => '')
+    if (!/^##\s+Verification criteria\b/m.test(proposal)) stage = 'intake'
     else stage = /^##\s+Approach\b/m.test(proposal) ? 'plan' : 'spec'
   }
   return checklist ? { stage, change: latest, others, checklist } : { stage, change: latest, others }

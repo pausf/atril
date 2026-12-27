@@ -342,6 +342,7 @@ describe('agent notices', () => {
 
   it('a stuck notice follows the ask setting', async () => {
     expect(typeOf('stuck')).toBe('ask')
+    expect(typeOf('agent')).toBe('ask')
     await patchNotifySettings({ types: { ask: 'mute' } })
     const a = createNotices()
     expect(await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')).toEqual([])

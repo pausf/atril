@@ -138,7 +138,7 @@ describe('mr scores', () => {
     expect(cmd).toBe('claude')
     const instruction = args.at(-1)!
     const schema = JSON.parse(args.at(-2)!)
-    expect(args.slice(0, -2)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema'])
+    expect(args.slice(0, -2)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema'])
     expect(schema).toMatchObject({ type: 'object', additionalProperties: false, required: ['difficulty', 'risk', 'what', 'why', 'where'] })
     expect(instruction).toMatch(/English/)
     expect(opts.input).toBe(diff)
