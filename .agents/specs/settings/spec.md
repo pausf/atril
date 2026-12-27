@@ -767,19 +767,12 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 
 ### The sections of Settings (settings-menu, 25 dic 2026)
 
-- **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos»,
-  «Avisos del Mac», «Apariencia e idioma» and «Ayuda», and beside it only the section chosen, from its top, the others mounted and hidden:
-  the connections, under the sentence about the tokens, which leaves the header; the repos; the notifications; the appearance and the language; the
-  crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
+- **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Móvil», «Otras IA» and «Ayuda», and beside it only the section chosen, from its top, the others mounted and hidden: the connections, under the sentence about the tokens, which leaves the header; the repos; the notifications; the appearance and the language; the door for the phone; the door for other AIs; the crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx one section at a time
 - **S52** When a connection is asked for from outside (the palette, or «Conectar» on a screen that needs it), Ajustes shall
   show «Conexiones», also when it was already open on another section; when what asks is about a repo (one to add, or whose folder is
   missing or is not a git repo), it shall show «Repos». While the tutorial is on a step about a card of Ajustes, the section of that card
   shall be the one shown, so that the step points at the card itself. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx what is asked for from outside opens its section
-- **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of
-  the three are connected; the repos, how many; the appearance, the theme
-  and the language chosen; the notifications, how many kinds the person has set to
-  «Mac», whatever macOS then lets through; the help, «Fallos y diagnóstico». Until it is
-  read, or if it could not be, nothing. One test holds a case per clause.
+- **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of the three are connected; the repos, how many; the appearance, the theme and the language chosen; the notifications, how many kinds the person has set to «Mac», whatever macOS then lets through; the phone and the other AIs, whether they can come in; the help, «Fallos y diagnóstico». Until it is read, or if it could not be, nothing. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx the index says how each stands
