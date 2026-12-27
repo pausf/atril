@@ -172,7 +172,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           {said}
         </p>
       )}
-      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
+      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.')}</div>}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
           const detail = n.kind === 'pod' ? podNews(t, n.title, n.vars).body : !n.detail ? null : n.kind === 'bot' ? n.detail : n.kind === 'auto' ? n.detail.split('\n').join(' · ') : n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck' ? localiseActivity(n.detail, t) : null
