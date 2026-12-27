@@ -991,6 +991,7 @@ export const ES: Record<string, string> = {
   'MR merged': 'MR fusionada',
   'MR closed': 'MR cerrada',
   'Asks you something': 'Te pregunta algo',
+  'Asks you': 'Te pregunta',
   'Asks for permission': 'Te pide permiso',
   'Go back to here': 'Volver aquí',
   'is removed': 'se quita',

@@ -112,3 +112,47 @@ it('a suggestion is written and not sent', async () => {
   await act(async () => api.pushChat(id, { messages: [{ ...says('agent', '¿Y ahora?'), at: new Date(Date.now() + 1000).toISOString() }] }))
   expect(offered()).toContain(YES)
 })
+
+it('what is offered is of the question there is now', async () => {
+  const free: AgentWait = { kind: 'turn-end', next: 0, idle: false, questions: [] }
+  const permission: AgentWait = { kind: 'permission', next: 0, idle: false, questions: [], permission: { tool: 'Bash', summary: 'ls' } }
+  const settle = (): Promise<void> => act(async () => undefined)
+  const first = [says('person', 'hazlo'), says('agent', '¿Sigo?')]
+  const { api, user, id } = await boot(first, 'needs-you', free)
+  expect(offered()).toEqual([YES])
+  // Blanks are nothing written.
+  await user.type(screen.getByRole('textbox', { name: 'Escribe al agente' }), ' ')
+  expect(offered()).toEqual([YES])
+  act(() => api.pushState(id, 'working'))
+  expect(offered()).toBeNull()
+
+  // The answer about the state before comes last, and says nothing of this one.
+  const answers: ((w: AgentWait) => void)[] = []
+  const wait = vi.spyOn(window.atril.status, 'wait').mockImplementation(() => new Promise((yes) => answers.push(yes)))
+  act(() => api.pushState(id, 'needs-you'))
+  const old = answers.splice(0)
+  expect(old.length).toBeGreaterThan(0)
+  act(() => api.pushState(id, 'working'))
+  act(() => api.pushState(id, 'needs-you'))
+  answers.splice(0).forEach((yes) => yes(permission))
+  await settle()
+  expect(offered()).toBeNull()
+  old.forEach((yes) => yes(free))
+  await settle()
+  expect(offered()).toBeNull()
+
+  // It is asked again with each message.
+  wait.mockResolvedValue(free)
+  await act(async () => api.pushChat(id, { messages: [says('agent', '¿Y esto?')] }))
+  await settle()
+  expect(offered()).toEqual([YES])
+  wait.mockResolvedValue(permission)
+  await act(async () => api.pushChat(id, { messages: [says('agent', '¿Y esto otro?')] }))
+  await settle()
+  expect(offered()).toBeNull()
+  // A turn that is over is not asked about.
+  wait.mockClear()
+  act(() => api.pushState(id, 'done'))
+  await act(async () => api.pushChat(id, { messages: [says('agent', '¿Y ya?')] }))
+  expect([offered(), wait.mock.calls.length]).toEqual([[YES], 0])
+})

@@ -1,7 +1,7 @@
 import type { AgentState, FlowStage } from '../../preload/api'
 import { Icon } from './Icon'
 
-export type WorkMark = 'off' | 'you' | 'unseen' | 'run' | 'none'
+export type WorkMark = 'off' | 'you' | 'unseen' | 'run' | 'done' | 'none'
 
 /** W1454: the first that applies. `accepted` is the commit accepted on «Por revisar», if any. */
 export function markOf(state: AgentState, flow: FlowStage | null | undefined, accepted: string | undefined): WorkMark {

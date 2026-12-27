@@ -1,5 +1,6 @@
 import type { RefineResult } from '../preload/api'
 import { getLang, t } from './lang'
+import { oneShot } from './oneshot'
 import type { Runner } from './run'
 
 const MAX_TEXT = 2000
@@ -46,7 +47,7 @@ export function createRefiner({ run }: { run: Runner }) {
   const fail = (error: string, detail: string): RefineResult => ({ error, detail, fix: 'retry' })
 
   async function work(text: string): Promise<RefineResult> {
-    const args = ['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())]
+    const args = oneShot('haiku', SCHEMA, instruction(getLang()))
     const r = await run('claude', args, { input: text, timeoutMs: CLAUDE_MS, secret: true })
     const failure = claudeFailure(r.code)
     if (failure) return failure
