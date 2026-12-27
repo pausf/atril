@@ -75,6 +75,9 @@ describe('team', () => {
     expect(got[3]).toEqual({ id: 'nopath', ...EMPTY })
 
     expect(await createSubagents({ emit: () => undefined }).team('bbbbbbb1')).toEqual([])
+    // A damaged list is none.
+    writeFileSync(join(home, 'subagents', 'atril-aaaaaaa1.json'), '{ half')
+    expect(await team()).toEqual([])
     rmSync(join(home, 'subagents'), { recursive: true })
     expect(await team()).toEqual([])
   })

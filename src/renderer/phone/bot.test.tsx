@@ -129,7 +129,7 @@ it('why a bot did not get it is there for who left meanwhile, and what is new is
   // As many as there were, but another at the end.
   const main = screen.getByRole('main')
   Object.defineProperty(main, 'scrollHeight', { configurable: true, value: 700 })
-  mac['bot'] = talk([...all.slice(1), turn('new')], [leave])
+  mac['bot'] = talk([...all.slice(0, 2), ...all.slice(3), turn('new')], [leave])
   await later(3000)
   expect(main.scrollTop).toBe(700)
 })

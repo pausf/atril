@@ -880,7 +880,7 @@ describe('skills room', () => {
     expect(pressed('Orden')).toEqual(['false', 'true'])
     const search = within(s).getByRole('searchbox')
     await user.type(search, '   ')
-    expect(within(s).getByRole('button', { name: 'Nueva skill' })).toBeTruthy()
+    expect(within(s).getByRole('button', { name: 'Nueva skill personal' })).toBeTruthy()
     await user.clear(search)
     await user.type(search, 'uno')
     expect(within(s).queryByRole('status')).toBeNull()

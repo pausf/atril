@@ -39,7 +39,7 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
   if (!running.length) return undefined
   const first = Math.min(...running.map((s) => s.startedAt))
   const round = all.filter((s) => s.startedAt >= first)
-  const kept = new Set([...round.filter((s) => s.endedAt).slice(-SUBS), ...running.slice(-SUBS)].slice(-SUBS))
+  const kept = new Set([...round.filter((s) => s.endedAt), ...running].slice(-SUBS))
   return {
     running: running.length,
     list: round.filter((s) => kept.has(s)).map(({ id, type, description, endedAt }) => ({ id, type, ...(description && { ask: description }), ...(endedAt && { done: true as const }) })),
@@ -79,9 +79,9 @@ async function bot(go: Go, id: string): Promise<PhoneTalk> {
 }
 
 const WORDS = 300
-const allBots = (go: Go): Promise<Bots | null> => go<Bots>('bots:get').catch(() => null)
+const allBots = (go: Go): Promise<Bots | undefined> => go<Bots>('bots:get').catch(() => undefined)
 // ponytail: a face with a picture (100 KB at most) goes in every look; by its own op if a phone is ever far from the Mac
-function botsOf(all: Bots | null): PhoneBot[] {
+function botsOf(all: Bots | undefined): PhoneBot[] {
   if (all?.state !== 'ok') return []
   return all.bots.map((b) => {
     const { waits, turns } = b
