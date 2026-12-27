@@ -1182,7 +1182,7 @@ export const ES: Record<string, string> = {
   'What changed in your MRs and your agents since last time.': 'Lo que ha cambiado en tus MR y en tus agentes desde la última vez.',
   'Filter by kind': 'Filtrar por tipo',
   'All': 'Todos',
-  'Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.': 'Aún no hay nada. Aquí verás los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI y las QA terminadas.',
+  'Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.': 'Aún no hay nada. Aquí verás los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI, las QA terminadas y los pods que vigilas si se caen.',
   'Your MRs': 'Tus MR',
   'Refresh MRs': 'Actualizar MR',
   'Mark notices read': 'Marcar avisos leídos',
