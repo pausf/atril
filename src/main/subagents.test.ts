@@ -81,8 +81,12 @@ describe('subagents', () => {
     const r = await openWorktree({ repoId: 'demo', branch: 'feat/sub', agent: 'claude', argv: ['sh', '-c', 'sleep 300'] })
     if (!('workspace' in r)) throw new Error(r.error)
     write(r.workspace.session, { entries: [running], pending: [] })
+    // And the names of the worktrees its agent asked for (W1692).
+    mkdirSync(join(home, 'worktrees'))
+    writeFileSync(join(home, 'worktrees', r.workspace.session), '1 mail\n')
     expect(await removeWorkspace(r.workspace.id, run)).toEqual({ ok: true })
     expect(existsSync(join(home, 'subagents', `${r.workspace.session}.json`))).toBe(false)
+    expect(existsSync(join(home, 'worktrees', r.workspace.session))).toBe(false)
   }, 30000)
 
   it('the description comes from the meta file', async () => {

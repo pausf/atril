@@ -76,6 +76,18 @@ it('the worktrees hang from their work', async () => {
   api.pushHistory([])
   await later(0)
   expect(asked.mock.calls.length).toBeGreaterThan(before)
+  // As many as before, and not the same one; what was asked for the other comes late and is not shown.
+  let late: (trees: Record<string, WorkTree[]>) => void = () => undefined
+  asked.mockReturnValueOnce(new Promise((r) => (late = r)))
+  await later(10_000)
+  vi.mocked(window.atril.workspaces.list).mockResolvedValue([workspace(A, 'feat/cart')])
+  asked.mockResolvedValue({ [A]: [tree('own', 1)] })
+  api.pushHistory([])
+  await later(0)
+  expect(rings(group(A))).toHaveLength(1)
+  late({})
+  await later(0)
+  expect(rings(group(A))).toHaveLength(1)
   cleanup()
   const last = asked.mock.calls.length
   await later(30_000)
@@ -128,9 +140,11 @@ it('a reading that fails leaves what was there', async () => {
   vi.mocked(window.atril.workspaces.trees).mockRejectedValue(new Error('gone'))
   vi.mocked(window.atril.workspaces.revealTree).mockRejectedValue(new Error('gone'))
   await later(10_000)
+  const asked = vi.mocked(window.atril.workspaces.trees).mock.calls.length
   fireEvent.click(within(group(A)).getByRole('button', { name: /^mail/ }))
   await later(0)
   expect(rows(A)).toHaveLength(1)
+  expect(window.atril.workspaces.trees).toHaveBeenCalledTimes(asked + 1)
 })
 
 it('pressing one shows its folder', async () => {
