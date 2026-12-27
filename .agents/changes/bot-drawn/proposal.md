@@ -88,7 +88,8 @@ Risks: the faces may be ugly: only a real Claude tells, and it is declared as no
 
 ## Checklist
 
-- [ ] the three ways, dropping a picture, and Claude drawing four of which one is worn · Closes: BT12, BT15, BT19, BT20, BT21, BT22
+- [x] the three ways, dropping a picture, and Claude drawing four of which one is worn · Closes: BT12, BT15, BT19, BT20, BT21, BT22
+  Evidence: bots-draw.test and draw.test green, seen red first; driven in the real app with stand-ins of OpenBot and Claude · Mutation: bots-draw.ts 96.4% (163/169), bots.ts 100.0% (4/4), tools.ts 100.0% (0/0), DrawFace.tsx 98.6% (72/73), EditBot.tsx 98.7% (78/79), crop.ts 100.0% (18/18); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
