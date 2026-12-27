@@ -422,7 +422,7 @@ it('a question is answered from the list', async () => {
   expect(buttons()).toEqual([])
 })
 
-it('the person\'s own words say they are on their way', async () => {
+it("the person's own words say they are on their way", async () => {
   mac['now'] = waiting(asking([option('No'), option('Yes')]))
   mac['answer'] = () => new Promise(() => undefined)
   await boot()
