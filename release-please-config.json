@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "a66f348aea9c4584ac886d808de1edaf15944fb7",
+  "release-type": "node",
+  "bump-minor-pre-major": true,
+  "draft": true,
+  "include-component-in-tag": false,
+  "packages": { ".": { "package-name": "atril" } }
+}

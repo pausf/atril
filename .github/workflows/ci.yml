@@ -1,0 +1,46 @@
+# The gates of `pnpm check`, each on a clean machine.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, feat/ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  static:
+    name: types and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+      - run: pnpm lint
+
+  test:
+    name: tests (${{ matrix.project }})
+    # Atril is a Mac app: its tests start tmux and git as a Mac has them.
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [unit, slow]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: brew install tmux
+        if: matrix.project == 'slow'
+      - run: pnpm exec vitest run --project ${{ matrix.project }}

@@ -1,0 +1,57 @@
+# Keeps a pull request open with the next version and its changelog. Merging it is the release: the app is built here
+# and the release stays a draft until its files are in it.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+
+  package:
+    needs: version
+    if: needs.version.outputs.created == 'true'
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Libretto, at the commit the bundle was made from
+        run: |
+          git clone --quiet https://github.com/pausf/libretto-automata "$RUNNER_TEMP/libretto"
+          git -C "$RUNNER_TEMP/libretto" checkout --quiet "$(node -p "require('./resources/libretto/.claude-plugin/plugin.json').version")"
+      - run: pnpm dist --publish never
+        env:
+          LIBRETTO_SRC: ${{ runner.temp }}/libretto
+      - name: Put the files in the release, and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          cd dist
+          shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
+          gh release upload "$TAG" *.dmg *.zip SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
