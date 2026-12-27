@@ -82,9 +82,9 @@ export function LiveCard({ id, live, only, setOnly, onHeld, onPointed }: Omit<Li
   const open = useContext(OpenTab)
   const takes = useContext(BoxTakes)
   // W1660: each time it is turned on is another: an answer to one that was left is dropped.
-  const [aim, setAim] = useState<{ asked: boolean } | null>(null)
+  const [aim, setAim] = useState<{ asked?: boolean } | null>(null)
   const now = useRef(aim)
-  const turn = (to: { asked: boolean } | null): void => {
+  const turn = (to: { asked?: boolean } | null): void => {
     now.current = to
     setAim(to)
     setError('')
@@ -185,7 +185,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld, onPointed }: Omit<Li
           </div>
         )}
         {takes && screens.some((s) => s.src) && (
-          <button type="button" className="btn" aria-pressed={aiming} onClick={() => turn(aiming ? null : { asked: false })}>
+          <button type="button" className="btn" aria-pressed={aiming} onClick={() => turn(aiming ? null : {})}>
             {t('Point at')}
           </button>
         )}
