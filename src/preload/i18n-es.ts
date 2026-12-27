@@ -1868,7 +1868,6 @@ export const ES: Record<string, string> = {
   'The text is still here, unsaved.': 'El texto sigue aquí, sin guardar.',
   'You have unsaved changes. Discard them?': 'Tienes cambios sin guardar. ¿Descartarlos?',
   'Discard changes': 'Descartar cambios',
-  'New skill': 'Nueva skill',
   'New personal skill': 'Nueva skill personal',
   'New project skill': 'Nueva skill de proyecto',
   'Lowercase letters, numbers and hyphens.': 'Minúsculas, números y guiones.',
