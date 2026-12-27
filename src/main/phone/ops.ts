@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
 import { userHome } from '../paths'
-import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, CloneAnswer, CodeChange, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, CloneAnswer, CodeChange, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn } from '../../preload/words'
 import { standing } from '../../preload/standing'
-import { canAllow, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMr, type PhoneMrs, type PhoneNow, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs } from '../../preload/phone'
+import { canAllow, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMr, type PhoneMrs, type PhoneNow, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
 export type Go = <T>(channel: string, ...args: unknown[]) => Promise<T>
@@ -43,6 +43,29 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
     list: round.filter((s) => kept.has(s)).map(({ id, type, description, endedAt }) => ({ id, type, ...(description && { ask: description }), ...(endedAt && { done: true as const }) })),
     more: round.length - kept.size
   }
+}
+
+const STEPS = 40
+/** PH56. */
+async function team(go: Go, work: string): Promise<PhoneMember[]> {
+  const [entries, members, works] = await Promise.all([go<SubagentEntry[]>('subagents:get', work), go<TeamMember[]>('subagents:team', work), go<Listed<WorkspaceView>>('ws:list')])
+  const path = Array.isArray(works) && works.find((w) => w.id === work)?.path
+  const near = (text: string): string => (path ? text.replaceAll(`${path}/`, '') : text).replaceAll(userHome(), '~')
+  const all = entries.map(({ id, type, startedAt, endedAt, description }): PhoneMember => {
+    const m = members.find((x) => x.id === id)
+    const steps = (m?.steps ?? []).map((s) => ({ ...s, arg: near(s.arg) }))
+    return { id, type, startedAt, ...(endedAt && { endedAt }), ask: near(description ?? ''), prompt: near(m?.ask ?? ''), steps: steps.slice(-STEPS), count: steps.length, said: near(m?.said ?? '') }
+  })
+  return all.sort((a, b) => Number(!!a.endedAt) - Number(!!b.endedAt) || b.startedAt - a.startedAt)
+}
+
+const TURNS = 30
+/** PH59. */
+async function bot(go: Go, id: string): Promise<PhoneTalk> {
+  const all = await go<Bots>('bots:get')
+  if (all.state !== 'ok') return { error: t('OpenBot is closed, or no bot lets Atril in.') }
+  const one = all.bots.find((b) => b.id === id)
+  return one ? { id, name: one.name, ...(one.face && { face: one.face }), waits: one.waits, turns: one.turns.slice(-TURNS) } : { gone: true }
 }
 
 const WORDS = 300
@@ -193,6 +216,9 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['read', { takes: words(1), run: (go, path: string) => go<FileRead>('files:read', path) }],
   ['bot-answer', { takes: ([answers, ...rest]) => thing(answers) && Object.values(answers as object).every((a) => Array.isArray(a) && words(a.length)(a)) && words(2)(rest), run: (go, answers: Record<string, string[]>, bot: string, request: string) => go<BotResult>('bots:answer', bot, request, answers) }],
   ['bot-allow', { takes: ([yes, ...rest]) => typeof yes === 'boolean' && words(2)(rest), run: (go, yes: boolean, bot: string, request: string) => allow(go, bot, request, yes) }],
+  ['bot', { takes: words(1), run: bot }],
+  ['bot-say', { takes: words(2), run: (go, bot: string, text: string) => go<BotResult>('bots:send', bot, text) }],
+  ['team', { takes: words(1), run: team }],
   ['mrs', { takes: words(0), run: mrs }],
   ['mr', { takes: words(1), run: mr }],
   ['reply', { takes: words(3), run: (go, url: string, thread: string, text: string) => go<MrReply>('mr:reply', url, thread, text) }],

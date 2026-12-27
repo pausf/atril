@@ -50,7 +50,7 @@ async function boot(): Promise<void> {
 }
 const title = (): string => screen.getByRole('heading', { level: 1 }).textContent!
 const files = (): string[] => screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent!)
-const code = (): string[][] => [...document.querySelectorAll('.ph-code span')].map((s) => [s.className, s.textContent!])
+const code = (): string[][] => [...document.querySelectorAll('.ph-code > *')].map((s) => [s.className, s.textContent!])
 
 it('what a work has changed is read on the phone', async () => {
   let answer: (s: Said<unknown>) => void = () => undefined
@@ -58,8 +58,7 @@ it('what a work has changed is read on the phone', async () => {
   mac['file'] = { ok: lines }
   await boot()
   await press('Ver cambios')
-  expect([title(), calls('changes')]).toEqual(['Cambios', [['w']]])
-  expect(screen.getByText('Holidays').tagName).toBe('P')
+  expect([title(), calls('changes')]).toEqual(['Holidays', [['w']]])
   expect(screen.getByText('Leyendo…')).toBeTruthy()
   expect(screen.queryByRole('navigation')).toBeNull()
   await act(async () => answer({ ok: [change('src/date.ts'), change('new.ts', { status: 'A', added: 3, removed: 0 }), change('src/old/gone.ts', { status: 'D', added: 0 })] }))
@@ -94,11 +93,10 @@ it('what a work has changed is read on the phone', async () => {
   // Back to where it was opened from.
   await press('Volver')
   expect(title()).toBe('Todo al día')
+  mac['changes'] = { ok: [] }
   await press('Holidays')
-  await press('Ver cambios')
-  expect(title()).toBe('Cambios')
-  await press('Volver')
-  expect(title()).toBe('Holidays')
+  await press(/^Cambios/)
+  expect(screen.getByText('Todavía no hay cambios')).toBeTruthy()
   await press('Volver')
   expect(title()).toBe('Todo al día')
 })

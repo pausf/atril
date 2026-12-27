@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-27T10:00:00').getTime() })
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
   Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
-  mac = { now: { ok: { works: [ended], bots: [], lang: 'es' } }, page: { ok: { messages: [], more: false, cursor: '' } } }
+  mac = { changes: { ok: [] }, now: { ok: { works: [ended], bots: [], lang: 'es' } }, page: { ok: { messages: [], more: false, cursor: '' } } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
     const a = mac[op]!
     return (typeof a === 'function' ? a(...args) : a) as never
@@ -102,7 +102,7 @@ it('a repo is downloaded and a task starts in it', async () => {
   expect(calls('open')).toEqual([['https://github.com/acme/Shop-api']])
   const row = (): HTMLElement => screen.getByRole('button', { name: 'acme/Shop-api' }).closest('article')!
   expect(within(row()).getByRole('status').textContent).toBe('Descargándolo en tu Mac…')
-  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(screen.getAllByRole('status').filter((x) => x.textContent)).toHaveLength(1)
   // One at a time.
   await press('team/shop')
   expect(calls('open')).toHaveLength(1)

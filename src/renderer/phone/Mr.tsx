@@ -31,9 +31,9 @@ const goodOr = <X extends object>(now: X, was: Good<X> | undefined): Good<X> | u
 const forgeName = (forge: ForgeId): string => (forge === 'github' ? 'GitHub' : 'GitLab')
 
 /** PH29: one MR; `review`: it waits for the person's. */
-export function Mr({ row, review, mrs, lost }: { row: MrItem; review: boolean; mrs: MrsRead; lost: (at: number) => ReactNode }) {
+export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: MrsRead }) {
   const t = useT()
-  const { ask } = useContext(MacContext)
+  const { ask, lost } = useContext(MacContext)
   const { url, forge } = row
   const [{ page: code, said, at, unread, failed }, setSeen] = useState<Seen>({ at: 0, unread: [], failed: null })
   const [reading, setReading] = useState(false)
@@ -78,14 +78,13 @@ export function Mr({ row, review, mrs, lost }: { row: MrItem; review: boolean; m
         </div>
         <Look busy={reading} onLook={() => void again(unread.length > 0)} />
       </header>
+      {lost(at)}
       <main ref={box} onClickCapture={still}>
         <OpenWeb.Provider value={openWeb}>
-          {failed || unread.length > 0 ? (
+          {(failed || unread.length > 0) && (
             <div role="alert" className="ph-lost">
               {failed ? whyNot(t, failed, t('Your Mac did not answer. Try again.')) : [...new Set(unread)].map((why) => <p key={why}>{why}</p>)}
             </div>
-          ) : (
-            lost(at)
           )}
           {!at && reading && <p className="ph-none">{t('Reading…')}</p>}
           {code?.about?.body.trim() && (

@@ -8,7 +8,7 @@ import { useDraft, useGoing } from './screen'
 /** PH20: a task for a project; `latest`, that of the work that moved last. */
 export function NewTask({ latest, onStarted }: { latest: string; onStarted: (work: string) => void }) {
   const t = useT()
-  const { ask } = useContext(MacContext)
+  const { ask, lost } = useContext(MacContext)
   const [text, setText] = useDraft('new task')
   const [project, setProject] = useDraft('project', latest)
   const [projects, setProjects] = useState<PhoneProject[] | null>(null)
@@ -50,6 +50,7 @@ export function NewTask({ latest, onStarted }: { latest: string; onStarted: (wor
           <h1>{t('New task')}</h1>
         </div>
       </header>
+      {lost()}
       <main>
         <form
           onSubmit={(e) => {

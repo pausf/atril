@@ -213,9 +213,9 @@ it('the forge is not asked on a clock', async () => {
   // The Mac falls asleep: what is seen is old, and it is said.
   mac['now'] = { silent: true }
   await later(3000)
-  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde\. Esto es de las 10:\d\d/)
+  expect(screen.getByRole('status').textContent).toMatch(/^Reconectando con tu Mac… Esto es de las 10:\d\d/)
   await press('MR u1')
-  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde/)
+  expect(screen.getByRole('status').textContent).toMatch(/^Reconectando con tu Mac/)
   cleanup()
   history.replaceState(null, '', location.href)
 

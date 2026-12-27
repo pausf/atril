@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { resolveLang } from '../../preload/i18n'
 import type { UiState } from '../../preload/api'
 import type { PhoneNow } from '../../preload/phone'
 import { useT, useUi, UiContext } from '../ui'
 import { ask, keyIn, type Key } from './ask'
 import { Bar } from './Bar'
-import { Changes } from './Changes'
+import { BotTalk } from './Bot'
 import { All, byLatest, Home, queueOf } from './Home'
 import { clocks, MacContext, type Mac } from './mac'
 import { Mr } from './Mr'
@@ -13,7 +13,7 @@ import { Mrs, useMrs } from './Mrs'
 import { NewTask } from './NewTask'
 import { useScreen, useTold } from './screen'
 import { Search } from './Search'
-import { Talk } from './Talk'
+import { Work } from './Work'
 
 /** PH15: how often the works are asked for while the page is looked at. */
 const EVERY = 3000
@@ -25,7 +25,7 @@ const TOLD = 10_000
 type Link = 'coming' | 'on' | 'lost' | 'late' | 'out'
 
 /** PH14: this phone's key, said hello with if what came was a code. */
-function useKey(): [Key | null, Link, (link: Link) => void] {
+function useKey(): [Key | null, Link, Dispatch<SetStateAction<Link>>] {
   const [key, setKey] = useState(() => keyIn(location.hash))
   const [link, setLink] = useState<Link>(key ? 'coming' : 'out')
   useEffect(() => {
@@ -52,7 +52,7 @@ function useKey(): [Key | null, Link, (link: Link) => void] {
 }
 
 /** PH15, PH21: the works, asked for only while somebody looks. */
-function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNow; at: number } | null, () => void] {
+function useNow(key: Key | null, setLink: Dispatch<SetStateAction<Link>>): [{ now: PhoneNow; at: number } | null, () => void] {
   const [seen, setSeen] = useState<{ now: PhoneNow; at: number } | null>(null)
   const again = useRef(() => {})
   useEffect(() => {
@@ -74,11 +74,16 @@ function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNo
     const back = (): void => void look()
     again.current = back
     void look()
+    const cut = (): void => setLink((was) => (was === 'out' ? was : 'lost'))
     document.addEventListener('visibilitychange', back)
+    window.addEventListener('online', back)
+    window.addEventListener('offline', cut)
     return () => {
       live = false
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', back)
+      window.removeEventListener('online', back)
+      window.removeEventListener('offline', cut)
     }
   }, [key])
   return [seen, useCallback(() => again.current(), [])]
@@ -89,7 +94,8 @@ export function Phone() {
   const [seen, look] = useNow(key, setLink)
   const [changed, setChanged] = useState('')
   const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, waitFor(op)), [key])
-  const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged }), [send, look, changed])
+  const seenAt = seen?.at ?? 0
+  const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged, at: seenAt, lost: (at = seenAt) => <Lost link={link} at={at} /> }), [send, look, changed, seenAt, link])
   useEffect(() => {
     const timer = setTimeout(() => setChanged(''), TOLD)
     return () => clearTimeout(timer)
@@ -98,7 +104,6 @@ export function Phone() {
   const mrs = useMrs(send, !!key && !!screen.mrs && !screen.mr)
   const [, setText] = useTold('search')
   const queue = queueOf(seen?.now)
-  const lost = (at: number): ReactNode => <Lost link={link} at={at} />
   const bar = <Bar mrs={!!screen.mrs} waiting={queue.length} onMrs={() => go({ mrs: true })} onNew={() => go({ fresh: true })} />
   const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
@@ -109,22 +114,22 @@ export function Phone() {
       <MacContext.Provider value={mac}>
         {link === 'out' ? (
           <Out />
-        ) : open && screen.changes ? (
-          <Changes key={open.id} work={open} lost={lost(seen!.at)} />
         ) : open ? (
-          <Talk key={open.id} work={open} at={seen!.at} lost={lost(seen!.at)} onChanges={() => go({ work: open.id, changes: true })} />
+          <Work key={open.id} work={open} side={screen.side} onSide={(side) => go({ work: open.id, ...(side && { side }) }, true)} />
+        ) : screen.bot ? (
+          <BotTalk key={screen.bot} id={screen.bot} />
         ) : screen.all ? (
-          <All queue={queue} known={!!seen} lost={lost(seen?.at ?? 0)} onOpen={(work) => go({ work })} />
+          <All queue={queue} known={!!seen} onOpen={(work) => go({ work })} onBot={(bot) => go({ bot })} />
         ) : screen.search ? (
           <Search path={screen.path} onFile={(path) => go({ search: true, path })} onProject={() => go({ fresh: true })} />
         ) : screen.fresh ? (
           <NewTask latest={byLatest(seen?.now.works ?? [])[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
         ) : screen.mr ? (
-          <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} lost={lost} />
+          <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} />
         ) : screen.mrs ? (
-          <Mrs mrs={mrs} lost={lost(mrs.at)} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
+          <Mrs mrs={mrs} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
-          <Home bar={bar} now={seen?.now} queue={queue} coming={link === 'coming'} lost={<Lost link={link} at={seen?.at} />} onAll={() => go({ all: true })} onSearch={() => (setText(''), go({ search: true }))} onOpen={(work, changes) => go({ work, ...(changes && { changes }) })} />
+          <Home bar={bar} now={seen?.now} queue={queue} coming={link === 'coming'} onAll={() => go({ all: true })} onSearch={() => (setText(''), go({ search: true }))} onOpen={(work, side) => go({ work, ...(side && { side }) })} onBot={(bot) => go({ bot })} />
         )}
       </MacContext.Provider>
     </UiContext.Provider>
@@ -142,7 +147,7 @@ function Out() {
 }
 
 /** PH21, PH22: that what is seen may be old, and why. */
-function Lost({ link, at }: { link: Link; at?: number | undefined }) {
+function Lost({ link, at }: { link: Link; at: number }) {
   const t = useT()
   return (
     <p className="ph-lost" role="status">
@@ -150,7 +155,7 @@ function Lost({ link, at }: { link: Link; at?: number | undefined }) {
         ? clocks(t)
         : link === 'lost'
           ? at
-            ? t('Your Mac does not answer. This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+            ? t('Reconnecting with your Mac… This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
             : t('Your Mac does not answer. Is it awake, with Atril open and on this same Wi-Fi?')
           : ''}
     </p>

@@ -1,11 +1,14 @@
 import type { MrItem } from '../../preload/api'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 
+export type Side = 'team' | 'changes'
 /** PH18: what is on screen; nothing, the works. In the history, so the phone's own gesture goes back. */
 export interface Screen {
   work?: string
-  /** PH40: what that work has changed, over its conversation or the works. */
-  changes?: true
+  /** PH54: which of its sides, when it is not its conversation. */
+  side?: Side
+  /** PH58: a bot's conversation. */
+  bot?: string
   /** PH50: all that waits. */
   all?: true
   /** PH42: the search, and the file that is open over it. */

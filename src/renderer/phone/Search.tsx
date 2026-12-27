@@ -38,7 +38,7 @@ const Row = ({ name, more, onOpen, children }: { name: string; more: ReactNode; 
 /** PH42: projects, repos and files by their name; `path`, the file that is open over them. */
 export function Search({ path, onFile, onProject }: { path: string | undefined; onFile: (path: string) => void; onProject: () => void }) {
   const t = useT()
-  const { ask } = useContext(MacContext)
+  const { ask, lost } = useContext(MacContext)
   const [text, setText] = useTold('search')
   const [, setProject] = useDraft('project')
   const projects = useList<PhoneProject[]>('projects')
@@ -90,6 +90,7 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
         <Back />
         <input className="ph-search" type="search" autoFocus aria-label={t('Search')} placeholder={t('A project, a repo or a file')} autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="search" value={text} onChange={(e) => setText(e.target.value)} />
       </header>
+      {lost()}
       <Still>
         {address && (
           <Row name={t('Download this repo')} more="" onOpen={() => void download(address)}>
@@ -173,6 +174,7 @@ function useFiles(name: string): { files: FileFound[]; looking: boolean; filesWh
 /** PH47. */
 function FileView({ path }: { path: string }) {
   const t = useT()
+  const { lost } = useContext(MacContext)
   const { got, why, read } = useList<FileRead>('read', path)
   const cut = path.lastIndexOf('/')
   const not = { kind: t('It is neither text nor a picture: open it on your Mac.'), large: t('It is too large to read here: open it on your Mac.'), gone: t('It is not a file that can be read here, or it is not there any more.'), denied: t('Your Mac does not let Atril read it: allow it in System Settings, Privacy & Security, Files and Folders.') }
@@ -185,6 +187,7 @@ function FileView({ path }: { path: string }) {
           <p>{path.slice(0, cut)}</p>
         </div>
       </header>
+      {lost()}
       <main>
         {why ? <Failed why={why} onAgain={read} /> : !got && <p className="ph-none">{t('Reading…')}</p>}
         {got && 'text' in got && <pre className="ph-text">{got.text}</pre>}

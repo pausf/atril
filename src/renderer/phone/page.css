@@ -196,6 +196,15 @@ section h2 {
   background: var(--card);
   box-shadow: 0 0 0 1px var(--bad);
 }
+.ph-lost[role='status']:not(:empty) {
+  position: sticky;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 8px);
+  flex: none;
+  margin: 8px 14px;
+  font-size: 14px;
+  box-shadow: 0 0 0 1px var(--you);
+}
 .ph-none {
   margin: 24px 4px;
   color: var(--sub);
@@ -574,6 +583,10 @@ main:has(~ .ph-bar) {
 .ph-about {
   margin: 14px 0;
 }
+.ph-talk main > .ph-b {
+  margin-bottom: 14px;
+}
+.ph-talk main > .ph-list,
 .ph-talk main > .ph-file:first-of-type {
   margin-top: 14px;
 }
@@ -609,7 +622,8 @@ main:has(~ .ph-bar) {
   padding: 8px 0;
   font-size: 13px;
 }
-.ph-code > span {
+.ph-code > span,
+.ph-code > button {
   display: block;
   padding: 0 12px;
 }
@@ -624,7 +638,7 @@ main:has(~ .ph-bar) {
   padding-top: 6px;
   border-top: 1px dashed var(--sub);
 }
-pre.ph-code:not(:has(span)) {
+pre.ph-code:not(:has(span, button)) {
   padding: 8px 12px;
 }
 .ph-reply .ph-b {
@@ -932,4 +946,85 @@ select {
 }
 .ph-subs span {
   color: var(--sub);
+}
+/* PH54: the three sides of a work. */
+.ph-sides {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: 8px 14px 4px;
+  padding: 3px;
+  border-radius: 22px;
+  background: var(--fill);
+}
+.ph-sides button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  font-weight: 600;
+}
+.ph-sides [aria-current] {
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-dot.stopped {
+  background: var(--bad);
+}
+.ph-all {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ph-prompt {
+  white-space: pre-wrap;
+}
+.ph-all ol {
+  margin: 10px 0;
+  padding: 0;
+  color: var(--sub);
+  font-size: 14px;
+  list-style: none;
+}
+.ph-all li {
+  padding: 3px 0;
+}
+/* PH57: a line is as tall as a finger can tell from the next; pressing one sends nothing. */
+.ph-code > button {
+  width: 100%;
+  min-height: 26px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  white-space: inherit;
+}
+.ph-code > [aria-expanded='true'] {
+  box-shadow: inset 3px 0 0 var(--run);
+}
+.ph-note {
+  display: grid;
+  gap: 8px;
+  margin: 8px 12px;
+  font-size: 16px;
+}
+.ph-note textarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  field-sizing: content;
+}
+.ph-note [role='alert'] {
+  color: var(--bad);
+}
+.ph-note .ph-b {
+  justify-self: end;
 }

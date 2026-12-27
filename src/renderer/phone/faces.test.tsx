@@ -42,7 +42,7 @@ const bot = (id: string, over: Partial<PhoneBot> = {}): PhoneBot => ({ id, name:
 const leave = (over: object = {}): BotWait => ({ id: 'r1', kind: 'allow', what: 'command', command: 'rm x', ...over })
 const now = (works: PhoneWork[], bots: PhoneBot[] = []): void => void (mac['now'] = { ok: { works, bots, lang: 'es' } })
 async function boot(works: PhoneWork[], bots: PhoneBot[] = []) {
-  mac = {}
+  mac = { changes: { ok: [] }, bot: { ok: { gone: true } } }
   now(works, bots)
   history.replaceState(null, '', `/#${'a'.repeat(32)}.${'b'.repeat(64)}`)
   render(<Phone />)
@@ -200,7 +200,7 @@ it('a bot tells what it is at, and pressing it again puts it away', async () => 
   expect(head()[0]).toBe('Work w')
   await press(/Bot d/, screen.getByRole('group', { name: 'Tus bots' }))
   expect(balloon().querySelector('p')!.textContent).toMatch(/OpenBot/)
-  expect(within(balloon()).queryAllByRole('button')).toEqual([])
+  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bot d'])
   // One that waited and no longer does leaves its place.
   await then([needs('w', 1)], bots.slice(0, 3).concat(bot('d')))
   expect(head()[0]).toBe('Work w')
@@ -242,7 +242,7 @@ it('what a bot asks leave for is seen whole, or is not allowed', async () => {
   await press('Denegar', balloon())
   expect(calls('bot-allow')).toEqual([[true, 'b', 'r1'], [false, 'b', 'r1']])
   await then([], [bot('b', { waits: [{ id: 'r2', kind: 'allow', what: 'other', reason: 'Porque sí' }] })])
-  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Denegar'])
+  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bot b', 'Denegar'])
   expect(balloon().querySelector('pre')!.textContent).toBe('other\nMotivo: Porque sí')
   expect(balloon().textContent).toMatch(/míralo en tu Mac/i)
   await then([], [bot('b', { waits: [{ id: 'r3', kind: 'allow', what: 'other' }] })])
@@ -294,7 +294,7 @@ it('how to install it goes first', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   await boot([needs('a', 1)], [bot('x')])
   const main = screen.getByRole('main')
-  expect([...main.children].map((c) => c.className)).toEqual(['ph-lost', 'ph-work ph-install', 'ph-faces', 'ph-balloon'])
+  expect([...main.children].map((c) => c.className)).toEqual(['ph-work ph-install', 'ph-faces', 'ph-balloon'])
   vi.unstubAllGlobals()
 })
 
