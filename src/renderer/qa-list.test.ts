@@ -424,7 +424,7 @@ describe('every QA run', () => {
   })
 
   it('a QA notice opens its work', async () => {
-    const { user } = await start({ avisos: [{ id: 'q', kind: 'qa', title: 'Ficha', at: NOW, read: false, workspaceId: W(2) }] })
+    const { user } = await start({ notices: [{ id: 'q', kind: 'qa', title: 'Ficha', at: NOW, read: false, workspaceId: W(2) }] })
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
     await user.click(within(await screen.findByRole('list', { name: 'Avisos' })).getByRole('button'))
     expect(screen.getByRole('button', { name: /^feat\/pf-2/ }).getAttribute('aria-pressed')).toBe('true')

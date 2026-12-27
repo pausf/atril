@@ -1,6 +1,6 @@
 # Avisos
 
-Governs: src/main/avisos.ts src/renderer/avisos/**
+Governs: src/main/notices.ts src/renderer/notices/**
 
 A feed of what changed in your MRs and agents, derived from successive MR listings and agent
 states, with no extra forge request.
@@ -32,6 +32,11 @@ states, with no extra forge request.
   goes to each with one press.
 - A short look at the browser and back says nothing. Nor does an absence in which nothing changed.
 
+### every name in the code is in English (english-names, 27 dic 2026)
+
+- No file, folder, name, channel or id of the code has a Spanish word.
+- Who already uses Atril loses nothing: their palette, notices and history are all there after updating.
+
 ## Scope boundaries
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -54,24 +59,29 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
-**In:** `src/renderer/avisos/Avisos.tsx`; `src/renderer/avisos/avisos.test.ts`.
+**In:** `src/renderer/notices/Notices.tsx`; `src/renderer/notices/notices.test.ts`.
 
 **Out:** the kind filter's labels; the row's detail line («Te pregunta: ¿Puede usar …?», shared with the feed); main's notice kinds.
 
 ### While you were away (while-away, 25 dic 2026)
 
-**In:** `src/renderer/avisos/Back.tsx` (new) with its test, `Avisos.tsx` (its labels exported), `App.tsx` (one mount),
+**In:** `src/renderer/notices/Back.tsx` (new) with its test, `Notices.tsx` (its labels exported), `App.tsx` (one mount),
 `styles.css`, `i18n-es.ts`, the user map.
 
 **Out:** any new event or file on disk; anything in main; a summary written by Claude; telling an absence with the window in
 front (someone who leaves with Atril in front and the Mac unlocked); changes to W890–W896.
+
+### every name in the code is in English (english-names, 27 dic 2026)
+
+In: `src/`, `resources/`, `scripts/`; the files of the tests, and in their bodies what has to follow the code; `.agents/specs/avisos` (→ `notices`); the user map; and in the other specs the names they cite (`flow-status` F50 and F59, the palette in `workspaces`), whose promises stay as they are.
+Out: tests' titles, the Spanish catalog, the examples inside tests, and the sentences the hook writes in its state files and Atril matches.
 
 ## Constraints
 
 ### Avisos (add-avisos, 9 nov 2026)
 
 - Uses add-mr-lists' listing and the status tracker; `MrItem` gains `notes?`.
-- New capability `avisos`: `src/main/avisos.ts` and `src/renderer/avisos/**`.
+- New capability `avisos`: `src/main/notices.ts` and `src/renderer/notices/**`.
 
 ### Notifications (main) (notify-core, 12 nov 2026)
 
@@ -80,7 +90,7 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 - **Colours:** only tokens from `:root` and `[data-theme='dark']`; the card uses grey + the accent (`--run`), as in the sketch.
 - **Errors:** a sentence saying what happened and what you cannot do, a button that fixes it and the technical detail folded in «Ver detalle» (`Problem` component).
 - **Titles:** a job's Mac notice carries its name in the title — `jiraKey`, or the branch if it has none — and the repo in the subtitle; MR ones carry the kind's phrase in the title and the MR title in the body.
-- Atomic (`.tmp` + `rename`) and serialised writes, like `avisos.json` and `ui.json`.
+- Atomic (`.tmp` + `rename`) and serialised writes, like `notices.json` and `ui.json`.
 - Tests with a temporary `ATRIL_HOME` and their own tmux socket; no `~/.claude.json`, no default tmux sessions, no real repos.
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
@@ -91,6 +101,11 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 
 - Notices muted in Ajustes are not stored (V7), so they are not here either.
 - Colour only by token; the group is said by its heading, never by colour alone. Below 900 px it fits the window.
+
+### every name in the code is in English (english-names, 27 dic 2026)
+
+- What people have on disk: the palette `grafito` in `ui.json`, the file `avisos.json`, and in `history.jsonl` the stages (`sin-libretto` too) and the steps `construir` and `cierre`.
+- An older Atril opened after the new one must open, and lose no notice nor history.
 
 ## Prior decisions
 
@@ -115,7 +130,7 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 - Q: (spec-reviewer) A list cut at 50? → A: that forge's list gives no «new» or «gone» notices in that load (assumed).
 - Q: (spec-reviewer) An MR in several lists? → A: the baseline keeps the set of lists of each URL; each notice's rules say what it is compared against (assumed).
 - Q: (spec-reviewer) A deleted work? → A: «Ese trabajo ya no está» (assumed).
-- Q: How many are kept? → A: the last 200, in `$ATRIL_HOME/avisos.json` (assumed).
+- Q: How many are kept? → A: the last 200, in `$ATRIL_HOME/notices.json` (assumed).
 
 ### Notifications (main) (notify-core, 12 nov 2026)
 
@@ -164,7 +179,7 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 - Q: Where does the GitLab project id come from? → A: the project path from the URL, encoded (`acme%2Fshop-web`), which the API accepts as an id (assumed).
 - Q: Who stores the time of the last listing? → A: `lastMrs` in `index.ts` (the one QA-to-MR already uses); `mrpoll` reads and writes it (assumed).
 - Q: Split the change? → A: yes, in two: `notify-core` (main) and `notify-ui` (Ajustes and Avisos), as the review proposed (assumed).
-- Q: (Pau, 12 nov) «para una tarea tan pequeña tengo 40 avisos… cuando tenga 200 no es gestionable» (in the test, 32 of 40 were unread `agent` from just 3 jobs) → A: a single unread agent notice per job (V18), read ones expire after 7 days with a cap of 300 (V19, replaces V4's cap of 200, which becomes amended) and the counter counts jobs, not agent notices (V20, computed in the window: `src/renderer/avisos/Avisos.tsx`).
+- Q: (Pau, 12 nov) «para una tarea tan pequeña tengo 40 avisos… cuando tenga 200 no es gestionable» (in the test, 32 of 40 were unread `agent` from just 3 jobs) → A: a single unread agent notice per job (V18), read ones expire after 7 days with a cap of 300 (V19, replaces V4's cap of 200, which becomes amended) and the counter counts jobs, not agent notices (V20, computed in the window: `src/renderer/notices/Notices.tsx`).
 - Q: (Pau, 12 nov: the counter «se limpia al visitar el trabajo») → A: opening a job marks its agent notices read (V21); the window tells main with `avisos.seen(id)`.
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
@@ -196,6 +211,28 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 - Q: (cold review) fourteen points → A: settled above: the state names the row, ties, order, permissions, what «Entendido» marks
   (only what the card showed) and what V6 answers when an MR is gone (assumed)
 
+### every name in the code is in English (english-names, 27 dic 2026)
+
+- A name kept on disk is read in its old and its new form, and written in the new one.
+- `avisos.json` is read only while `notices.json` does not exist or cannot be opened, and is never deleted: an older Atril still finds its own.
+- The guard takes its words from the catalog, which grows with the app; a list by hand would be as short as the day it was written.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Rewriting the person's files at launch | One more thing that can fail before the window opens, and an older Atril would then read nothing |
+| Files only | The ask says all the code, and a file `notices.ts` full of `createAvisos` is worse than before |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: only the files, or every name in the code? → A: every name a programmer reads: files, folders, types, functions, channels, ids. What the person reads stays in both languages through `t()`. (assumed) If wrong: the types and ids go back, the files stay.
+- Q: what of the names already kept on the person's disk? → A: read as before and written in English from then on; no migration step. (assumed) If wrong: a one-off rewrite at launch.
+- Q: where do the words the hook writes fall («Claude dice: », «Te pregunta: »)? → A: they are sentences, already translated on screen; not names, and not touched. (assumed)
+- Q: an older Atril that opens a home with `graphite`? → A: it shows its original palette, and keeps that if a setting is changed there; choosing a palette again is one press. (assumed)
+- Q: do the tests' names and the words a double says get translated? → A: no: they are prose, and `Proof:` lines cite them. (assumed)
+
+A cold reader found, before any code: a stage missing from the list (`sin-libretto`), V4 left contradicting W1654, no list for the guard, and which box renames what. All settled here.
+
 ## Task breakdown
 
 ## Verification criteria
@@ -203,95 +240,106 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 ### Avisos (add-avisos, 9 nov 2026)
 
 - **V1** When an MR listing completes after a previous one, Atril shall add, with the MR title as detail: «Te piden revisión» (`review`) for an URL in Me toca revisar that was not there before; «Comentario nuevo» (`comment`) when the `notes` count of an MR in Mías or Me toca revisar is higher than before; «MR nueva en lo que sigues» (`following`) for an URL in Sigo that was in no list before; «Has abierto una MR» (`opened`) for an URL in Mías that was in no list before. A forge with an error in either listing, or a list cut at its cap (`more`), shall produce no notice of «new» or «gone» for that forge's rows of that list. One test holds the four kinds and both rules, one assertion per kind.
-  Proof: src/main/avisos.test.ts listings turn into notices
+  Proof: src/main/notices.test.ts listings turn into notices
 - **V2** The first listing after Atril starts with no stored baseline shall produce no notice.
-  Proof: src/main/avisos.test.ts the first listing only sets the baseline
+  Proof: src/main/notices.test.ts the first listing only sets the baseline
 - **V3** When an agent enters «te necesita» (once per entry, W15), Atril shall add a notice of kind `done` when the hook text starts with «Claude dice: » or is exactly «Claude ha terminado», and `ask` otherwise (starts with «Te pregunta: », is «Claude te necesita», is missing or anything else), titled with the work's name (`jiraKey`, else the branch), linked to its workspace, and carrying the hook text as `detail` — except while Automático answers that wait by itself (W205, W206) or W199 shows it as working, when it adds none.
-  Proof: src/main/avisos.test.ts an agent that needs you is a notice
-  Proof: src/main/avisos.test.ts a question and an end of turn are different kinds
+  Proof: src/main/notices.test.ts an agent that needs you is a notice
+  Proof: src/main/notices.test.ts a question and an end of turn are different kinds
   Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
-- **V4** Atril shall keep the notices and the baseline in `$ATRIL_HOME/avisos.json` across restarts, bounded as V19 says: past 300, the oldest read go first, then the oldest unread.
-  Proof: src/main/avisos.test.ts notices survive a restart and stay bounded
+- **V4** Atril shall keep the notices and the baseline in `$ATRIL_HOME/notices.json` across restarts, bounded as V19 says: past 300, the oldest read go first, then the oldest unread.
+  Proof: src/main/notices.test.ts notices survive a restart and stay bounded
 - **V5** The rail shall show «Avisos» with the number of unread stored notices when it is not zero;
   the screen shall list them newest first with kind, title and time, filter by kind, and «Marcar todo
   leído» shall clear the count.
   (The proof asserts the badge, the order, a filter hiding other kinds, and the count going to zero.)
-  Proof: src/renderer/avisos/avisos.test.ts the feed lists, filters and marks read
+  Proof: src/renderer/notices/notices.test.ts the feed lists, filters and marks read
 - **V6** Opening a notice shall mark it read and: for `review`, `comment`, `ci`, `cipass`, `following` and `opened`, open its MR page (M43) when the MR is in the latest listing (held app-wide, M9), otherwise say «Esta MR ya no está en la lista»; for `merged`, `closed` and `gone`, open the MR in its forge; for `ask`, `done`, `idle`, `stopped`, `qa`, `radar` and the stored legacy `agent`, open its workspace (for `qa`, its QA screen; for `radar`, the first of the two), or say «Ese trabajo ya no está» when it is gone; for `quota`, open nothing beyond marking it read.
-  Proof: src/renderer/avisos/avisos.test.ts a notice opens what it is about
-  Proof: src/renderer/avisos/avisos.test.ts merged, closed and gone open the forge
+  Proof: src/renderer/notices/notices.test.ts a notice opens what it is about
+  Proof: src/renderer/notices/notices.test.ts merged, closed and gone open the forge
 ### Notifications (main) (notify-core, 12 nov 2026)
 
 - **V16** When an MR listing completes, Atril shall add «La CI falla» (`ci`) for an MR in Mías whose last settled CI state (`pass` or `fail`, ignoring `running` and `none`) was `pass` and is now `fail`, and «La CI vuelve a pasar» (`cipass`) when it was `fail` and is now `pass`.
-  Proof: src/main/avisos.test.ts ci fail and pass count the last settled state across running
+  Proof: src/main/notices.test.ts ci fail and pass count the last settled state across running
 - **V17** When an URL that was in Mías is in no list after a listing, Atril shall add «MR fusionada» (`merged`) or «MR cerrada» (`closed`) as W184 answers, or «Ya no está abierta» (`gone`) when it answers nothing.
-  Proof: src/main/avisos.test.ts an MR leaving Mías is merged, closed or gone
+  Proof: src/main/notices.test.ts an MR leaving Mías is merged, closed or gone
 - **V18** When Atril adds an `ask`, `done`, `idle` or `stuck` notice for a workspace that already has an unread `ask`, `done`, `idle`, `stuck` or legacy `agent` notice, it shall replace that notice (new kind, title, detail and time, unread, moved to the top) instead of adding another, so a workspace never holds more than one unread agent notice. An `idle` that replaces an `ask`, or an `idle` that did, shall keep its detail.
-  Proof: src/main/avisos.test.ts one unread agent notice per workspace
+  Proof: src/main/notices.test.ts one unread agent notice per workspace
 - **V19** Avisos shall drop read notices older than 7 days and, past 300 stored notices, the oldest read ones first, whenever it writes.
-  Proof: src/main/avisos.test.ts old read notices are dropped
-- **V20** The Avisos badge count shall be the number of workspaces with an unread agent notice (`ask`, `done`, `idle`, `stuck`, legacy `agent`) plus the other unread notices, counted once per notice (so with V18 it never exceeds one per workspace for agents). The count is computed in the window (`src/renderer/avisos/Avisos.tsx`).
-  Proof: src/renderer/avisos/avisos.test.ts the badge counts what waits for you
+  Proof: src/main/notices.test.ts old read notices are dropped
+- **V20** The Avisos badge count shall be the number of workspaces with an unread agent notice (`ask`, `done`, `idle`, `stuck`, legacy `agent`) plus the other unread notices, counted once per notice (so with V18 it never exceeds one per workspace for agents). The count is computed in the window (`src/renderer/notices/Notices.tsx`).
+  Proof: src/renderer/notices/notices.test.ts the badge counts what waits for you
 - **V21** When the person opens a workspace (selects it in Trabajo or its notice), Atril shall mark read every unread `ask`, `done`, `idle`, `stuck` and legacy `agent` notice of that workspace. The window tells main through `avisos.seen(workspaceId)`.
-  Proof: src/main/avisos.test.ts opening a work reads its agent notices
+  Proof: src/main/notices.test.ts opening a work reads its agent notices
 - **V7** Atril shall keep the notification settings in `$ATRIL_HOME/notifications.json` as `{ types: Record<key, 'mac'|'list'|'mute'>, idleMinutes, focus, group, quiet: { on, from, to, days } }`; a missing file, unreadable JSON, an unknown key or an invalid value shall read as that field's default (the table above, `idleMinutes` 15, `focus` true, `group` true, `quiet` `{ on: false, from: '19:00', to: '09:00', days: ['sat','sun'] }`); `idleMinutes` outside 5–120 or not a multiple of 5 shall read as 15; `from`/`to` not matching `HH:MM` shall read as their defaults.
-  Proof: src/main/avisos.test.ts notification settings default and clean
+  Proof: src/main/notices.test.ts notification settings default and clean
 - **V8** When a settings patch is saved, Atril shall merge it into the stored settings (`types` key by key, `quiet` field by field, others replaced), drop invalid fields, write the file atomically and answer the stored settings; two patches sent back to back shall both survive.
-  Proof: src/main/avisos.test.ts settings patches merge and both survive
+  Proof: src/main/notices.test.ts settings patches merge and both survive
 - **V9** If a notice's type is set to «Nada» (`mute`), then Atril shall neither store it in Avisos nor show it on the Mac, while still updating every reference V1, V16 and V17 compare against (so unmuting never fires a stale difference); `merged`, `closed` and `gone` follow the `merged` setting, and while it is `mute` W184 asks no forge, unless an automation is on for a merged MR. What a muted notice would have told still reaches the automations (AU3).
-  Proof: src/main/avisos.test.ts a muted type is neither stored nor shown
+  Proof: src/main/notices.test.ts a muted type is neither stored nor shown
 - **V10** Atril shall route each new notice with the pure `route(type, settings, { now, focusOn, windowFocused })`: `mute` → `mute`; `list` → `list`; `mac` → `list` while `settings.focus` and `focusOn` and `windowFocused`, `list` while W190's quiet hours hold at `now`, otherwise `mac`. A notice held by W189 is routed again when released. The eight focus combinations are W78's proof; this one holds `mute`, `list` and quiet hours.
-  Proof: src/main/avisos.test.ts route honours the type, focus and quiet hours
+  Proof: src/main/notices.test.ts route honours the type, focus and quiet hours
 - **V11** When a workspace's agent state changes to any state but `needs-you` and `done`, or it leaves the workspace list, Atril shall mark read every unread `ask`, `done`, `idle`, `stuck` and legacy `agent` notice of that workspace, and leave its other notices as they were; entering `done` marks nothing read. (Bug 1.)
-  Proof: src/main/avisos.test.ts answered questions stop counting as unread
+  Proof: src/main/notices.test.ts answered questions stop counting as unread
   Proof: src/main/status-answers.test.ts entering done adds one done notice
 - **V12** When the person clicks a Mac notification that came from a stored notice, Atril shall mark that notice read; a grouped notification, or W179's, shall mark read every stored notice id it carries. (Bug 2.)
-  Proof: src/main/avisos.test.ts clicking the Mac notice marks its notice read
+  Proof: src/main/notices.test.ts clicking the Mac notice marks its notice read
 
 ### Notifications (Ajustes and Avisos) (notify-ui, 14 nov 2026)
 
 - **V13** The Avisos screen shall show, under the title of an `ask`, `done` or `stuck` notice that has a `detail`, that text localised as the needs-you body is (S28), as plain text; a notice without `detail` shows its title alone. (Bug 4.)
-  Proof: src/renderer/avisos/avisos.test.ts a question keeps what it asked
+  Proof: src/renderer/notices/notices.test.ts a question keeps what it asked
 - **V14** The Avisos screen shall give each kind its own label — «te pregunta», «ha terminado su turno», «se ha parado», «te espera», «choca con otro trabajo», «QA terminada», «La CI vuelve a pasar», «MR fusionada», «MR cerrada», plus today's — and the kind filter shall list every kind present in the stored notices; an `ask` row that is a permission takes W1196's tag instead. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/avisos/avisos.test.ts every kind has its label and its filter
+  Proof: src/renderer/notices/notices.test.ts every kind has its label and its filter
 - **V15** Where a `merged` or `closed` notice's MR branch matches a non-review workspace of the same repo, the notice row shall offer «Cerrar su trabajo», which opens that workspace's close confirmation (W136) without closing anything by itself; with no matching workspace the button is absent.
-  Proof: src/renderer/avisos/avisos.test.ts a merged MR offers to close its work
+  Proof: src/renderer/notices/notices.test.ts a merged MR offers to close its work
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
 - **W729** While no notice is stored, Avisos shall show «Aún no hay nada. Aquí verás los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI y las QA terminadas.» in place of «Ningún aviso.», and neither «Marcar todo leído» nor the kind filters; with at least one notice both shall show as V5 says.
-  Proof: src/renderer/avisos/avisos.test.ts an empty feed says what will arrive and hides its controls
+  Proof: src/renderer/notices/notices.test.ts an empty feed says what will arrive and hides its controls
 
 ### Agent going round (agent-going-round, 9 dic 2026)
 
 - **W935** Avisos shall show a `stuck` notice as «{work} está atascado» with its `detail` localised under it as V13 does, label its kind «Atascado» in the filter, (V13, V14), count it as an agent notice (V20) and mark it read when its work is opened (V21); `typeOf('stuck')` shall be `ask`, so the «Te pregunta» setting routes and mutes it (V9, V10).
-  Proof: src/renderer/avisos/avisos.test.ts a stuck notice says its work is stuck
-  Proof: src/main/avisos.test.ts a stuck notice follows the ask setting
+  Proof: src/renderer/notices/notices.test.ts a stuck notice says its work is stuck
+  Proof: src/main/notices.test.ts a stuck notice follows the ask setting
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
 - **W1196** When an `ask` notice's `detail` starts with `Te pregunta: Claude needs your permission`, its row's tag shall read «Te pide permiso»; any other `ask` keeps «Te pregunta algo», and the filter button for `ask` keeps «Te pregunta algo». Ceiling: one test holds a case per clause.
-  Proof: src/renderer/avisos/avisos.test.ts a permission notice is tagged as a permission
+  Proof: src/renderer/notices/notices.test.ts a permission notice is tagged as a permission
 
 ### While you were away (while-away, 25 dic 2026)
 
 - **V22** When the window gets the focus back 10 minutes or more after losing it, the app shall show, on any screen and without moving the focus, a card titled «Mientras no estabas» with «desde {ago}» (the activity feed's `ago` of the moment it lost the focus) and the rows of V23, made from the notices stored by then, not read, whose `at` is at or after that moment; with less than 10 minutes, or no row, it shall show nothing. With the card still open, a new absence of 10 minutes shall add its notices and keep the first «desde».
-  Proof: src/renderer/avisos/back.test.tsx a long absence is summed up on coming back
+  Proof: src/renderer/notices/back.test.tsx a long absence is summed up on coming back
 - **V23** The card shall group its rows under «Te esperan», «Ha fallado» and «Ha terminado», in that order, each with its number and only when it has rows. A work (its state as the sidebar says it, W313) with any notice of kind `ask`, `agent`, `done`, `idle`, `stuck`, `stopped` or `qa` in the card shall have one row at most, by the first of these that holds now: `needs-you` → «Te esperan», «Te pide permiso» when one of its notices is a permission (W1196), else «Te pregunta algo»; `stopped` → «Ha fallado», «Se ha parado»; its last `qa` notice with `f` above 0 → «Ha fallado», «{f} fallan» («1 falla»); `working` with a `stuck` notice → «Ha fallado», «Atascado»; `done` or `idle` → «Ha terminado», «Ha terminado su turno», or «QA terminada» when its only notice is `qa`; else none. An MR (its `url`) shall have one, by its last notice of the kinds `review` and `comment` → «Te esperan»; `ci` → «Ha fallado»; `cipass` and `merged` → «Ha terminado», said with Avisos' label for that kind; of two at the same moment, the first in that order. A work that is gone, and the kinds `radar`, `quota`, `following`, `opened`, `closed` and `gone`, shall give no row. Within a group the one with the newest notice goes first. «Last» and «only» are said of the card's notices. The heading's number counts every row of the group. Past 6 rows, the card shall show the first 6 and «y {n} más». One test holds a case per clause.
-  Proof: src/renderer/avisos/back.test.tsx each work and MR has one row, by how it is now
+  Proof: src/renderer/notices/back.test.tsx each work and MR has one row, by how it is now
 - **V24** When a row is pressed, the app shall open its work — or its QA, when the row speaks of QA — or its MR as V6 does, and mark read that work's or MR's notices in the card; when V6 has something to say instead («Esta MR ya no está en la lista»), the card shall say it and mark nothing. A row shall stay while its notices are unread and V23 gives it one: read in Avisos, answered, or its work opened by any other way, which marks its row's notices read as pressing it does, it goes; the card goes with its last row. «Entendido» shall mark read the notices of every row, those past the sixth too, and close it; «Ver avisos» («y {n} más» too) shall open Avisos and close it, marking nothing; Escape in the card shall close it the same way. When it goes with the focus in it, the focus shall go to the current screen's button in the rail.
-  Proof: src/renderer/avisos/back.test.tsx a row opens its work and understood marks all as read
+  Proof: src/renderer/notices/back.test.tsx a row opens its work and understood marks all as read
 - **V25** The card shall stay inside the window at 900 × 600, take at most 70 % of the window's height and scroll inside itself, and each row shall be one button named by its work or MR and what happened. It shall go under any dialog, be reached by keyboard before the screen's own controls, and be told to a screen reader when it shows. Ceiling: the test reads the stylesheet; the size is seen in the real app.
-  Proof: src/renderer/avisos/back.test.tsx the card fits a small window
+  Proof: src/renderer/notices/back.test.tsx the card fits a small window
 
 ### Automations (add-automations, 25 dic 2026)
 
 - **V26** The type `auto`, «Automatizaciones», shall go to the Mac by default; its notice shall carry the automation's name, its project and what it found, and pressing it, in Avisos or on the Mac, shall open that run in «Ejecuciones».
-  Proof: src/main/avisos.test.ts an automation leaves its notice
+  Proof: src/main/notices.test.ts an automation leaves its notice
   Proof: src/renderer/automations/automations.test.tsx its notice opens the run
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
 
 - **V27** The type `bot`, «Tus bots», shall go to the Mac by default; its notice shall carry the bot's name and what it asks, be left when something waits for the person in OpenBot (BT4) and when a bot woken by an automation has answered or has ended without an answer, saying how, and pressing it, in Avisos or on the Mac, shall open that bot's conversation. It counts in the badge as any other notice that is not an agent's (V20).
-  Proof: src/main/avisos.test.ts a bot leaves its notice
+  Proof: src/main/notices.test.ts a bot leaves its notice
   Proof: src/renderer/bots/bots.test.tsx what a bot asks is answered
+
+### every name in the code is in English (english-names, 27 dic 2026)
+
+- **W1653** When Atril reads a palette `grafito`, a history entry whose stage is `sin-libretto`, `entrada`, `construir`, `terminado` or `aterrizado`, or one whose steps have `construir` or `cierre`, it shall read them as `graphite`; `no-libretto`, `intake`, `build`, `done` or `landed`; `build` or `wrapup`, and what it adds from then on shall carry only the English ones; the history lines that were there shall stay as they are.
+  Ceiling: one test holds a case per name.
+  Proof: src/main/renamed.test.ts names kept in spanish are read in english
+- **W1654** While `notices.json` does not exist or cannot be opened, Atril shall read the notices of `avisos.json`; it shall write only `notices.json`, and leave the old file as it was.
+  Ceiling: one test holds both files.
+  Proof: src/main/renamed.test.ts the notices of before are still there
+- **W1655** The code of `src/`, `resources/` and `scripts/`, tests aside, shall have no name with a Spanish word in it. A name is a file's, a folder's, any identifier, and any quoted text of only letters, digits, `.`, `:`, `_` and `-`; its words are what is left after cutting it at those signs and at each capital. A Spanish word is one of four letters or more that a Spanish text of the catalog has and no English one does, whatever its accents. The guard shall name what it lets by, one by one with its reason: words that are English too, and what reads the names of before.
+  Proof: src/main/rules.test.ts names are in english

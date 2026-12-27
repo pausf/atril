@@ -104,7 +104,7 @@ describe('qa screen', () => {
   it('the QA screen reports each criterion', async () => {
     const { api, user } = await open()
 
-    // The rail entry sits between Libretto and Avisos.
+    // The rail entry sits between Libretto and Notices.
     const names = screen.getAllByRole('navigation', { name: 'Pantallas' })[0]!.textContent
     expect(names).toMatch(/Libretto\s*QA\s*Avisos/)
 

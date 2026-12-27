@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../preload/api'
-import { createAvisos, NOTIFY_DEFAULTS, patchNotifySettings, typeOf } from './avisos'
+import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, typeOf } from './notices'
 import { clickTarget, example, present } from './notify'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -37,11 +37,11 @@ afterEach(() => {
   cleanTmp()
 })
 
-const kinds = async (a: ReturnType<typeof createAvisos>) => (await a.list()).map((n) => [n.kind, n.title])
+const kinds = async (a: ReturnType<typeof createNotices>) => (await a.list()).map((n) => [n.kind, n.title])
 
-describe('avisos', () => {
+describe('notices', () => {
   it('listings turn into notices', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     const first = lists({ mine: [mr(GH(1), { notes: 2 }), mr(GH(2))], review: [mr(GH(4), { notes: 0 })], following: [mr(GH(5))] })
     await a.onListing(first)
     // Nothing changed: nothing to say.
@@ -73,7 +73,7 @@ describe('avisos', () => {
   })
 
   it('ci fail and pass count the last settled state across running', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     const ci = async (state: Array<MrItem['ci']>): Promise<void> => {
       for (const c of state) await a.onListing(lists({ mine: [mr(GH(1), c ? { ci: c } : {})], review: [mr(GH(2), { ci: c ?? 'none' })] }))
     }
@@ -100,7 +100,7 @@ describe('avisos', () => {
       asked.push(gone.map((g) => g.url))
       return { [GH(1)]: 'merged' as const, [GL(2)]: 'closed' as const }
     })
-    const a = createAvisos(undefined, { outcome })
+    const a = createNotices(undefined, { outcome })
     await a.onListing(lists({ mine: [mr(GH(1), { branch: 'feat/uno' }), mr(GL(2)), mr(GH(3))], review: [mr(GH(4))] }))
     expect(outcome).not.toHaveBeenCalled()
     await a.onListing(lists({ review: [mr(GH(4))] }))
@@ -118,7 +118,7 @@ describe('avisos', () => {
 
     // A failing outcome is «Ya no está abierta», never a lost listing.
     process.env['ATRIL_HOME'] = tmp()
-    const broken = createAvisos(undefined, { outcome: async () => Promise.reject(new Error('boom')) })
+    const broken = createNotices(undefined, { outcome: async () => Promise.reject(new Error('boom')) })
     await broken.onListing(lists({ mine: [mr(GH(9))] }))
     await broken.onListing(lists({}))
     expect((await broken.list()).map((n) => n.kind)).toEqual(['gone'])
@@ -126,7 +126,7 @@ describe('avisos', () => {
 })
 
 async function failedAndCapped(): Promise<void> {
-  const a = createAvisos()
+  const a = createNotices()
   const base = lists({ mine: [mr(GH(1)), mr(GL(2))], review: [mr(GH(3))] })
   await a.onListing(base)
 
@@ -135,7 +135,7 @@ async function failedAndCapped(): Promise<void> {
   expect(await kinds(a)).toEqual(expect.arrayContaining([['opened', 'Título 4'], ['gone', 'Título 2']]))
   expect(await kinds(a)).toHaveLength(2)
   // …and its rows stay as they were in the baseline.
-  const stored = JSON.parse(readFileSync(join(process.env['ATRIL_HOME']!, 'avisos.json'), 'utf8')).baseline
+  const stored = JSON.parse(readFileSync(join(process.env['ATRIL_HOME']!, 'notices.json'), 'utf8')).baseline
   expect(Object.keys(stored).sort()).toEqual([GH(1), GH(3), GL(4)])
 
   // The next good GitHub listing compares against the previous one, which had failed: silence too.
@@ -155,28 +155,28 @@ describe('avisos baseline and store', () => {
   it('the first listing only sets the baseline', async () => {
     // A listing shows each MR once (M2): leaving Mías for Me toca revisar is not a new review request.
     process.env['ATRIL_HOME'] = tmp()
-    const moved = createAvisos()
+    const moved = createNotices()
     await moved.onListing(lists({ mine: [mr(GL(40))] }))
     await moved.onListing(lists({ review: [mr(GL(40))] }))
     expect(await moved.list()).toEqual([])
 
     // A forge that disconnects and comes back starts from a fresh baseline, silently.
     process.env['ATRIL_HOME'] = tmp()
-    const back = createAvisos()
+    const back = createNotices()
     await back.onListing(lists({ mine: [mr(GH(50))], review: [mr(GL(51))] }))
     await back.onListing(lists({ connected: ['gitlab'], review: [mr(GL(51))] }))
     await back.onListing(lists({ mine: [mr(GH(52))], review: [mr(GL(51))] }))
     expect(await back.list()).toEqual([])
     process.env['ATRIL_HOME'] = home
 
-    const a = createAvisos()
+    const a = createNotices()
     await a.onListing(lists({ mine: [mr(GH(1), { ci: 'fail', notes: 9 })], review: [mr(GH(2))], following: [mr(GH(3))] }))
     expect(await a.list()).toEqual([])
-    expect(Object.keys(JSON.parse(readFileSync(join(home, 'avisos.json'), 'utf8')).baseline).sort()).toEqual([GH(1), GH(2), GH(3)])
+    expect(Object.keys(JSON.parse(readFileSync(join(home, 'notices.json'), 'utf8')).baseline).sort()).toEqual([GH(1), GH(2), GH(3)])
   })
 
   it('an agent that needs you is a notice', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     const added = await a.onAgent({ id: 'ws1', branch: 'feat/envio', repoId: 'shop-web', jiraKey: 'WEB-3535' }, 'ask', 'Te pregunta: ¿Uso la tabla del BOE?')
     await a.onAgent({ id: 'ws2', branch: 'feat/sin-tarea', repoId: 'shop-web' }, 'done', 'Claude dice: Listo.')
     expect(await a.list()).toEqual([
@@ -188,7 +188,7 @@ describe('avisos baseline and store', () => {
   })
 
   it('notices survive a restart and stay bounded', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     await a.onListing(lists({ mine: [mr(GH(1))] }))
     const work = (i: number) => ({ id: `ws${i}`, branch: `b${i}`, repoId: 'r' })
     for (let i = 0; i < 305; i++) await a.onAgent(work(i), 'stopped')
@@ -200,7 +200,7 @@ describe('avisos baseline and store', () => {
     const read = items[100]!
     await a.markRead([read.id])
 
-    const b = createAvisos()
+    const b = createNotices()
     const kept = await b.list()
     expect(kept).toHaveLength(300)
     expect(kept.find((n) => n.id === read.id)?.read).toBe(true)
@@ -214,7 +214,7 @@ describe('avisos baseline and store', () => {
     await b.onListing(lists({ mine: [] }))
     expect((await b.list())[0]).toEqual(expect.objectContaining({ kind: 'gone', title: 'Título 1' }))
     await b.markRead('all')
-    expect((await createAvisos().list()).some((n) => !n.read)).toBe(false)
+    expect((await createNotices().list()).some((n) => !n.read)).toBe(false)
   })
 })
 
@@ -230,7 +230,7 @@ describe('notification settings', () => {
   }
 
   it('notification settings default and clean', async () => {
-    const { readNotifySettings } = await import('./avisos')
+    const { readNotifySettings } = await import('./notices')
     // No file, then a file that is not JSON: every field at its default.
     expect(await readNotifySettings()).toEqual(DEFAULTS)
     write('{nope')
@@ -265,7 +265,7 @@ describe('notification settings', () => {
   })
 
   it('settings patches merge and both survive', async () => {
-    const { patchNotifySettings, readNotifySettings } = await import('./avisos')
+    const { patchNotifySettings, readNotifySettings } = await import('./notices')
     // Sent back to back: the second must not overwrite the first.
     const [a, b] = await Promise.all([patchNotifySettings({ types: { ask: 'list' } }), patchNotifySettings({ types: { ci: 'mute' }, quiet: { on: true } })])
     expect(a).toEqual({ ...DEFAULTS, types: { ...DEFAULTS.types, ask: 'list' } })
@@ -289,7 +289,7 @@ describe('notice routing', () => {
   const quiet = { on: true, from: '19:00', to: '09:00', days: ['sat' as const] }
 
   it('quiet hours wrap midnight and cover whole days', async () => {
-    const { inQuiet } = await import('./avisos')
+    const { inQuiet } = await import('./notices')
     expect(inQuiet(at(10, 20), quiet)).toBe(true)
     expect(inQuiet(at(11, 8, 59), quiet)).toBe(true)
     expect(inQuiet(at(11, 9), quiet)).toBe(false)
@@ -306,7 +306,7 @@ describe('notice routing', () => {
   })
 
   it('route honours the type, focus and quiet hours', async () => {
-    const { route, readNotifySettings } = await import('./avisos')
+    const { route, readNotifySettings } = await import('./notices')
     const base = await readNotifySettings()
     const awake = { now: at(11, 12), focusOn: false, windowFocused: false }
     const s = { ...base, types: { ...base.types, ask: 'mac' as const, review: 'list' as const, ci: 'mute' as const } }
@@ -328,7 +328,7 @@ describe('agent notices', () => {
   const ws = (id: string, o: { branch?: string; jiraKey?: string } = {}) => ({ id, branch: o.branch ?? `feat/${id}`, repoId: 'shop-web', ...(o.jiraKey && { jiraKey: o.jiraKey }) })
 
   it('a question and an end of turn are different kinds', async () => {
-    const { kindOf } = await import('./avisos')
+    const { kindOf } = await import('./notices')
     expect(kindOf('Claude dice: Plan listo.')).toBe('done')
     expect(kindOf('Claude ha terminado')).toBe('done')
     expect(kindOf('Te pregunta: ¿Sigo?')).toBe('ask')
@@ -342,8 +342,9 @@ describe('agent notices', () => {
 
   it('a stuck notice follows the ask setting', async () => {
     expect(typeOf('stuck')).toBe('ask')
+    expect(typeOf('agent')).toBe('ask')
     await patchNotifySettings({ types: { ask: 'mute' } })
-    const a = createAvisos()
+    const a = createNotices()
     expect(await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')).toEqual([])
     await patchNotifySettings({ types: { ask: 'mac' } })
     expect(await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')).toEqual([expect.objectContaining({ kind: 'stuck', title: 'feat/w1', workspaceId: 'w1', detail: 'Atascado en pnpm test' })])
@@ -352,7 +353,7 @@ describe('agent notices', () => {
   it('a muted type is neither stored nor shown', async () => {
     await patchNotifySettings({ types: { ask: 'mute', review: 'mute', merged: 'mute' } })
     const outcome = vi.fn(async () => ({}))
-    const a = createAvisos(undefined, { outcome })
+    const a = createNotices(undefined, { outcome })
     expect(await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')).toEqual([])
     expect(await a.onAgent(ws('w1'), 'done', 'Claude dice: ok')).toHaveLength(1)
     await a.onListing(lists({ mine: [mr(GH(1))] }))
@@ -369,7 +370,7 @@ describe('agent notices', () => {
     const found: string[][] = []
     let wanted = false
     const outcome = vi.fn(async (gone: Array<{ url: string }>) => Object.fromEntries(gone.map((g) => [g.url, 'merged' as const])))
-    const a = createAvisos(undefined, { outcome, events: { merged: async () => wanted, found: (items) => void found.push(items.map((i) => `${i.kind} ${i.project}`)) } })
+    const a = createNotices(undefined, { outcome, events: { merged: async () => wanted, found: (items) => void found.push(items.map((i) => `${i.kind} ${i.project}`)) } })
     await patchNotifySettings({ types: { ci: 'mute', merged: 'mute' } })
     await a.onListing(lists({ mine: [mr(GH(1), { ci: 'pass' }), mr(GH(2)), mr(GH(3))] }))
     await a.onListing(lists({ mine: [mr(GH(1), { ci: 'fail' }), mr(GH(3))] }))
@@ -382,7 +383,7 @@ describe('agent notices', () => {
   })
 
   it('an automation leaves its notice', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     const run = { id: 'r1', automationId: 'a1', name: 'Salud del repo', repoId: 'shop', at: 1, state: 'found' as const, lines: ['Red', 'Clash', 'Old'] }
     const [n] = await a.onAuto(run)
     expect(n).toMatchObject({ kind: 'auto', title: 'Salud del repo', repo: 'shop', detail: 'Red\nClash\nOld', vars: { run: 'r1' }, read: false })
@@ -398,7 +399,7 @@ describe('agent notices', () => {
   })
 
   it('a bot leaves its notice', async () => {
-    const [n] = await createAvisos().onBot({ id: 'b1', name: 'Ada' }, '¿Cuál?')
+    const [n] = await createNotices().onBot({ id: 'b1', name: 'Ada' }, '¿Cuál?')
     expect(n).toMatchObject({ kind: 'bot', title: 'Ada', detail: '¿Cuál?', vars: { bot: 'b1' }, read: false })
     expect(typeOf('bot')).toBe('bot')
     expect(present(n!)).toEqual({ title: 'Ada', body: '¿Cuál?' })
@@ -411,8 +412,8 @@ describe('agent notices', () => {
 
   it('answered questions stop counting as unread', async () => {
     // A notice stored before the split into ask and done.
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
-    const a = createAvisos()
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
+    const a = createNotices()
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')
     await a.onAgent(ws('w1'), 'done', 'Claude dice: ok')
     await a.onAgent(ws('w1'), 'idle', undefined, { m: 15 })
@@ -426,7 +427,7 @@ describe('agent notices', () => {
   })
 
   it('opening a work reads its agent notices', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')
     await a.onAgent(ws('w1'), 'qa', undefined, { p: 1, f: 0 })
     await a.onAgent(ws('w2'), 'done', 'Claude dice: ok')
@@ -438,7 +439,7 @@ describe('agent notices', () => {
   })
 
   it('clicking the Mac notice marks its notice read', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     const [one] = await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')
     const two = [...(await a.onAgent(ws('w2'), 'stopped')), ...(await a.onAgent(ws('w3'), 'stopped'))]
     await a.onAgent(ws('w4'), 'ask')
@@ -454,8 +455,8 @@ describe('a feed that stays small', () => {
 
   it('one unread agent notice per workspace', async () => {
     // A legacy needs-you notice, unread, from before the split.
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
-    const a = createAvisos()
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
+    const a = createNotices()
     const [first] = await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿A?')
     await a.onAgent(ws('w2'), 'ask', 'Te pregunta: ¿B?')
     const [second] = await a.onAgent(ws('w1'), 'done', 'Claude dice: listo.')
@@ -493,15 +494,15 @@ describe('a feed that stays small', () => {
     const item = (i: number, at: number, read: boolean) => ({ id: `n${i}`, kind: 'review', at, read, title: `t${i}`, url: `https://github.com/a/b/pull/${i}` })
     // 8 days old: read goes, unread stays; 6 days old read stays.
     const items = [item(1, now - 6 * DAY, true), item(2, now - 8 * DAY, false), item(3, now - 8 * DAY, true)]
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items }))
-    const a = createAvisos()
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items }))
+    const a = createNotices()
     await a.markRead([])
     expect((await a.list()).map((n) => n.id)).toEqual(['n1', 'n2'])
 
     // Past 300, the oldest read go first; unread stay while read ones remain.
     const many = Array.from({ length: 320 }, (_, i) => item(i, now - i * 1000, i % 2 === 0))
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items: many }))
-    const b = createAvisos()
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items: many }))
+    const b = createNotices()
     await b.markRead([])
     const kept = await b.list()
     expect(kept).toHaveLength(300)
@@ -516,7 +517,7 @@ describe('a feed that stays small', () => {
 
 describe('the quota', () => {
   it('a quota notice keeps what it says and whose work it is', async () => {
-    const a = createAvisos()
+    const a = createNotices()
     const [plain, ...more] = await a.onQuota({ pct: 82 })
     expect(more).toEqual([])
     expect(plain).toMatchObject({ kind: 'quota', title: '', vars: { pct: 82 } })

@@ -351,7 +351,7 @@ export interface WorkspaceView extends WorkspaceRecord {
 /**
  * W7/W8: `fix: 'worktree'` means opening again with `worktree: true` gets past it; `'terminal'` opens Terminal in the
  * folder (W131/W132); `'forget'` drops a work whose folder is gone (W133); `'reveal'` shows `file` in Finder (W147);
- * `'settings'` opens Ajustes (W155); `'git'` installs Xcode's tools (W156).
+ * `'settings'` opens Settings (W155); `'git'` installs Xcode's tools (W156).
  * `detail` is git's or tmux's own output.
  */
 export type WorkFix = 'worktree' | 'terminal' | 'forget' | 'reveal' | 'settings' | 'git'
@@ -440,7 +440,7 @@ export interface StartRequest extends StartIssue {
 /** The workspace stays open when only the Jira transition failed. */
 export type StartResult = { workspace: WorkspaceView; transitionError?: string } | WorkRefusal
 
-/** One section of Tareas: a board column or a status category, already ordered and filtered in main. */
+/** One section of Tasks: a board column or a status category, already ordered and filtered in main. */
 export interface InboxGroup {
   id: string
   title: string
@@ -450,7 +450,7 @@ export interface InboxGroup {
 
 export interface InboxNotice {
   text: string
-  /** Shows a link that opens Ajustes. */
+  /** Shows a link that opens Settings. */
   settings?: boolean
   /** I18: the code, folded under «Ver detalle». */
   detail?: string
@@ -941,12 +941,12 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot'
+export type NoticeKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
-export interface Aviso {
+export interface Notice {
   id: string
-  kind: AvisoKind
+  kind: NoticeKind
   /** Epoch ms. */
   at: number
   read: boolean
@@ -965,9 +965,9 @@ export interface Aviso {
   vars?: Record<string, string | number | null>
 }
 
-/** The notice types of Ajustes → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
+/** The notice types of Settings → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
 export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot'
-/** Mac: Avisos and the Mac; list: only Avisos; mute: neither. */
+/** Mac: Notices and the Mac; list: only Notices; mute: neither. */
 export type NotifyRoute = 'mac' | 'list' | 'mute'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 /** V7: `$ATRIL_HOME/notifications.json`. */
@@ -989,7 +989,7 @@ export interface NotifyPatch {
 }
 
 /** W194: what a Mac notification asks the window to open. */
-export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
+export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
 export type NotifyPermission = 'allowed' | 'blocked' | 'unknown'
 export interface NotifyApi {
   /** V7. */
@@ -1000,23 +1000,23 @@ export interface NotifyApi {
   test(type: NotifyType): Promise<'shown' | 'blocked'>
   /** W192. */
   permission(): Promise<NotifyPermission>
-  /** W192: Ajustes del Sistema → Notificaciones. */
+  /** W192: Settings del Sistema → Notificaciones. */
   openSystem(): Promise<void>
   /** Returns the unsubscribe function. */
   onOpen(cb: (target: NotifyTarget) => void): () => void
 }
 
-export interface AvisosApi {
+export interface NoticesApi {
   /** Newest first. */
-  list(): Promise<Aviso[]>
+  list(): Promise<Notice[]>
   /** Returns the list after marking. */
-  markRead(ids: string[] | 'all'): Promise<Aviso[]>
+  markRead(ids: string[] | 'all'): Promise<Notice[]>
   /** V21: the person opened that workspace; its agent notices are read. */
-  seen(workspaceId: string): Promise<Aviso[]>
+  seen(workspaceId: string): Promise<Notice[]>
   /** V15: the work a merged or closed MR's notice can close (W187's match), or null. */
   closable(id: string): Promise<string | null>
   /** Returns the unsubscribe function. */
-  onChange(cb: (items: Aviso[]) => void): () => void
+  onChange(cb: (items: Notice[]) => void): () => void
 }
 
 export type ForgeStatus = { saved: false } | { saved: true; account?: string; site?: string }
@@ -1230,8 +1230,8 @@ export interface HistoryEntry {
 export interface HistorySteps {
   spec?: number
   plan?: number
-  construir?: number
-  cierre?: number
+  build?: number
+  wrapup?: number
 }
 
 export interface HistoryApi {
@@ -1435,7 +1435,7 @@ export interface QaApi {
   publish(workspaceId: string, token?: string): Promise<QaPublishResult>
 }
 
-export type StageName = 'sin-libretto' | 'entrada' | 'spec' | 'plan' | 'construir' | 'terminado' | 'aterrizado'
+export type StageName = 'no-libretto' | 'intake' | 'spec' | 'plan' | 'build' | 'done' | 'landed'
 
 export interface Checklist {
   file: string
@@ -1877,7 +1877,7 @@ export interface UiApi {
 export interface MenuApi {
   /** Tells main which workspace the menu's split items act on, and how many exist. */
   setState(selected: string | null, count: number): void
-  /** Whether «Siguiente» (⌘↩) is enabled: Trabajo or Tareas shown and something waiting. */
+  /** Whether «Siguiente» (⌘↩) is enabled: Trabajo or Tasks shown and something waiting. */
   setNext(enabled: boolean): void
   /**
    * Whether the window is in focus mode, so main keeps needs-you notifications quiet while it is in front (W78),
@@ -2113,7 +2113,7 @@ export interface AtrilApi {
   libretto: LibrettoApi
   forge: ForgeApi
   mr: MrApi
-  avisos: AvisosApi
+  notices: NoticesApi
   notify: NotifyApi
   status: StatusApi
   nextup: NextUpApi

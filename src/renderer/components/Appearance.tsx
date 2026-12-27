@@ -4,7 +4,7 @@ import { useT, useUi, type T } from '../ui'
 
 export const themeName = (t: T): Record<Palette, string> => ({
   original: t('Original'),
-  grafito: t('Graphite'),
+  graphite: t('Graphite'),
   vaudeville: t('Vaudeville'),
   nocturne: t('Nocturne'),
   meadow: t('Meadow'),

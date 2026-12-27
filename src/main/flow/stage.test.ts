@@ -27,13 +27,27 @@ describe('stageOf', () => {
   it('proposal without criteria is entrada', async () => {
     const { path, base } = repo()
     change(path, 'c', { 'proposal.md': '# C\n\n## Vocabulary\n' })
-    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'entrada', change: 'c' })
+    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'intake', change: 'c' })
   })
 
   it('criteria without approach is spec', async () => {
     const { path, base } = repo()
     change(path, 'c', { 'proposal.md': '# C\n\n## Verification criteria\n- X\n' })
     expect((await stageOf(path, base, run)).stage).toBe('spec')
+  })
+
+  it('only the heading of the criteria counts, however it is spaced', async () => {
+    const { path, base } = repo()
+    for (const [heading, stage] of [['##  Verification criteria', 'spec'], ['### Verification criteria', 'intake']] as const) {
+      change(path, 'c', { 'proposal.md': `# C\n\n${heading}\n- X\n` })
+      expect((await stageOf(path, base, run)).stage).toBe(stage)
+    }
+  })
+
+  it('a count that git could not give is not taken for commits', async () => {
+    const { path, base } = repo()
+    mkdirSync(join(path, '.agents'))
+    expect(await stageOf(path, base, async () => ({ code: 128, stdout: '3', stderr: 'bad revision' }))).toEqual({ stage: 'intake', others: [] })
   })
 
   it('approach without boxes is plan', async () => {
@@ -48,7 +62,7 @@ describe('stageOf', () => {
       'proposal.md': '## Verification criteria\n- X\n\n## Approach\nDo it\n\n## Checklist\n- [x] a\n- [ ] b\n- [ ] c\n'
     })
     expect(await stageOf(path, base, run)).toEqual({
-      stage: 'construir',
+      stage: 'build',
       change: 'c',
       others: [],
       checklist: { file: 'proposal.md', total: 3, closed: 1, firstOpen: 'b' }
@@ -58,7 +72,7 @@ describe('stageOf', () => {
   it('all boxes closed is finished not landed', async () => {
     const { path, base } = repo()
     change(path, 'c', { 'proposal.md': '## Approach\n\n## Checklist\n- [x] a\n- [X] b\n' })
-    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'terminado', checklist: { total: 2, closed: 2 } })
+    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'done', checklist: { total: 2, closed: 2 } })
   })
 
   it('no folder with commits ahead is landed', async () => {
@@ -67,18 +81,18 @@ describe('stageOf', () => {
     writeFileSync(join(path, 'b.txt'), 'y')
     git(path, 'add', '.')
     git(path, 'commit', '-q', '-m', 'work')
-    expect(await stageOf(path, base, run)).toEqual({ stage: 'aterrizado', others: [] })
+    expect(await stageOf(path, base, run)).toEqual({ stage: 'landed', others: [] })
   })
 
   it('no changes folder is sin libretto', async () => {
     const { path, base } = repo()
-    expect(await stageOf(path, base, run)).toEqual({ stage: 'sin-libretto', others: [] })
+    expect(await stageOf(path, base, run)).toEqual({ stage: 'no-libretto', others: [] })
   })
 
   it('fresh workspace with agents dir is entrada', async () => {
     const { path, base } = repo()
     mkdirSync(join(path, '.agents'))
-    expect(await stageOf(path, base, run)).toEqual({ stage: 'entrada', others: [] })
+    expect(await stageOf(path, base, run)).toEqual({ stage: 'intake', others: [] })
   })
 
   it('several changes shows the latest and lists the rest', async () => {
@@ -86,21 +100,21 @@ describe('stageOf', () => {
     change(path, 'old', { 'proposal.md': '## Checklist\n- [ ] a\n' }, 1_700_000_000)
     change(path, 'mid', { 'proposal.md': '## Checklist\n- [ ] a\n' }, 1_700_000_100)
     change(path, 'new', { 'proposal.md': '# n\n' }, 1_700_000_200)
-    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'entrada', change: 'new', others: ['mid', 'old'] })
+    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'intake', change: 'new', others: ['mid', 'old'] })
   })
 
   it('old layout without proposal takes its stage from the checklist', async () => {
     const { path, base } = repo()
     change(path, 'c', { 'tasks.md': '- [x] a\n- [ ] b\n' })
-    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'construir', checklist: { file: 'tasks.md' } })
+    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'build', checklist: { file: 'tasks.md' } })
   })
   it("a queued idea is not the work's change", async () => {
     const { path, base } = repo()
     change(path, 'dark-checkout', { 'proposal.md': '# dark-checkout\n\nTracker: none\nQueued: 2026-12-10\n\n## The ask, verbatim\n\n> x\n' }, 1_700_000_300)
-    expect(await stageOf(path, base, run)).toEqual({ stage: 'entrada', others: [] })
+    expect(await stageOf(path, base, run)).toEqual({ stage: 'intake', others: [] })
     expect(await readDocs(path)).toBeNull()
     change(path, 'mine', { 'proposal.md': '# mine\n\n## Checklist\n- [ ] a\n' }, 1_700_000_100)
-    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'construir', change: 'mine', others: [] })
+    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'build', change: 'mine', others: [] })
     expect((await readDocs(path))?.change).toBe('mine')
   })
 

@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import type { Aviso, MrDraft, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPageFile, MrScore, MrThread, WorkspaceView } from '../../preload/api'
+import type { Notice, MrDraft, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPageFile, MrScore, MrThread, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
@@ -68,9 +68,9 @@ async function reopen(user: ReturnType<typeof userEvent.setup>, title: string) {
 describe('the mr page', () => {
   it('a row opens the mr page across the screen', async () => {
     const FOLLOW = 'https://github.com/acme/web/pull/3'
-    const aviso: Aviso = { id: 'n1', kind: 'review', at: Date.now(), read: false, title: 'Nuevo filtro', url: GL, forge: 'gitlab' }
+    const notice: Notice = { id: 'n1', kind: 'review', at: Date.now(), read: false, title: 'Nuevo filtro', url: GL, forge: 'gitlab' }
     // REVIEW is in Sigo too: it counts once, at its first section, ahead of one's own that waits for nobody (M69).
-    const api = mockApi({ mrs: lists({ mine: [{ ...MINE, mergeable: true }], review: [REVIEW], following: [REVIEW, mr(FOLLOW, { title: 'Ajena' })] }), threads: { [GH]: { threads: [GENERAL], more: false } }, avisos: [aviso] })
+    const api = mockApi({ mrs: lists({ mine: [{ ...MINE, mergeable: true }], review: [REVIEW], following: [REVIEW, mr(FOLLOW, { title: 'Ajena' })] }), threads: { [GH]: { threads: [GENERAL], more: false } }, notices: [notice] })
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const user = userEvent.setup()
     render(createElement(App))
@@ -150,7 +150,7 @@ describe('the mr page', () => {
     await waitFor(() => expect(row('Envío con IVA').getAttribute('aria-current')).toBe('true'))
     expect(document.activeElement).toBe(row('Envío con IVA'))
 
-    // An Avisos notice opens its MR's page (V6).
+    // An Notices notice opens its MR's page (V6).
     await user.click(screen.getByRole('button', { name: /^Avisos/ }))
     await user.click(within(screen.getByRole('list', { name: 'Avisos' })).getByRole('button', { name: /Nuevo filtro/ }))
     expect(back(await page('Nuevo filtro')).nextElementSibling?.textContent).toBe('1 de 3 · J/K')
@@ -343,7 +343,7 @@ describe('the mr page', () => {
     view = await page('Nuevo filtro')
     await waitFor(() => expect(head(view)).toEqual(['Revisar ▾', 'Aprobar', 'Abrir en GitLab ↗']))
 
-    // M33's none: the reason under the header with its link to Ajustes → Repos; Sigo without A fondo has no «Revisar ▾».
+    // M33's none: the reason under the header with its link to Settings → Repos; Sigo without A fondo has no «Revisar ▾».
     await reopen(user, 'Ajena')
     view = await page('Ajena')
     const note = await within(view).findByText('Añade el repo de acme/web en Ajustes')

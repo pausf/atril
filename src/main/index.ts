@@ -20,7 +20,7 @@ import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
 import { createQaDone, qaBug } from './qa-report'
 import { runFix } from './qa-fix'
-import { createAvisos, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './avisos'
+import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './notices'
 import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
@@ -61,7 +61,7 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { serveJira } from './flow/comment'
-import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
+import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { servePlaces } from './jira/place'
@@ -159,15 +159,15 @@ function fakeQaForge() {
   }
 }
 
-// ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=avisos photographs a believable feed without any forge.
-function fakeAvisos(): Aviso[] {
+// ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=notices photographs a believable feed without any forge.
+function fakeNotices(): Notice[] {
   const at = (m: number): number => Date.now() - m * 60_000
   const [mine, other] = fakeMrs().mine
   const [review, failing] = fakeMrs().review
   const [followed] = fakeMrs().following
   return [
     { id: 'a1', kind: 'review', at: at(4), read: false, title: review!.title, url: review!.url, forge: review!.forge },
-    { id: 'a2', kind: 'agent', at: at(12), read: false, title: 'feat/festivos-provincia', workspaceId: 'none' }, // i18n-ignore
+    { id: 'a2', kind: 'agent', at: at(12), read: false, title: 'feat/holidays-by-province', workspaceId: 'none' }, // i18n-ignore
     { id: 'a3', kind: 'comment', at: at(35), read: false, title: mine!.title, url: mine!.url, forge: mine!.forge },
     { id: 'a4', kind: 'ci', at: at(90), read: true, title: failing!.title, url: failing!.url, forge: failing!.forge },
     { id: 'a5', kind: 'following', at: at(180), read: true, title: followed!.title, url: followed!.url, forge: followed!.forge },
@@ -300,15 +300,15 @@ function fakePage(): MrPage {
       '+    $rows = array_filter($rows);',
       '     foreach ($rows as $row) {',
       '+        $this->store($row);',
-      'diff --git a/.agents/changes/festivos-provincia/proposal.md b/.agents/changes/festivos-provincia/proposal.md',
+      'diff --git a/.agents/changes/holidays-by-province/proposal.md b/.agents/changes/holidays-by-province/proposal.md',
       '--- /dev/null',
-      '+++ b/.agents/changes/festivos-provincia/proposal.md',
+      '+++ b/.agents/changes/holidays-by-province/proposal.md',
       '@@ -0,0 +1,2 @@',
-      '+# festivos-provincia',
+      '+# holidays-by-province',
       '+'
     ].join('\n')
   )
-  return { files: promise, reviewers: [{ name: 'marta', state: 'changes' }, { name: 'jordi', state: 'approved' }, { name: 'laia', state: 'pending' }], contract: 'festivos-provincia' }
+  return { files: promise, reviewers: [{ name: 'marta', state: 'changes' }, { name: 'jordi', state: 'approved' }, { name: 'laia', state: 'pending' }], contract: 'holidays-by-province' }
 }
 
 function createWindow(): void {
@@ -469,17 +469,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:mr:openWork', (_e, url: unknown) => openMr.open(url).finally(() => void pushNext()))
   let lastMrs: { at: number; lists: MrLists } | null = null
   const listAllMrs = async (): Promise<MrLists> => {
-    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr|avisos|palette photographs believable lists without any forge.
-    const fake = SNAPSHOT && /^(mr|avisos|palette)/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
+    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr|notices|palette photographs believable lists without any forge.
+    const fake = SNAPSHOT && /^(mr|notices|palette)/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
     const r = fake ? fakeMrs() : await waiting.fill(await listMrs(secretStore, fetch, guards.scorable, guards.threadable))
     guards.listed([...r.mine, ...r.review, ...r.following].map((m) => m.url))
     // Each list holds an MR once and Mías comes first, so the first list an URL is seen in is its own.
     latestMrs = new Map()
     for (const list of ['mine', 'review', 'following'] as const)
       for (const m of r[list]) if (!latestMrs.has(m.url)) latestMrs.set(m.url, { list, forge: m.forge, title: m.title, project: m.project, ...(m.branch && { branch: m.branch }) })
-    // Avisos come from comparing listings; a failure there must never break the listing itself.
+    // Notices come from comparing listings; a failure there must never break the listing itself.
     // Fake photo listings never reach the real feed.
-    if (!fake) tell(avisos.onListing(r))
+    if (!fake) tell(notices.onListing(r))
     lastMrs = { at: Date.now(), lists: r }
     return r
   }
@@ -498,9 +498,9 @@ app.whenReady().then(async () => {
   // W185: MR notices keep coming with the window closed.
   const mrPoll = createMrPoll({ last: () => lastMrs, list: listAllMrs, connected: async () => (await Promise.all(FORGES.map((f) => secretStore.hasSecret(f)))).some((s) => s.saved) })
   if (!SNAPSHOT) mrPoll.start()
-  const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'avisos'
-  const closable = (a: Aviso): Promise<string | undefined> => workOfNotice(run, a)
-  const avisos = createAvisos((items) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:avisos:changed', items)), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
+  const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'notices'
+  const closable = (a: Notice): Promise<string | undefined> => workOfNotice(run, a)
+  const notices = createNotices((items) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items)), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
   const notifier = createNotifier({
     make: (o) => {
@@ -510,7 +510,7 @@ app.whenReady().then(async () => {
     },
     settings: readNotifySettings,
     context: () => ({ focusOn: menu.focusOn, windowFocused: BrowserWindow.getAllWindows()[0]?.isFocused() === true }),
-    markRead: (ids) => void avisos.markRead(ids).catch(() => undefined),
+    markRead: (ids) => void notices.markRead(ids).catch(() => undefined),
     front: (target) => {
       const win = BrowserWindow.getAllWindows()[0]
       if (!win) return
@@ -536,7 +536,7 @@ app.whenReady().then(async () => {
   })
   // W1211: set once «Cerrar trabajo»'s path exists, below.
   let sweep: (only?: string) => Promise<void> = async () => undefined
-  const tell = (p: Promise<Aviso[]>): void =>
+  const tell = (p: Promise<Notice[]>): void =>
     void p
       .then((added) => {
         // W306: whatever the notice's own route, a merged MR marks its work; W1211 then sweeps it.
@@ -561,16 +561,16 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:notify:test', (_e, type: unknown) => (typeof type === 'string' && type in NOTIFY_DEFAULTS ? notifier.test(type as NotifyType, permission) : permission()))
   ipcMain.handle('atril:notify:permission', permission)
   ipcMain.handle('atril:notify:openSystem', () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension'))
-  ipcMain.handle('atril:avisos:list', () => (fakeFeed ? fakeAvisos() : avisos.list()))
-  ipcMain.handle('atril:avisos:markRead', (_e, ids: unknown) =>
-    avisos.markRead(ids === 'all' ? 'all' : Array.isArray(ids) ? ids.filter((i): i is string => typeof i === 'string') : [])
+  ipcMain.handle('atril:notices:list', () => (fakeFeed ? fakeNotices() : notices.list()))
+  ipcMain.handle('atril:notices:markRead', (_e, ids: unknown) =>
+    notices.markRead(ids === 'all' ? 'all' : Array.isArray(ids) ? ids.filter((i): i is string => typeof i === 'string') : [])
   )
   // V15: the same match as the Mac's «Cerrar su trabajo».
-  ipcMain.handle('atril:avisos:closable', async (_e, id: unknown) => {
-    const a = (await avisos.list()).find((n) => n.id === id && (n.kind === 'merged' || n.kind === 'closed'))
+  ipcMain.handle('atril:notices:closable', async (_e, id: unknown) => {
+    const a = (await notices.list()).find((n) => n.id === id && (n.kind === 'merged' || n.kind === 'closed'))
     return (a && (await closable(a))) ?? null
   })
-  ipcMain.handle('atril:avisos:seen', (_e, id: unknown) => avisos.seen(String(id)))
+  ipcMain.handle('atril:notices:seen', (_e, id: unknown) => notices.seen(String(id)))
   ipcMain.handle('atril:mr:open', (_e, url: unknown) => {
     if (typeof url === 'string' && guards.openable(url)) return shell.openExternal(url)
   })
@@ -769,7 +769,7 @@ app.whenReady().then(async () => {
   const qaDone = createQaDone((id, p, f) => {
     void readRecordsOrNone().then((recs) => {
       const rec = recs.find((r) => r.id === id)
-      if (rec) tell(avisos.onAgent(rec, 'qa', undefined, { p, f }))
+      if (rec) tell(notices.onAgent(rec, 'qa', undefined, { p, f }))
     })
   })
   setInterval(() => {
@@ -920,20 +920,20 @@ app.whenReady().then(async () => {
     onChange: (id, state) => {
       BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:status:change', id, state))
       // V11: leaving needs-you means its questions were answered.
-      if (leftWait(state)) void avisos.expire(id).catch(() => undefined)
+      if (leftWait(state)) void notices.expire(id).catch(() => undefined)
       if (id === menu.selected) refreshMenu()
       void pushNext()
     },
-    notify: (ws, kind, text) => tell(avisos.onAgent(ws, kind, text)),
+    notify: (ws, kind, text) => tell(notices.onAgent(ws, kind, text)),
     stopped: (list) =>
-      void Promise.all(list.map((w) => avisos.onAgent(w, 'stopped')))
+      void Promise.all(list.map((w) => notices.onAgent(w, 'stopped')))
         .then((added) => notifier.stopped(added.flat()))
         .catch(() => undefined),
-    idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
-    stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
+    idle: (ws, m) => tell(notices.onAgent(ws, 'idle', undefined, { m })),
+    stuck: (ws, text) => tell(notices.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
     closing: (id) => closer.closing.has(id),
-    left: (id) => void avisos.expire(id).catch(() => undefined)
+    left: (id) => void notices.expire(id).catch(() => undefined)
   })
   pushNext = async (): Promise<void> => {
     const states = status.snapshot()
@@ -957,8 +957,8 @@ app.whenReady().then(async () => {
     run,
     emit: (u) => {
       BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:usage:changed', u))
-      for (const c of quota(u)) tell(avisos.onQuota({ window: c.window, pct: c.pct, resetsAt: c.resetsAt }))
-      void spentShares(u).then((list) => list.forEach((w) => tell(avisos.onQuota({ work: workName(w), share: w.permanent ?? null }, w.id))))
+      for (const c of quota(u)) tell(notices.onQuota({ window: c.window, pct: c.pct, resetsAt: c.resetsAt }))
+      void spentShares(u).then((list) => list.forEach((w) => tell(notices.onQuota({ work: workName(w), share: w.permanent ?? null }, w.id))))
     }
   })
   serveTune(ipcMain, run, usage.last)
@@ -968,10 +968,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
   if (!fakeUsage) usage.start()
   const autos = startAutomations(ipcMain, {
-    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), tell: (bot, text) => tell(avisos.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
+    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), tell: (bot, text) => tell(notices.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
     lists: async () => lastMrs?.lists ?? (await listAllMrs()),
     usage: () => fakeUsage ?? usage.last(),
-    tell: (r) => tell(avisos.onAuto(r)),
+    tell: (r) => tell(notices.onAuto(r)),
     changed: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:auto:changed'))
   })
   if (!SNAPSHOT) autos.start()
@@ -1006,7 +1006,7 @@ app.whenReady().then(async () => {
   })
   serveSpend(ipcMain, cost)
   cost.start()
-  serveRadar(ipcMain, run, (a, b, c) => tell(avisos.onAgent(a, 'radar', undefined, { b: workName(b), file: c.file, more: c.more })))
+  serveRadar(ipcMain, run, (a, b, c) => tell(notices.onAgent(a, 'radar', undefined, { b: workName(b), file: c.file, more: c.more })))
   ipcMain.handle('atril:status:list', () => status.states())
   ipcMain.handle('atril:status:wait', async (_e, id: unknown) => {
     const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)

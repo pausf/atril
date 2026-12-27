@@ -8,7 +8,7 @@ import type { ForgeId, ForgeStatus, NotifySettings } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 import { UiProvider } from '../ui'
-import { Ajustes } from './Ajustes'
+import { Settings } from './Settings'
 import { ForgeCard } from './Forges'
 
 const NAMES = ['Conexiones', 'Repos', 'Avisos del Mac', 'Apariencia e idioma', 'Ayuda']
@@ -24,9 +24,9 @@ const rail = (name: RegExp): HTMLElement => within(screen.getByRole('navigation'
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
-const alone = (reveal?: Parameters<typeof Ajustes>[0]['reveal']) => (
+const alone = (reveal?: Parameters<typeof Settings>[0]['reveal']) => (
   <UiProvider>
-    <Ajustes reveal={reveal} onRepos={() => undefined} />
+    <Settings reveal={reveal} onRepos={() => undefined} />
   </UiProvider>
 )
 
@@ -149,11 +149,15 @@ it('what is asked for from outside opens its section', async () => {
   cleanup()
 
   // The dev photos of a card open where it is.
-  for (const [view, name] of [['settings-board', 'Conexiones'], ['create-repo', 'Repos'], ['ajustes-harness', 'Repos'], ['ajustes-fallos', 'Ayuda']] as const) {
-    mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
+  const card = (): HTMLElement | null => screen.queryByText('Harness · 0 de 0')
+  for (const [view, name] of [['settings-board', 'Conexiones'], ['create-repo', 'Repos'], ['settings-harness', 'Repos'], ['settings-crashes', 'Ayuda']] as const) {
+    mockApi({ repos: [{ id: 'web', path: '/r/web', mode: 'worktree', reason: '', health: 'ok' }], harness: { web: { items: [] } } }, { tutorialSeen: true, theme: 'auto', folded: {} })
     window.atril.snapshotView = async () => view
     render(<App />)
     await waitFor(() => expect(chosen()).toEqual([name]))
+    // One of them opens the Harness of every repo, and no other does.
+    if (view === 'settings-harness') await waitFor(() => expect(card()).toBeTruthy())
+    else if (name === 'Repos') expect(card()).toBeNull()
     cleanup()
   }
 })

@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi } from '../mockApi'
-import { Ajustes } from '../settings/Ajustes'
+import { Settings } from '../settings/Settings'
 import { UiProvider } from '../ui'
 import { CrashBoundary } from './Boundary'
 import { installWindowCrash } from './window'
@@ -54,11 +54,22 @@ describe('window crashes', () => {
 })
 
 describe('Fallos card', () => {
+  it('the dev photo of the crashes opens the question', async () => {
+    mockApi()
+    window.atril.snapshotView = async () => 'settings-crashes'
+    render(
+      <UiProvider>
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+      </UiProvider>
+    )
+    expect(await screen.findByRole('dialog', { name: '¿Enviar los fallos a GitHub?' })).toBeTruthy()
+  })
+
   it("the Fallos card asks before sending and shows the last send", async () => {
     const m = mockApi()
     render(
       <UiProvider>
-        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     // S47: in «Ayuda», before the diagnostics.
@@ -71,6 +82,7 @@ describe('Fallos card', () => {
     await within(card).findByText('Conecta GitHub en Conexiones para enviarlos.')
 
     // Turning it on asks first; «Cancelar» leaves it off.
+    expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(sw)
     let dialog = screen.getByRole('dialog', { name: '¿Enviar los fallos a GitHub?' })
     expect(
@@ -102,7 +114,7 @@ describe('Fallos card', () => {
     const sent = mockApi({ forges: { github: { saved: true, account: 'pau' } }, ui: { crashReports: 'on', crashLast: { at: Date.now() - 5 * 60_000, url: 'https://github.com/pausf/atril/pull/7' } } })
     render(
       <UiProvider>
-        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     const card2 = await screen.findByRole('region', { name: 'Fallos' })
@@ -118,7 +130,7 @@ describe('Fallos card', () => {
     mockApi({ forges: { github: { saved: true, account: 'pau' } }, ui: { crashReports: 'on', crashLast: { at: Date.now(), error: 'Not Found' } } })
     render(
       <UiProvider>
-        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     const card3 = await screen.findByRole('region', { name: 'Fallos' })

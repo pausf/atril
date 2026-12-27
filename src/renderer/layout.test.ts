@@ -58,7 +58,7 @@ const boxes: FlowBoxes = {
     { index: 2, text: 'third', state: 'pending' }
   ]
 }
-const building: FlowStage = { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 3, firstOpen: 'second' } }
+const building: FlowStage = { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 3, firstOpen: 'second' } }
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -94,7 +94,7 @@ describe('the work screen layout (responsive-work-layout)', () => {
   })
 
   it('below 1240 px the right panel leaves the grid and opens over the centre', () => {
-    // W521, and W77's folded clause. The aside is a child of .uno (display: contents), so the selectors are descendants.
+    // W521, and W77's folded clause. The aside is a child of .one-work (display: contents), so the selectors are descendants.
     expect(decl('.body', NARROW)).toMatchObject({ 'grid-template-columns': '288px 1fr', position: 'relative' })
     expect(decl('.body.no-side', NARROW)['grid-template-columns']).toBe('1fr')
     expect(decl('.body .col.right', NARROW).display).toBe('none')
@@ -135,8 +135,8 @@ describe('the work screen layout (responsive-work-layout)', () => {
     // W1156: a 1 px border of --term-edge, transparent in the light palettes and a colour in the dark ones.
     expect(decl('.pane').border).toBe('1px solid var(--term-edge)')
     const token = (sel: string): string | undefined => decl(sel)['--term-edge']
-    expect([token(':root'), token("[data-palette='grafito']")]).toEqual(['transparent', 'transparent'])
-    for (const dark of ["[data-theme='dark']", "[data-palette='grafito'][data-theme='dark']"]) expect(token(dark)).toMatch(/^#[0-9a-f]{6}$/i)
+    expect([token(':root'), token("[data-palette='graphite']")]).toEqual(['transparent', 'transparent'])
+    for (const dark of ["[data-theme='dark']", "[data-palette='graphite'][data-theme='dark']"]) expect(token(dark)).toMatch(/^#[0-9a-f]{6}$/i)
   })
 
   it('the panel button folds and opens the Libretto panel', async () => {

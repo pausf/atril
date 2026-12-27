@@ -195,7 +195,7 @@
 }
 /* Grafito (fase2-app.html, variant 1): cool OKLCH greys, one muted blue accent, muted green and red.
    Only overrides; --ed-* and Jira stay as in the original. */
-[data-palette='grafito'] {
+[data-palette='graphite'] {
   --chg-add: #3f704b;
   --chg-mod: #65686b;
   --chg-del: #9f4d48;
@@ -240,7 +240,7 @@
   --term-sub: #9c9fa2;
   --term-line: #242729;
 }
-[data-palette='grafito'][data-theme='dark'] {
+[data-palette='graphite'][data-theme='dark'] {
   --chg-add: #93c69d;
   --chg-mod: #b5b8bb;
   --chg-del: #e59b94;
@@ -2916,13 +2916,13 @@ svg.ask-look {
   font-weight: 600;
   line-height: 16px;
 }
-.ajustes {
+.settings {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.ajustes > .screen-head {
+.settings > .screen-head {
   margin-bottom: 0;
 }
 /* S31, S51: the index beside the section chosen; in a narrow window, a row over it. */
@@ -3465,15 +3465,15 @@ button.auto-last:hover {
   margin-right: auto;
 }
 /* Its content is one column under a header that goes from side to side; what floats keeps its own size. */
-.tasks-screen:not(.ajustes) > :not(.screen-head, .modal, .skd, .skw-back, .sumup) {
+.tasks-screen:not(.settings) > :not(.screen-head, .modal, .skd, .skw-back, .sumup) {
   width: calc(100% - 48px);
   max-width: 960px;
   margin-inline: auto;
 }
-.tasks-screen.ajustes {
+.tasks-screen.settings {
   padding-inline: 24px;
 }
-.ajustes > .screen-head {
+.settings > .screen-head {
   margin-inline: -24px;
 }
 /* W780–W782: one header and one box for every rail screen but Trabajo. */
@@ -5465,8 +5465,8 @@ button.mr-reaction:hover {
   padding: 6px 8px;
   resize: vertical;
 }
-/* Avisos: one line per notice, unread ones in bold with a dot. */
-.avisos-filter {
+/* Notices: one line per notice, unread ones in bold with a dot. */
+.notices-filter {
   display: flex;
   flex-wrap: wrap;
   padding: 0;
@@ -5474,20 +5474,20 @@ button.mr-reaction:hover {
   background: none;
   margin: 4px 0 14px;
 }
-.avisos-list {
+.notices-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.mr-row.aviso {
+.mr-row.notice-row {
   position: relative;
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.mr-row.aviso .tag {
+.mr-row.notice-row .tag {
   justify-self: start;
 }
 /* V13: the agent's own words under the title. */
-.mr-row.aviso .s .detail {
+.mr-row.notice-row .s .detail {
   display: block;
   font-weight: 400;
   font-size: 12.5px;
@@ -5496,22 +5496,22 @@ button.mr-reaction:hover {
   text-overflow: ellipsis;
 }
 /* V15: beside the row, never inside its button. */
-.avisos-list li {
+.notices-list li {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.avisos-list li > .mr-row {
+.notices-list li > .mr-row {
   flex: 1;
   min-width: 0;
 }
-.avisos-list .aviso-close {
+.notices-list .notice-close {
   flex: none;
 }
-.mr-row.aviso.unread .s {
+.mr-row.notice-row.unread .s {
   font-weight: 600;
 }
-.mr-row.aviso.unread::before {
+.mr-row.notice-row.unread::before {
   content: '';
   position: absolute;
   left: 4px;
@@ -5521,19 +5521,19 @@ button.mr-reaction:hover {
   border-radius: 50%;
   background: var(--run);
 }
-.aviso .k-ci,
-.aviso .k-gone {
+.notice-row .k-ci,
+.notice-row .k-gone {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
-.aviso .k-review,
-.aviso .k-agent {
+.notice-row .k-review,
+.notice-row .k-agent {
   background: var(--ip-bg);
   color: var(--you-text);
 }
-.aviso .k-comment,
-.aviso .k-opened,
-.aviso .k-following {
+.notice-row .k-comment,
+.notice-row .k-opened,
+.notice-row .k-following {
   background: var(--mode-bg);
   color: var(--mode-text);
 }
@@ -5674,10 +5674,10 @@ button.mr-reaction:hover {
 }
 
 /* «Todos» (W81): the cards take the terminal's and the flow panel's place; those stay mounted, hidden. */
-.uno {
+.one-work {
   display: contents;
 }
-.uno[hidden] {
+.one-work[hidden] {
   display: none;
 }
 .body.all .overview {
@@ -6665,7 +6665,7 @@ button.fx-bt {
   margin: 12px 0 0;
 }
 
-/* S37–S42: Ajustes → Notificaciones (bocetos/fase1-nucleo.html «Notificaciones»). Grey plus the one accent. */
+/* S37–S42: Settings → Notificaciones (bocetos/fase1-nucleo.html «Notificaciones»). Grey plus the one accent. */
 .app-mark rect {
   fill: var(--text);
 }

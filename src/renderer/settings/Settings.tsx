@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useT, useUi } from '../ui'
 import { Repos } from './Repos'
-import { Fallos } from '../crash/Fallos'
-import { Diagnostico } from './Diagnostico'
+import { Crashes } from '../crash/Crashes'
+import { Diagnostics } from './Diagnostics'
 import { Appearance, themeName } from '../components/Appearance'
 import { Icon, type IconName } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -235,11 +235,11 @@ function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: 
 
 const SECTIONS = ['connections', 'repos', 'notices', 'appearance', 'help'] as const
 export type SectionId = (typeof SECTIONS)[number]
-const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'avisos', appearance: 'look', help: 'help' }
+const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'notices', appearance: 'look', help: 'help' }
 const sectionOf = (card: Reveal['card']): SectionId => SECTIONS.find((s) => s === card) ?? 'connections'
 
 /** S51: one section at a time; the others stay mounted, so what is half typed in them is not lost. */
-export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
+export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
   const t = useT()
   const { ui } = useUi()
   const [section, setSection] = useState<SectionId>(sectionOf(reveal?.card))
@@ -272,7 +272,7 @@ export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos: (repos
   }
   const revealed = (card: ConnectionId): number | undefined => (reveal?.card === card ? reveal.n : undefined)
   return (
-    <main className="tasks-screen ajustes">
+    <main className="tasks-screen settings">
       <ScreenHeader title={t('Settings')} />
       <div className="set-body">
         <nav className="set-index" aria-label={t('Settings sections')}>
@@ -307,8 +307,8 @@ export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos: (repos
           <Language />
         </div>
         <div className="set-section" hidden={section !== 'help'}>
-          <Fallos />
-          <Diagnostico />
+          <Crashes />
+          <Diagnostics />
         </div>
       </div>
     </main>

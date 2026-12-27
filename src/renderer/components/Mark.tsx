@@ -7,7 +7,7 @@ export type WorkMark = 'off' | 'you' | 'unseen' | 'run' | 'none'
 export function markOf(state: AgentState, flow: FlowStage | null | undefined, accepted: string | undefined): WorkMark {
   if (state === 'stopped' || state === 'paused') return 'off'
   if (state === 'needs-you') return 'you'
-  if (flow?.stage === 'aterrizado' && !accepted) return 'unseen'
+  if (flow?.stage === 'landed' && !accepted) return 'unseen'
   return state === 'working' ? 'run' : 'none'
 }
 

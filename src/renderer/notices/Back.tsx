@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { AgentState, Aviso, AvisoKind, WorkspaceView } from '../../preload/api'
+import type { AgentState, Notice, NoticeKind, WorkspaceView } from '../../preload/api'
 import { stateOf } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { nameOf } from '../projects'
 import { useT, type T } from '../ui'
-import { labels, PERMISSION, type AvisoTarget } from './Avisos'
+import { labels, PERMISSION, type NoticeTarget } from './Notices'
 
 /** The same as main's W891: a shorter look elsewhere is not an absence. */
 const AWAY_MS = 10 * 60_000
 const ROWS = 6
 type Group = 'wait' | 'bad' | 'done'
-type Row = { key: string; group: Group; name: string; what: string; to: AvisoTarget; ids: string[] }
+type Row = { key: string; group: Group; name: string; what: string; to: NoticeTarget; ids: string[] }
 export type Absence = { since: number; ids: ReadonlySet<string> }
 
-const WORK: ReadonlySet<AvisoKind> = new Set(['ask', 'agent', 'done', 'idle', 'stuck', 'stopped', 'qa'])
-const MR: Partial<Record<AvisoKind, Group>> = { review: 'wait', comment: 'wait', ci: 'bad', cipass: 'done', merged: 'done' }
+const WORK: ReadonlySet<NoticeKind> = new Set(['ask', 'agent', 'done', 'idle', 'stuck', 'stopped', 'qa'])
+const MR: Partial<Record<NoticeKind, Group>> = { review: 'wait', comment: 'wait', ci: 'bad', cipass: 'done', merged: 'done' }
 const RANK: readonly (Group | undefined)[] = ['wait', 'bad', 'done']
 
 /** V22: what was stored, and nobody read, while the window was not in front.
  *  ponytail: leaving with the window in front and the Mac unlocked is not seen; a timer on the last key or click would. */
-export function useAbsence(items: Aviso[]): [Absence | null, () => void] {
+export function useAbsence(items: Notice[]): [Absence | null, () => void] {
   const [absence, setAbsence] = useState<Absence | null>(null)
   const now = useRef(items)
   now.current = items
@@ -46,11 +46,11 @@ export function useAbsence(items: Aviso[]): [Absence | null, () => void] {
 }
 
 /** V23: one row per work and per MR, by how each is now. */
-function rowsOf(t: T, notices: Aviso[], workspaces: WorkspaceView[], states: Record<string, AgentState>): Row[] {
+function rowsOf(t: T, notices: Notice[], workspaces: WorkspaceView[], states: Record<string, AgentState>): Row[] {
   const label = labels(t)
   // One listing can tell two things of an MR at the same moment: what waits goes before what failed.
   const newest = notices.filter((n) => (n.url ? MR[n.kind] : WORK.has(n.kind))).sort((a, b) => b.at - a.at || RANK.indexOf(MR[a.kind]) - RANK.indexOf(MR[b.kind]))
-  const keyOf = (n: Aviso): string | undefined => n.url ?? n.workspaceId
+  const keyOf = (n: Notice): string | undefined => n.url ?? n.workspaceId
   return [...new Set(newest.map(keyOf))].flatMap((key): Row[] => {
     const mine = newest.filter((n) => keyOf(n) === key)
     const ids = mine.map((n) => n.id)
@@ -85,11 +85,11 @@ export function Back({
   absence: Absence | null
   /** The work on screen; opening one by any way is having seen its row. */
   opened: string | null
-  items: Aviso[]
+  items: Notice[]
   workspaces: WorkspaceView[]
   states: Record<string, AgentState>
-  /** What to say when it cannot be opened, as in Avisos. */
-  onOpen: (to: AvisoTarget) => string | null
+  /** What to say when it cannot be opened, as in Notices. */
+  onOpen: (to: NoticeTarget) => string | null
   onRead: (ids: string[]) => void
   onAll: () => void
   onClose: () => void

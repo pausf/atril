@@ -20,18 +20,18 @@ export function Steps({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | null 
   }, [ws.id])
   if (!flow?.change) return null
 
-  const steps: { name: Exclude<StageName, 'sin-libretto'>; label: string }[] = [
-    { name: 'entrada', label: t('Intake') },
+  const steps: { name: Exclude<StageName, 'no-libretto'>; label: string }[] = [
+    { name: 'intake', label: t('Intake') },
     { name: 'spec', label: t('Spec') },
     { name: 'plan', label: t('Plan') },
-    { name: 'construir', label: t('Build') },
-    { name: 'terminado', label: t('Review') },
-    { name: 'aterrizado', label: t('Land') }
+    { name: 'build', label: t('Build') },
+    { name: 'done', label: t('Review') },
+    { name: 'landed', label: t('Land') }
   ]
   const current = steps.findIndex((s) => s.name === flow.stage)
   const c = flow.checklist
   const now = steps[current]
-  const counting = now?.name === 'construir' && c !== undefined && c.total > 0
+  const counting = now?.name === 'build' && c !== undefined && c.total > 0
   return (
     <>
       <div className="seg6" role="group" aria-label={t('Libretto steps')} data-tour="stages">

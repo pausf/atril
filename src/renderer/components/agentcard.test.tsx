@@ -181,7 +181,7 @@ describe('agent card', () => {
 
     // From «Todos», the row's line goes to «Uno» with that work.
     await user.click(screen.getByRole('button', { name: 'Todos' }))
-    const uno = document.querySelector<HTMLElement>('.uno')!
+    const uno = document.querySelector<HTMLElement>('.one-work')!
     await waitFor(() => expect(uno.hidden).toBe(true))
     await user.click(line('PF-3')!)
     await waitFor(() => expect(uno.hidden).toBe(false))

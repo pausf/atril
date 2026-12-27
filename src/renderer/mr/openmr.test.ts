@@ -85,7 +85,7 @@ describe('open an mr in atril from its page (M35)', () => {
     await waitFor(() => expect(selectedRow()).toContain('feat/done'))
     expect(selectedRow()).toContain('parado')
 
-    // None: the reason and a link to Ajustes → Repos.
+    // None: the reason and a link to Settings → Repos.
     view = await openView(user, 'Sin repo')
     expect(await within(view).findByText('Añade el repo de acme/api en Ajustes')).toBeTruthy()
     expect(within(view).queryByRole('button', { name: /en Atril$/ })).toBeNull()

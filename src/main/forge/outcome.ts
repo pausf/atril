@@ -1,5 +1,5 @@
 import type { ForgeId } from '../../preload/api'
-import type { OutcomeOf } from '../avisos'
+import type { OutcomeOf } from '../notices'
 import { forgeApi } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 

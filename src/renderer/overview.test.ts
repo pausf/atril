@@ -49,7 +49,7 @@ const data = () => {
     } as const,
     // N1 order from main: PF-4 has waited longest.
     nextup: [{ kind: 'agent' as const, id: 'aaaaaaa4' }, { kind: 'agent' as const, id: 'aaaaaaa3' }],
-    flows: { aaaaaaa1: flow('sin-libretto'), aaaaaaa2: flow('construir', 3, 7), aaaaaaa3: flow('spec') },
+    flows: { aaaaaaa1: flow('no-libretto'), aaaaaaa2: flow('build', 3, 7), aaaaaaa3: flow('spec') },
     activity: {
       aaaaaaa1: [{ at: now - 7200, kind: 'run' as const, text: 'pnpm test' }],
       aaaaaaa2: [{ at: now - 300, kind: 'edit' as const, text: 'src/a.ts' }],

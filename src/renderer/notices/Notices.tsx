@@ -1,49 +1,49 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Aviso, AvisoKind } from '../../preload/api'
+import type { Notice, NoticeKind } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { ago } from '../flow/ActivityFeed'
 import { useT, type T } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
-const KINDS: readonly AvisoKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot']
+const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot']
 
-export interface AvisosState {
-  items: Aviso[]
+export interface NoticesState {
+  items: Notice[]
   unread: number
   markRead: (ids: string[] | 'all') => void
 }
 
-const AGENT: ReadonlySet<AvisoKind> = new Set(['ask', 'done', 'idle', 'stuck', 'agent'])
+const AGENT: ReadonlySet<NoticeKind> = new Set(['ask', 'done', 'idle', 'stuck', 'agent'])
 /** V20: a workspace's unread agent notices count once; every other unread notice counts itself. */
-export function badgeCount(items: Aviso[]): number {
+export function badgeCount(items: Notice[]): number {
   const unread = items.filter((n) => !n.read)
   const waiting = new Set(unread.filter((n) => AGENT.has(n.kind) && n.workspaceId).map((n) => n.workspaceId))
   return waiting.size + unread.filter((n) => !(AGENT.has(n.kind) && n.workspaceId)).length
 }
 
 // One reader for the whole app: the rail counter and the screen share it.
-export function useAvisos(): AvisosState {
-  const [items, setItems] = useState<Aviso[]>([])
+export function useNotices(): NoticesState {
+  const [items, setItems] = useState<Notice[]>([])
   useEffect(() => {
     let live = true
-    void window.atril.avisos.list().then((l) => live && setItems(l), () => undefined)
-    const off = window.atril.avisos.onChange(setItems)
+    void window.atril.notices.list().then((l) => live && setItems(l), () => undefined)
+    const off = window.atril.notices.onChange(setItems)
     return () => {
       live = false
       off()
     }
   }, [])
   const markRead = useCallback((ids: string[] | 'all') => {
-    void window.atril.avisos.markRead(ids).then(setItems, () => undefined)
+    void window.atril.notices.markRead(ids).then(setItems, () => undefined)
   }, [])
   return { items, unread: badgeCount(items), markRead }
 }
 
 /** V6: where a notice leads; `forge` opens the MR in the browser, `close` the work's close confirmation (V15). */
-export type AvisoTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
+export type NoticeTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
 
-export function avisoTarget(n: Aviso): AvisoTarget | null {
+export function noticeTarget(n: Notice): NoticeTarget | null {
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { kind: 'forge', url: n.url } : null
   if (n.kind === 'auto') return { kind: 'auto', id: String(n.vars!['run']) }
   if (n.kind === 'bot') return { kind: 'bot', id: String(n.vars!['bot']) }
@@ -54,10 +54,10 @@ export function avisoTarget(n: Aviso): AvisoTarget | null {
 
 /** W1196: a permission arrives as an `ask` whose stored detail is Claude Code's own permission line (as activity-i18n reads it). */
 export const PERMISSION = 'Te pregunta: Claude needs your permission' // i18n-ignore: matches the stored hook text, never shown
-const isPermission = (n: Aviso): boolean => n.kind === 'ask' && (n.detail?.startsWith(PERMISSION) ?? false)
+const isPermission = (n: Notice): boolean => n.kind === 'ask' && (n.detail?.startsWith(PERMISSION) ?? false)
 
 /** V14: a work's notice reads as a sentence about it; an MR's shows its title. */
-function line(t: T, n: Aviso): string {
+function line(t: T, n: Notice): string {
   const work = n.title
   switch (n.kind) {
     case 'agent':
@@ -85,7 +85,7 @@ function line(t: T, n: Aviso): string {
 }
 
 /** What each kind is called, here and in the card of an absence (V23). */
-export const labels = (t: T): Record<AvisoKind, string> => ({
+export const labels = (t: T): Record<NoticeKind, string> => ({
   review: t('Review requested'),
   comment: t('New comment'),
   ci: t('CI is failing'),
@@ -109,45 +109,45 @@ export const labels = (t: T): Record<AvisoKind, string> => ({
 })
 
 /** `open` answers with what to say when the notice's MR or workspace is gone, else null. */
-export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: AvisoTarget) => string | null }) {
+export function Notices({ notices, open }: { notices: NoticesState; open: (to: NoticeTarget) => string | null }) {
   const t = useT()
-  const [filter, setFilter] = useState<AvisoKind | null>(null)
+  const [filter, setFilter] = useState<NoticeKind | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   const [closable, setClosable] = useState<Record<string, string>>({})
   const label = labels(t)
   // V15: main says which merged or closed MR still has a work open on its branch.
-  const ends = avisos.items
+  const ends = notices.items
     .filter((n) => n.kind === 'merged' || n.kind === 'closed')
     .map((n) => n.id)
     .join(' ')
   useEffect(() => {
     let live = true
     const ids = ends ? ends.split(' ') : []
-    void Promise.all(ids.map((id) => window.atril.avisos.closable(id).then((ws) => [id, ws] as const, () => [id, null] as const))).then(
+    void Promise.all(ids.map((id) => window.atril.notices.closable(id).then((ws) => [id, ws] as const, () => [id, null] as const))).then(
       (pairs) => live && setClosable(Object.fromEntries(pairs.filter((p): p is readonly [string, string] => p[1] !== null)))
     )
     return () => {
       live = false
     }
   }, [ends])
-  const kinds = KINDS.filter((k) => avisos.items.some((n) => n.kind === k))
-  const shown = [...avisos.items].sort((a, b) => b.at - a.at).filter((n) => !filter || n.kind === filter)
-  const pick = (n: Aviso): void => {
-    if (!n.read) avisos.markRead([n.id])
-    const to = avisoTarget(n)
+  const kinds = KINDS.filter((k) => notices.items.some((n) => n.kind === k))
+  const shown = [...notices.items].sort((a, b) => b.at - a.at).filter((n) => !filter || n.kind === filter)
+  const pick = (n: Notice): void => {
+    if (!n.read) notices.markRead([n.id])
+    const to = noticeTarget(n)
     setSaid(to && open(to))
   }
   return (
-    <section className="tasks-screen avisos" data-tour="avisos">
+    <section className="tasks-screen notices" data-tour="notices">
       <ScreenHeader title={t('Notices')} lead={t('What changed in your MRs and your agents since last time.')}>
-        {avisos.items.length > 0 && (
-          <button className="refresh" onClick={() => avisos.markRead('all')} disabled={avisos.unread === 0}>
+        {notices.items.length > 0 && (
+          <button className="refresh" onClick={() => notices.markRead('all')} disabled={notices.unread === 0}>
             {t('Mark all read')}
           </button>
         )}
       </ScreenHeader>
-      {avisos.items.length > 0 && (
-        <div className="seg avisos-filter" role="group" aria-label={t('Filter by kind')}>
+      {notices.items.length > 0 && (
+        <div className="seg notices-filter" role="group" aria-label={t('Filter by kind')}>
           <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>
             {t('All')}
           </button>
@@ -164,13 +164,13 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
         </p>
       )}
       {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
-      <ul className="avisos-list" aria-label={t('Notices')}>
+      <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
           const detail = !n.detail ? null : n.kind === 'bot' ? n.detail : n.kind === 'auto' ? n.detail.split('\n').join(' · ') : n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck' ? localiseActivity(n.detail, t) : null
           const ws = closable[n.id]
           return (
             <li key={n.id}>
-              <button className={`mr-row aviso${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
+              <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
                 <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : label[n.kind]}</span>
                 <span className="s" title={n.title}>
                   {line(t, n)}
@@ -179,7 +179,7 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
                 <span className="age">{ago(t, n.at / 1000, Date.now())}</span>
               </button>
               {ws && (
-                <button type="button" className="btn aviso-close" onClick={() => setSaid(open({ kind: 'close', id: ws }))}>
+                <button type="button" className="btn notice-close" onClick={() => setSaid(open({ kind: 'close', id: ws }))}>
                   {t('Close its work')}
                 </button>
               )}

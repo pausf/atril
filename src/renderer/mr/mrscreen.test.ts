@@ -58,7 +58,7 @@ describe('mr screen problems', () => {
     await user.click(within(gitlab).getByRole('button', { name: 'Volver a comprobar' }))
     expect(list.mock.calls.length).toBe(before + 1)
 
-    // «Abrir Ajustes» opens Ajustes.
+    // «Abrir Ajustes» opens Settings.
     await user.click(within(github).getByRole('button', { name: 'Abrir Ajustes' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
   })

@@ -18,18 +18,18 @@ import { Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
 import { ReviewCard } from './components/ReviewCard'
 import { Setup } from './components/Setup'
-import { Ajustes, type ConnectionId, type Reveal, type SectionId } from './settings/Ajustes'
+import { Settings, type ConnectionId, type Reveal, type SectionId } from './settings/Settings'
 import { Inbox, useInbox } from './inbox/Inbox'
 import { MrScreen } from './mr/MrScreen'
 import { Libretto } from './libretto/Libretto'
 import { QaScreen } from './qa/QaScreen'
 import { Skills } from './skills/Skills'
 import type { QaPending } from './qa/pending'
-import { Back, useAbsence } from './avisos/Back'
+import { Back, useAbsence } from './notices/Back'
 import { Automations } from './automations/Automations'
 import { BotRows } from './bots/BotRows'
 import { Bots } from './bots/Bots'
-import { Avisos, useAvisos, type AvisoTarget } from './avisos/Avisos'
+import { Notices, useNotices, type NoticeTarget } from './notices/Notices'
 import { useMrs } from './mr/useMrs'
 import { StartDialog } from './inbox/StartDialog'
 import { OwnTaskDialog, type OwnSeed } from './inbox/OwnTaskDialog'
@@ -123,7 +123,7 @@ function Shell() {
   const [selected, setSelected] = useState<string | null>(null)
   const selectedWs = workspaces.find((w) => w.id === selected)
   const [screen, setScreen] = useState<Screen>('work')
-  // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
+  // «Conecta Jira» in Tasks lands on Settings with the Jira row open; any other way out of Settings forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
   const [autoRun, setAutoRun] = useState<{ id: string }>()
@@ -236,8 +236,8 @@ function Shell() {
   const inbox = useInbox()
   const next = useNextUp()
   const mrs = useMrs()
-  const avisos = useAvisos()
-  const [absence, closeAbsence] = useAbsence(avisos.items)
+  const notices = useNotices()
+  const [absence, closeAbsence] = useAbsence(notices.items)
   const [openUrl, setOpenUrl] = useState<string | null>(null)
   const openMr = useCallback((url: string): void => {
     setOpenUrl(url)
@@ -272,12 +272,12 @@ function Shell() {
     void window.atril.snapshotView().then((v) => {
       const named = SCREENS.find((s) => s === v)
       if (named) setScreen(named)
-      if (v === 'skills-estado' || v === 'skills-editor' || v === 'skills-plugins' || v === 'skills-uso') setScreen('skills')
+      if (v === 'skills-state' || v === 'skills-editor' || v === 'skills-plugins' || v === 'skills-usage') setScreen('skills')
       if (v === 'mr-score' || v === 'mr-thread' || v === 'mr-lens') setScreen('mr')
       if (v === 'tasks-board') setScreen('tasks')
       if (v === 'settings-board') connect()
-      if (v === 'create-repo' || v === 'ajustes-harness') connect('repos')
-      if (v === 'ajustes-fallos') connect('help')
+      if (v === 'create-repo' || v === 'settings-harness') connect('repos')
+      if (v === 'settings-crashes') connect('help')
       if (v === 'tasks-own' || v === 'tasks-refine') {
         setScreen('tasks')
         setDialog('task')
@@ -353,7 +353,7 @@ function Shell() {
   useEffect(
     () =>
       window.atril.notify.onOpen((to) => {
-        if (to.kind === 'avisos') return setScreen('avisos')
+        if (to.kind === 'notices') return setScreen('notices')
         if (to.kind === 'auto') return showRun(to.id)
         if (to.kind === 'bot') return showBot(to.id)
         if (to.kind === 'close') {
@@ -371,7 +371,7 @@ function Shell() {
   useEffect(() => window.atril.menu.setState(selected, workspaces.length), [selected, workspaces.length])
   // V21: a workspace on screen has had its questions seen.
   useEffect(() => {
-    if (screen === 'work' && selected) void window.atril.avisos.seen(selected).catch(() => undefined)
+    if (screen === 'work' && selected) void window.atril.notices.seen(selected).catch(() => undefined)
   }, [screen, selected])
   // Also on load: a reload starts with focus off, and main must know (W78).
   useEffect(() => window.atril.menu.setFocus(focused, screen === 'work' && selected !== null), [focused, screen, selected])
@@ -437,7 +437,7 @@ function Shell() {
   }
 
   // V6: only what the latest listing (or the workspace list) still holds can be opened.
-  const openAviso = (to: AvisoTarget): string | null => {
+  const openNotice = (to: NoticeTarget): string | null => {
     if (to.kind === 'forge') {
       void window.atril.mr.open(to.url)
       return null
@@ -471,7 +471,7 @@ function Shell() {
     if (item?.kind === 'agent') openWorkspace(item.id)
     else if (item) {
       const issue = inbox.issues.find((i) => i.key === item.key)
-      // Not loaded here yet: Tareas refetches on mount, so the task shows up there.
+      // Not loaded here yet: Tasks refetches on mount, so the task shows up there.
       if (issue) setStarting(issue)
       else setScreen('tasks')
     }
@@ -593,7 +593,7 @@ function Shell() {
       go,
       openWorkspace,
       openMr,
-      // Tareas' own button: Abrir trabajo when it already has one, Empezar otherwise (I20/I21).
+      // Tasks' own button: Abrir trabajo when it already has one, Empezar otherwise (I20/I21).
       startTask: (issue) => {
         if (issue.workspaceId) return openWorkspace(issue.workspaceId)
         setScreen('tasks')
@@ -602,7 +602,7 @@ function Shell() {
       newWork: () => newWork(),
       newTask: () => setDialog('task'),
       refreshMrs: () => void mrs.refresh(),
-      markAllRead: () => avisos.markRead('all'),
+      markAllRead: () => notices.markRead('all'),
       tutorial: () => setTourOpen(true),
       setTheme,
       setPalette: setUiPalette,
@@ -642,20 +642,20 @@ function Shell() {
         <Back
           absence={absence}
           opened={screen === 'work' ? (selected ?? null) : null}
-          items={avisos.items}
+          items={notices.items}
           workspaces={workspaces}
           states={states}
-          onOpen={openAviso}
-          onRead={avisos.markRead}
+          onOpen={openNotice}
+          onRead={notices.markRead}
           onAll={() => {
             closeAbsence()
-            setScreen('avisos')
+            setScreen('notices')
           }}
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} bots={bots.filter((b) => b.waits.length > 0).length} />
-          {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
+          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={bots.filter((b) => b.waits.length > 0).length} />
+          {/* Hidden, not unmounted: the terminals must survive a visit to Settings. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
               {!focused && !sideHidden && (
@@ -676,7 +676,7 @@ function Shell() {
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
               {/* Hidden, not unmounted, in «Todos»: the terminal must survive. */}
-              <div className="uno" hidden={all || beside}>
+              <div className="one-work" hidden={all || beside}>
                 {setup ? (
                   <Setup
                     report={report}
@@ -751,7 +751,7 @@ function Shell() {
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'libretto' && <Libretto />}
           {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} />}
-          {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
+          {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
           {screen === 'automations' && (
             <Automations
               repos={repos ?? []}
@@ -779,7 +779,7 @@ function Shell() {
           )}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
+            <Settings reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
           )}
         </div>
       {starting && (

@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, lstat, mkdir, realpath, rename, rm as unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
-import type { Agent, Aviso, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
+import type { Agent, Notice, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
 import { boxDiff, boxRanges } from './flow/boxes'
 import { quietly } from './flow/quiet'
 import { agentArgv, hasLessons, EFFORTS } from './agent'
@@ -141,7 +141,7 @@ async function setMerged(ids: Set<string>): Promise<void> {
 }
 
 /** W306: the work each added `merged` notice belongs to, by W187's match. */
-export async function markMergedFrom(added: Aviso[], closable: (a: Aviso) => Promise<string | undefined>): Promise<void> {
+export async function markMergedFrom(added: Notice[], closable: (a: Notice) => Promise<string | undefined>): Promise<void> {
   const ids = new Set<string>()
   for (const a of added) {
     if (a.kind !== 'merged') continue

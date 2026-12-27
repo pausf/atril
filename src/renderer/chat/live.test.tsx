@@ -34,8 +34,8 @@ async function open(first: QaLive | null) {
     <Chat id={id} qa={{ pending: {}, setPending: () => undefined, onAll: () => undefined, onWork: () => undefined, shown }} doing={null} state="working" sent={[{ key: 1, text: 'y esto', at: Date.now() }]} onLanded={() => undefined} onTerminal={() => undefined} />
   )
   const r = render(chat('w1'))
-  await screen.findByText('Lo pruebo.')
   await act(() => vi.advanceTimersByTimeAsync(0))
+  screen.getByText('Lo pruebo.')
   return { qaApi, live, show: (id: string, shown?: boolean) => act(async () => r.rerender(chat(id, shown))) }
 }
 const card = (): HTMLElement | null => screen.queryByRole('region', { name: 'En directo' })
@@ -44,6 +44,8 @@ const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const CHROME = { platform: 'chrome', run: '%1', held: false, src: 'data:1' } as const
 
 it('the conversation shows the device under test', async () => {
+  // The clock only goes when told: on a loaded Mac it asked once more by itself.
+  vi.setTimerTickMode('manual')
   const s = await open(one({ platform: 'chrome', run: '%1', held: false }))
   // Nothing to take yet.
   expect(card()!.textContent).toBe('En directoChromeArrancando…')
@@ -54,10 +56,9 @@ it('the conversation shows the device under test', async () => {
   expect(before(screen.getByText('Lo pruebo.'), card()!) && before(card()!, screen.getByText('y esto'))).toBe(true)
 
   s.live.mockResolvedValue(one(CHROME))
-  // Far from the second: the clock also goes by itself, and a loaded Mac is slow.
-  await later(500)
+  await later(999)
   expect(s.live).toHaveBeenCalledTimes(1)
-  await later(500)
+  await later(1)
   expect(src()).toBe('data:1')
   expect(within(card()!).getByRole('img', { name: 'Lo que se ve ahora en Chrome' })).toBeTruthy()
   // With no picture, or no answer, the last one stays; and it is asked again.

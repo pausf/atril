@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi } from '../mockApi'
-import { Ajustes } from './Ajustes'
+import { Settings } from './Settings'
 import { UiProvider } from '../ui'
 
 afterEach(cleanup)
@@ -15,7 +15,7 @@ function open(copy: () => Promise<Copy>) {
   mockApi()
   const fn = vi.fn(copy)
   window.atril.diagnostics.copy = fn
-  render(createElement(UiProvider, null, createElement(Ajustes, { onRepos: () => undefined, reveal: { card: 'help', n: 1 } })))
+  render(createElement(UiProvider, null, createElement(Settings, { onRepos: () => undefined, reveal: { card: 'help', n: 1 } })))
   return fn
 }
 

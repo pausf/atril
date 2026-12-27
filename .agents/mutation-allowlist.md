@@ -153,11 +153,11 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Effort.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
 - src/renderer/components/Effort.tsx | EqualityOperator | b.at < at + 0.001 — the bars are 1/48 apart: none falls on the thousandth
 - src/renderer/inbox/startWith.ts | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
-- src/renderer/avisos/Back.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, an id no notice has, and a list read only when there is an absence; equivalent mutants
-- src/renderer/avisos/Back.tsx | BlockStatement | {} — the clean-up of listeners that live as long as the window: React ignores what they set afterwards; an equivalent mutant
-- src/renderer/avisos/Back.tsx | StringLiteral | "" — the names of the listeners taken off, the same clean-up; and `workspace`, the way `openAviso` takes when it is none of the others; equivalent mutants
-- src/renderer/avisos/Back.tsx | ObjectLiteral | {} — the first value of a ref written again in the same render; an equivalent mutant
-- src/renderer/avisos/Back.tsx | OptionalChaining | (box.current?.querySelector('button') ?? document.querySelector<HTMLElement>('.rail [aria-current="page"]')).focus — every screen has its place in the rail, so there is always one to focus; an equivalent mutant
+- src/renderer/notices/Back.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, an id no notice has, and a list read only when there is an absence; equivalent mutants
+- src/renderer/notices/Back.tsx | BlockStatement | {} — the clean-up of listeners that live as long as the window: React ignores what they set afterwards; an equivalent mutant
+- src/renderer/notices/Back.tsx | StringLiteral | "" — the names of the listeners taken off, the same clean-up; and `workspace`, the way `openAviso` takes when it is none of the others; equivalent mutants
+- src/renderer/notices/Back.tsx | ObjectLiteral | {} — the first value of a ref written again in the same render; an equivalent mutant
+- src/renderer/notices/Back.tsx | OptionalChaining | (box.current?.querySelector('button') ?? document.querySelector<HTMLElement>('.rail [aria-current="page"]')).focus — every screen has its place in the rail, so there is always one to focus; an equivalent mutant
 - src/main/skills/trash.ts | ArrowFunction | () => undefined — not there is `undefined` instead of `false`, and only its truth is read; an equivalent mutant
 - src/main/skills/trash.ts | StringLiteral | "Stryker was here!" — the ending taken off a skill's folder: no folder ends in those words; an equivalent mutant
 - src/main/skills/write.ts | StringLiteral | "" — the encoding of a settings file: `JSON.parse`, `RegExp.test` and `writeFile` take the bytes as they take the text; an equivalent mutant
@@ -207,12 +207,12 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/AgentCard.tsx | StringLiteral | `` — the key of a shade or a word in a sketch that is drawn once and never reordered; an equivalent mutant
 - src/renderer/App.tsx | OptionalChaining | document.activeElement.closest — a window with a body always has an active element; the check is for the types; an equivalent mutant
 - src/renderer/App.tsx | OptionalChaining | document.querySelector<HTMLElement>('.side-toggle').focus — the button is in the top bar of every screen; the check is for the types; an equivalent mutant
-- src/renderer/settings/Ajustes.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
-- src/renderer/settings/Ajustes.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
+- src/renderer/settings/Settings.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
+- src/renderer/settings/Settings.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
 - src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
 - src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
-- src/main/avisos.ts | StringLiteral | "" — the routes of `quota`, `auto` and `bot`, read once as the module loads, before the mutant is on; «notification settings default and clean» in avisos.test.ts goes red with any of them changed by hand
+- src/main/notices.ts | StringLiteral | "" — the routes of `quota`, `auto` and `bot`, read once as the module loads, before the mutant is on; «notification settings default and clean» in avisos.test.ts goes red with any of them changed by hand
 - src/main/bots.ts | ObjectLiteral | {} — the `cause` of an error whose words are all that is ever read; an equivalent mutant
 - src/main/bots.ts | ArrayDeclaration | ["Stryker was here"] — the bots seen after a look that failed: a string has no `id`, so nobody is found, the same as `[]`; an equivalent mutant
 - src/main/automations.ts | ArrayDeclaration | ["Stryker was here"] — what was told before the first run: a line no check ever says, dropped the same way; an equivalent mutant
@@ -320,3 +320,12 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/kept.ts | StringLiteral | "" — without an encoding it is a Buffer, and JSON.parse reads it the same; an equivalent mutant
 - src/main/kept.ts | BlockStatement | {} — only a disk that fills up between the two steps leaves the file to take away, and no test fills one
 - src/renderer/chat/Chat.tsx | EqualityOperator | s.at >= Date.parse(messages.at(-1)?.at ?? '') — only another answer when a person's press and an agent's message fall in the same millisecond, and either order is as true
+- src/main/notices.ts | ArrowFunction | () => undefined — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, renamed.test.ts «the notices of before are still there» goes red
+- src/main/notices.ts | ArrayDeclaration | [] — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, notices.test.ts «opening a work reads its agent notices» goes red
+- src/main/notify.ts | StringLiteral | "" — the address of an example, whose click opens nothing
+- src/renderer/palette/items.ts | StringLiteral | "" — an item's id only has to differ from the others, and one empty does
+- src/main/flow/stage.ts | StringLiteral | "Stryker was here!" — what a change with no proposal reads as; any text without the two headings gives the same stage; an equivalent mutant
+- src/main/flow/stage.ts | ArrowFunction | () => undefined — the same: the pattern reads it as the word `undefined`, which has no heading either; an equivalent mutant
+- src/main/flow/stage.ts | StringLiteral | "" — without an encoding it is a Buffer, which the pattern turns into the same text; an equivalent mutant
+- src/renderer/App.tsx | ConditionalExpression | false — `skills-usage`, a view asked by an environment variable in development, only for photos
+- src/renderer/App.tsx | StringLiteral | "" — the same view for photos, in development only

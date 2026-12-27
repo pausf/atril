@@ -13,8 +13,8 @@ describe('quick replies', () => {
     }
     const light = block(':root')
     const dark = block("[data-theme='dark']")
-    const grafito = block("[data-palette='grafito']")
-    const grafitoDark = block("[data-palette='grafito'][data-theme='dark']")
+    const grafito = block("[data-palette='graphite']")
+    const grafitoDark = block("[data-palette='graphite'][data-theme='dark']")
     const sets = {
       'original light': light,
       'original dark': { ...light, ...dark },

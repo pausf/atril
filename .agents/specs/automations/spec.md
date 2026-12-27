@@ -92,7 +92,7 @@ None new.
   Proof: src/main/automations.test.ts each one runs at its time and once
 - **AU3** When a listing shows that one of the person's MRs was merged or that its CI turned red, main shall run the automations that are on for that event in the projects with a remote of the MR's repo, one event after another and telling a request which MR it is, whether or not that notice is muted.
   Proof: src/main/automations.test.ts an event runs those of its project
-  Proof: src/main/avisos.test.ts a muted notice is still an event
+  Proof: src/main/notices.test.ts a muted notice is still an event
 - **AU4** When `repo` runs, main shall find, among the person's own open MRs of that project, each with red CI, with conflicts, or not touched for 3 days; and, with `pnpm-lock.yaml`, `package-lock.json` or `composer.lock` in its folder, how many dependencies its package manager's audit says are of high or critical severity; one line each. A part it could not read shall be said as such, never as fine: the MRs of a forge that is not connected, or of which the listing was cut, among them. Ceiling: one test holds a case per clause.
   Proof: src/main/automations-checks.test.ts what a repo has to look at
 - **AU5** When `stuck` runs, main shall find each work whose agent has been asking (`needs-you`) for 4 hours, or is ended (`stopped`) and gave its last sign 4 hours ago, each not merged whose newest commit is a day old and on no remote, and each folder of Atril's worktrees that belongs to no work; one line each, which says since when and not for how long, so that it reads the same while nothing changes.

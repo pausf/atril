@@ -19,7 +19,7 @@ const SECTION = [
   ''
 ].join('\n')
 const docs = (text: string): FlowDocs => ({ change: 'add-x', files: [{ name: 'proposal.md', text, mtimeMs: 1 }] })
-const done: FlowStage = { stage: 'terminado', change: 'add-x', others: [] }
+const done: FlowStage = { stage: 'done', change: 'add-x', others: [] }
 
 async function boot(text: string) {
   const api = mockApi(

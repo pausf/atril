@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-next` (W1651–W1652): chat-next
+`english-names` (V4, W1653–W1655): English
 
 ## Next
 
@@ -28,7 +28,7 @@ below point at files on Pau's disk, not in the repo.
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - An empty Mac: Homebrew's installer, `claude auth login` (W1437–W1439).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto`, exec bits.
-- The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
+- The stop before code (W870): the real `review-spec` question at stage `build` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed (W913), the `compact_boundary` line (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - `idle` (W1162): no real hook before a prompt.

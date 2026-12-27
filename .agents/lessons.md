@@ -160,7 +160,7 @@ Check: src/main/forge/scores.test.ts «metrics come from the diff alone»
 
 ## 2026-11-09 · add-avisos · 6→7
 work-reviewer: the baseline keeps one list per URL (listings dedupe, M2), so an MR moving from Mías to Me toca revisar fired a false «Te piden revisión» (fixed: only an MR new to you or merely followed counts; test red first); dev photo listings wrote fake notices into the real avisos.json (fixed); no test covered a forge reconnecting (added).
-Check: src/main/avisos.test.ts «an MR leaving Mías is merged, closed or gone»
+Check: src/main/notices.test.ts «an MR leaving Mías is merged, closed or gone»
 
 ## 2026-11-09 · tour-new-screens · 7
 W23 promises a tutorial step per element, but five changes added screens and controls (Nuevo trabajo, Spec/Plan/Construir, MR, Avisos) without a step, and nothing failed: the proof only listed the old targets. Fixed by extending the proof first (red) and the tour; lesson: a change that adds a rail screen or a primary control owes W23 a step in the same change.
@@ -1739,19 +1739,19 @@ Check: src/main/workspaces.test.ts «several works at once make their folders on
 Class: blocks · always · sticks
 
 A new class named with a common word (`.back`) took over two buttons that already used it. Searching the stylesheet for `.back {` was not enough: the uses were `.mr-page .back` and plain `className="back"`. Search the name in the components too.
-Check: src/renderer/avisos/back.test.tsx «the card fits a small window»
+Check: src/renderer/notices/back.test.tsx «the card fits a small window»
 
 ## 2026-12-24 · while-away · 6→7
 Class: should-fix · sometimes · sticks
 
 What floats over every screen has to be tried with a dialog open, with the keyboard and with its subject opened by another way: the card failed the three.
-Check: src/renderer/avisos/back.test.tsx «a row opens its work and understood marks all as read»
+Check: src/renderer/notices/back.test.tsx «a row opens its work and understood marks all as read»
 
 ## 2026-12-24 · while-away · 6→7
 Class: should-fix · sometimes · sticks
 
 A reminder that replaces a question must not say less than the question did.
-Check: src/main/avisos.test.ts «one unread agent notice per workspace»
+Check: src/main/notices.test.ts «one unread agent notice per workspace»
 
 ## 2026-12-24 · undo-to-here · 6→7
 Class: blocks · sometimes · sticks
@@ -1912,7 +1912,7 @@ Check: src/main/cleanup.test.ts «works opened before the lock are locked at sta
 ## 2026-12-25 · while-away · 6→7
 Class: should-fix · sometimes · sticks
 A test that nothing had changed counted the groups of a list, and one row more in a group it already had went unseen. «Nothing changed» compares the whole answer with the one before, never how many parts it has.
-Check: src/renderer/avisos/back.test.tsx «a long absence is summed up on coming back»
+Check: src/renderer/notices/back.test.tsx «a long absence is summed up on coming back»
 
 ## 2026-12-25 · while-away · 6→7
 Class: blocks · rare · sticks
@@ -2543,6 +2543,26 @@ Accepted: at most a suggestion is missing, and loading the page before brings it
 The last turn is cut from what is loaded, and its start may not be.
 Check: none — accepted
 
+## 2026-12-26 · english-names · 6→7
+Class: should-fix · always · sticks
+
+A guard that reads code with regular expressions lost the pairing at a nested backtick or a `/*` inside a string, and was blind to 869 lines while green. Read code with the language's own parser, and prove the guard with planted cases.
+
+Check: src/main/rules.test.ts «a planted spanish name is seen»
+
+## 2026-12-26 · english-names · 6→7
+Class: should-fix · always · sticks
+
+Moving a file left its lines of the mutation allowlist under the old name, and the criteria that name it as they were. A rename is searched in every tracked file, not only in the code.
+
+Check: none — the next `pnpm mutate` of the file turns red by itself
+
+## 2026-12-26 · english-names · 6→7
+Class: should-fix · sometimes · sticks
+
+The exceptions of the guard came from the English texts, so a Spanish placeholder inside one of them (`{rama}`) excused itself. A place in a text is a name and is checked as one.
+
+Check: src/main/rules.test.ts «names are in english»
 ## 2026-12-27 · terminal-helper · 6→7
 Class: blocks · always · sticks
 

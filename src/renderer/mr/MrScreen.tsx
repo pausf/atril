@@ -16,7 +16,7 @@ import type { MrsState } from './useMrs'
 
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
-/** `openUrl`: a row to open in its page once it is listed (an Avisos notice). */
+/** `openUrl`: a row to open in its page once it is listed (an Notices notice). */
 export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | null }) {
   const { result, loading, refresh, scores, score, known, serious, setSerious } = mrs
   const [opened, setOpened] = useState<string | null>(null)
@@ -124,7 +124,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   return (
     <section className={`tasks-screen mr-screen${opened ? ' open' : ''}`} data-tour="mr">
       <ScreenHeader title={t('MR')} lead={opened || making ? undefined : t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}>
-        {/* M7: with no forge there is nothing to refresh, as in Tareas. */}
+        {/* M7: with no forge there is nothing to refresh, as in Tasks. */}
         {making ? null : onBranches ? (
           <button className="refresh" onClick={branches.refresh} disabled={branches.loading}>
             {branches.loading ? t('Updating…') : t('Refresh')}

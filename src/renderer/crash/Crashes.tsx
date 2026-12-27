@@ -34,7 +34,7 @@ function ConsentDialog({ onYes, onNo }: { onYes: () => void; onNo: () => void })
 }
 
 /** crash R6: off by default; turning it on says what leaves the Mac first. */
-export function Fallos() {
+export function Crashes() {
   const t = useT()
   const [on, setOn] = useState(false)
   const [last, setLast] = useState<CrashLast | undefined>()
@@ -49,8 +49,8 @@ export function Fallos() {
       setLast(u.crashLast)
     })
     void window.atril.settings.forge.status('github').then((s) => live && setGithub(s.saved))
-    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=ajustes-fallos opens the consent dialog for a photo.
-    void window.atril.snapshotView().then((v) => live && v === 'ajustes-fallos' && setAsking(true))
+    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=settings-crashes opens the consent dialog for a photo.
+    void window.atril.snapshotView().then((v) => live && v === 'settings-crashes' && setAsking(true))
     return () => {
       live = false
     }
@@ -63,18 +63,18 @@ export function Fallos() {
   }
 
   return (
-    <section className="scard" aria-labelledby="fallos-h">
-      <h3 id="fallos-h">{t('Failures')}</h3>
+    <section className="scard" aria-labelledby="crashes-h">
+      <h3 id="crashes-h">{t('Failures')}</h3>
       <p className="hint2">{t('If Atril fails in a way it did not expect, it can open a PR on the project with the error, without your data.')}</p>
       <div className="arow">
-        <span id="fallos-sw">{t('Send failures to GitHub as a PR')}</span>
-        <button type="button" role="switch" className="sw" aria-checked={on} aria-labelledby="fallos-sw" onClick={() => (on ? save(false) : setAsking(true))} />
+        <span id="crashes-sw">{t('Send failures to GitHub as a PR')}</span>
+        <button type="button" role="switch" className="sw" aria-checked={on} aria-labelledby="crashes-sw" onClick={() => (on ? save(false) : setAsking(true))} />
       </div>
       {github === false && <p className="hint2">{t('Connect GitHub in Connections to send them.')}</p>}
       {last && 'url' in last && (
         <p className="hint2">
           <button type="button" className="linklike" onClick={() => void window.atril.crash.openLast()}>
-            {t('Last failure sent: {hace}', { hace: ago(t, last.at / 1000, Date.now()) })}
+            {t('Last failure sent: {ago}', { ago: ago(t, last.at / 1000, Date.now()) })}
           </button>
         </p>
       )}

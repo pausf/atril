@@ -14,7 +14,7 @@ import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
 import { takesText } from '../preload/takes-text'
-import { kindOf } from './avisos'
+import { kindOf } from './notices'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
 import { stageOf } from './flow/stage'
 
@@ -170,7 +170,7 @@ async function beforeChecklist(session: string): Promise<boolean> {
   const rec = (await readRecords()).find((r) => r.session === session)
   if (!rec || rec.mode === 'review' || !existsSync(rec.path)) return false
   const stage = (await stageOf(rec.path, rec.baseCommit, defaultRun).catch(() => null))?.stage
-  return stage === 'entrada' || stage === 'spec' || stage === 'plan'
+  return stage === 'intake' || stage === 'spec' || stage === 'plan'
 }
 
 /** W220 or W580's `done`, and whether W1161 reads it as a turn end instead. */

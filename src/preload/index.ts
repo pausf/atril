@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
+import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -91,15 +91,15 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:notify:open', h)
     }
   },
-  avisos: {
-    list: () => ipcRenderer.invoke('atril:avisos:list'),
-    markRead: (ids) => ipcRenderer.invoke('atril:avisos:markRead', ids),
-    seen: (id) => ipcRenderer.invoke('atril:avisos:seen', id),
-    closable: (id) => ipcRenderer.invoke('atril:avisos:closable', id),
+  notices: {
+    list: () => ipcRenderer.invoke('atril:notices:list'),
+    markRead: (ids) => ipcRenderer.invoke('atril:notices:markRead', ids),
+    seen: (id) => ipcRenderer.invoke('atril:notices:seen', id),
+    closable: (id) => ipcRenderer.invoke('atril:notices:closable', id),
     onChange: (cb) => {
-      const h = (_e: Electron.IpcRendererEvent, items: Aviso[]): void => cb(items)
-      ipcRenderer.on('atril:avisos:changed', h)
-      return () => ipcRenderer.removeListener('atril:avisos:changed', h)
+      const h = (_e: Electron.IpcRendererEvent, items: Notice[]): void => cb(items)
+      ipcRenderer.on('atril:notices:changed', h)
+      return () => ipcRenderer.removeListener('atril:notices:changed', h)
     }
   },
   libretto: {

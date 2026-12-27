@@ -227,8 +227,8 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub,
   // A review session (or a work main no longer knows) has no flow: say so instead of a blank tab.
   if (workspaceId && flow === null && !subs) return <div className="empty">{t('This work does not follow the Libretto flow.')}</div>
   // F50: before the checklist exists, say why there are no boxes.
-  const early = flow && (['entrada', 'spec', 'plan'].includes(flow.stage) || (flow.stage === 'construir' && boxes.boxes.length === 0))
-  if (flow?.stage === 'sin-libretto')
+  const early = flow && (['intake', 'spec', 'plan'].includes(flow.stage) || (flow.stage === 'build' && boxes.boxes.length === 0))
+  if (flow?.stage === 'no-libretto')
     return (
       <>
         <div className="empty">{t('no Libretto: this work has no .agents folder')}</div>
@@ -286,7 +286,7 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub,
           {flow.change ? t('No boxes yet: they appear once the plan has its checklist.') : t('This work has no Libretto change yet: the first step creates it.')}
         </p>
       )}
-      {flow?.stage === 'aterrizado' && <p className="fmeta">{t('This work has no Libretto change open. What it touched is in «Code».')}</p>}
+      {flow?.stage === 'landed' && <p className="fmeta">{t('This work has no Libretto change open. What it touched is in «Code».')}</p>}
       {lone && <p className="fmeta crow">{t('Subagents')}</p>}
       {subs && !hung && <Branches view={subs} onOpen={onSub} />}
       {timeline && <Boxes workspaceId={workspaceId} boxes={boxes.boxes} tick={boxes.tick} onBig={onBig} subs={subs} onSub={onSub} />}

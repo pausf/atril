@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AutomationRun, Aviso, AvisoKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
+import type { AutomationRun, Notice, NoticeKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
 import { atrilHome } from './paths'
 import { quietedByFocus } from './focus'
 
@@ -27,29 +27,31 @@ interface Stored {
   /** Forges whose latest listing answered without error, with the lists that were cut at the cap. */
   forges: Partial<Record<ForgeId, MrListName[]>>
   /** Newest first. */
-  items: Aviso[]
+  items: Notice[]
 }
 
-type Found = Omit<Aviso, 'id' | 'at' | 'read'>
+type Found = Omit<Notice, 'id' | 'at' | 'read'>
 /** W184: what the forge says of MRs that left Mías; an URL it does not answer is «Ya no está abierta». */
 export type OutcomeOf = (gone: Array<{ url: string; forge: ForgeId }>) => Promise<Record<string, 'merged' | 'closed'>>
 
-const file = (): string => join(atrilHome(), 'avisos.json')
+const file = (): string => join(atrilHome(), 'notices.json')
+/** W1654: its name before; only read, and only while there is no other. */
+const before = (): string => join(atrilHome(), 'avisos.json')
 
 async function load(): Promise<Stored> {
   try {
-    const s = JSON.parse(await readFile(file(), 'utf8')) as Partial<Stored>
+    const s = JSON.parse(await readFile(file(), 'utf8').catch(() => readFile(before(), 'utf8'))) as Partial<Stored>
     return { baseline: s.baseline ?? {}, forges: s.forges ?? {}, items: Array.isArray(s.items) ? s.items : [] }
   } catch {
     return { baseline: {}, forges: {}, items: [] }
   }
 }
 
-/** The Ajustes row that rules a notice kind. */
-export const typeOf = (kind: AvisoKind): NotifyType => (kind === 'closed' || kind === 'gone' ? 'merged' : kind === 'agent' || kind === 'stuck' ? 'ask' : kind)
+/** The Settings row that rules a notice kind. */
+export const typeOf = (kind: NoticeKind): NotifyType => (kind === 'closed' || kind === 'gone' ? 'merged' : kind === 'agent' || kind === 'stuck' ? 'ask' : kind)
 
 const settled = (c: CiState | undefined): 'pass' | 'fail' | undefined => (c === 'pass' || c === 'fail' ? c : undefined)
-const mrNotice = (kind: AvisoKind, m: { title: string; forge: ForgeId; branch?: string; project?: string }, url: string): Found => ({
+const mrNotice = (kind: NoticeKind, m: { title: string; forge: ForgeId; branch?: string; project?: string }, url: string): Found => ({
   kind,
   title: m.title,
   url,
@@ -87,7 +89,7 @@ function diff(prev: Stored, lists: MrLists): { baseline: Record<string, Seen>; f
   }
 
   const found: Found[] = []
-  const say = (kind: AvisoKind, url: string): void => void found.push(mrNotice(kind, baseline[url]!, url))
+  const say = (kind: NoticeKind, url: string): void => void found.push(mrNotice(kind, baseline[url]!, url))
   // Only a forge that answered cleanly both times may speak; a list cut at its cap, either time, says nothing new or gone.
   const speaks = (f: ForgeId): boolean => forges[f] !== undefined && prev.forges[f] !== undefined
   const cut = (f: ForgeId, l: MrListName): boolean => !!forges[f]?.includes(l) || !!prev.forges[f]?.includes(l)
@@ -111,7 +113,7 @@ function diff(prev: Stored, lists: MrLists): { baseline: Record<string, Seen>; f
   return { baseline, forges, found, left }
 }
 
-export interface AvisosDeps {
+export interface NoticesDeps {
   /** W184; without it every departure is «Ya no está abierta». */
   outcome?: OutcomeOf
   settings?: () => Promise<NotifySettings>
@@ -122,7 +124,7 @@ export interface AvisosDeps {
 type Work = { id: string; branch: string; repoId: string; jiraKey?: string }
 type WorkKind = 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'qa' | 'radar'
 /** The notices a person answers by answering the agent (V11, V18, V21). */
-const ANSWERED = new Set<AvisoKind>(['ask', 'done', 'idle', 'stuck', 'agent'])
+const ANSWERED = new Set<NoticeKind>(['ask', 'done', 'idle', 'stuck', 'agent'])
 /** W177: a work is named by its Jira key, else its branch. */
 export const workName = (ws: { branch: string; jiraKey?: string }): string => ws.jiraKey || ws.branch
 
@@ -131,19 +133,19 @@ export const kindOf = (text: string | undefined): 'ask' | 'done' =>
   text !== undefined && (text.startsWith('Claude dice: ') || text === 'Claude ha terminado') ? 'done' : 'ask'
 
 /** V19, V4: read notices go after a week; past 300 the oldest read go first, then the oldest. Items are newest first. */
-function prune(items: Aviso[], now: number): Aviso[] {
+function prune(items: Notice[], now: number): Notice[] {
   const out = items.filter((n) => !(n.read && now - n.at > WEEK))
   for (let i = out.length - 1; out.length > KEEP && i >= 0; i--) if (out[i]!.read) out.splice(i, 1)
   return out.slice(0, KEEP)
 }
 
-function readAgent(s: Stored, workspaceId: string): Aviso[] {
+function readAgent(s: Stored, workspaceId: string): Notice[] {
   s.items = s.items.map((n) => (n.workspaceId === workspaceId && !n.read && ANSWERED.has(n.kind) ? { ...n, read: true } : n))
   return s.items
 }
 
 /** The notices feed: derived from listings and agent states. */
-export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps: AvisosDeps = {}) {
+export function createNotices(onChange: (items: Notice[]) => void = () => {}, deps: NoticesDeps = {}) {
   const settings = deps.settings ?? readNotifySettings
   let state: Promise<Stored> | null = null
   let queue: Promise<unknown> = Promise.resolve()
@@ -165,7 +167,7 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
     return next
   }
   /** V9: a muted kind is dropped here; what is stored is returned so main can show it. */
-  const add = async (s: Stored, found: Found[]): Promise<Aviso[]> => {
+  const add = async (s: Stored, found: Found[]): Promise<Notice[]> => {
     const types = (await settings()).types
     const at = Date.now()
     const added = found.filter((n) => types[typeOf(n.kind)] !== 'mute').map((n) => ({ ...n, id: randomUUID(), at, read: false }))
@@ -174,13 +176,13 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
   }
 
   return {
-    async list(): Promise<Aviso[]> {
+    async list(): Promise<Notice[]> {
       await queue
       state ??= load()
       return (await state).items
     },
     /** Returns the notices it added. */
-    onListing: (lists: MrLists): Promise<Aviso[]> =>
+    onListing: (lists: MrLists): Promise<Notice[]> =>
       change(async (s) => {
         const d = diff(s, lists)
         s.baseline = d.baseline
@@ -192,7 +194,7 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
         return add(s, [...d.found, ...gone])
       }),
     /** V3 and the other work notices: titled by the work's name, linked to it, with the agent's words or the numbers to show. */
-    onAgent: (ws: Work, kind: WorkKind, detail?: string, vars?: Aviso['vars']): Promise<Aviso[]> =>
+    onAgent: (ws: Work, kind: WorkKind, detail?: string, vars?: Notice['vars']): Promise<Notice[]> =>
       change(async (s) => {
         const added = await add(s, [{ kind, title: workName(ws), workspaceId: ws.id, repo: ws.repoId, ...(detail && { detail }), ...(vars && { vars }) }])
         const [n] = added
@@ -209,16 +211,16 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
         return added
       }),
     /** W183. */
-    onQuota: (vars: Aviso['vars'], workspaceId?: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(workspaceId && { workspaceId }), ...(vars && { vars }) }])),
+    onQuota: (vars: Notice['vars'], workspaceId?: string): Promise<Notice[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(workspaceId && { workspaceId }), ...(vars && { vars }) }])),
     /** V26. */
-    onAuto: (r: AutomationRun): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
+    onAuto: (r: AutomationRun): Promise<Notice[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
     /** V27. */
-    onBot: (bot: { id: string; name: string }, text: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'bot', title: bot.name, detail: text, vars: { bot: bot.id } }])),
+    onBot: (bot: { id: string; name: string }, text: string): Promise<Notice[]> => change((s) => add(s, [{ kind: 'bot', title: bot.name, detail: text, vars: { bot: bot.id } }])),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
-    expire: (workspaceId: string): Promise<Aviso[]> => change((s) => readAgent(s, workspaceId)),
+    expire: (workspaceId: string): Promise<Notice[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */
-    seen: (workspaceId: string): Promise<Aviso[]> => change((s) => readAgent(s, workspaceId)),
-    markRead: (ids: string[] | 'all'): Promise<Aviso[]> =>
+    seen: (workspaceId: string): Promise<Notice[]> => change((s) => readAgent(s, workspaceId)),
+    markRead: (ids: string[] | 'all'): Promise<Notice[]> =>
       change((s) => {
         s.items = s.items.map((n) => (ids === 'all' || ids.includes(n.id) ? { ...n, read: true } : n))
         return s.items

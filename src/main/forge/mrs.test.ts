@@ -149,7 +149,7 @@ describe('mr lists', () => {
     expect(r.following[1]).toMatchObject({ forge: 'gitlab', title: 'MR grp/front!8', project: 'grp/front', author: 'leo', ci: 'fail', files: 7, branch: 'feat/8' })
     expect(r.following[1]!.added).toBeUndefined()
     expect(r.mine[0]!.project).toBe('pau/web')
-    // Avisos' «Comentario nuevo»: the count the listing already carries, no extra request.
+    // Notices' «Comentario nuevo»: the count the listing already carries, no extra request.
     expect(r.mine.map((m) => m.notes)).toEqual([3, 5])
     expect(Date.parse(r.following[0]!.updatedAt)).toBeGreaterThan(0)
 

@@ -38,7 +38,7 @@ const settings = async (user: ReturnType<typeof userEvent.setup>) => {
 const stored = (over: Partial<UiState> = {}): UiState => ({ tutorialSeen: true, theme: 'light', folded: {}, ...over })
 
 it('every theme keeps its texts readable', () => {
-  expect(PALETTES).toEqual(['original', 'grafito', ...ids])
+  expect(PALETTES).toEqual(['original', 'graphite', ...ids])
   for (const id of ids) {
     expect(sideOf(id)).toBe(SIDES[id])
     expect(Object.keys(own(id)).filter((k) => !(k in base.light)), `${id} only overrides`).toEqual([])
@@ -46,7 +46,7 @@ it('every theme keeps its texts readable', () => {
     for (const [fg, bg] of [...PAIRS, ['on-main', 'main']] as [string, string][]) expect(contrast(set[fg]!, set[bg]!), `${id}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
   }
   expect(sideOf('original')).toBeUndefined()
-  expect(sideOf('grafito')).toBeUndefined()
+  expect(sideOf('graphite')).toBeUndefined()
 })
 
 it('the four states stay apart in every theme', () => {

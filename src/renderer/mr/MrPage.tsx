@@ -11,7 +11,7 @@ import { Draft, LensDrafts, useDrafts } from './LensDrafts'
 import { LineBox } from './LineBox'
 import { Confirm, type Question } from './Confirm'
 import { bodyOf, digest, pickOf, taken, type Pick } from './range'
-import { RevisarMenu, type Level } from './RevisarMenu'
+import { ReviewMenu, type Level } from './ReviewMenu'
 import { SideCards } from './SideCards'
 import { Talk } from './Talk'
 import type { OnReact } from './Reactions'
@@ -198,7 +198,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     const { from, to, code } = lines!
     const r = await window.atril.mr.fixLines(m.url, { file: pick!.file.path, from, to, code, words: line.text }).catch(failure)
     if ('error' in r) return patch(LINE, { sending: false, error: r.error, alone: 'none' in r })
-    said(t('Sent to {rama}', { rama: r.sent }))
+    said(t('Sent to {branch}', { branch: r.sent }))
   }
   const box = (id: string): BoxActions => ({
     onType: (text) => patch(id, { text }),
@@ -360,7 +360,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
                 {t('Go to the work')}
               </button>
             )}
-            <RevisarMenu levels={levels} status={status} open={menu} setOpen={setMenu} close={closeMenu} />
+            <ReviewMenu levels={levels} status={status} open={menu} setOpen={setMenu} close={closeMenu} />
             {list === 'review' && head && (approved || read!.approved ? (
               <span className="tag ok">{t('Approved@@mr')}</span>
             ) : (

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Aviso, MrItem, MrLists } from '../../preload/api'
+import type { Notice, MrItem, MrLists } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -12,7 +12,7 @@ const GH = 'https://github.com/acme/web/pull/1'
 const GONE = 'https://github.com/acme/web/pull/2'
 const mr = (url: string, o: Partial<MrItem> = {}): MrItem => ({ forge: 'github', url, title: `Título de ${url}`, project: 'acme/web', author: 'ana', updatedAt: new Date().toISOString(), ...o })
 const lists = (o: Partial<MrLists> = {}): MrLists => ({ connected: ['github'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [], ...o })
-const aviso = (id: string, kind: Aviso['kind'], title: string, minutesAgo: number, o: Partial<Aviso> = {}): Aviso => ({ id, kind, title, at: Date.now() - minutesAgo * MIN, read: false, ...o })
+const notice = (id: string, kind: Notice['kind'], title: string, minutesAgo: number, o: Partial<Notice> = {}): Notice => ({ id, kind, title, at: Date.now() - minutesAgo * MIN, read: false, ...o })
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -20,18 +20,21 @@ afterEach(cleanup)
 const feed = (): HTMLElement => screen.getByRole('list', { name: 'Avisos' })
 const rows = (): string[] => within(feed()).queryAllByRole('button').map((b) => b.textContent ?? '')
 
-describe('avisos', () => {
+describe('notices', () => {
   it('the feed lists, filters and marks read', async () => {
     const api = mockApi({
-      avisos: [
-        aviso('c', 'ci', 'Cola de pagos', 90, { url: GONE }),
-        aviso('r', 'review', 'Envío con IVA', 5, { url: GH }),
-        aviso('o', 'opened', 'Filtro nuevo', 300, { url: GH, read: true }),
-        aviso('a', 'agent', 'feat/envio', 20, { workspaceId: 'w1' })
+      notices: [
+        notice('c', 'ci', 'Cola de pagos', 90, { url: GONE }),
+        notice('r', 'review', 'Envío con IVA', 5, { url: GH }),
+        notice('o', 'opened', 'Filtro nuevo', 300, { url: GH, read: true }),
+        notice('a', 'agent', 'feat/envio', 20, { workspaceId: 'w1' })
       ]
     })
     const user = userEvent.setup()
     render(createElement(App))
+
+    // Nothing is counted before the list comes.
+    expect(screen.getByRole('button', { name: 'Avisos' })).toBeTruthy()
 
     // The rail counts unread notices before the screen is ever opened.
     const entry = await screen.findByRole('button', { name: 'Avisos: 3 sin leer' })
@@ -46,6 +49,8 @@ describe('avisos', () => {
       expect.stringMatching(/Has abierto una MR.*Filtro nuevo.*hace 5 h/)
     ])
 
+    expect([...document.querySelectorAll('.notice-row')].map((b) => b.className)).toEqual([...Array<string>(3).fill('mr-row notice-row unread'), 'mr-row notice-row'])
+
     // A filter hides the other kinds; «Todos» brings them back.
     const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
     await user.click(within(filters).getByRole('button', { name: 'La CI falla' }))
@@ -55,22 +60,28 @@ describe('avisos', () => {
     expect(rows()).toHaveLength(4)
 
     // A notice that arrives while the screen is open shows up and counts.
-    api.pushAvisos([aviso('n', 'comment', 'Envío con IVA', 0, { url: GH }), ...(await api.avisosApi.list())])
+    api.pushNotices([notice('n', 'comment', 'Envío con IVA', 0, { url: GH }), ...(await api.noticesApi.list())])
     expect(await screen.findByRole('button', { name: 'Avisos: 4 sin leer' })).toBeTruthy()
     expect(rows()[0]).toMatch(/Comentario nuevo.*Envío con IVA.*ahora/)
 
     // Only what an agent or an automation did tells its detail.
-    api.pushAvisos([aviso('d', 'qa', 'Envío con IVA', 0, { detail: 'a.ts' }), ...(await api.avisosApi.list())])
+    api.pushNotices([notice('d', 'qa', 'Envío con IVA', 0, { detail: 'a.ts' }), ...(await api.noticesApi.list())])
     await waitFor(() => expect(rows()[0]).toMatch(/Envío con IVA.*ahora/))
-    expect(document.querySelector('.aviso .detail')).toBeNull()
+    expect(document.querySelector('.notice-row .detail')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Marcar todo leído' }))
-    expect(api.avisosApi.markRead).toHaveBeenCalledWith('all')
+    expect(api.noticesApi.markRead).toHaveBeenCalledWith('all')
     expect((await screen.findByRole('button', { name: 'Avisos' })).textContent).toBe('Avisos')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Marcar todo leído' }).disabled).toBe(true)
+
+    // Opening one already read marks nothing.
+    vi.mocked(api.noticesApi.markRead).mockClear()
+    await user.click(within(feed()).getByRole('button', { name: /Filtro nuevo/ }))
+    expect(api.noticesApi.markRead).not.toHaveBeenCalled()
   })
 
   it('an empty feed says what will arrive and hides its controls', async () => {
-    const api = mockApi({ avisos: [] })
+    const api = mockApi({ notices: [] })
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: 'Avisos' }))
@@ -79,14 +90,14 @@ describe('avisos', () => {
     expect(screen.queryByRole('group', { name: 'Filtrar por tipo' })).toBeNull()
 
     // The first notice brings the filters and the button back.
-    api.pushAvisos([aviso('r', 'review', 'Envío con IVA', 5, { url: GH })])
+    api.pushNotices([notice('r', 'review', 'Envío con IVA', 5, { url: GH })])
     expect(await screen.findByRole('button', { name: 'Marcar todo leído' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Filtrar por tipo' })).toBeTruthy()
     expect(screen.queryByText(/^Aún no hay nada/)).toBeNull()
   })
 
   it('a quota notice that says nothing more is the general one', async () => {
-    mockApi({ avisos: [aviso('q', 'quota', '', 1)] })
+    mockApi({ notices: [notice('q', 'quota', '', 1)] })
     render(createElement(App))
     await userEvent.setup().click(await screen.findByRole('button', { name: /^Avisos/ }))
     expect(within(feed()).getByRole('button', { name: /Cuota de Claude al 80/ })).toBeTruthy()
@@ -96,14 +107,14 @@ describe('avisos', () => {
     const api = mockApi({
       mrs: lists({ review: [mr(GH, { title: 'Envío con IVA' })] }),
       workspaces: [workspace('w1', 'feat/envio', false)],
-      avisos: [
-        aviso('r', 'review', 'Envío con IVA', 1, { url: GH }),
-        aviso('g', 'comment', 'Cola de pagos', 2, { url: GONE }),
-        aviso('a', 'agent', 'feat/envio', 3, { workspaceId: 'w1' }),
-        aviso('x', 'agent', 'feat/borrada', 4, { workspaceId: 'w9' }),
-        aviso('q', 'qa', 'WEB-9', 5, { workspaceId: 'w1', vars: { p: 1, f: 0 } }),
-        aviso('z', 'quota', '', 6, { vars: { window: 'fiveHour', pct: 82, resetsAt: null } }),
-        aviso('s', 'quota', '', 7, { workspaceId: 'w1', vars: { work: 'Envío', share: 20 } })
+      notices: [
+        notice('r', 'review', 'Envío con IVA', 1, { url: GH }),
+        notice('g', 'comment', 'Cola de pagos', 2, { url: GONE }),
+        notice('a', 'agent', 'feat/envio', 3, { workspaceId: 'w1' }),
+        notice('x', 'agent', 'feat/borrada', 4, { workspaceId: 'w9' }),
+        notice('q', 'qa', 'WEB-9', 5, { workspaceId: 'w1', vars: { p: 1, f: 0 } }),
+        notice('z', 'quota', '', 6, { vars: { window: 'fiveHour', pct: 82, resetsAt: null } }),
+        notice('s', 'quota', '', 7, { workspaceId: 'w1', vars: { work: 'Envío', share: 20 } })
       ]
     })
     const user = userEvent.setup()
@@ -115,36 +126,36 @@ describe('avisos', () => {
 
     // An MR in the latest listing: marked read, its MR page opens on the MR screen (M43).
     await open(/Envío con IVA/)
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['r'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['r'])
     expect(await screen.findByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: /^MR/ })).toBeTruthy()
 
     // An MR no longer listed: read, and a word instead of a view.
     await open(/Cola de pagos/)
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['g'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['g'])
     expect((await screen.findByRole('status')).textContent).toBe('Esta MR ya no está en la lista')
     expect(screen.queryByRole('region', { name: 'Cola de pagos' })).toBeNull()
 
     // A workspace that is gone.
     await user.click(within(feed()).getByRole('button', { name: /feat\/borrada/ }))
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['x'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['x'])
     expect(screen.getByRole('status').textContent).toBe('Ese trabajo ya no está')
 
     // The quota opens nothing beyond marking it read.
     await user.click(within(feed()).getByRole('button', { name: /Cuota de Claude al 80/ }))
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['z'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['z'])
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByRole('list', { name: 'Avisos' })).toBeTruthy()
 
     // A QA notice opens that work's QA screen.
     await user.click(within(feed()).getByRole('button', { name: /QA terminada en WEB-9/ }))
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['q'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['q'])
     expect(screen.getByRole('button', { name: 'QA' }).getAttribute('aria-current')).toBe('page')
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
 
     // A live workspace: selected on the Trabajo screen.
     await user.click(within(feed()).getByRole('button', { name: /feat\/envio/ }))
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['a'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['a'])
     expect(api.menuApi.setState).toHaveBeenLastCalledWith('w1', 1)
     expect(screen.queryByRole('list', { name: 'Avisos' })).toBeNull()
     // Only shown: nothing asks to close it.
@@ -153,7 +164,7 @@ describe('avisos', () => {
     // A share that is spent opens its work.
     await user.click(screen.getByRole('button', { name: /^Avisos/ }))
     await user.click(within(feed()).getByRole('button', { name: /Envío ha gastado su parte de la semana/ }))
-    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['s'])
+    expect(api.noticesApi.markRead).toHaveBeenLastCalledWith(['s'])
     expect(await screen.findByRole('button', { name: /^Modelo y esfuerzo/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Trabajo' }).getAttribute('aria-current')).toBe('page')
   })
@@ -162,18 +173,18 @@ describe('avisos', () => {
 describe('avisos badge', () => {
   it('the badge counts what waits for you', async () => {
     mockApi({
-      avisos: [
+      notices: [
         // Two agent notices of one workspace (an old one from before V18) count once; another workspace once more.
-        aviso('a1', 'ask', 'WEB-1', 1, { workspaceId: 'w1' }),
-        aviso('a2', 'agent', 'feat/w1', 30, { workspaceId: 'w1' }),
-        aviso('a3', 'done', 'WEB-2', 2, { workspaceId: 'w2' }),
-        aviso('a5', 'stuck', 'WEB-2', 3, { workspaceId: 'w2', detail: 'Atascado en pnpm test' }),
-        aviso('a4', 'idle', 'WEB-3', 2, { workspaceId: 'w3', read: true }),
+        notice('a1', 'ask', 'WEB-1', 1, { workspaceId: 'w1' }),
+        notice('a2', 'agent', 'feat/w1', 30, { workspaceId: 'w1' }),
+        notice('a3', 'done', 'WEB-2', 2, { workspaceId: 'w2' }),
+        notice('a5', 'stuck', 'WEB-2', 3, { workspaceId: 'w2', detail: 'Atascado en pnpm test' }),
+        notice('a4', 'idle', 'WEB-3', 2, { workspaceId: 'w3', read: true }),
         // Everything else counts once per notice.
-        aviso('s1', 'stopped', 'WEB-1', 3, { workspaceId: 'w1' }),
-        aviso('r1', 'review', 'Envío con IVA', 4, { url: GH }),
-        aviso('q1', 'quota', '', 5),
-        aviso('r2', 'comment', 'Leído', 6, { url: GH, read: true })
+        notice('s1', 'stopped', 'WEB-1', 3, { workspaceId: 'w1' }),
+        notice('r1', 'review', 'Envío con IVA', 4, { url: GH }),
+        notice('q1', 'quota', '', 5),
+        notice('r2', 'comment', 'Leído', 6, { url: GH, read: true })
       ]
     })
     render(createElement(App))
@@ -182,13 +193,45 @@ describe('avisos badge', () => {
 })
 
 describe('avisos kinds', () => {
+  it('a grouped notice of the Mac opens the feed', async () => {
+    mockApi({ notices: [notice('r', 'review', 'Envío con IVA', 5, { url: GH })] })
+    let open: Parameters<typeof window.atril.notify.onOpen>[0] = () => undefined
+    window.atril.notify.onOpen = (cb) => {
+      open = cb
+      return () => undefined
+    }
+    render(createElement(App))
+    await screen.findByRole('button', { name: 'Avisos: 1 sin leer' })
+    act(() => open({ kind: 'notices' }))
+    expect(rows()).toEqual([expect.stringMatching(/Envío con IVA/)])
+  })
+
+  it('a work on screen has its questions seen, and only on screen', async () => {
+    // A live work mounts its terminal.
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+    const none = mockApi()
+    render(createElement(App))
+    await act(async () => undefined)
+    expect(none.noticesApi.seen).not.toHaveBeenCalled()
+    cleanup()
+
+    const api = mockApi({ workspaces: [workspace('w1', 'feat/cola'), workspace('w2', 'feat/iva')] })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^feat\/iva/ }))
+    await waitFor(() => expect(api.noticesApi.seen).toHaveBeenLastCalledWith('w2'))
+    vi.mocked(api.noticesApi.seen).mockClear()
+    await user.click(screen.getByRole('button', { name: /^Avisos/ }))
+    expect(api.noticesApi.seen).not.toHaveBeenCalled()
+  })
+
   it('merged, closed and gone open the forge', async () => {
     const api = mockApi({
       mrs: lists({ mine: [mr(GH)] }),
-      avisos: [
-        aviso('m', 'merged', 'Cola de pagos', 1, { url: GONE }),
-        aviso('c', 'closed', 'Envío con IVA', 2, { url: GH }),
-        aviso('g', 'gone', 'Filtro nuevo', 3, { url: GONE })
+      notices: [
+        notice('m', 'merged', 'Cola de pagos', 1, { url: GONE }),
+        notice('c', 'closed', 'Envío con IVA', 2, { url: GH }),
+        notice('g', 'gone', 'Filtro nuevo', 3, { url: GONE })
       ]
     })
     const user = userEvent.setup()
@@ -196,7 +239,7 @@ describe('avisos kinds', () => {
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
     for (const [id, title, url] of [['m', /Cola de pagos/, GONE], ['c', /Envío con IVA/, GH], ['g', /Filtro nuevo/, GONE]] as const) {
       await user.click(within(feed()).getByRole('button', { name: title }))
-      expect(api.avisosApi.markRead).toHaveBeenLastCalledWith([id])
+      expect(api.noticesApi.markRead).toHaveBeenLastCalledWith([id])
       // In the browser, even when the MR is still listed: it is no longer open.
       expect(api.mrApi.open).toHaveBeenLastCalledWith(url)
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -208,10 +251,10 @@ describe('avisos kinds', () => {
   it('a question keeps what it asked', async () => {
     mockApi({
       workspaces: [workspace('w1', 'feat/envio'), workspace('w2', 'feat/iva'), workspace('w3', 'feat/sin')],
-      avisos: [
-        aviso('a', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: ¿Uso <b>la tabla</b> del BOE?' }),
-        aviso('d', 'done', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Claude dice: Plan listo, 9 tareas.' }),
-        aviso('n', 'ask', 'WEB-3', 3, { workspaceId: 'w3' })
+      notices: [
+        notice('a', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: ¿Uso <b>la tabla</b> del BOE?' }),
+        notice('d', 'done', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Claude dice: Plan listo, 9 tareas.' }),
+        notice('n', 'ask', 'WEB-3', 3, { workspaceId: 'w3' })
       ]
     })
     const user = userEvent.setup()
@@ -227,14 +270,14 @@ describe('avisos kinds', () => {
 
     // Localised as the needs-you body is: Atril's prefix in English, Claude's words as written.
     cleanup()
-    mockApi({ ui: { language: 'en' }, avisos: [aviso('a', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: ¿Uso la tabla del BOE?' })] })
+    mockApi({ ui: { language: 'en' }, notices: [notice('a', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: ¿Uso la tabla del BOE?' })] })
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Notices/ }))
     expect(within(screen.getByRole('list', { name: 'Notices' })).getByText('Asks you: ¿Uso la tabla del BOE?')).toBeTruthy()
   })
 
   it('a stuck notice says its work is stuck', async () => {
-    mockApi({ avisos: [aviso('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
+    mockApi({ notices: [notice('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
@@ -243,7 +286,7 @@ describe('avisos kinds', () => {
     expect(within(screen.getByRole('group', { name: 'Filtrar por tipo' })).getByRole('button', { name: 'Atascado' })).toBeTruthy()
     // In English, Atril's words are translated and the command kept.
     cleanup()
-    mockApi({ ui: { language: 'en' }, avisos: [aviso('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
+    mockApi({ ui: { language: 'en' }, notices: [notice('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Notices/ }))
     expect(within(screen.getByRole('list', { name: 'Notices' })).getByText('Stuck on pnpm test')).toBeTruthy()
@@ -252,20 +295,20 @@ describe('avisos kinds', () => {
   it('every kind has its label and its filter', async () => {
     const w = { workspaceId: 'w1' }
     mockApi({
-      avisos: [
-        aviso('1', 'ask', 'WEB-1', 1, w),
-        aviso('2', 'done', 'WEB-2', 2, { workspaceId: 'w2' }),
-        aviso('3', 'stopped', 'WEB-3', 3, { workspaceId: 'w3' }),
-        aviso('4', 'idle', 'WEB-4', 4, { workspaceId: 'w4', vars: { m: 15 } }),
-        aviso('5', 'radar', 'WEB-5', 5, { workspaceId: 'w5', vars: { b: 'WEB-6', file: 'src/a.ts', more: 0 } }),
-        aviso('6', 'qa', 'WEB-6', 6, { workspaceId: 'w6', vars: { p: 5, f: 1 } }),
-        aviso('7', 'cipass', 'Envío con IVA', 7, { url: GH }),
-        aviso('8', 'merged', 'Cola de pagos', 8, { url: GONE }),
-        aviso('9', 'closed', 'Filtro nuevo', 9, { url: GONE }),
-        aviso('10', 'review', 'Revisa esto', 10, { url: GH }),
-        aviso('11', 'following', 'La sigues', 11, { url: GH }),
-        aviso('12', 'gone', 'Se fue', 12, { url: GONE }),
-        aviso('13', 'quota', '80', 13)
+      notices: [
+        notice('1', 'ask', 'WEB-1', 1, w),
+        notice('2', 'done', 'WEB-2', 2, { workspaceId: 'w2' }),
+        notice('3', 'stopped', 'WEB-3', 3, { workspaceId: 'w3' }),
+        notice('4', 'idle', 'WEB-4', 4, { workspaceId: 'w4', vars: { m: 15 } }),
+        notice('5', 'radar', 'WEB-5', 5, { workspaceId: 'w5', vars: { b: 'WEB-6', file: 'src/a.ts', more: 0 } }),
+        notice('6', 'qa', 'WEB-6', 6, { workspaceId: 'w6', vars: { p: 5, f: 1 } }),
+        notice('7', 'cipass', 'Envío con IVA', 7, { url: GH }),
+        notice('8', 'merged', 'Cola de pagos', 8, { url: GONE }),
+        notice('9', 'closed', 'Filtro nuevo', 9, { url: GONE }),
+        notice('10', 'review', 'Revisa esto', 10, { url: GH }),
+        notice('11', 'following', 'La sigues', 11, { url: GH }),
+        notice('12', 'gone', 'Se fue', 12, { url: GONE }),
+        notice('13', 'quota', '80', 13)
       ]
     })
     const user = userEvent.setup()
@@ -310,12 +353,12 @@ describe('avisos kinds', () => {
 
   it('a permission notice is tagged as a permission', async () => {
     mockApi({
-      avisos: [
-        aviso('p', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: Claude needs your permission to use Bash' }),
-        aviso('q', 'ask', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Te pregunta: ¿Uso la tabla del BOE?' }),
-        aviso('r', 'ask', 'WEB-3', 3, { workspaceId: 'w3' }),
+      notices: [
+        notice('p', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: Claude needs your permission to use Bash' }),
+        notice('q', 'ask', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Te pregunta: ¿Uso la tabla del BOE?' }),
+        notice('r', 'ask', 'WEB-3', 3, { workspaceId: 'w3' }),
         // The reminder keeps the question's words, and is still a reminder.
-        aviso('s', 'idle', 'WEB-4', 4, { workspaceId: 'w4', detail: 'Te pregunta: Claude needs your permission to use Bash' })
+        notice('s', 'idle', 'WEB-4', 4, { workspaceId: 'w4', detail: 'Te pregunta: Claude needs your permission to use Bash' })
       ]
     })
     const user = userEvent.setup()
@@ -333,8 +376,11 @@ describe('avisos kinds', () => {
     const api = mockApi({
       workspaces: [workspace('w1', 'feat/cola')],
       closable: { m: 'w1' },
-      avisos: [aviso('m', 'merged', 'Cola de pagos', 1, { url: GONE, branch: 'feat/cola', project: 'acme/web' }), aviso('c', 'closed', 'Filtro nuevo', 2, { url: GH, branch: 'feat/otra', project: 'acme/web' })]
+      notices: [notice('m', 'merged', 'Cola de pagos', 1, { url: GONE, branch: 'feat/cola', project: 'acme/web' }), notice('c', 'closed', 'Filtro nuevo', 2, { url: GH, branch: 'feat/otra', project: 'acme/web' })]
     })
+    // One that cannot be asked does not take the button from the others.
+    const asked = window.atril.notices.closable
+    window.atril.notices.closable = (id) => (id === 'c' ? Promise.reject(new Error('gone')) : asked(id))
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))

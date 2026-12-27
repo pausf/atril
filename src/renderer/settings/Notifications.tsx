@@ -378,7 +378,7 @@ function When({ st, onTest, said }: { st: NotifyState; onTest: () => void; said:
   )
 }
 
-/** S37–S46: Ajustes → Notificaciones, and «Cuándo» beside it. */
+/** S37–S46: Settings → Notificaciones, and «Cuándo» beside it. */
 export function Notifications({ onMac }: { /** S53: how many kinds go to the Mac, of how many. */ onMac: (mac: number, all: number) => void }) {
   const t = useT()
   const { s, save, failed } = useNotifySettings()

@@ -1,7 +1,7 @@
 import type { AgentState, JiraIssue, MrLists, Palette, Theme, WorkspaceView } from '../../preload/api'
 import { stateOf } from '../agents'
 import { translate, type LangChoice } from '../../preload/i18n'
-import type { ConnectionId } from '../settings/Ajustes'
+import type { ConnectionId } from '../settings/Settings'
 import type { Screen } from '../components/Rail'
 
 export type ItemKind = 'screen' | 'action' | 'workspace' | 'mr' | 'task'
@@ -59,7 +59,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['mr', (t) => t('MR')],
     ['libretto', (t) => t('Libretto')],
     ['qa', (t) => t('QA')],
-    ['avisos', (t) => t('Notices')],
+    ['notices', (t) => t('Notices')],
     ['automations', (t) => t('Automations')],
     ['bots', (t) => t('Bots')],
     ['skills', (t) => t('Skills')],
@@ -75,7 +75,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['theme-dark', (t) => t('Dark theme'), () => s.setTheme('dark')],
     ['theme-auto', (t) => t('Auto theme'), () => s.setTheme('auto')],
     ['palette-original', (t) => t('Original palette'), () => s.setPalette('original')],
-    ['palette-grafito', (t) => t('Graphite palette'), () => s.setPalette('grafito')],
+    ['palette-graphite', (t) => t('Graphite palette'), () => s.setPalette('graphite')],
     ['lang-es', (t) => t('Language: {name}', { name: 'Español' }), () => s.setLanguage('es')], // i18n-ignore
     ['lang-en', (t) => t('Language: {name}', { name: 'English' }), () => s.setLanguage('en')],
     ['lang-system', (t) => t('Language: {name}', { name: t('System') }), () => s.setLanguage('system')],

@@ -43,7 +43,7 @@ describe('notifications card', () => {
       expect(within(g).getAllByRole('radiogroup').map((r) => r.getAttribute('aria-label'))).toEqual(labels)
     }
 
-    // Each row: its example, the «nuevo» tag where the sketch has it, Mac · Solo Avisos · Nada at the stored value.
+    // Each row: its example, the «nuevo» tag where the sketch has it, Mac · Solo Notices · Nada at the stored value.
     expect(within(row(radios(card, 'Te pregunta algo'))).getByText('WEB-3535 · Te pregunta: ¿Uso la tabla del BOE o la de la API?')).toBeTruthy()
     expect(within(row(radios(card, 'Fusionada o cerrada'))).getByText('Migrar el cron de stock a colas · fusionada. Cerrar su trabajo ›')).toBeTruthy()
     expect(within(row(radios(card, 'Cuota de Claude al 80 %'))).getByText('5 h al 82 % · se reinicia a las 14:00')).toBeTruthy()
@@ -123,7 +123,7 @@ describe('notifications card', () => {
     const stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }
     const { user, card, api } = await open({}, stored)
     const head = (name: string): HTMLElement => within(within(card).getByRole('region', { name })).getByRole('button', { expanded: true })
-    // Defaults: agents 6 to the Mac and 2 only in Avisos; MR 1 and 6; the account 1 and none.
+    // Defaults: agents 6 to the Mac and 2 only in Notices; MR 1 and 6; the account 1 and none.
     expect(head('Tus agentes').textContent).toMatch(/8 tipos · 6 al Mac · 2 solo en Avisos$/)
     expect(head('Tus MR').textContent).toMatch(/7 tipos · 1 al Mac · 6 solo en Avisos$/)
     expect(head('Tu cuenta').textContent).toMatch(/1 tipo · 1 al Mac$/)

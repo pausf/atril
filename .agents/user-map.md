@@ -10,7 +10,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `mr` · MR (MR): your merge/pull requests in three lists; page with code, threads, score and review tools.
 - `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
-- `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
+- `notices` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
 - `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found.
 - `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (character, colour, own picture, name, title, description, instructions). Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
@@ -93,14 +93,14 @@ Selectors:
 - `getByRole('group', { name: 'Trabajos' })`, `getByRole('group', { name: 'Objetivos' })`
 - `getByRole('button', { name: 'Probar en vivo' })`, `getByRole('button', { name: /Ver .* en grande/ })`
 
-## Avisos (`avisos`)
+## Avisos (`notices`)
 
 Reach: rail click (badge «Avisos: n sin leer»), palette «Avisos», clicking a Mac notification.
 - Header «Avisos», «Marcar todo leído»; filter group «Filtrar por tipo» (`Todos` + kinds: Agente, MR…).
 - Feed rows: te necesita, te pregunta, CI falla, Comentario nuevo, Te piden revisión, Cuota de Claude… Click goes to the MR or workspace and marks it read; «Cerrar su trabajo» on stopped works.
-- Snapshot `avisos` shows a fake feed.
+- Snapshot `notices` shows a fake feed.
 Selectors:
-- `[data-tour="avisos"]`, `.avisos-filter`, `.avisos-list`
+- `[data-tour="notices"]`, `.notices-filter`, `.notices-list`
 - `getByRole('list', { name: 'Avisos' })`, `getByRole('group', { name: 'Filtrar por tipo' })`
 - `getByRole('button', { name: 'Marcar todo leído' })`
 
@@ -145,7 +145,7 @@ Reach: rail click (last item), session chip top right, «Ir a Ajustes» links, p
 - «Repos»: list with mode select, «Harness», «Archivos que se copian», «Quitar el repo»; buttons «＋ Añadir repo…», «＋ Crear repo…».
 - «Apariencia»: Tema, doce tarjetas (`.th-card`): Original, Grafito y diez de un solo lado; con los dos primeros, además Claro / Oscuro / Automático.
 - «Idioma» (Sistema / Español / English), «Notificaciones» (switches, quiet hours), «Diagnóstico» («Copiar diagnóstico»), «Fallos» (switch, consent dialog).
-- Snapshot views `settings-board`, `create-repo`, `ajustes-fallos`, `ajustes-harness`.
+- Snapshot views `settings-board`, `create-repo`, `settings-crashes`, `settings-harness`.
 Selectors:
 - `[data-tour="connections"]`, `[data-tour="repos"]`, `[data-tour="appearance"]`, `[data-tour="session"]`
 - `getByRole('group', { name: 'Paleta' })`, `getByRole('group', { name: 'Tema' })`, `getByRole('group', { name: 'Idioma' })`
@@ -179,7 +179,7 @@ Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', 
 ## Tour
 
 Opens with Help → Tutorial, palette «Tutorial», or automatically on first launch (snapshot `tour<N>` starts at step N). Dialog `role="dialog"` labelled `tour-title`: welcome card «Bienvenido a Atril» with «Saltar» and «Enséñamelo · 3 min»; then steps with «Atrás», «Siguiente», «Terminar», «Saltar», «Paso {n} de {total}». Keys: arrows, Enter, Esc.
-Steps (`data-tour` targets, in order): `rail`, `next-up`, `new-work`, `workspaces`, `terminal`, `flow`, `stages`, `flow-checklist`, `flow-subagents`, `activity`, `tasks`, `start-mode`, `new-task`, `mr`, `mr-tools`, `avisos`, `libretto`, `qa`, `doctor`, `palette`, `usage`, `session`, `connections`, `repos`, `appearance`. Optional steps are skipped when their element is absent; the tour switches screens by itself.
+Steps (`data-tour` targets, in order): `rail`, `next-up`, `new-work`, `workspaces`, `terminal`, `flow`, `stages`, `flow-checklist`, `flow-subagents`, `activity`, `tasks`, `start-mode`, `new-task`, `mr`, `mr-tools`, `notices`, `libretto`, `qa`, `doctor`, `palette`, `usage`, `session`, `connections`, `repos`, `appearance`. Optional steps are skipped when their element is absent; the tour switches screens by itself.
 
 ## Command palette
 
@@ -206,7 +206,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |
 | QA: Cómo lo probó, Marcar como bug, Qué irá a la MR, captura grande | «Ver cómo», «Marcar como bug», «Publicar en la MR», thumbnail | «Pasar al agente del trabajo», «Crear en Jira», «Enviar {n} imágenes», «Cerrar» |
 | Skills: Nueva skill, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Cambiar», «Descartar», «Seguir editando» |
-| ¿Enviar los fallos a GitHub? (`Fallos`) | Ajustes «Fallos» switch (snapshot `ajustes-fallos`) | «Activar», «Cancelar» |
+| ¿Enviar los fallos a GitHub? (`Crashes`) | Ajustes «Fallos» switch (snapshot `settings-crashes`) | «Activar», «Cancelar» |
 | Herramientas que faltan (popover) | Red top-bar chip (`[data-tour="doctor"]`, snapshot `doctor`) | «Copiar», «Instalar», «Volver a comprobar» |
 
 ## Shortcuts
@@ -232,11 +232,11 @@ Help → «Tutorial» has no accelerator. In MR pages `J` / `K` move to the next
 ## Snapshot views
 
 Names App.tsx accepts from `snapshotView()` (set `ATRIL_SNAPSHOT_VIEW`):
-- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `automations` Automatizaciones; `bots` Bots; `skills` Skills; `settings` Ajustes.
-- `skills-estado` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` the «Por instalar» tab; `skills-uso` a skill's usage.
+- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `notices` Avisos; `automations` Automatizaciones; `bots` Bots; `skills` Skills; `settings` Ajustes.
+- `skills-state` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` the «Por instalar» tab; `skills-usage` a skill's usage.
 - `mr-score`, `mr-thread`, `mr-lens` MR screen with the first «Mías» row open (score, threads, Libretto drafts).
 - `tasks-board` Tareas with a fake board.
-- `settings-board` Ajustes with the Jira card and a picked board; `create-repo` Ajustes with «Crear repo» open; `ajustes-fallos` Ajustes with the failures consent dialog; `ajustes-harness` Ajustes with every healthy repo's Harness card open.
+- `settings-board` Ajustes with the Jira card and a picked board; `create-repo` Ajustes with «Crear repo» open; `settings-crashes` Ajustes with the failures consent dialog; `settings-harness` Ajustes with every healthy repo's Harness card open.
 - `tasks-own` Tareas with the new-task dialog; `tasks-refine` same with «Afinar la petición» answered.
 - `palette` palette open with query `listado`; `focus` focus mode on the first work; `overview` «Todos» view.
 - `start` Tareas with the Empezar dialog on a fake issue.

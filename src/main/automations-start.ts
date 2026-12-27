@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Automation, AutomationRun, Aviso, ForgeId, MrLists, UsageResult } from '../preload/api'
+import type { Automation, AutomationRun, Notice, ForgeId, MrLists, UsageResult } from '../preload/api'
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
 import { remoteNaming, reposNaming } from './forge/openmr'
@@ -79,7 +79,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
   return {
     ...autos,
     /** AU3: what a listing found out, muted or not. */
-    found: (items: Pick<Aviso, 'kind' | 'project' | 'url'>[]): Promise<void> => {
+    found: (items: Pick<Notice, 'kind' | 'project' | 'url'>[]): Promise<void> => {
       // One after the other: two of the same project at once would be the same automation twice.
       for (const { kind, project, url } of items)
         if ((kind === 'merged' || kind === 'ci') && project && url)

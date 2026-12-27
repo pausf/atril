@@ -19,7 +19,7 @@ describe('qa section', () => {
   it('the panel shows no qa section', async () => {
     const api = mockApi({
       workspaces: [workspace('aaaaaaa1', 'PF-1', false)],
-      flow: { stage: 'construir', change: 'add-x', others: [] },
+      flow: { stage: 'build', change: 'add-x', others: [] },
       qa: { aaaaaaa1: { target: null, live: false, shots: [] } }
     })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
