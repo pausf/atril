@@ -71,6 +71,8 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
   Proof: src/renderer/pods/rollout.test.tsx a deployment is followed in its namespace
   Proof: src/renderer/pods/rollout.test.tsx one that is stuck paused or done says so
   Proof: src/renderer/pods/rollout.test.tsx another cluster's are not shown
+  Proof: src/renderer/pods/rollout.test.tsx the lines go when the cluster does not answer
+  Proof: src/renderer/pods/rollout.test.tsx only the last answer counts, and only while it is looked at
 - **P78** When a line of these is pressed, the screen shall open a pod of that Deployment: the first that is down, else the one born last; one with no pods shall not be a button.
   Proof: src/renderer/pods/rollout.test.tsx a press opens one of its pods
 - **P79** When a watched Deployment that was not stuck becomes stuck and is not down, main shall file one notice, `pod`, «{name} no termina de desplegarse», with its namespace and its cluster, and none more until it is no longer stuck, not even after Atril opens again; then it shall mark it as read, unless it is down: the notice of a fall is read only when it is well (P20), and with it any other of the same thing. What its first round finds stuck, or gets stuck while down, shall be kept with no notice, then or later, and what cannot be read shall leave it as it was. It has the row of Settings and the filter of a fall (P30), and in the list of notices it says «Atascado».
@@ -138,3 +140,7 @@ None.
 
 - [ ] what is being deployed is read and shown in its namespace, and other AIs can ask it · Closes: P1, P74, P75, P76, P77, P78, P81
 - [ ] a watched one that gets stuck is told once · waits on box 1 · Closes: P22, P79, P80
+
+## Review findings
+
+A cold reviewer ran every proof, all green, and found four faults, fixed: the lines of what was being deployed stayed when the pods stopped answering; going to another cluster and back took a late answer as the last; they could be asked with the window hidden; and the test of one unmarked while its deployment was asked unmarked it before.

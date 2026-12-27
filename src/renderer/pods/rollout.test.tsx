@@ -93,3 +93,34 @@ it('a press opens one of its pods', async () => {
   expect(within(group()!).queryByRole('button', { name: /^none/ })).toBeNull()
   expect(lines()[2]).toMatch(/^none/)
 })
+
+it('the lines go when the cluster does not answer', async () => {
+  const { asked, again } = await boot([going()])
+  expect(lines()).toHaveLength(1)
+  vi.mocked(window.atril.pods.list).mockResolvedValueOnce({ trouble: 'silent', detail: '' })
+  await again()
+  expect([group(), screen.getByRole('region', { name: 'pay' })]).toEqual([null, expect.anything()])
+  await again()
+  expect([lines().length, asked.mock.calls.length]).toEqual([1, 2])
+})
+
+it('only the last answer counts, and only while it is looked at', async () => {
+  const waits: ((r: PodRollout[]) => void)[] = []
+  const { user, asked, again } = await boot(() => new Promise((done) => waits.push(done)))
+  const box = screen.getByRole('combobox', { name: 'Clúster' })
+  for (const [i, c] of ['other', 'shop'].entries()) {
+    await user.selectOptions(box, c)
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(i + 2))
+  }
+  await act(async () => waits[0]!([going({ name: 'older' })]))
+  expect(group()).toBeNull()
+  await act(async () => waits[2]!([going({ name: 'newer' })]))
+  expect(lines()).toEqual(['newer3 de 5 con la versión nueva'])
+  // Hidden while the pods were on their way.
+  let answer!: () => void
+  vi.mocked(window.atril.pods.list).mockImplementationOnce(() => new Promise((done) => (answer = () => done({ pods: [pod('api-1')], only: false }))))
+  await again()
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  await act(async () => answer())
+  expect(asked).toHaveBeenCalledTimes(3)
+})
