@@ -159,6 +159,18 @@ it('what one may not see is not said to be missing', async () => {
   expect(screen.queryByText('En test tu usuario solo ve su espacio.')).toBeNull()
 })
 
+it('one who sees only what is asked for is told it once', async () => {
+  const { user, side } = await boot(async () => answer([row('x', '1', '1')], { only: [true, true], spaces: [['mail', 'pay'], ['mail', 'pay']] }))
+  await user.selectOptions(side('A').cluster, 'test')
+  expect(await screen.findByText('Elige dos entornos distintos.')).toBeDefined()
+  await user.selectOptions(side('A').ns, 'pay')
+  expect(await screen.findAllByText('En test tu usuario solo ve su espacio.')).toHaveLength(1)
+  // With the namespace chosen on both sides, there is nothing to say of the others.
+  await user.selectOptions(side('De').ns, 'mail')
+  await waitFor(() => expect(cells(screen.getByRole('table'))[0]).toEqual(['Servicio', 'test · mail', 'test · pay']))
+  expect(screen.queryByText('En test tu usuario solo ve su espacio.')).toBeNull()
+})
+
 it('with nothing apart it says so', async () => {
   let rows = [row('x', '1', '1')]
   const { user, into } = await boot(async () => answer(rows))
@@ -205,6 +217,8 @@ it('what is left to go up', async () => {
   expect(within(up).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Totals', 'n0', 'n1', 'n2', 'n3'])
   expect(within(screen.getByRole('list', { name: 'Solo está en live' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['In a hurry'])
   await user.click(screen.getByRole('button', { name: '2 más' }))
+  // What was pressed is gone: the focus stays with what it brought.
+  expect(document.activeElement).toBe(up)
   expect(within(up).getAllByRole('listitem').at(-1)!.textContent).toBe('y más')
   await user.click(screen.getByRole('button', { name: 'Totals' }))
   expect(vi.mocked(window.atril.chat.open).mock.calls).toEqual([['https://x.test/1']])
@@ -215,7 +229,7 @@ it('what is left to go up', async () => {
   await user.click(api)
   expect(await screen.findByText('Las dos llevan los mismos cambios.')).toBeDefined()
   expect(screen.queryByText('Falta por subir a live')).toBeNull()
-  for (const [next, says] of [[async () => 'nowhere' as const, 'Ningún proyecto de este Mac tiene las dos versiones.'], [() => Promise.reject(new Error('odd')), 'No he podido leer lo que falta.']] as const) {
+  for (const [next, says] of [[async () => 'nowhere' as const, 'No hay un proyecto de este Mac, y solo uno, con las dos versiones.'], [() => Promise.reject(new Error('odd')), 'No he podido leer lo que falta.']] as const) {
     left = next
     await user.click(api)
     await user.click(api)
@@ -223,5 +237,6 @@ it('what is left to go up', async () => {
   }
   left = async () => 'nowhere'
   await user.click(screen.getByRole('button', { name: 'Volver a intentar' }))
-  expect(await screen.findByText('Ningún proyecto de este Mac tiene las dos versiones.')).toBeDefined()
+  expect(document.activeElement).toBe(api)
+  expect(await screen.findByText('No hay un proyecto de este Mac, y solo uno, con las dos versiones.')).toBeDefined()
 })

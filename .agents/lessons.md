@@ -3115,3 +3115,33 @@ Class: nit · sometimes · self-heals
 
 An answer half empty was taken as an answer, and its next turn was hours away. How long until it is asked again depends on what came.
 Check: src/main/podahead.test.ts «a certificate that ends»
+
+## 2026-12-27 · pods-compare · 6→7
+Class: should-fix · sometimes · sticks
+
+Two questions to one place were joined to ask once, and their answers were never taken apart again. What is asked for two is given back to each its own.
+Check: src/main/podcompare.test.ts «two environments side by side»
+
+## 2026-12-27 · pods-compare · 6→7
+Class: should-fix · sometimes · sticks
+
+A button that goes away with its own press leaves the focus on nothing, and Escape with nobody to hear it. Whoever takes away what was pressed says first where the focus goes.
+Check: src/renderer/pods/compare.test.tsx «what is left to go up»
+
+## 2026-12-27 · pods-compare · 6→7
+Class: nit · rare · sticks
+
+One failure for both sides was told as of the first. When an answer names who failed, a test makes the second fail.
+Check: src/main/podcompare.test.ts «a side that cannot be read is said»
+
+## 2026-12-27 · pods-compare · 6→7
+Class: nit · sometimes · sticks
+
+A sentence written for each side was repeated when both were one place, and said when it did not apply. What is said of a thing is said once for each thing, not for each place where it shows.
+Check: src/renderer/pods/compare.test.tsx «one who sees only what is asked for is told it once»
+
+## 2026-12-27 · pods-compare · 6→7
+Class: nit · rare · sticks
+
+«None» was said for «none or several». A sentence for an answer that covers two cases is true in both.
+Check: src/renderer/pods/compare.test.tsx «what is left to go up»

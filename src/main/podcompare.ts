@@ -2,7 +2,7 @@ import type { PodCompare, PodsProblem, PodVersions } from '../preload/api'
 import { asked } from './kubelogin'
 import { imageOf } from './podchange'
 import { ask, known, NAME, troubleOf, wrong } from './pods'
-import type { Runner } from './run'
+import type { Runner, RunResult } from './run'
 
 interface Container {
   image: string
@@ -23,16 +23,29 @@ async function sideOf(side: unknown, run: Runner): Promise<Side> {
   return { cluster: await known(cluster, run), ns }
 }
 
-/** P96: every Deployment of a cluster or, when not let see them all, those of these namespaces. */
-const read = (cluster: string, spaces: (string | undefined)[], pressed: boolean, run: Runner) =>
-  asked<{ items: Deployment[]; only: boolean }>(cluster, run, pressed, async () => {
+interface Read {
+  items: Deployment[]
+  /** It only sees the namespace it asked for, or its own. */
+  only: boolean
+  /** Every namespace seen of its cluster. */
+  spaces: string[]
+}
+const spacesOf = (items: Deployment[]): string[] => [...new Set(items.map((d) => d.metadata.namespace))].sort()
+
+/** P96: of each of these sides of one cluster, its Deployments, or why they could not be read. */
+async function read(cluster: string, spaces: (string | undefined)[], pressed: boolean, run: Runner): Promise<(Read | PodsProblem)[]> {
+  const got = await asked<{ all: (Read | PodsProblem)[] }>(cluster, run, pressed, async () => {
     const get = (...where: string[]) => ask(run, cluster, ['get', 'deployments', ...where, '-o', 'json'])
-    const all = await get('--all-namespaces')
-    const only = all.code !== 0 && troubleOf(all) === 'not-allowed'
-    const got = only ? await Promise.all([...new Set(spaces)].map((ns) => get(...(ns ? [`--namespace=${ns}`] : [])))) : [all]
-    const bad = got.find((r) => r.code !== 0)
-    return bad ? wrong(bad) : { items: got.flatMap((r) => (JSON.parse(r.stdout) as { items: Deployment[] }).items), only }
+    const items = (r: RunResult) => (JSON.parse(r.stdout) as { items: Deployment[] }).items
+    const whole = await get('--all-namespaces')
+    if (whole.code === 0) return { all: spaces.map((ns) => ({ items: items(whole).filter((d) => !ns || d.metadata.namespace === ns), only: false, spaces: spacesOf(items(whole)) })) }
+    if (troubleOf(whole) !== 'not-allowed') return wrong(whole)
+    const each = new Map(await Promise.all([...new Set(spaces)].map(async (ns) => [ns, await get(...(ns ? [`--namespace=${ns}`] : []))] as const)))
+    const seen = spacesOf([...each.values()].flatMap((r) => (r.code === 0 ? items(r) : [])))
+    return { all: spaces.map((ns) => each.get(ns)!).map((r) => (r.code === 0 ? { items: items(r), only: true, spaces: seen } : wrong(r))) }
   })
+  return 'trouble' in got ? spaces.map(() => got) : got.all
+}
 
 /** P97: its images by the last part of their name, each version once. */
 function imagesOf(of: Deployment | undefined): Map<string, Image[]> {
@@ -73,24 +86,22 @@ function rowOf(from: Deployment | undefined, to: Deployment | undefined): PodVer
 /** P96, P97: the versions of two environments, side by side. */
 export async function compareSides(one: unknown, other: unknown, pressed: boolean, run: Runner): Promise<PodCompare> {
   const [from, to] = [await sideOf(one, run), await sideOf(other, run)]
-  const reading = read(from.cluster, from.cluster === to.cluster ? [from.ns, to.ns] : [from.ns], pressed, run)
-  const got = await Promise.all([reading, from.cluster === to.cluster ? reading : read(to.cluster, [to.ns], pressed, run)])
+  // One cluster is asked once, for both.
+  const got = from.cluster === to.cluster ? await read(from.cluster, [from.ns, to.ns], pressed, run) : (await Promise.all([from, to].map((s) => read(s.cluster, [s.ns], pressed, run)))).flat()
   const at = got.findIndex((g) => 'trouble' in g)
   if (at >= 0) return { ...(got[at] as PodsProblem), side: at as 0 | 1 }
-  const [a, b] = got as [{ items: Deployment[]; only: boolean }, { items: Deployment[]; only: boolean }]
+  const [a, b] = got as [Read, Read]
   const whole = !from.ns && !to.ns
-  const group = ({ items }: typeof a, { ns }: Side): Map<string, Deployment[]> => {
+  const group = ({ items }: Read): Map<string, Deployment[]> => {
     const all = new Map<string, Deployment[]>()
     for (const d of items) {
-      if (ns && d.metadata.namespace !== ns) continue
       const key = whole ? `${d.metadata.namespace}/${d.metadata.name}` : d.metadata.name
       all.set(key, [...(all.get(key) ?? []), d])
     }
     return all
   }
-  const [ours, theirs] = [group(a, from), group(b, to)]
-  const spaces = ({ items }: typeof a): string[] => [...new Set(items.map((d) => d.metadata.namespace))].sort()
+  const [ours, theirs] = [group(a), group(b)]
   const rows = [...new Set([...ours.keys(), ...theirs.keys()])].flatMap((key) => (ours.get(key) ?? [undefined]).flatMap((x) => (theirs.get(key) ?? [undefined]).map((y) => rowOf(x, y))))
   const order = ({ name, ns }: PodVersions): string => [name, ns[0] || ns[1], ns[1]].join(' ')
-  return { spaces: [spaces(a), spaces(b)], only: [a.only, b.only], rows: rows.sort((x, y) => order(x).localeCompare(order(y))) }
+  return { spaces: [a.spaces, b.spaces], only: [a.only, b.only], rows: rows.sort((x, y) => order(x).localeCompare(order(y))) }
 }

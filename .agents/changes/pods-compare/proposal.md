@@ -54,7 +54,7 @@ Out: deploying or promoting; StatefulSets, and what is not a version (settings, 
 
 ## Verification criteria
 
-- **P96** When two environments are asked for, each a cluster and, if wanted, one of its namespaces, main shall read the Deployments of each cluster once (`--all-namespaces`; if that is not allowed, those of the namespace asked for, or of the context's own) and answer, of each side, its namespaces and whether it only sees one, and a row for every name in either: its namespace on each side and the images of its containers, those that start first included, and nothing else of it. Rows shall be matched by name and namespace when neither side has one chosen, and by name when one has; if the other side then has the name in several, each shall be a row. If a side cannot be read, then it shall answer its trouble and which side it was.
+- **P96** When two environments are asked for, each a cluster and, if wanted, one of its namespaces, main shall read the Deployments of each cluster once (`--all-namespaces`; if that is not allowed, those of the namespace asked for, or of the context's own) and answer, of each side, its namespaces and whether it only sees one, and a row for every name in either: its namespace on each side and the images of its containers, those that start first included, and nothing else of it. Rows shall be matched by name and namespace when neither side has one chosen, and by name when one has; if the other side then has the name in several, each shall be a row. If a side cannot be read, then it shall answer its trouble and which side it was. Of a cluster not all of which may be seen, a side with no namespace chosen shall be the context's own, and nothing that was read for the other side.
   Proof: src/main/podcompare.test.ts two environments side by side
   Proof: src/main/podcompare.test.ts a side that cannot be read is said
 - **P97** Images shall be paired by the last part of their name, whatever their registry and their container, and be the same with the same tag, or with the same digest when both give one; a row shall be the same when all of its images are. Of an image that is not the same it shall say its version on each side: the tag, or the digest when the tags are equal or missing, and nothing on a side that does not have it.
@@ -67,10 +67,10 @@ Out: deploying or promoting; StatefulSets, and what is not a version (settings, 
 - **P103** The two choices shall be kept, on disk too, and be there the next time; a cluster that kubectl no longer has shall count as not chosen.
   Proof: src/renderer/pods/compare.test.tsx the choices are there the next time
   Proof: src/main/ui.test.ts the environments compared are kept
-- **P100** It shall list first the services that are not the same, with the version of each side in its column, then those that are only in one, with «No está», or «No se ve desde aquí» when the other side only sees one namespace, and the rest in one line that says how many are the same and opens on a press; if all are the same, then it shall say so. A side that only sees one namespace shall be said, and one that cannot be read shall show its trouble as P7 and P46 do, always with «Volver a mirar» after signing in.
+- **P100** It shall list first the services that are not the same, with the version of each side in its column, then those that are only in one, with «No está», or «No se ve desde aquí» when the other side only sees one namespace, and the rest in one line that says how many are the same and opens on a press; if all are the same, then it shall say so. A side with no namespace chosen that only sees its own shall be said, once for each cluster, and one that cannot be read shall show its trouble as P7 and P46 do, always with «Volver a mirar» after signing in.
   Proof: src/renderer/pods/compare.test.tsx what is not the same comes first
   Proof: src/renderer/pods/compare.test.tsx a cluster that cannot be read says how to fix it
-- **P101** Where a service has one image that is not the same, on both sides and with different tags, pressing it shall unfold under it what is left to go up to «A», and apart what «A» has and «De» has not, each with a link to its MR; «Las dos llevan los mismos cambios» with neither; or that no project of this Mac has both versions. The others shall not be pressed.
+- **P101** Where a service has one image that is not the same, on both sides and with different tags, pressing it shall unfold under it what is left to go up to «A», and apart what «A» has and «De» has not, each with a link to its MR; «Las dos llevan los mismos cambios» with neither; or that there is not one project of this Mac, and only one, with both versions. When what was pressed in it goes, the focus shall stay in it or on its service. The others shall not be pressed.
   Proof: src/renderer/pods/compare.test.tsx what is left to go up
 - **P102** The door of the MCP shall offer both as tools that only look, `compare_environments` and `left_to_deploy`.
   Proof: src/main/mcp/tools.test.ts another AI compares two environments
@@ -119,3 +119,7 @@ None.
 ## Checklist
 
 - [ ] two environments side by side, and what is left to go up between them · Closes: P96, P97, P98, P99, P100, P101, P102, P103
+
+## Review findings
+
+A cold reviewer ran every proof, all green, and found five faults, all fixed. For a person who may not see a whole cluster, its two sides shared what was read for both, so a service could be said four times, or to be where it is not; and the side that failed was always told as the first. The focus was lost when «more» or «Try again» went with what they brought. That one only sees a namespace was said twice. And two projects with both versions were told as none.

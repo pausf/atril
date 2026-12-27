@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PodChange, PodCommits } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { ago } from '../flow/ActivityFeed'
@@ -10,10 +10,16 @@ const FIRST = 5
 export function CommitList({ label, commits, more }: { label: string } & Omit<PodCommits, 'project'>) {
   const t = useT()
   const [all, setAll] = useState(false)
+  const list = useRef<HTMLUListElement>(null)
+  // The button goes: the focus stays with what it brought.
+  const showAll = (): void => {
+    list.current!.focus()
+    setAll(true)
+  }
   const rest = commits.length - FIRST
   return (
     <>
-      <ul aria-label={label}>
+      <ul ref={list} aria-label={label} tabIndex={-1}>
         {commits.slice(0, all ? undefined : FIRST).map((c, i) => (
           <li key={i}>
             {c.url ? (
@@ -28,7 +34,7 @@ export function CommitList({ label, commits, more }: { label: string } & Omit<Po
         {all && more && <li>{t('and more')}</li>}
       </ul>
       {!all && rest > 0 && (
-        <button type="button" className="linklike" onClick={() => setAll(true)}>
+        <button type="button" className="linklike" onClick={showAll}>
           {t('{n} more', { n: rest })}
         </button>
       )}

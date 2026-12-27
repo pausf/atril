@@ -12,7 +12,7 @@ export interface Sides {
 const NOBODY: PodSide = { cluster: '' }
 
 /** P101: what there is between the two versions of a service, both ways. Mounted for one. */
-function Left({ of: [from, to], name }: { of: [string, string]; /** Where it would go up to. */ name: string }) {
+function Left({ of: [from, to], name, onAgain }: { of: [string, string]; /** Where it would go up to. */ name: string; /** What was pressed goes: the focus has to be somewhere. */ onAgain: () => void }) {
   const t = useT()
   const [round, setRound] = useState(0)
   const [got, setGot] = useState<PodLeft | 'nowhere' | 'asking' | { why: string }>('asking')
@@ -26,8 +26,12 @@ function Left({ of: [from, to], name }: { of: [string, string]; /** Where it wou
     return () => void (live = false)
   }, [from, to, round])
   if (got === 'asking') return <p className="m">{t('Reading…')}</p>
-  if (got === 'nowhere') return <p className="m">{t('No project of this Mac has both versions.')}</p>
-  if ('why' in got) return <Problem what={t('What is left could not be read.')} fix={t('Try again')} onFix={() => setRound((n) => n + 1)} detail={got.why} />
+  if (got === 'nowhere') return <p className="m">{t('There is not one project of this Mac, and only one, with both versions.')}</p>
+  const again = (): void => {
+    onAgain()
+    setRound((n) => n + 1)
+  }
+  if ('why' in got) return <Problem what={t('What is left could not be read.')} fix={t('Try again')} onFix={again} detail={got.why} />
   const parts = [
     { says: t('Left to go up to {name}', { name }), of: got.ahead },
     { says: t('Only in {name}', { name }), of: got.behind }
@@ -55,6 +59,7 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
   const [open, setOpen] = useState('')
   const [all, setAll] = useState(false)
   const second = useRef<HTMLSelectElement>(null)
+  const opened = useRef<HTMLButtonElement>(null)
   const { from, to } = sides
   const of = JSON.stringify([from.cluster, from.ns, to.cluster, to.ns])
   const both = from.cluster !== '' && to.cluster !== ''
@@ -136,7 +141,7 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
           <tr>
             <th scope="row">
               {r.ask ? (
-                <button type="button" aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}>
+                <button ref={open === id ? opened : undefined} type="button" aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}>
                   {r.name}
                 </button>
               ) : (
@@ -150,7 +155,7 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
           {r.ask && open === id && (
             <tr>
               <td colSpan={3} className="pod-change">
-                <Left of={r.ask} name={nameOf(to)} />
+                <Left of={r.ask} name={nameOf(to)} onAgain={() => opened.current!.focus()} />
               </td>
             </tr>
           )}
@@ -159,7 +164,9 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
     }
     return (
       <>
-        {([from, to] as const).map((s, i) => only[i] && <p key={i} className="m">{t('In {cluster} your user only sees its own namespace.', { cluster: s.cluster })}</p>)}
+        {[...new Set([from, to].filter((s, i) => only[i] && !s.ns).map((s) => s.cluster))].map((cluster) => (
+          <p key={cluster} className="m">{t('In {cluster} your user only sees its own namespace.', { cluster })}</p>
+        ))}
         {rows.length === 0 ? (
           <p className="m">{t('There are no services to compare here.')}</p>
         ) : (

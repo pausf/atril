@@ -591,7 +591,7 @@ export const ES: Record<string, string> = {
   'Left to go up to {name}': 'Falta por subir a {name}',
   'Only in {name}': 'Solo está en {name}',
   'Both have the same changes.': 'Las dos llevan los mismos cambios.',
-  'No project of this Mac has both versions.': 'Ningún proyecto de este Mac tiene las dos versiones.',
+  'There is not one project of this Mac, and only one, with both versions.': 'No hay un proyecto de este Mac, y solo uno, con las dos versiones.',
   'What is left could not be read.': 'No he podido leer lo que falta.',
   'Clusters that are gone': 'Clústeres que ya no están',
   'It could not be kept.': 'No se ha podido guardar.',

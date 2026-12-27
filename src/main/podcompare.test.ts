@@ -69,6 +69,13 @@ it('two environments side by side', async () => {
   const named = await compare({ test, live: shut }, 'test:pay', 'live:pay', own)
   expect([named.asked.includes('live --namespace=pay'), rows(named.got)]).toEqual([true, expect.arrayContaining([['pay>pay', 'api', false, 'api 2>5']])])
   expect(rows((await compare({ live: shut }, 'live:dev', 'live:pay', own)).got)).toEqual([['dev>pay', 'api', false, 'api 6>5']])
+  // «All» of one who only sees its own is its own, whatever is asked for beside it.
+  const beside = await compare({ live: shut }, 'live', 'live:pay', own)
+  expect(rows(beside.got)).toEqual([['mine>pay', 'api', false, 'api 1>5']])
+  expect(beside.got).toMatchObject({ spaces: [['mine', 'pay'], ['mine', 'pay']] })
+  const twice = await compare({ live: shut }, 'live', 'live:mine', { ...own, 'live --namespace=mine': { 'mine/api': 'api:1' } })
+  expect(rows(twice.got)).toEqual([['mine>mine', 'api', true, 'api 1>1']])
+  expect((await compare({ live: shut }, 'live', 'live', own)).asked).toEqual(['live --all-namespaces', 'live'])
   // What is not a cluster or a namespace runs nothing.
   const { run } = kube({ shop: {} })
   for (const bad of [null, 7, {}, { cluster: 'gone' }, { cluster: 'shop', ns: '-x' }, { cluster: 'shop', ns: 7 }, { cluster: 'shop', ns: '' }])
@@ -110,6 +117,10 @@ it('a side that cannot be read is said', async () => {
   expect((await compare({ test: { 'n/x': 'x:1' }, live: off }, 'test', 'live')).got).toEqual({ trouble: 'silent', detail: off.stderr, side: 1 })
   expect((await compare({ test: off, live: { 'n/x': 'x:1' } }, 'test', 'live')).got).toMatchObject({ trouble: 'silent', side: 0 })
   const shut = no('forbidden')
+  const half = kube({ live: shut }, { 'live --namespace=a': { 'a/x': 'x:1' } })
+  const answers = half.run.getMockImplementation()!
+  half.run.mockImplementation(async (c, args, o) => (args.includes('--namespace=b') ? shut : answers(c, args, o)))
+  expect(await compareSides({ cluster: 'live', ns: 'a' }, { cluster: 'live', ns: 'b' }, true, half.run)).toEqual({ trouble: 'not-allowed', detail: 'forbidden', side: 1 })
   const own = { run: kube({ live: shut }) }
   own.run.run.mockImplementation(async (_c, args) => (args[1] === 'get-contexts' ? ok('live') : args[0] === 'config' ? ok('{}') : shut))
   expect(await compareSides({ cluster: 'live', ns: 'a' }, { cluster: 'live', ns: 'b' }, true, own.run.run)).toEqual({ trouble: 'not-allowed', detail: 'forbidden', side: 0 })
