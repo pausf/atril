@@ -3080,12 +3080,35 @@ Class: nit · sometimes · sticks
 
 Reading a list again left what was open inside it as it was read the first time.
 Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»
+
+## 2026-12-27 · phone-find · 6→7
+Class: blocks · sometimes · sticks
+
+A hook that watches an element was called in a component that sometimes draws another thing: opened there, the element was not yet, and the page broke; gone and back, it watched the one before. What watches an element lives in the component that always draws it.
+Check: src/renderer/phone/search.test.tsx «a file is read on the phone»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · sometimes · sticks
+
+The names that say «private» were tried only as one would write them well: `\b` takes `_` as part of a word, so `claves_banco.txt` was shown. A list that leaves things out is tried with separators, copies and capitals.
+Check: src/main/phone/files.test.ts «files are found by name, never the private ones»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · sometimes · sticks
+
+Again, what came of something long was kept in the screen that asked for it, and lost with it.
+Check: src/renderer/phone/search.test.tsx «a repo is downloaded and a task starts in it»
 ## 2026-12-27 · phone-mrs · 6
 Class: should-fix · sometimes · sticks
 
 A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
 Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
 
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · rare · sticks
+
+A screen that is kept to come back to was only tried by going to it: opened first, without the list that is read on the way, it broke whole. Each screen that is kept is tried also as the first one.
+Check: src/renderer/phone/mrs.test.tsx «an MR is still there after the page is read again»
 ## 2026-12-27 · delivery · 6→7
 Class: blocks · always · sticks
 

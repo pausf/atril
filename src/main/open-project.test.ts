@@ -57,7 +57,7 @@ function served(picked: string[] = [code], store: Partial<SecretStore> = {}, git
 
 it('the folders beside the projects are offered', async () => {
   const s = served()
-  expect(s.names()).toContain('atril:open:talk')
+  expect(s.names()).toEqual(expect.arrayContaining(['atril:open:talk', 'atril:files:find']))
   expect(await s.places()).toEqual({ near: [], folder: join(process.env['HOME']!, 'Projects') })
   const other = tmp()
   register(['a', repoAt(join(code, 'a'))], ['gone', join(tmp(), 'nowhere', 'gone')], ['b', repoAt(join(other, 'b'))], ['c', repoAt(join(other, 'c'))])

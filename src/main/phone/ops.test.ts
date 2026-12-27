@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { expect, it, vi } from 'vitest'
 import { OPS } from './ops'
 
@@ -85,6 +86,30 @@ it('what a work has changed', async () => {
   expect(await read({ lines: [], cut: true })).toEqual({ lines: [], cut: true })
   expect(await read(null)).toEqual({ gone: true })
   expect([OPS.get('changes')!.takes(['w']), OPS.get('changes')!.takes([]), OPS.get('file')!.takes(['w', 'a']), OPS.get('file')!.takes(['w']), OPS.get('file')!.takes(['w', 1])]).toEqual([true, false, true, false, false])
+})
+
+it('a repo is found and downloaded', async () => {
+  const run = (op: string, answers: Record<string, unknown>, ...args: string[]) => OPS.get(op)!.run(goes(answers), ...(args as never[]))
+  const asked = vi.fn((): unknown => ({ repos: [{ name: 'acme/shop', url: 'https://github.com/acme/shop', sshUrl: 'git@github.com:acme/shop', at: '2026-12-01' }] }))
+  expect(await run('repos', { 'open:repos': asked }, 'github')).toEqual({ repos: [{ name: 'acme/shop', url: 'https://github.com/acme/shop', at: '2026-12-01' }] })
+  expect(asked).toHaveBeenCalledWith('github')
+  expect(await run('repos', { 'open:repos': { unconnected: true } }, 'gitlab')).toEqual({ unconnected: true })
+  expect(await run('repos', { 'open:repos': { error: 'GitLab says no', detail: 'https://git.acme.dev 500', fix: 'retry' } }, 'gitlab')).toEqual({ error: 'GitLab says no' })
+
+  // Where the Mac puts them, and nothing of where that is.
+  const cloned = vi.fn((): unknown => ({ id: 'shop' }))
+  expect(await run('open', { 'open:clone': cloned }, 'https://github.com/acme/shop')).toEqual({ id: 'shop' })
+  expect(cloned).toHaveBeenCalledWith('https://github.com/acme/shop', null)
+  cloned.mockReturnValue({ error: `${homedir()}/work/shop is taken, not ${homedir()}/x`, detail: 'fatal', command: "git clone x '/Users/me/shop'" })
+  expect(await run('open', { 'open:clone': cloned }, 'x')).toEqual({ error: '~/work/shop is taken, not ~/x' })
+
+  const found = vi.fn(() => [])
+  expect(await run('find', { 'files:find': found }, 'cart')).toEqual([])
+  expect(found).toHaveBeenCalledWith('cart')
+  const read = vi.fn(() => ({ text: 'x' }))
+  expect(await run('read', { 'files:read': read }, '~/a')).toEqual({ text: 'x' })
+  expect(read).toHaveBeenCalledWith('~/a')
+  for (const op of ['repos', 'open', 'find', 'read']) expect([['a'], [], [1], ['a', 'b']].map((a) => OPS.get(op)!.takes(a)), op).toEqual([true, false, false, false])
 })
 
 it('an answer to something else is not given', async () => {

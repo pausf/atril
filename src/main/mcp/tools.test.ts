@@ -5,12 +5,14 @@ import { ACTS, LEFT_OUT, LOOKS, type Tool } from './tools'
 
 it('nothing of Atril is forgotten', () => {
   // Under `pnpm mutate` the file on disk is Stryker's instrumented copy.
-  const invoked = [...new Set([...readFileSync('src/preload/index.ts', 'utf8').matchAll(/invoke\((?:stryMutAct_[^']*)?'(atril:[\w:-]+)'/g)].map((m) => m[1]!))]
+  const channels = (file: string, call: string): string[] => [...readFileSync(file, 'utf8').matchAll(new RegExp(`${call}\\((?:stryMutAct_[^']*)?'(atril:[\\w:-]+)'`, 'g'))].map((m) => m[1]!)
+  // The window's, and those that only a phone asks for.
+  const invoked = [...new Set([...channels('src/preload/index.ts', 'invoke'), ...channels('src/main/phone/files.ts', 'handle')])]
   expect(invoked.length).toBeGreaterThan(200)
   const placed = [...LOOKS.map((t) => t.channel), ...new Set(ACTS.map((t) => t.channel)), ...Object.keys(LEFT_OUT)]
   expect(placed.filter((c, i) => placed.indexOf(c) !== i), 'in two places').toEqual([])
   expect(invoked.filter((c) => !placed.includes(c)), 'make each a tool, or say in src/main/mcp/tools.ts why not').toEqual([])
-  expect(placed.filter((c) => !invoked.includes(c)), 'the window no longer calls it').toEqual([])
+  expect(placed.filter((c) => !invoked.includes(c)), 'nobody calls it any more').toEqual([])
   expect(Object.entries(LEFT_OUT).filter(([, why]) => why.length < 20)).toEqual([])
   const names = [...LOOKS, ...ACTS].map((t) => t.name)
   expect(names.filter((n, i) => names.indexOf(n) !== i || !/^[a-z]+(_[a-z]+)*$/.test(n))).toEqual([])

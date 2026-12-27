@@ -38,7 +38,7 @@ it('a phone is added and removed', async () => {
   expect(tab()).toBe('MóvilApagado')
   expect(toggle().getAttribute('aria-checked')).toBe('false')
   expect(within(card).getByText(/^Mira tus trabajos desde el móvil/)).toBeTruthy()
-  expect(within(card).getByText(/solo en una red de confianza/)).toBeTruthy()
+  expect(within(card).getByText(/solo en una red de confianza.*leer tus archivos/)).toBeTruthy()
   expect(within(card).queryByRole('button', { name: 'Añadir un móvil' })).toBeNull()
   const asked = api.get.mock.calls.length
   await later(10_000)

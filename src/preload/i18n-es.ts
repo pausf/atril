@@ -2520,7 +2520,7 @@ export const ES: Record<string, string> = {
   'Your phone': 'Tu móvil',
   'See your works from your phone, on the same Wi-Fi as this Mac. It is kept as an app from its browser, with no store.': 'Mira tus trabajos desde el móvil, en la misma Wi-Fi que este Mac. Se instala desde su navegador, sin tienda.',
   'Let your phone in': 'Dejar entrar a tu móvil',
-  'Only turn it on in a network you trust: someone in that same network could get in between and write to your agents.': 'Enciéndelo solo en una red de confianza: alguien en esa misma red podría colarse en medio y escribir a tus agentes.',
+  'Only turn it on in a network you trust: someone in that same network could get in between, write to your agents and read your files.': 'Enciéndelo solo en una red de confianza: alguien en esa misma red podría colarse en medio, escribir a tus agentes y leer tus archivos.',
   "Another program is using the port of Atril's phone.": 'Otro programa está usando el puerto del móvil de Atril.',
   'This Mac is in another network than the one you turned this on in.': 'Este Mac está en otra red, no en la que lo encendiste.',
   'This Mac is not in any local network.': 'Este Mac no está en ninguna red local.',
@@ -2646,5 +2646,17 @@ export const ES: Record<string, string> = {
   'new@@file': 'nuevo',
   'It is not a file that can be read here, or it is not there any more.': 'No es un archivo que se pueda leer aquí, o ya no está.',
   'It is over 1 MB: look at it on your Mac.': 'Pasa de 1 MB: míralo en tu Mac.',
-  'No line of it has changed.': 'No ha cambiado ninguna línea.'
+  'No line of it has changed.': 'No ha cambiado ninguna línea.',
+  'Atril only opens the files that its search has shown.': 'Atril solo abre los archivos que ha enseñado su búsqueda.',
+  'Your Mac did not answer: it may still be downloading. Press it again to go on.': 'Tu Mac no ha respondido: puede que siga descargando. Vuelve a pulsarlo para seguir.',
+  'Your Mac could not look for files: its search, Spotlight, did not answer.': 'Tu Mac no ha podido buscar archivos: su buscador, Spotlight, no ha respondido.',
+  'Downloading it to your Mac…': 'Descargándolo en tu Mac…',
+  'A project, a repo or a file': 'Un proyecto, un repo o un archivo',
+  'Download this repo': 'Descargar este repo',
+  'Files of your Mac': 'Archivos de tu Mac',
+  'Nothing with that name. A repo that is not among your latest is found by its address.': 'Nada con ese nombre. Un repo que no esté entre los últimos se encuentra por su dirección.',
+  'To see your repos here, connect GitHub or GitLab in Atril, on your Mac.': 'Para ver aquí tus repos, conecta GitHub o GitLab en Atril, en tu Mac.',
+  'It is neither text nor a picture: open it on your Mac.': 'No es texto ni una imagen: ábrelo en tu Mac.',
+  'It is too large to read here: open it on your Mac.': 'Es demasiado grande para leerlo aquí: ábrelo en tu Mac.',
+  'Your Mac does not let Atril read it: allow it in System Settings, Privacy & Security, Files and Folders.': 'Tu Mac no deja que Atril lo lea: permítelo en Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas.'
 }
