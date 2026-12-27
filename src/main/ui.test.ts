@@ -133,6 +133,14 @@ describe('ui store', () => {
     writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ librettoRepo: '', folded: null, bigDismissed: { a: 0, b: 1.5 }, crashLast: { at: 2, error: 'e' } }))
     expect(await readUi()).toEqual({ ...fallback, crashLast: { at: 2, error: 'e' } })
   })
+  it('keeps the chosen cluster and drops what is not a name', async () => {
+    await patchUi({ podsCluster: 'shop' })
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).podsCluster).toBe('shop')
+    await patchUi({ podsCluster: 7 })
+    expect((await readUi()).podsCluster).toBeUndefined()
+  })
+
   it('keeps the palette and reads an unknown one as the original', async () => {
     for (const palette of PALETTES) {
       await patchUi({ palette })

@@ -344,3 +344,12 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/palette/Palette.tsx | ArrayDeclaration | ["Stryker was here"] — a thing said in no work, which is left out of the list; an equivalent mutant
 - src/renderer/components/Workspace.tsx | OptionalChaining | panes.current!.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box').focus — a pane still loading has neither: without the guard the focus is lost the same, with an error nobody sees
 - src/renderer/components/Workspace.tsx | ArithmeticOperator | f.n - 1 — the count of searches, which only has to be another number; an equivalent mutant
+- src/main/pods.ts | ArrayDeclaration | ["Stryker was here"] — a text has no state, so nothing is read from it; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | ui.podsCluster — the rail is not there to be pressed before the settings are read
+- src/renderer/pods/Pods.tsx | StringLiteral | "Stryker was here!" — what no pod is called is the same as none; an equivalent mutant
+- src/renderer/pods/Pods.tsx | ArithmeticOperator | n - 1 — the count of rounds, which only has to be another number; an equivalent mutant
+- src/renderer/pods/Pods.tsx | ArrayDeclaration | ["Stryker was here"] — with no clusters read there is no list to choose from, and a name alone is not the chosen one; an equivalent mutant
+- src/renderer/pods/Pods.tsx | EqualityOperator | p.restarts >= 1 — one is said before; an equivalent mutant
+- src/renderer/pods/Pods.tsx | EqualityOperator | finished >= 1 — one is said before; an equivalent mutant
+- src/renderer/pods/Pods.tsx | ArithmeticOperator | (SHOWN.indexOf(p.state) + SHOWN.length + 1) * (SHOWN.length + 1) — what is well or finished is counted apart, so its place among the rest is not seen
+- src/renderer/pods/Pods.tsx | ArithmeticOperator | SHOWN.indexOf(p.state) - SHOWN.length — what is well or finished is counted apart, so its place among the rest is not seen

@@ -31,6 +31,7 @@ import { Back, useAbsence } from './notices/Back'
 import { Automations } from './automations/Automations'
 import { BotRows } from './bots/BotRows'
 import { Bots } from './bots/Bots'
+import { Pods } from './pods/Pods'
 import { Notices, useNotices, type NoticeTarget } from './notices/Notices'
 import { useMrs } from './mr/useMrs'
 import { StartDialog } from './inbox/StartDialog'
@@ -66,7 +67,7 @@ export function App() {
 }
 
 function Shell() {
-  const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
+  const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setPodsCluster, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
   const states = useAgentStates()
   const [fresh, setFresh] = useState<string | null>(null)
   // The poll knows the new start: from here a «stopped» is a new one.
@@ -140,6 +141,7 @@ function Shell() {
   const [botShown, setBotShown] = useState<{ id?: string }>({})
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
   const [bots, setBots] = useState<Bot[]>([])
+  const [podsDown, setPodsDown] = useState(0)
   const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {
     const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => undefined)
@@ -686,7 +688,7 @@ function Shell() {
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={bots.filter((b) => b.waits.length > 0).length} />
+          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={bots.filter((b) => b.waits.length > 0).length} down={podsDown} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Settings. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
@@ -832,6 +834,7 @@ function Shell() {
               }}
             />
           )}
+          {screen === 'pods' && <Pods kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} />}
           {screen === 'bots' && (
             <Bots
               shown={botShown}

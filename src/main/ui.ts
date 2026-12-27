@@ -68,7 +68,8 @@ function clean(raw: unknown): UiState {
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {}),
     ...(start && { startWith: start }),
-    ...(asks && { asks })
+    ...(asks && { asks }),
+    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] })
   }
 }
 

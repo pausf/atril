@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Clusters, Pod, PodDetail, PodsProblem, PodState } from '../../preload/api'
+import { Problem, rejection } from '../components/Problem'
+import { ScreenHeader } from '../components/ScreenHeader'
+import { ago } from '../flow/ActivityFeed'
+import { useT, type T } from '../ui'
+
+const AGAIN_MS = 10_000
+const idOf = (p: Pod): string => `${p.ns}/${p.name}`
+/** P9: in this order; the ones that are well or finished fold into a line. */
+const SHOWN: PodState[] = ['down', 'starting', 'leaving']
+
+const stateText = (t: T, { state, reason }: Pod): string => {
+  if (state === 'well') return t('Well@@pod')
+  if (state === 'finished') return t('Finished@@pod')
+  if (state === 'leaving') return t('Closing@@pod')
+  const known: Record<string, string> = {
+    CrashLoopBackOff: t('It restarts over and over'),
+    ImagePullBackOff: t('It cannot get its image'),
+    ErrImagePull: t('It cannot get its image'),
+    CreateContainerConfigError: t('Some setting is missing'),
+    OOMKilled: t('It ran out of memory'),
+    Error: t('It ended with an error'),
+    Evicted: t('Its machine threw it out'),
+    Unschedulable: t('No machine has room for it')
+  }
+  return known[reason] ?? (reason || (state === 'down' ? t('It does not get ready') : t('Starting@@pod')))
+}
+
+/** P7, P12: what happens, what it stops and the one button. */
+function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; onAgain: () => void }) {
+  const t = useT()
+  const what = {
+    'no-kubectl': t('kubectl is not on this Mac.'),
+    'no-cluster': t('kubectl has no cluster yet.'),
+    'signed-out': t('Your session in {cluster} has ended.', { cluster }),
+    silent: t('{cluster} does not answer.', { cluster }),
+    'not-allowed': t('Your user may not see the pods of {cluster}.', { cluster }),
+    other: t('{cluster} could not be read.', { cluster })
+  }[of.trouble]
+  const cant = {
+    'no-kubectl': t('Atril reads the pods with it. Install it and come back.'),
+    'no-cluster': t('Add one the way your team does it, and it will show here.'),
+    'signed-out': t('Sign in again in your terminal, as you always do, and it will come back.'),
+    silent: t('It may be off, or need the VPN.'),
+    'not-allowed': t('Ask whoever runs it for leave to see them.'),
+    other: ''
+  }[of.trouble]
+  const install = of.trouble === 'no-kubectl'
+  return (
+    <Problem
+      what={what}
+      cant={cant}
+      fix={install ? t('How to install it') : t('Check again')}
+      onFix={install ? () => void window.atril.pods.install() : onAgain}
+      {...(install && { alt: t('Check again'), onAlt: onAgain })}
+      detail={of.detail}
+    />
+  )
+}
+
+function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
+  const t = useT()
+  const now = Date.now()
+  const at = (iso: string): string => (iso ? ago(t, Date.parse(iso) / 1000, now) : '')
+  return (
+    <aside className="pod-detail" aria-label={pod.name}>
+      <h2>{pod.name}</h2>
+      <p className="m">
+        {[pod.ns, stateText(t, pod), at(pod.since)].join(' · ')}
+      </p>
+      <h3>{t('Its last lines')}</h3>
+      {!got ? (
+        <p className="m">{t('Reading…')}</p>
+      ) : 'why' in got.lines ? (
+        <Problem what={t('Its lines could not be read.')} detail={got.lines.why} />
+      ) : got.lines.length === 0 ? (
+        <p className="m">{t('It has said nothing.')}</p>
+      ) : (
+        <pre tabIndex={0}>{got.lines.join('\n')}</pre>
+      )}
+      <h3>{t('What happened')}</h3>
+      {!got ? null : 'why' in got.events ? (
+        <Problem what={t('What happened to it could not be read.')} detail={got.events.why} />
+      ) : got.events.length === 0 ? (
+        <p className="m">{t('Nothing in the last hour.')}</p>
+      ) : (
+        <ul className="pod-events">
+          {got.events.map((e, i) => (
+            <li key={i} className={e.bad ? 'bad' : undefined}>
+              <time>{at(e.at)}</time>
+              <span>{e.times > 1 ? t('{text} ({n} times)', { text: e.text, n: e.times }) : e.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  )
+}
+
+/** The pods of a cluster, only read (P1): what is down on top and already open, what is well folded. */
+export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void }) {
+  const t = useT()
+  const [all, setAll] = useState<Clusters | null>(null)
+  const [round, setRound] = useState(0)
+  const [seen, setSeen] = useState<{ of: string; at: number; pods: Pod[]; only: boolean } | null>(null)
+  const [wrong, setWrong] = useState<(PodsProblem & { of: string }) | null>(null)
+  const [picked, setPicked] = useState('')
+  const [first, setFirst] = useState('')
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const [detail, setDetail] = useState<{ of: string; got: PodDetail } | null>(null)
+  /** The pod whose detail is on its way: a slow one is waited for. */
+  const asking = useRef('')
+  const failed = (e: unknown): PodsProblem => ({ trouble: 'other', detail: rejection(e) })
+  const choose = (name: string): void => {
+    setSeen(null)
+    setWrong(null)
+    onDown(0)
+    onCluster(name)
+  }
+  const again = (): void => setRound((n) => n + 1)
+
+  useEffect(() => {
+    let live = true
+    void window.atril.pods.clusters().catch(failed).then((c) => live && setAll(c))
+    return () => void (live = false)
+  }, [round])
+  const names = all && 'names' in all ? all.names : []
+  const cluster = names.find((n) => n === kept) ?? (all && 'names' in all ? all.current : null) ?? ''
+
+  // P8: only while it is looked at.
+  useEffect(() => {
+    if (!cluster) return
+    let live = true
+    let busy = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const look = async (): Promise<void> => {
+      if (busy || document.hidden) return
+      busy = true
+      clearTimeout(timer)
+      const r = await window.atril.pods.list(cluster).catch(failed)
+      busy = false
+      if (!live) return
+      timer = setTimeout(() => void look(), AGAIN_MS)
+      if ('trouble' in r) return setWrong({ ...r, of: cluster })
+      setWrong(null)
+      setSeen({ of: cluster, at: Date.now(), ...r })
+      const down = r.pods.filter((p) => p.state === 'down')
+      onDown(down.length)
+      // P10: the one that opened by itself stays while it is down.
+      setFirst((was) => (down.some((p) => idOf(p) === was) ? was : down[0] ? idOf(sorted(down)[0]!) : ''))
+    }
+    void look()
+    const back = (): void => void look()
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      live = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [cluster, round])
+
+  const mine = seen?.of === cluster ? seen : null
+  const pods = mine?.pods ?? []
+  const pod = pods.find((p) => idOf(p) === picked) ?? pods.find((p) => idOf(p) === first)
+  const key = pod && `${cluster} ${idOf(pod)}`
+  useEffect(() => {
+    if (!key || document.hidden || asking.current === key) return
+    asking.current = key
+    void window.atril.pods
+      .detail(cluster, pod!)
+      .catch((e: unknown): PodDetail => ({ lines: { why: rejection(e) }, events: { why: rejection(e) } }))
+      .then((got) => {
+        if (asking.current !== key) return
+        asking.current = ''
+        setDetail({ of: key, got })
+      })
+  }, [key, mine?.at])
+
+  const trouble = all && 'trouble' in all ? all : wrong?.of === cluster ? wrong : null
+  const now = Date.now()
+  const spaces = [...new Set(pods.map((p) => p.ns))]
+    .map((ns) => ({ ns, pods: sorted(pods.filter((p) => p.ns === ns)), down: pods.filter((p) => p.ns === ns && p.state === 'down').length }))
+    .sort((a, b) => Number(b.down > 0) - Number(a.down > 0) || a.ns.localeCompare(b.ns))
+  const row = (p: Pod) => (
+    <li key={p.name}>
+      <button type="button" className={`pod ${p.state}`} aria-current={p === pod || undefined} onClick={() => setPicked(idOf(p))}>
+        <i aria-hidden="true" />
+        <b>{p.name}</b>
+        <span>{stateText(t, p)}</span>
+        <small>{p.restarts === 1 ? t('1 restart') : p.restarts > 1 ? t('{n} restarts', { n: p.restarts }) : ''}</small>
+        <time>{ago(t, Date.parse(p.since) / 1000, now)}</time>
+      </button>
+    </li>
+  )
+  return (
+    <section className="tasks-screen pods">
+      <ScreenHeader title={t('Pods')} lead={t('Atril only looks: it changes nothing in your cluster.')}>
+        {names.length > 1 && (
+          <select aria-label={t('Cluster')} value={cluster} onChange={(e) => choose(e.target.value)}>
+            {!cluster && <option value="">{t('Choose a cluster')}</option>}
+            {names.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        )}
+      </ScreenHeader>
+      {trouble && <Trouble of={trouble} cluster={cluster} onAgain={again} />}
+      {trouble && mine && <p className="m">{t('These are from {when}.', { when: new Date(mine.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })}</p>}
+      {!trouble && !mine && <p className="m" role="status">{!all || cluster ? t('Reading…') : t('Choose above which cluster to look at.')}</p>}
+      {mine?.only && <p className="m">{t('Your user only sees its own namespace.')}</p>}
+      {mine && pods.length === 0 && <p className="m">{t('There are no pods here.')}</p>}
+      {pods.length > 0 && (
+        <div className="pods-in">
+          <div>
+            {spaces.map(({ ns, pods: here, down }) => {
+              const rest = here.filter((p) => !SHOWN.includes(p.state))
+              const well = rest.filter((p) => p.state === 'well').length
+              const finished = rest.length - well
+              const unfolded = open.has(ns)
+              return (
+                <section key={ns} aria-label={ns}>
+                  <h2>
+                    {ns} <small>{down === 1 ? t('1 down of {n}', { n: here.length }) : down > 0 ? t('{down} down of {n}', { down, n: here.length }) : here.length === 1 ? t('1 pod') : t('{n} pods', { n: here.length })}</small>
+                  </h2>
+                  <ul>
+                    {here.filter((p) => SHOWN.includes(p.state)).map(row)}
+                    {rest.length > 0 && (
+                      <li>
+                        <button
+                          type="button"
+                          className="pods-rest"
+                          aria-expanded={unfolded}
+                          onClick={() => setOpen((o) => new Set(unfolded ? [...o].filter((x) => x !== ns) : [...o, ns]))}
+                        >
+                          {[well > 0 && t('{n} well', { n: well }), finished === 1 ? t('1 finished') : finished > 1 && t('{n} finished', { n: finished })].filter(Boolean).join(' · ')}
+                        </button>
+                      </li>
+                    )}
+                    {unfolded && rest.map(row)}
+                  </ul>
+                </section>
+              )
+            })}
+          </div>
+          {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} />}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** By what is worse, then by name. */
+function sorted(pods: Pod[]): Pod[] {
+  const at = (p: Pod): number => (SHOWN.indexOf(p.state) + SHOWN.length + 1) % (SHOWN.length + 1)
+  return [...pods].sort((a, b) => at(a) - at(b) || a.ns.localeCompare(b.ns) || a.name.localeCompare(b.name))
+}

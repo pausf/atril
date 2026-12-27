@@ -16,6 +16,8 @@ interface UiContextValue {
   markTutorialSeen(): void
   dismissSetup(): void
   setLibrettoRepo(id: string): void
+  /** P13. */
+  setPodsCluster(name: string): void
   /** W1447: the commit accepted on «Por revisar»; the sidebar's mark follows (W1454). */
   accept(id: string, commit: string): void
   /** M80: the files of an MR marked as seen, each with what it held. */
@@ -33,6 +35,7 @@ export const UiContext = createContext<UiContextValue>({
   markTutorialSeen: noop,
   dismissSetup: noop,
   setLibrettoRepo: noop,
+  setPodsCluster: noop,
   accept: noop,
   setSeen: noop
 })
@@ -112,6 +115,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       markTutorialSeen: () => patch({ tutorialSeen: true }),
       dismissSetup: () => patch({ setupDismissed: true }),
       setLibrettoRepo: (id) => patch({ librettoRepo: id }),
+      setPodsCluster: (name) => patch({ podsCluster: name }),
       accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
       setSeen: (url, files) => patch({ seen: { [url]: files } })
     }),
