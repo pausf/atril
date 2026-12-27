@@ -360,12 +360,16 @@ const DOOR = 'nobody opens the door they came in by, copies its key or gives lea
 const PHOTOS = 'it is only for taking photos of Atril'
 
 /** What stays out, and why: without a reason it is a hole. */
+const BY_ITSELF = "whoever uses the MCP finds and reads the Mac's files by itself"
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
   'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
   'atril:bots:open': IN_FRONT,
   'atril:chat:open': IN_FRONT,
   'atril:code:edit': IN_FRONT,
+  // What a search shows a phone may read: only a phone's own searches count.
+  'atril:files:find': BY_ITSELF,
+  'atril:files:read': BY_ITSELF,
   'atril:crash:openLast': "it opens a window on the Mac",
   'atril:chat:give': 'it takes the bytes of a file; a path in the message tells the agent the same',
   'atril:diagnostics:copy': CLIPBOARD,

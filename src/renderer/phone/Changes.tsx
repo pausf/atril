@@ -10,7 +10,7 @@ import { Look } from './Mrs'
 import { useStill } from './screen'
 
 /** What the Mac says to that, asked for when it comes on screen, when it is asked again and when `with_` is another. */
-function useRead<R>(op: string, args: string[], with_?: unknown): { got: R | null; failed: object | null; busy: boolean; read: () => void } {
+export function useRead<R>(op: string, args: string[], with_?: unknown): { got: R | null; failed: object | null; busy: boolean; read: () => void } {
   const { ask } = useContext(MacContext)
   const [{ got, failed }, setSeen] = useState<{ got: R | null; failed: object | null }>({ got: null, failed: null })
   const [busy, setBusy] = useState(false)
@@ -26,11 +26,11 @@ function useRead<R>(op: string, args: string[], with_?: unknown): { got: R | nul
   return { got, failed, busy, read }
 }
 
-function Failed({ why, onAgain }: { why: object; onAgain: () => void }) {
+export function Failed({ why, onAgain }: { why: string; onAgain: () => void }) {
   const t = useT()
   return (
     <div role="alert" className="ph-failed">
-      <p>{whyNot(t, why, t('Your Mac did not answer. Try again.'))}</p>
+      <p>{why}</p>
       <button type="button" className="ph-b" onClick={onAgain}>
         {t('Try again')}
       </button>
@@ -56,7 +56,7 @@ export function Changes({ work: { id, title }, lost }: { work: PhoneWork; lost: 
       </header>
       <main ref={box} onClickCapture={still}>
         {lost}
-        {failed && <Failed why={failed} onAgain={read} />}
+        {failed && <Failed why={whyNot(t, failed, t('Your Mac did not answer. Try again.'))} onAgain={read} />}
         {!got && busy && <p className="ph-none">{t('Reading…')}</p>}
         {got?.length === 0 && <p className="ph-none">{t('No changes yet')}</p>}
         {got?.map((f) => (
@@ -90,7 +90,7 @@ function File({ work, f }: { work: string; f: FileChange }) {
 function Lines({ work, f }: { work: string; f: FileChange }) {
   const t = useT()
   const { got, failed, read } = useRead<PhoneFile>('file', [work, f.path], f)
-  if (failed) return <Failed why={failed} onAgain={read} />
+  if (failed) return <Failed why={whyNot(t, failed, t('Your Mac did not answer. Try again.'))} onAgain={read} />
   if (!got) return <p>{t('Reading…')}</p>
   if ('gone' in got) return <p>{t('It is not a file that can be read here, or it is not there any more.')}</p>
   if (got.binary) return <p>{t('It is not text: there is nothing to read.')}</p>

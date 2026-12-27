@@ -1,9 +1,10 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
-import type { AgentState, AgentWait, ActivityLine, ChatMessage, ChatPage, CodeChange, FileChange, FlowStage, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import { userHome } from '../paths'
+import type { AgentState, AgentWait, ActivityLine, ChatMessage, ChatPage, CloneAnswer, CodeChange, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn } from '../../preload/words'
-import type { PhoneAnswer, PhoneFile, PhoneMr, PhoneMrs, PhoneNow, PhoneProject, PhoneStarted, PhoneStep } from '../../preload/phone'
+import type { PhoneAnswer, PhoneFile, PhoneMr, PhoneMrs, PhoneNow, PhoneProject, PhoneRepos, PhoneStarted, PhoneStep } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
 export type Go = <T>(channel: string, ...args: unknown[]) => Promise<T>
@@ -120,6 +121,17 @@ async function file(go: Go, work: string, path: string): Promise<PhoneFile> {
   return { lines: lines.filter((_, i) => near.has(i)), ...(binary && { binary }), ...(cut && { cut }) }
 }
 
+/** PH43. */
+async function repos(go: Go, forge: string): Promise<PhoneRepos> {
+  const got = await go<ForgeRepos>('open:repos', forge)
+  if ('repos' in got) return { repos: got.repos.map(({ name, url, at }) => ({ name, url, at })) }
+  return 'error' in got ? { error: got.error } : got
+}
+async function open(go: Go, address: string): Promise<{ id: string } | { error: string }> {
+  const got = await go<CloneAnswer>('open:clone', address, null)
+  return 'id' in got ? got : { error: got.error.replaceAll(userHome(), '~') }
+}
+
 const words = (n: number) => (args: unknown[]): boolean => args.length === n && args.every((a) => typeof a === 'string')
 const thing = (v: unknown): boolean => typeof v === 'object' && v !== null
 /** PH5: all that a phone can ask for. */
@@ -134,6 +146,10 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['resume', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:resume', work) }],
   ['changes', { takes: words(1), run: changes }],
   ['file', { takes: words(2), run: file }],
+  ['repos', { takes: words(1), run: repos }],
+  ['open', { takes: words(1), run: open }],
+  ['find', { takes: words(1), run: (go, name: string) => go<FileFound[]>('files:find', name) }],
+  ['read', { takes: words(1), run: (go, path: string) => go<FileRead>('files:read', path) }],
   ['mrs', { takes: words(0), run: mrs }],
   ['mr', { takes: words(1), run: mr }],
   ['reply', { takes: words(3), run: (go, url: string, thread: string, text: string) => go<MrReply>('mr:reply', url, thread, text) }],

@@ -6,6 +6,9 @@ export interface Screen {
   work?: string
   /** PH40: what that work has changed, over its conversation or the works. */
   changes?: true
+  /** PH42: the search, and the file that is open over it. */
+  search?: true
+  path?: string
   /** A new task. */
   fresh?: true
   /** PH24: the MRs, and the one that is open as it was listed: approved, the next listing may not have it. */
