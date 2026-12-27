@@ -51,7 +51,9 @@ it('a point of the screen is pressed to be told and not used', async () => {
   const s = await open('p1', { run: '%1', held: true, screens: [CHROME, { platform: 'ios', device: 'iPhone 17', src: 'data:2' }] })
   expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says)]).toEqual(['false', null])
   await s.user.click(s.aim())
-  expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says) !== null]).toEqual(['true', true])
+  expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says) !== null, screen.getByRole('region', { name: 'En directo' }).className]).toEqual(['true', true, 'on-air mine aim'])
+  await s.user.keyboard('x')
+  expect(s.aim().getAttribute('aria-pressed')).toBe('true')
   let answer!: (r: QaPointed) => void
   const point = vi.mocked(s.qaApi.point).mockImplementation(() => new Promise((ok) => (answer = ok)))
   const [chrome, phone] = s.card.getAllByRole('img') as [HTMLElement, HTMLElement]
@@ -66,7 +68,7 @@ it('a point of the screen is pressed to be told and not used', async () => {
   expect([point.mock.calls.length, s.card.queryByRole('alert')]).toEqual([2, null])
   // Left before the answer: it is dropped, also if it is on again.
   await s.user.keyboard('{Escape}')
-  expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says)]).toEqual(['false', null])
+  expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says), screen.getByRole('region', { name: 'En directo' }).className]).toEqual(['false', null, 'on-air mine'])
   await s.user.click(s.aim())
   await act(async () => answer({ picture: '/given/1.png', place: PAY }))
   expect([s.box().value, s.aim().getAttribute('aria-pressed')]).toEqual(['', 'true'])
@@ -92,6 +94,18 @@ it('a point of the screen is pressed to be told and not used', async () => {
   s.takes(false)
   await act(async () => answer({ picture: '/given/2.png', place: PAY }))
   expect(s.box().value).toBe('')
+  // With nothing pointed at, what the device refused stays said.
+  s.takes(true)
+  vi.mocked(s.qaApi.touch).mockResolvedValueOnce({ error: 'No se ha podido hacer' })
+  s.press(chrome, 0, 0)
+  await s.card.findByRole('alert')
+  s.takes(false)
+  expect(s.card.getByRole('alert').textContent).toBe('No se ha podido hacer')
+})
+
+it('one picture is enough to point at', async () => {
+  const s = await open('p5', { run: '%1', held: false, screens: [CHROME, { platform: 'ios', device: 'iPhone 17' }] })
+  expect(s.aim()).toBeTruthy()
 })
 
 it('an answer that comes once the work is left is dropped', async () => {

@@ -140,7 +140,7 @@ export function Workspace({
   const [find, setFind] = useState<{ of: string; n: number; to?: GoTo & { n: number } }>({ of: '', n: 0 })
   // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back, unless the search took it.
   useEffect(() => {
-    if (wasBig.current && !big && find.n === 0) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
+    if (wasBig.current && !big && find.n === 0) panes.current!.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
     wasBig.current = Boolean(big)
   }, [big, find.n])
   const onFind = useEffectEvent((): void => {
@@ -162,7 +162,7 @@ export function Workspace({
   }, [chat])
   // After the one that ends the search of the work before.
   useEffect(() => {
-    if (goTo && goTo.of === ws?.id) onGoTo(goTo)
+    if (ws && goTo?.of === ws.id) onGoTo(goTo)
   }, [goTo, ws?.id])
   const [sent, setSent] = useState<{ of: string; items: Sent[] }>({ of: '', items: [] })
   const serial = useRef(0)

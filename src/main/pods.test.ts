@@ -62,6 +62,7 @@ it('a name that is not one runs nothing', async () => {
     await expect(podDetail(bad, ASK, run)).rejects.toThrow('unknown cluster')
   }
   expect(run.mock.calls.every(([, args]) => args[0] === 'config')).toBe(true)
+  await expect(pods('shop', kube({ 'config get-contexts': no('broken') }))).rejects.toThrow('unknown cluster')
   // One of 253 is a name, dots included.
   await podDetail('shop', { ...ASK, name: `a.${'b'.repeat(251)}` }, run)
   expect(run.mock.calls.some(([, args]) => args[0] === 'logs')).toBe(true)
@@ -115,8 +116,13 @@ it('what is down is told from what is starting', () => {
   expect([4, 6].map((m) => state(lost(m)))).toEqual(['starting Unschedulable', 'down Unschedulable'])
   expect(podOf(lost(4), NOW)).toMatchObject({ container: '', before: false, restarts: 0, since: ago(4) })
   expect(state({ metadata: { name: 'a', namespace: 'pay', creationTimestamp: ago(1) } })).toBe('starting')
+  // «Ready» is looked for by its name, and what the cluster has not said yet is not a fall.
+  const born = { metadata: { name: 'a', namespace: 'pay', creationTimestamp: ago(1) } }
+  expect(state({ ...born, status: { phase: 'Running', conditions: [{ type: 'PodScheduled', status: 'True' }, { type: 'Ready', status: 'False', lastTransitionTime: ago(1) }] } })).toBe('starting')
+  expect(podOf({ ...born, status: { initContainerStatuses: [{ name: 'init' }], containerStatuses: [{ name: 'app' }] } }, NOW)).toMatchObject({ state: 'starting', container: 'init', before: false })
+  expect(podOf({ ...born, status: { containerStatuses: [{ name: 'app', lastState: { terminated: { exitCode: 1 } } }] } }, NOW)).toMatchObject({ state: 'starting', before: true })
   // The first that it is.
-  expect(state(item('a', { ready: false, phase: 'Failed', reason: 'Evicted', containerStatuses: [] }))).toBe('down Evicted')
+  expect(state(item('a', { ready: false, for: 1, phase: 'Failed', reason: 'Evicted', containerStatuses: [] }))).toBe('down Evicted')
   expect(state(item('a', { ready: false, phase: 'Succeeded', containerStatuses: [ended(0, 'Completed')] }))).toBe('finished')
   expect(state(item('a', { phase: 'Failed' }, { deletionTimestamp: ago(1) }))).toBe('leaving')
 })
@@ -157,6 +163,8 @@ it('without leave for all the namespaces, its own is read', async () => {
   expect(await pods('shop', kube({ 'get pods': forbidden }), NOW)).toEqual({ trouble: 'not-allowed', detail: forbidden.stderr })
   const silent = kube({ 'get pods': no('Unable to connect to the server: dial tcp: i/o timeout\n') })
   expect(await pods('shop', silent, NOW)).toEqual({ trouble: 'silent', detail: 'Unable to connect to the server: dial tcp: i/o timeout' })
+  // A warning is not a refusal.
+  expect(await pods('shop', kube({ 'get pods': { ...ok('{"items":[]}'), stderr: 'Warning: forbidden' } }), NOW)).toEqual({ only: false, pods: [] })
   expect(silent.mock.calls.filter(([, args]) => args[0] === 'get')).toHaveLength(1)
 })
 
@@ -177,7 +185,8 @@ it("one pod's last words and what happened to it", async () => {
       { at: ago(1), bad: true, text: 'BackOff: Back-off restarting', times: 6 }
     ]
   })
-  expect(run.mock.calls.some(([, args]) => args.includes('--previous'))).toBe(false)
+  expect(run.mock.calls.map(([, args]) => args.join(' '))).toContain('logs api-1 --namespace=pay --container=app --tail=40 --context=shop --request-timeout=15s')
+  expect((await podDetail('shop', ASK, kube({ logs: ok('  a\n  \n') }))).lines).toEqual(['  a'])
   // The newest is what is kept, and whole.
   const long = await podDetail('shop', ASK, kube({ logs: ok(`first\n${'😀'.repeat(20_000)}`), 'get events': ok(JSON.stringify({ items: Array.from({ length: 21 }, (_, i) => ({ reason: `r${i}`, lastTimestamp: ago(30 - i) })) })) }))
   expect(long.lines).toEqual(['😀'.repeat(20_000)])
