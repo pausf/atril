@@ -112,7 +112,7 @@ it('a folded project shows its most urgent work', async () => {
   render(createElement(App))
   await waitFor(() => expect(group('quiet')).toBeTruthy())
   expect(heading('shop').getAttribute('aria-expanded')).toBe('true')
-  expect(heading('shop').textContent).toBe('▾shshop3')
+  expect([heading('shop').textContent, heading('api').textContent]).toEqual(['▾shshop3', '▾apapi2'])
   expect(heading('shop').querySelector('.mark')).toBeNull()
 
   for (const id of ['shop', 'api', 'web', 'quiet']) await user.click(heading(id))
