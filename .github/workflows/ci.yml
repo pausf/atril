@@ -41,6 +41,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # The lockfile's install leaves Electron's own binary out, and some tests load it.
+      - run: pnpm exec install-electron
       - run: brew install tmux
         if: matrix.project == 'slow'
       - run: pnpm exec vitest run --project ${{ matrix.project }}
