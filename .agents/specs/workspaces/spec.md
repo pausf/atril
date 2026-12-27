@@ -899,6 +899,16 @@ At a glance each work is one box that says who it is, how it is in words, and wh
 - Pressing the button of a project shows its conversation, ready to write in, with the person's branch and files as they were.
 - What was said there becomes a task without writing it again.
 
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+QA runs in Chrome and I see a button that is too small. I press «Señalar», press the button on the picture, and my message box
+has its picture and a line with its selector, `#pay`, its size and its words. I write «más grande» and send it.
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- With ⌘K open, a person who types words said in any open work sees, under the usual results, who said them, in which work and with which words around.
+- Choosing one opens that work with its conversation at that message, with the words marked.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1906,6 +1916,17 @@ Out: editing in place (use it, change it, save it with the same name), folders, 
 **In:** the button, the session, reopening it, the text of the task.
 **Out:** a conversation across projects; choosing its model; Claude writing the request; running commands in it; a conversation without a project.
 
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+In: Chrome, with the element; Android and iPhone, with the point. Out: Safari, which is not shown live; several at once in one
+press (pressing again adds another); drawing; reading an app's views on a phone; a page opened outside the QA.
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+In: the messages of the works in Atril's list, the talks about a project included; reading only.
+
+Out: closed works; contracts, code and tools' output; keeping an index on disk; a filter by work or date; messages from other apps.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2704,6 +2725,18 @@ its ceiling of lines.
 
 - The person's own folder: no git that writes, and its trust in `~/.claude.json` is never written (W31).
 - `src/main/index.ts` may not grow past its line cap: the handlers live in their own module.
+
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+- Only a recorded work's own browser is reached, as W1622 does.
+- The page is untrusted: nothing it says is run, nor written as anything but words.
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- No Claude call, and nothing leaves the Mac.
+- The palette answers its own items at once, as today: the conversations never make them wait.
+- The words are searched as W1646 does, by its same code.
+- Only the last words asked for matter: an older search stops at its next page.
 
 ## Prior decisions
 
@@ -6669,6 +6702,56 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 - Q: (cold review) where is «Turn into a task»? → A: beside the message box, where the effort is in other works; it opens the dialog that lets the text be left out (assumed)
 - Q: what goes to the task? → A: what the person wrote and Claude's last answer, cut to what a task holds and editable before it starts; nothing is asked of Claude (assumed)
 
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+- **Pointing only looks** (2026-12-26, assumed): it never takes the screen nor presses on it, so it is offered at any moment there is a picture.
+- **What the page says goes to the person first** (2026-12-26, assumed): to the box, never straight to the agent.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the page's own world | its code can replace `elementFromPoint` or any getter it is asked through |
+| `Overlay.setInspectMode` | it needs a pointer over the real window, that is not in sight |
+| the picture alone | the agent has to guess which element it was |
+
+#### Decision log, answers as given (2026-12-27)
+
+- Q: where? → A: in the card «En directo», with a button «Señalar», on any device it shows (assumed)
+- Q: does it need the control of the screen? → A: no: it only looks, and Claude goes on with its test (assumed)
+- Q: what is sent? → A: nothing by itself: the words and the picture go to the message box, with the caret after them, and the person says what to change and sends (assumed)
+- Q: and on a phone, where there is no page to ask? → A: the whole picture and the point, in parts of a hundred (assumed)
+- Q: the page's own words are not trusted → A: they go cut, in one line, between quotes and said to be the page's; the person reads them in the box before they go (assumed)
+- Q: which approach (the fork)? → A: main asks the page, from a world of its own, what is at that point, and takes the picture of that piece. Lost: letting the page answer from its own world, where its code could change what is asked; drawing on the picture, which gives the agent no element to look for (assumed)
+
+- Q: what is said of a field? → A: its label or its placeholder, never what is written in it (assumed; from the cold reader)
+- Q: and while the box is for the answer to a question? → A: «Señalar» is not offered, as files are not taken then (assumed; same)
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- The palette is the one search of the whole app; ⌘F is the one of the conversation on screen (assumed, 2026-12-26).
+- No index on disk: the conversations are read each time. Ceiling: with some hundred MB of conversations the answer takes seconds; then, an index of texts by file and size (assumed, 2026-12-26).
+- One work gives at most 5 messages and all of them 30: the palette is to get to a work, and ⌘F goes on from there (assumed, 2026-12-26).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A search screen of its own | One more place to learn, for what one box already does |
+| An index in SQLite | A second copy of private conversations to keep right, before anybody has measured that reading is slow |
+| Opening ⌘F with the words written and nothing chosen | Two steps to a message that was already chosen |
+
+#### Decision log, answers as given (2026-12-27)
+
+- Q: where is it looked for? → A: in the ⌘K palette, under what it already finds: it is the one box of the whole app (assumed; a screen of its own would be one more place to learn)
+- Q: closed works too? → A: not in this change: closing a work drops where its conversations are (W92), so there is nothing to read yet; keeping it is a change of its own (assumed)
+- Q: contracts and code too? → A: no: only what was said, as W1646 (assumed)
+- Q: when is it searched? → A: 400 ms after the last key and from 3 letters on, because each search reads every conversation from disk (assumed)
+
+### See the pods of a cluster (pods-see, 27 dic 2026)
+
+- The tutorial names the screens and no longer counts them: the number was wrong as soon as one was added.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8202,7 +8285,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1151** When the selected work's `openedAt` changes, even with the same `paneId`, Trabajo shall mount a new terminal for it (which attaches a new tmux client), and the stopped bar (W143) shall leave once the reopen answers.
   Proof: src/renderer/reopen.test.ts a reopen on a reused pane id attaches a new terminal
-- **W1152** The tutorial's first step shall read «A la izquierda tienes las diez pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Automatizaciones, Bots, Skills y Ajustes. …» (the rest as before), and a step titled «Skills», right after «QA», shall go to the Skills screen and spotlight the rail's Skills button (`data-tour="skills"`), with the text «Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.»
+- **W1152** The tutorial's first step shall read «A la izquierda tienes tus pantallas: Trabajo, Tareas, Tablero, MR, Libretto, QA, Avisos, Automatizaciones, Pods, Bots, Skills y Ajustes. …» (the rest as before), and a step titled «Skills», right after «QA», shall go to the Skills screen and spotlight the rail's Skills button (`data-tour="skills"`), with the text «Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.»
   Proof: src/renderer/tutorial.test.ts the first step names every screen and skills has its step
 - **W1153** While the footer shows the quota's error (`.foot-err`), the tutorial's quota step shall read «Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.»; otherwise «Abajo ves cuánto te queda de Claude ahora y esta semana, y cuándo se recarga. Pulsa los tokens de hoy para ver en qué se han ido.».
   Proof: src/renderer/tutorial.test.ts the quota step says why when the quota cannot be read
@@ -9037,3 +9120,40 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1560** While a talk is selected, «Turn into a task» shall stand in its message box, in place of the effort, and open the dialog of the sidebar's «New task» with that repo and W1558's text. An MR's review on the branch the talk is on shall open its own session, never the talk. Ceiling: one test holds a case per clause and the MR's is main's.
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
   Proof: src/main/talk.test.ts an MR's review is never the talk
+
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+- **W1656** When `atril:qa:point` (work, platform, point in parts of the picture from 0 to 1) is asked for a Chrome of the work's live QA, main shall ask the page, in an isolated world, which element is at that point, going into open shadow roots and taking a piece of an SVG for the SVG, and answer the page's path without query or hash, a selector, its tag, its words and its size in whole CSS pixels; and shall keep, as W1606 does, a PNG of that element with 24 px around it, cut to what is seen. The selector goes from the nearest of the element and its ancestors whose id no other has in the same root, else from the root's top, each step a tag and, when it has siblings of that tag, its position among them; a shadow root's follows its host's after « >>> ». The words are its `aria-label`, else, in a field or in what holds one, its `placeholder` if it has it, else what is seen written in it; what is written in a field shall never be told. It shall press nothing, and shall not need the hold (W1623).
+  Proof: src/main/qa-live.test.ts what is at a point of the page is told and pictured
+  Proof: src/renderer/qa-page.test.ts the element at a point says where it is
+- **W1657** Whatever the page answers, each text shall reach the window in one line, without control characters, backquotes nor «», cut at its end to 120 characters, the selector at its start to 300, and a tag that is not letters, digits and hyphens, or a size that is not two numbers, shall be an error.
+  Proof: src/main/qa-live.test.ts what the page says is only words
+- **W1658** For an Android or an iPhone, main shall keep the whole picture and answer it alone.
+  Proof: src/main/qa-live.test.ts a phone gives its picture
+- **W1659** If the point is not two numbers from 0 to 1, that platform is not in the QA, nothing answers in W1622's time, the page has nothing at that point or the picture cannot be kept, then main shall answer an error that says that it could not be pointed at; with no QA running, W1623's. Ceiling: one test holds a case per clause.
+  Proof: src/main/qa-live.test.ts what cannot be pointed at is said
+- **W1660** (amends W1626, W1636) While a screen of the card «En directo» has a picture and the message box takes files (W1605), the card shall offer «Señalar», a pressed-state button. While it is on, the card shall say «Pulsa en la imagen lo que quieras cambiar», and a press on a picture, an iPhone's too, shall be asked of main and never sent to the device, also while the person has the screen; it shall not change where the box of the card writes. One press at a time: another before the answer shall do nothing. Escape in the card, the box taking no files any more, or leaving the work shall turn it off, and an answer that comes after shall be dropped. An error shall be said in the card, with «Señalar» still on. (ceiling: a point needs a pointer; the picture pressed can be a second old, and what was taken is seen in the box)
+  Proof: src/renderer/chat/point.test.tsx a point of the screen is pressed to be told and not used
+- **W1661** When main answers, «Señalar» shall go off, and the message box shall get, after what it holds, the picture among its files and one line: for a page, that it is in Chrome, its path and selector between backquotes, its tag, its size, and its words after «la página dice» between «»; for a phone, its device's name and the point in parts of a hundred from the left and from the top. The focus shall be in the box with the caret at its end.
+  Proof: src/renderer/chat/point.test.tsx what is pointed at goes to the message box
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- **W1662** When the window asks for words of at least 3 characters once W1646's cleaning is done, main shall answer the messages that have them, by W1646's match, in the conversations of every work in Atril's list, each with its work's id: per work its 5 latest, and of all of them the 30 latest by their time.
+  Proof: src/main/chat-find.test.ts what was said is found whatever the work
+- **W1663** If a work's conversation cannot be read, then the search shall leave that work out and answer the rest.
+  Proof: src/main/chat-find.test.ts a conversation that cannot be read does not stop the rest
+- **W1664** When the same window asks for other words while a search goes on, the search shall read no further page and answer null.
+  Proof: src/main/chat-find.test.ts only the last words asked for go on
+- **W1665** When 400 ms have gone by since the last change of what is typed in the palette and it has at least 3 characters, the palette shall ask main for it, once, and meanwhile keep showing its own items.
+  Proof: src/renderer/palette/said.test.tsx what was said in any work is found from the palette
+- **W1666** (amends W55: its 50 are of the palette's own items) When the answer to what is typed comes, the palette shall add, after its own items and as options of the same list, one per message, whatever number of its own there is, with who said it, the words with what is around them, the work's name and the kind «Mensaje»; an answer to other words, or a failed one, adds nothing.
+  Proof: src/renderer/palette/said.test.tsx what was said in any work is found from the palette
+- **W1667** While what is typed is to be searched (W1665), from the key pressed until its answer, and nothing else matches, the palette shall say «Buscando en las conversaciones…» in place of «Nada coincide con «…»».
+  Proof: src/renderer/palette/said.test.tsx nothing is said to be missing while it is still looked for
+- **W1668** When a message is chosen, Atril shall open its work with the conversation on screen, also from its terminal and when that work is the one already open, with the box of W1647 open and holding the words, and go to that message as W1648 does; if it is no longer there, the box shall say so while it holds those words.
+  Proof: src/renderer/palette/said.test.tsx a message chosen in the palette is gone to in its work
+- **W1670** (amends W55, W744) Each workspace item's label shall be «{name} · {repo}», its name the one the sidebar gives it: its title, or its branch when it has none; typing words of its branch shall keep it all the same.
+  Proof: src/renderer/palette/said.test.tsx a work is in the palette by the name it has everywhere
+- **W1669** When a message is chosen in the palette, or the search of the conversation is asked for (W1647), with the enlarged code open, Atril shall close it: it covers the conversation.
+  Proof: src/renderer/palette/said.test.tsx the enlarged code makes room for the conversation

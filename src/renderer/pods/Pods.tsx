@@ -159,10 +159,10 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
   const pod = pods.find((p) => idOf(p) === picked) ?? told.find((p) => p.state === 'down') ?? told[0] ?? pods.find((p) => idOf(p) === first)
   const key = pod && `${cluster} ${idOf(pod)}`
   useEffect(() => {
-    if (!pod || !key || document.hidden || asking.current === key) return
+    if (!key || document.hidden || asking.current === key) return
     asking.current = key
     void window.atril.pods
-      .detail(cluster, pod)
+      .detail(cluster, pod!)
       .catch((e: unknown): PodDetail => ({ lines: { why: rejection(e) }, events: { why: rejection(e) } }))
       .then((got) => {
         if (asking.current !== key) return
