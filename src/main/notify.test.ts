@@ -252,6 +252,16 @@ describe('notify grouping', () => {
 })
 
 describe('notify permission and test', () => {
+  it('several stops are one notice that opens them all', async () => {
+    const { notifier: ntf, calls } = notifier({ s: settings({ group: false }) })
+    const stops = [notice('stopped', { title: 'OPS-4131', workspaceId: 'c' }), notice('stopped', { title: 'PF-1', workspaceId: 'd' })]
+    await ntf.stopped(stops)
+    expect(Fake.made.map((f) => [f.opts.title, f.opts.body])).toEqual([['2 trabajos se han parado', 'OPS-4131 y PF-1']])
+    Fake.made[0]!.fire('click')
+    expect(calls.read).toEqual([stops.map((n) => n.id)])
+    expect(calls.front).toEqual([{ kind: 'notices' }])
+  })
+
   it('permission reads macOS notification flags', () => {
     const plist = (flags: number, id = 'dev.atril.app'): string =>
       `<?xml version="1.0"?><plist><dict><key>apps</key><array>` +

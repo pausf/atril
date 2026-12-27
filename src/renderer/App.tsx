@@ -152,7 +152,7 @@ function Shell() {
   useEffect(() => {
     setAutoRun(undefined)
     setBotShown({})
-    if (screen !== 'tasks') setLitTask(undefined)
+    setLitTask(undefined)
     if (screen === 'settings') return
     setJiraOpen(false)
     setReveal(undefined)

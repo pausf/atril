@@ -34,8 +34,8 @@ async function open(first: QaLive | null) {
     <Chat id={id} qa={{ pending: {}, setPending: () => undefined, onAll: () => undefined, onWork: () => undefined, shown }} doing={null} state="working" sent={[{ key: 1, text: 'y esto', at: Date.now() }]} onLanded={() => undefined} onTerminal={() => undefined} />
   )
   const r = render(chat('w1'))
-  await screen.findByText('Lo pruebo.')
   await act(() => vi.advanceTimersByTimeAsync(0))
+  screen.getByText('Lo pruebo.')
   return { qaApi, live, show: (id: string, shown?: boolean) => act(async () => r.rerender(chat(id, shown))) }
 }
 const card = (): HTMLElement | null => screen.queryByRole('region', { name: 'En directo' })
@@ -44,6 +44,8 @@ const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const CHROME = { platform: 'chrome', run: '%1', held: false, src: 'data:1' } as const
 
 it('the conversation shows the device under test', async () => {
+  // The clock only goes when told: on a loaded Mac it asked once more by itself.
+  vi.setTimerTickMode('manual')
   const s = await open(one({ platform: 'chrome', run: '%1', held: false }))
   // Nothing to take yet.
   expect(card()!.textContent).toBe('En directoChromeArrancando…')
@@ -54,10 +56,9 @@ it('the conversation shows the device under test', async () => {
   expect(before(screen.getByText('Lo pruebo.'), card()!) && before(card()!, screen.getByText('y esto'))).toBe(true)
 
   s.live.mockResolvedValue(one(CHROME))
-  // Far from the second: the clock also goes by itself, and a loaded Mac is slow.
-  await later(500)
+  await later(999)
   expect(s.live).toHaveBeenCalledTimes(1)
-  await later(500)
+  await later(1)
   expect(src()).toBe('data:1')
   expect(within(card()!).getByRole('img', { name: 'Lo que se ve ahora en Chrome' })).toBeTruthy()
   // With no picture, or no answer, the last one stays; and it is asked again.
@@ -132,7 +133,7 @@ it('the person takes the device and gives it back', async () => {
   const button = (name: string) => within(card()!).getByRole('button', { name })
   const img = (): HTMLImageElement => card()!.querySelector('img')!
   const mark = (): unknown[] => [card()!.className, within(card()!).getByRole('status').textContent, within(card()!).queryByRole('textbox') !== null, img().className]
-  expect(mark()).toEqual(['live', '', false, ''])
+  expect(mark()).toEqual(['on-air', '', false, ''])
   await user.click(img())
   expect(s.qaApi.touch).not.toHaveBeenCalled()
 
@@ -140,7 +141,7 @@ it('the person takes the device and gives it back', async () => {
   vi.mocked(s.qaApi.take).mockResolvedValueOnce({ error: 'No se pudo escribir en el QA' })
   await user.click(button('Tomar el control'))
   await later(0)
-  expect([within(card()!).getByRole('alert').textContent, ...mark()]).toEqual(['No se pudo escribir en el QA', 'live', '', false, ''])
+  expect([within(card()!).getByRole('alert').textContent, ...mark()]).toEqual(['No se pudo escribir en el QA', 'on-air', '', false, ''])
   s.live.mockResolvedValue(one({ ...CHROME, held: true }))
   let answer: (r: QaResult) => void = () => undefined
   vi.mocked(s.qaApi.take).mockImplementationOnce(() => new Promise((done) => (answer = done)))
@@ -152,7 +153,7 @@ it('the person takes the device and gives it back', async () => {
   await act(async () => answer({ ok: true }))
   expect(s.qaApi.take).toHaveBeenCalledTimes(2)
   expect(img().getAttribute('draggable')).toBe('false')
-  expect(mark()).toEqual(['live mine', 'Lo llevas tú. Claude verá lo que dejes en la pantalla.', true, 'hand'])
+  expect(mark()).toEqual(['on-air mine', 'Lo llevas tú. Claude verá lo que dejes en la pantalla.', true, 'hand'])
   expect(button('Devolvérselo a Claude').getAttribute('aria-disabled')).toBe('false')
 
   img().getBoundingClientRect = () => ({ left: 100, top: 50, width: 400, height: 200 }) as DOMRect
@@ -191,12 +192,12 @@ it('the person takes the device and gives it back', async () => {
   await user.click(button('Devolvérselo a Claude'))
   await later(0)
   expect(s.qaApi.give).toHaveBeenCalledExactlyOnceWith('w1')
-  expect(mark()).toEqual(['live', '', false, ''])
+  expect(mark()).toEqual(['on-air', '', false, ''])
 
   // An iPhone is pressed in its own window.
   s.live.mockResolvedValue(one({ platform: 'ios', device: 'iPhone 17', run: '%2', held: true, src: 'data:4' }))
   await later(1000)
-  expect(mark()).toEqual(['live mine', 'Lo llevas tú. Claude verá lo que dejes en la pantalla.', false, ''])
+  expect(mark()).toEqual(['on-air mine', 'Lo llevas tú. Claude verá lo que dejes en la pantalla.', false, ''])
   expect(within(card()!).getByText('Un iPhone solo se puede tocar en su propia ventana: busca «iPhone 17».')).toBeTruthy()
   vi.mocked(s.qaApi.touch).mockClear()
   await user.click(img())

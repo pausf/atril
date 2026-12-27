@@ -83,7 +83,9 @@ it('a saved request asks for its blanks', async () => {
   await user.click(await card().findByRole('button', { name: /^Avisar/ }))
   expect(card().getAllByRole('textbox').map((i) => i.closest('label')!.textContent)).toEqual(['cliente', 'tema'])
   const use = (): HTMLElement => card().getByRole('button', { name: 'Usar' })
-  expect([document.activeElement, use()]).toEqual([card().getByLabelText('cliente'), expect.objectContaining({ disabled: true })])
+  // `toBe`: two empty fields are equal to `toEqual`.
+  expect(document.activeElement).toBe(card().getByLabelText('cliente'))
+  expect(use()).toHaveProperty('disabled', true)
   await user.type(card().getByLabelText('cliente'), 'Ana $& Luz')
   await user.type(card().getByLabelText('tema'), '  {Enter}')
   expect([use(), message().value]).toEqual([expect.objectContaining({ disabled: true }), ''])
@@ -219,4 +221,91 @@ it('the panel closes alone and asks before deleting', async () => {
   await user.type(card().getByLabelText('Guardar lo que hay en el cuadro como'), 'Mía{Enter}')
   await waitFor(() => expect(names()).toEqual(['Avisar', 'Mía']))
   expect([window.atril.workspaces.open, onStarted].map((f) => vi.mocked(f as () => void).mock.calls.length)).toEqual([0, 0])
+})
+
+it('the panel reads only when it opens, and says nothing before it knows', async () => {
+  const user = userEvent.setup()
+  let read: (u: UiState) => void = () => undefined
+  window.atril.ui.get = vi.fn(() => new Promise<UiState>((r) => (read = r)))
+  render(<Composer workspaceId="box4" folder="/w" stopped={false} />)
+  expect(window.atril.ui.get).not.toHaveBeenCalled()
+  expect(chip().title).toBe('Peticiones que guardas para volver a usarlas')
+  await user.type(message(), '  ')
+  await user.click(chip())
+  expect(window.atril.ui.get).toHaveBeenCalledTimes(1)
+  // Blank space is nothing to save.
+  expect([card().queryByText(/^Aún no tienes ninguna/), card().queryByRole('list'), card().queryByRole('textbox')]).toEqual([null, null, null])
+  read({ tutorialSeen: true, theme: 'auto', folded: {}, asks } as UiState)
+  await waitFor(() => expect(names()).toEqual(['Avisar', 'Subir']))
+  expect(card().queryByText(/^Aún no tienes ninguna/)).toBeNull()
+})
+
+it('with none kept there is no empty list', async () => {
+  const user = userEvent.setup()
+  asks = {}
+  render(<Composer workspaceId="box5" folder="/w" stopped={false} />)
+  await user.click(chip())
+  await card().findByText(/^Aún no tienes ninguna/)
+  expect(card().queryByRole('list')).toBeNull()
+})
+
+it('a press anywhere else closes the panel, and it stops listening', async () => {
+  const user = userEvent.setup()
+  const on = vi.spyOn(document, 'addEventListener')
+  const off = vi.spyOn(document, 'removeEventListener')
+  const presses = (spy: { mock: { calls: unknown[][] } }): unknown[] => spy.mock.calls.filter(([kind]) => kind === 'mousedown').map(([, f]) => f)
+  render(<Composer workspaceId="box6" folder="/w" stopped={false} />)
+  const before = presses(on).length
+  await user.click(chip())
+  const mine = presses(on).slice(before)
+  expect(mine).toHaveLength(1)
+  // The focus going nowhere, as when the window loses it, leaves it open.
+  fireEvent.blur(screen.getByRole('dialog', { name: 'Peticiones guardadas' }))
+  expect(shut()).toBe(false)
+  fireEvent.mouseDown(document.body)
+  expect(shut()).toBe(true)
+  expect(presses(off)).toContain(mine[0])
+  vi.restoreAllMocks()
+})
+
+it('with the keyboard, Enter presses the button it is on', async () => {
+  const user = userEvent.setup()
+  render(<Composer workspaceId="box7" folder="/w" stopped={false} />)
+  await user.type(message(), 'Antes')
+  await user.click(chip())
+  ;(await card().findByRole('button', { name: /^Subir/ })).focus()
+  await user.keyboard('{Enter}')
+  expect([message().value, shut()]).toEqual(['Antes\nSube la rama', true])
+  // With the focus nowhere it closes too.
+  await user.click(chip())
+  const row = await card().findByRole('button', { name: /^Subir/ })
+  ;(document.activeElement as HTMLElement).blur()
+  fireEvent.click(row)
+  expect(shut()).toBe(true)
+})
+
+it('a delete left half way is forgotten, and one done leaves its name free', async () => {
+  const user = userEvent.setup()
+  render(<Composer workspaceId="box8" folder="/w" stopped={false} />)
+  await user.type(message(), 'Sube todo')
+  await user.click(chip())
+  await user.click(await card().findByRole('button', { name: 'Borrar «Subir»' }))
+  expect(card().getByText('¿Borrar «Subir»?')).toBeTruthy()
+  await user.keyboard('{Escape}')
+  await user.click(chip())
+  expect([names(), card().queryByText('¿Borrar «Subir»?')]).toEqual([['Avisar', 'Subir'], null])
+  await user.click(card().getByRole('button', { name: 'Borrar «Subir»' }))
+  await user.click(card().getByRole('button', { name: 'Borrar' }))
+  await waitFor(() => expect(names()).toEqual(['Avisar']))
+  await user.type(card().getByLabelText('Guardar lo que hay en el cuadro como'), 'Subir{Enter}')
+  await waitFor(() => expect(names()).toEqual(['Avisar', 'Subir']))
+})
+
+it('a blank with no name is text', async () => {
+  const user = userEvent.setup()
+  asks = { Hueco: 'Deja {{ }} como está' }
+  render(<Composer workspaceId="box9" folder="/w" stopped={false} />)
+  await user.click(chip())
+  await user.click(await card().findByRole('button', { name: /^Hueco/ }))
+  expect([shut(), message().value]).toEqual([true, 'Deja {{ }} como está'])
 })

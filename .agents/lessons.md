@@ -1479,7 +1479,7 @@ Check: none — a race; seen once as a flake of review.test.ts
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · sometimes · sticks
 A button added after a flexible row squeezed it instead of wrapping under it.
-Check: src/renderer/projects.test.ts «the close button never moves a row»
+Check: src/renderer/projects.test.ts «a work is one card»
 
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · sometimes · sticks
@@ -2833,3 +2833,75 @@ Class: should-fix · always · sticks
 
 A description offered «how many places» and the handler only knew one up or one down. What a tool offers is read off its handler.
 Check: none — the enum of `move_in_line` is one line beside its description
+## 2026-12-26 · search-everything · 6→7
+Class: should-fix · sometimes · sticks
+
+A message chosen in the palette was gone to again each time the conversation came back from the terminal: what is asked for once was kept as a state. An order is dropped once done.
+Check: src/renderer/palette/said.test.tsx «a message chosen in the palette is gone to in its work»
+
+## 2026-12-26 · search-everything · 6→7
+Class: should-fix · rare · sticks
+
+After removing a kept message that was gone, the box went on saying it was: the empty words of the list matched the empty box.
+Check: src/renderer/chat/find.test.tsx «a kept message that is gone and removed is no longer spoken of»
+
+## 2026-12-26 · search-everything · 6→7
+Class: nit · always · sticks
+
+The user map went on naming the works of the palette by their branch, one line under the paragraph that was edited.
+Check: none — the map's prose is read, not run
+## 2026-12-26 · row-cards · 6→7
+Class: blocks · sometimes · sticks
+
+Words only for a screen reader went away with the drawing they were in: `display: none` takes both. What is not to be seen but has to be heard is clipped.
+Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-26 · row-cards · 6→7
+Class: should-fix · always · sticks
+
+A class was shared by rows that were out of the change, and all of them changed. The photo of a change includes what it says it leaves alone.
+Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-26 · row-cards · 6→7
+Class: should-fix · sometimes · sticks
+
+A box around each row came from another part's style: both used one plain word as a class. A state (`live`, `over`) is never styled alone.
+Check: src/renderer/projects.test.ts «a work is one card»
+## 2026-12-27 · terminal-helper · 6→7
+Class: blocks · always · sticks
+
+The terminal could not open in a new checkout until somebody ran `pnpm run rebuild` (noted before, in words only), and each drive showed it as if it were the stand-in's fault. An error on screen in a drive is followed to its cause before it is called part of the set-up.
+Check: src/main/packaging.test.ts «the terminal's helper can run»
+
+## 2026-12-27 · recorder-still · 6→7
+Class: should-fix · sometimes · sticks
+
+A video showed a card without its reason while the page had it: the recorder had lost the last change before the screen went still. A video that contradicts the page is compared with a photo taken in the same second.
+Check: scripts/cdp-record.test.ts «a screen that goes still is recorded as it ended»
+
+## 2026-12-27 · one-shot · 6→7
+Class: blocks · rare · sticks
+
+`--tools ''` was taken for «no tools», and it only takes away those of Claude Code: a diff written by a stranger was read with the person's own MCP servers at hand. The same line was copied in six places, so it was wrong in six.
+Check: src/main/oneshot.test.ts «nobody asks Claude by hand»
+
+## 2026-12-27 · board · 6→7
+Class: nit · rare · self-heals
+
+A test said that a text does not hold «W9», and the text carries a temporary folder whose random name did. What must be absent is looked for by words that nothing random can write.
+
+Check: src/main/qa-report.test.ts «the qa prompt asks for a report per criterion»
+
+## 2026-12-27 · saved-asks · 6→7
+Class: should-fix · rare · sticks
+
+A test compared the focused field with `toEqual`, which takes two empty fields for the same one: it stayed green with the focus in the wrong field. An element is compared with `toBe`.
+
+Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
+
+## 2026-12-27 · night-queue · 6→7
+Class: should-fix · always · self-heals
+
+«Saved» was added to the foot of the message box and the width at which its context takes a row of its own stayed at 380 px: at 1240 px the send button sat on the border. Whoever adds a piece to a row that folds by width adds its width to the fold, and looks at 1240.
+
+Check: src/renderer/chat/seen.test.tsx «a narrower window keeps the end in sight»

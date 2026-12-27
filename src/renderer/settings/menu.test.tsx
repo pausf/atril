@@ -151,11 +151,15 @@ it('what is asked for from outside opens its section', async () => {
   cleanup()
 
   // The dev photos of a card open where it is.
+  const card = (): HTMLElement | null => screen.queryByText('Harness · 0 de 0')
   for (const [view, name] of [['settings-board', 'Conexiones'], ['create-repo', 'Repos'], ['settings-harness', 'Repos'], ['settings-crashes', 'Ayuda']] as const) {
-    mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
+    mockApi({ repos: [{ id: 'web', path: '/r/web', mode: 'worktree', reason: '', health: 'ok' }], harness: { web: { items: [] } } }, { tutorialSeen: true, theme: 'auto', folded: {} })
     window.atril.snapshotView = async () => view
     render(<App />)
     await waitFor(() => expect(chosen()).toEqual([name]))
+    // One of them opens the Harness of every repo, and no other does.
+    if (view === 'settings-harness') await waitFor(() => expect(card()).toBeTruthy())
+    else if (name === 'Repos') expect(card()).toBeNull()
     cleanup()
   }
 })

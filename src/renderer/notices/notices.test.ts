@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Notice, MrItem, MrLists } from '../../preload/api'
@@ -33,6 +33,9 @@ describe('notices', () => {
     const user = userEvent.setup()
     render(createElement(App))
 
+    // Nothing is counted before the list comes.
+    expect(screen.getByRole('button', { name: 'Avisos' })).toBeTruthy()
+
     // The rail counts unread notices before the screen is ever opened.
     const entry = await screen.findByRole('button', { name: 'Avisos: 3 sin leer' })
     expect(entry.textContent).toBe('Avisos3')
@@ -45,6 +48,8 @@ describe('notices', () => {
       expect.stringMatching(/La CI falla.*Cola de pagos.*hace 1 h/),
       expect.stringMatching(/Has abierto una MR.*Filtro nuevo.*hace 5 h/)
     ])
+
+    expect([...document.querySelectorAll('.notice-row')].map((b) => b.className)).toEqual([...Array<string>(3).fill('mr-row notice-row unread'), 'mr-row notice-row'])
 
     // A filter hides the other kinds; «Todos» brings them back.
     const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
@@ -67,6 +72,12 @@ describe('notices', () => {
     await user.click(screen.getByRole('button', { name: 'Marcar todo leído' }))
     expect(api.noticesApi.markRead).toHaveBeenCalledWith('all')
     expect((await screen.findByRole('button', { name: 'Avisos' })).textContent).toBe('Avisos')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Marcar todo leído' }).disabled).toBe(true)
+
+    // Opening one already read marks nothing.
+    vi.mocked(api.noticesApi.markRead).mockClear()
+    await user.click(within(feed()).getByRole('button', { name: /Filtro nuevo/ }))
+    expect(api.noticesApi.markRead).not.toHaveBeenCalled()
   })
 
   it('an empty feed says what will arrive and hides its controls', async () => {
@@ -182,6 +193,38 @@ describe('avisos badge', () => {
 })
 
 describe('avisos kinds', () => {
+  it('a grouped notice of the Mac opens the feed', async () => {
+    mockApi({ notices: [notice('r', 'review', 'Envío con IVA', 5, { url: GH })] })
+    let open: Parameters<typeof window.atril.notify.onOpen>[0] = () => undefined
+    window.atril.notify.onOpen = (cb) => {
+      open = cb
+      return () => undefined
+    }
+    render(createElement(App))
+    await screen.findByRole('button', { name: 'Avisos: 1 sin leer' })
+    act(() => open({ kind: 'notices' }))
+    expect(rows()).toEqual([expect.stringMatching(/Envío con IVA/)])
+  })
+
+  it('a work on screen has its questions seen, and only on screen', async () => {
+    // A live work mounts its terminal.
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+    const none = mockApi()
+    render(createElement(App))
+    await act(async () => undefined)
+    expect(none.noticesApi.seen).not.toHaveBeenCalled()
+    cleanup()
+
+    const api = mockApi({ workspaces: [workspace('w1', 'feat/cola'), workspace('w2', 'feat/iva')] })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^feat\/iva/ }))
+    await waitFor(() => expect(api.noticesApi.seen).toHaveBeenLastCalledWith('w2'))
+    vi.mocked(api.noticesApi.seen).mockClear()
+    await user.click(screen.getByRole('button', { name: /^Avisos/ }))
+    expect(api.noticesApi.seen).not.toHaveBeenCalled()
+  })
+
   it('merged, closed and gone open the forge', async () => {
     const api = mockApi({
       mrs: lists({ mine: [mr(GH)] }),
@@ -335,6 +378,9 @@ describe('avisos kinds', () => {
       closable: { m: 'w1' },
       notices: [notice('m', 'merged', 'Cola de pagos', 1, { url: GONE, branch: 'feat/cola', project: 'acme/web' }), notice('c', 'closed', 'Filtro nuevo', 2, { url: GH, branch: 'feat/otra', project: 'acme/web' })]
     })
+    // One that cannot be asked does not take the button from the others.
+    const asked = window.atril.notices.closable
+    window.atril.notices.closable = (id) => (id === 'c' ? Promise.reject(new Error('gone')) : asked(id))
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
