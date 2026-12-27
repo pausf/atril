@@ -148,7 +148,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         <div className="f stack">
           <label htmlFor="own-text">{textOptional ? t('What needs doing? (optional)') : t('What needs doing?')}</label>
           <textarea id="own-text" rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Add a laboratory filter to the list…')} />
-          <SavedAsks text={text} onText={setText} box={() => dialog.current?.querySelector('textarea') ?? null} />
+          <SavedAsks text={text} onText={setText} box={() => dialog.current!.querySelector('textarea')!} />
         </div>
 
         {!blank && <Refine startOpen={seed !== undefined} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}

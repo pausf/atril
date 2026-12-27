@@ -94,7 +94,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
         />
         <div className="composer-tools">
           <AddFiles work={workspaceId} disabled={!takes} />
-          <SavedAsks text={text} disabled={stopped || pick} onText={(to) => set({ text: to })} box={() => box.current} />
+          <SavedAsks text={text} disabled={stopped || pick} onText={(to) => set({ text: to })} box={() => box.current!} />
           {tools}
           <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ⌘↩`} disabled={stopped || pick || busy || blank}>
             <Icon name="send" size={16} />

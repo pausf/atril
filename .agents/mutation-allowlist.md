@@ -332,3 +332,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/board/Board.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the history's effect: any constant array asks and subscribes once, the same as `[]`; an equivalent mutant
 - src/renderer/board/Board.tsx | OptionalChaining | flow.checklist — reached only with a `stage`, which is found through `flow.stage`, so `flow` is always there; an equivalent mutant
 - src/renderer/board/useTests.ts | ArrayDeclaration | ["Stryker was here"] — the deps of `read`: any constant array makes it once, the same as `[]`; an equivalent mutant
+- src/renderer/asks/SavedAsks.tsx | StringLiteral | `` — the key of the one row that asks before deleting: it only has to differ from every name, and no name is empty; an equivalent mutant
