@@ -133,9 +133,12 @@ Reading the threads again after a silence, although «Try again» would be less:
 
 ## Checklist
 
-- [ ] the MRs are seen and one is read · Closes: PH24, PH25, PH26, PH27, PH28, PH29, PH5, PH23
-- [ ] a thread is answered · waits on box 1 · Closes: PH30, PH31, PH33 (of `reply`, `suggest`)
-- [ ] an MR is approved · waits on box 1 · Closes: PH32, PH33 (of `approve`)
+- [x] the MRs are seen and one is read · Closes: PH24, PH25, PH26, PH27, PH28, PH29, PH5, PH23
+  Evidence: tests, types, lint and the drive on a phone-sized browser · Mutation: ops.ts 100.0% (24/24), Bar.tsx 100.0% (24/24), Mr.tsx 98.3% (405/412), Mrs.tsx 98.0% (97/99), Phone.tsx 97.1% (34/35), Talk.tsx 100.0% (2/2), screen.ts 97.2% (35/36); survivors justified in the allowlist
+- [x] a thread is answered · waits on box 1 · Closes: PH30, PH31, PH33 (of `reply`, `suggest`)
+  Evidence: tests, types, lint and the drive on a phone-sized browser · Mutation: ops.ts 100.0% (24/24), Bar.tsx 100.0% (24/24), Mr.tsx 98.3% (405/412), Mrs.tsx 98.0% (97/99), Phone.tsx 97.1% (34/35), Talk.tsx 100.0% (2/2), screen.ts 97.2% (35/36); survivors justified in the allowlist
+- [x] an MR is approved · waits on box 1 · Closes: PH32, PH33 (of `approve`)
+  Evidence: tests, types, lint and the drive on a phone-sized browser · Mutation: ops.ts 100.0% (24/24), Bar.tsx 100.0% (24/24), Mr.tsx 98.3% (405/412), Mrs.tsx 98.0% (97/99), Phone.tsx 97.1% (34/35), Talk.tsx 100.0% (2/2), screen.ts 97.2% (35/36); survivors justified in the allowlist
 
 ## Review findings
 
