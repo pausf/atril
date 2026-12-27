@@ -63,10 +63,14 @@ interface Tail {
   out: string
   more?: number
 }
+/** Without the word cut in two: a piece of a path would not be known as one. */
+const whole = (text: string, piece: RegExp): string => text.replace(piece, '') || text
 /** W1709: the last lines of an answer, and how many are before them. */
 export function tailOf(text: string, lines = OUT_LINES, chars = MAX_OUT): Tail {
   const all = text.split('\n')
-  const out = all.slice(-lines).join('\n').slice(-chars)
+  const kept = all.slice(-lines).join('\n')
+  const end = kept.slice(-chars)
+  const out = end === kept ? end : whole(end, /^[^\s"'`:,;()=]+/)
   const more = all.length - out.split('\n').length
   return { out, ...(more && { more }) }
 }
@@ -110,7 +114,7 @@ function agentParts(line: Obj): Part[] {
     if (b['type'] === 'text' && typeof b['text'] === 'string' && b['text'].trim()) return [{ kind: 'agent', text: b['text'] }]
     if (b['type'] !== 'tool_use' || typeof b['name'] !== 'string' || typeof b['id'] !== 'string' || b['name'] === 'AskUserQuestion') return []
     const run = b['name'] === 'Bash' ? obj(b['input'])['command'] : undefined
-    const command = typeof run === 'string' ? { command: run.slice(0, MAX_COMMAND), ...(run.length > MAX_COMMAND && { cut: true as const }) } : {}
+    const command = typeof run !== 'string' ? {} : run.length > MAX_COMMAND ? { command: whole(run.slice(0, MAX_COMMAND), /[^\s"'`:,;()=]+$/), cut: true as const } : { command: run }
     return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command } }]
   })
 }

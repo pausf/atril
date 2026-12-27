@@ -172,21 +172,22 @@ describe('chat', () => {
       { name: 'Bash', arg: '', failed: false },
       { name: 'Odd', arg: 'x', failed: false }
     ])
-    write(agent(bash('w', 'w'.repeat(20_000)), bash('x', 'x'.repeat(20_001))))
-    expect((await did()).map((s) => [s.command!.length, s.cut])).toEqual([[20_000, undefined], [20_000, true]])
+    write(agent(bash('w', 'w'.repeat(20_000)), bash('x', 'x'.repeat(20_001)), bash('y', `${'y'.repeat(19_990)} /Users/ana/x`)))
+    expect((await did()).map((s) => [s.command!.length, s.cut])).toEqual([[20_000, undefined], [20_000, true], [19_991, true]])
   })
 
   it('an answer in a later page finds its command', async () => {
     const ids = Array.from({ length: 7 }, (_, i) => `c${i}`)
     // The page starts between the commands and what they answered.
-    write(agent(...ids.map((id) => bash(id))), agent(use('r', 'Read', {})), ...Array.from({ length: 60 }, (_, i) => text(`t${i}`)), gave('c0', rows(1, 40)), gave('c1', 'y'.repeat(1001)), ...ids.slice(2).map((id) => gave(id, id, id === 'c6')), gave('r', 'z'))
+    write(agent(...ids.map((id) => bash(id))), agent(use('r', 'Read', {})), ...Array.from({ length: 60 }, (_, i) => text(`t${i}`)), gave('c0', rows(1, 40)), gave('c1', `/Users/ana/x ${'y'.repeat(990)}`), ...ids.slice(2).map((id) => gave(id, id, id === 'c6')), gave('r', 'z'))
     const last = ok(await chatPage('w1'))
     const { outs, ended } = JSON.parse(last.cursor)
     expect([Object.keys(outs), ended]).toEqual([ids.slice(0, 5), ['c5', 'c6', 'r']])
     const before = ok(await chatPage('w1', last.cursor))
     expect((await did(last.cursor)).map((s) => ({ ...s, command: '', arg: '', name: '' }))).toStrictEqual([
       { failed: false, out: rows(11, 40), more: 10 },
-      { failed: false, out: 'y'.repeat(1000) },
+      // Not «na/x».
+      { failed: false, out: ` ${'y'.repeat(990)}` },
       ...ids.slice(2, 5).map((id) => ({ failed: false, out: id })),
       { failed: false, lost: true },
       { failed: true, lost: true },

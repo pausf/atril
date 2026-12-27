@@ -212,14 +212,14 @@ it('the commands go to the phone without where the work is', async () => {
     { ...bare, command: 'one', lost: true },
     { ...bare, failed: true, command: 'one', out: 'x' },
     { name: 'Read', arg: '', failed: false },
-    { ...bare, command: 'cd . && node b.mjs ~/c', lost: true },
+    { ...bare, command: 'cd . && node ./b.mjs ~/c', lost: true },
     { ...bare, cut: true, command: 'long', out: lines(9).slice(3), more: 5 },
     { ...bare, command: 'wide', out: 'y'.repeat(1000), more: 1 },
     { ...bare, command: 'going' }
   ])
   const near = steps.slice(3, 4)
   steps.splice(0, 9, ...near)
-  expect(await sent([{ id: 'w1', path: `${home}/wt` }])).toMatchObject({ messages: [{ steps: [{ out: 'd.ts\n~/e', more: 2 }] }] })
+  expect(await sent([{ id: 'w1', path: `${home}/wt` }])).toMatchObject({ messages: [{ steps: [{ out: './d.ts\n~/e', more: 2 }] }] })
   expect(await sent({ problem: { error: 'no' } })).toMatchObject({ messages: [{ steps: [{ command: 'cd ~/wt && node ~/wt/b.mjs ~/c' }] }] })
 })
 
@@ -360,7 +360,7 @@ it('a team goes with what each one did, and nothing of where', async () => {
   expect(got[0]).toEqual({ id: 'run', type: 'Plan', startedAt: 5, ask: 'Plan', prompt: 'Plan it', steps: [{ name: 'Bash', arg: 'pnpm test' }], count: 1, said: '' })
   expect(got[1]).toEqual({ id: 'bare', type: 'Plan', startedAt: 3, ask: '', prompt: '', steps: [], count: 0, said: '' })
   expect(got[2]).toMatchObject({ endedAt: 21, ask: 'No transcript', prompt: '', count: 0 })
-  expect(got[3]).toMatchObject({ ask: 'Read src', prompt: 'Look at src and ~/notes', count: 45, said: 'Done in a.ts' })
+  expect(got[3]).toMatchObject({ ask: 'Read ./src', prompt: 'Look at ./src and ~/notes', count: 45, said: 'Done in ./a.ts' })
   expect([got[3]!.steps.length, got[3]!.steps[0], got[3]!.steps[39]]).toEqual([40, { name: 'Read', arg: 'src/5.ts' }, { name: 'Read', arg: 'src/44.ts' }])
   // Of a work that is no more, what there is.
   expect(await does('team', go, 'gone')).toHaveLength(4)

@@ -476,7 +476,7 @@ button {
 }
 .con-run {
   display: flex;
-  align-items: center;
+  align-items: first baseline;
   gap: 8px;
 }
 .con-run pre {

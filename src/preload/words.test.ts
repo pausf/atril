@@ -9,7 +9,8 @@ it('words are compared without capitals nor accents, one character for one', () 
 
 it('a command reads from the folder of its work', () => {
   const from = (text: string): string => nearer(text, '/wt/sh(op')
-  expect(from('cd /wt/sh(op && node /wt/sh(op/a.ts "/wt/sh(op/b" /wt/sh(oping/c /wt/sh(op-2 /wt/sh(op.old')).toBe('cd . && node a.ts "b" /wt/sh(oping/c /wt/sh(op-2 /wt/sh(op.old')
+  expect(from('cd /wt/sh(op && node /wt/sh(op/a.ts "/wt/sh(op/b" /wt/sh(oping/c /wt/sh(op-2 /wt/sh(op.old')).toBe('cd . && node ./a.ts "./b" /wt/sh(oping/c /wt/sh(op-2 /wt/sh(op.old')
+  expect(from('/wt/sh(op/gradlew build && /wt/sh(op/bin/x /wt/sh(op/src/a.ts')).toBe('./gradlew build && bin/x src/a.ts')
   // Without the folder a `cd` would go home.
   expect(from('cd /wt/sh(op/ && ls "/wt/sh(op/"; ls /wt/sh(op/')).toBe('cd ./ && ls "./"; ls ./')
 })

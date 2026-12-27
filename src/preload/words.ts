@@ -7,7 +7,8 @@ export function filesIn(text: string): { words: string; paths: string[] } {
 /** A command or its answer as seen from the work's folder. A `cd` to it stays a `cd` to somewhere: `.` */
 export function nearer(text: string, folder: string): string {
   const own = folder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return text.replace(new RegExp(`${own}(?:/(?=[^\\s'"\`;&|)])|(?![\\w.-]))`, 'g'), (m) => (m.endsWith('/') ? '' : '.'))
+  // What is right in it keeps its `./`: without it a program would not be found.
+  return text.replace(new RegExp(`${own}(?:/(?=[^\\s'"\`;&|)/]+/)|(?![\\w.-]))`, 'g'), (m) => (m.endsWith('/') ? '' : '.'))
 }
 
 /** W1646: without capitals nor accents, one character for one, so a place in it is the same in the text. */

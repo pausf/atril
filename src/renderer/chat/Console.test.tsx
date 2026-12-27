@@ -22,7 +22,7 @@ it('a command is read, opened and copied', async () => {
   const draw = (steps: ChatStep[], runs = false) => <Console steps={steps} folder="/wt/shop" runs={runs} copy={copy} />
   const { rerender } = render(draw([run('cd /wt/shop &&\n  node /wt/shop/b.mjs /wt/shopping', { out: lines(6, 10), more: 5 })]))
   const [command] = box().querySelectorAll('pre')
-  expect([command!.textContent, command!.tabIndex]).toEqual(['cd . &&\n  node b.mjs /wt/shopping', 0])
+  expect([command!.textContent, command!.tabIndex]).toEqual(['cd . &&\n  node ./b.mjs /wt/shopping', 0])
   // The sign is only seen.
   expect(box().querySelector('.con-sign')!.getAttribute('aria-hidden')).toBe('true')
   expect(out()).toBe('l9\nl10')

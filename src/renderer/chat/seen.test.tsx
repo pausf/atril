@@ -92,7 +92,7 @@ it('who speaks and when is seen', async () => {
 it('the steps leave out the folder of the work', async () => {
   mockApi({ chat: { w1: { messages: [did(at(10), step('Read', '/wt/shop/src/a.ts'), step('Grep', '/wt/shop /wt/shopping/c'), { ...step('Bash'), command: 'cd /wt/shop && node /wt/shop/b.mjs' })], more: false, cursor: '' } } })
   render(<Chat id="w1" folder="/wt/shop" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
-  await vi.waitFor(() => expect([...document.querySelectorAll('.ch-did li code, .con code')].map((c) => c.textContent)).toEqual(['src/a.ts', '. /wt/shopping/c', 'cd . && node b.mjs']))
+  await vi.waitFor(() => expect([...document.querySelectorAll('.ch-did li code, .con code')].map((c) => c.textContent)).toEqual(['src/a.ts', '. /wt/shopping/c', 'cd . && node ./b.mjs']))
 })
 
 it('a narrower window keeps the end in sight', async () => {
