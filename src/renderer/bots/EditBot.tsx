@@ -46,8 +46,12 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   /** What OpenBot and Atril already have, as it was sent. */
   const saved = useRef({ face: worn, name: bot.name, title: '', description: '' })
 
+  /** A picture may take long to read: what was chosen after it stays. */
+  const last = useRef(0)
+
   /** BT15: what is chosen takes the picture off. */
   const wear = (to: Partial<BotFace>): void => {
+    last.current++
     setUnread(false)
     setFace(({ character, colour }) => ({ character, colour, ...to }))
   }
@@ -55,7 +59,13 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
     const one = <X,>(all: readonly X[]): X => all[Math.floor(Math.random() * all.length)]!
     wear({ character: one(CHARACTERS), colour: one(FACE_COLOURS) })
   }
-  const picture = (from: Blob): Promise<void> => crop(from).then((image) => wear({ image }), () => setUnread(true))
+  const picture = async (from: Blob): Promise<void> => {
+    const mine = ++last.current
+    const image = await crop(from).catch(() => undefined)
+    if (mine !== last.current) return
+    if (image) wear({ image })
+    else setUnread(true)
+  }
   const picked = async (input: HTMLInputElement): Promise<void> => {
     const [one] = input.files ?? []
     if (!one) return
@@ -63,8 +73,14 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
     // The same file can be picked again.
     input.value = ''
   }
+  /** Only files: a piece of text goes to the box it is dropped on. */
+  const over = (e: DragEvent): boolean => {
+    const files = e.dataTransfer.types.includes('Files')
+    if (files) e.preventDefault()
+    return files
+  }
   const dropped = (e: DragEvent): void => {
-    e.preventDefault()
+    if (!over(e)) return
     const [one] = e.dataTransfer.files
     if (!one) return
     setWay('picture')
@@ -111,7 +127,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
 
   return (
     <div className="modal" onKeyDown={keys}>
-      <div className="dlg open auto-dlg" role="dialog" aria-modal="true" aria-labelledby="bot-title" tabIndex={-1} ref={dialog} onDragOver={(e) => e.preventDefault()} onDrop={dropped}>
+      <div className="dlg open auto-dlg" role="dialog" aria-modal="true" aria-labelledby="bot-title" tabIndex={-1} ref={dialog} onDragOver={over} onDrop={dropped}>
         <h3 id="bot-title">{t('Edit {name}', { name: bot.name })}</h3>
         <form onSubmit={(e) => void save(e)}>
           <div className="bot-look">
@@ -136,7 +152,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
             <div className="bot-pick" role="radiogroup" aria-label={t('Character')}>
               {CHARACTERS.map((c) => (
                 <label key={c} title={characterName(t)[c]}>
-                  <input type="radio" name="character" aria-label={characterName(t)[c]} checked={face.character === c} onChange={() => wear({ character: c })} />
+                  <input type="radio" name="character" aria-label={characterName(t)[c]} checked={!face.image && face.character === c} onChange={() => wear({ character: c })} />
                   <Drawn face={{ character: c, colour: face.colour }} state="awake" size={34} />
                 </label>
               ))}
@@ -144,7 +160,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
             <div className="bot-pick" role="radiogroup" aria-label={t('Colour')}>
               {FACE_COLOURS.map((c) => (
                 <label key={c} title={colourName(t)[c]}>
-                  <input type="radio" name="colour" aria-label={colourName(t)[c]} checked={face.colour === c} onChange={() => wear({ colour: c })} />
+                  <input type="radio" name="colour" aria-label={colourName(t)[c]} checked={!face.image && face.colour === c} onChange={() => wear({ colour: c })} />
                   <span className={`bot-dot face-${c}`} />
                 </label>
               ))}

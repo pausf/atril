@@ -148,16 +148,58 @@ it('an image is dropped on the dialog', async () => {
   await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
   const dialog = screen.getByRole('dialog')
   // Without this the browser takes no drop.
-  expect(fireEvent.dragOver(dialog)).toBe(false)
-  // A piece of text is no picture, and is not opened either.
-  expect(fireEvent.drop(dialog, { dataTransfer: { files: [] } })).toBe(false)
+  const files = (...all: File[]) => ({ dataTransfer: { types: ['Files'], files: all } })
+  expect(fireEvent.dragOver(dialog, files())).toBe(false)
+  // A piece of text goes where it is dropped, as ever.
+  const text = { dataTransfer: { types: ['text/plain'], files: [] } }
+  expect([fireEvent.dragOver(screen.getByLabelText('Instrucciones'), text), fireEvent.drop(screen.getByLabelText('Instrucciones'), text)]).toEqual([true, true])
+  // A folder's empty list is nothing to wear, and is not opened either.
+  expect(fireEvent.drop(dialog, files())).toBe(false)
   expect([inSight(), screen.queryByRole('alert')]).toEqual([['Personajes'], null])
-  expect(fireEvent.drop(dialog, { dataTransfer: { files: [new File([], 'a.txt')] } })).toBe(false)
+  expect(fireEvent.drop(dialog, files(new File([], 'a.txt')))).toBe(false)
   expect((await screen.findByRole('alert')).textContent).toBe('Atril no puede leer ese archivo como imagen.')
   expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
-  fireEvent.drop(dialog, { dataTransfer: { files: [new File(['x'], 'a.png')] } })
+  fireEvent.drop(dialog, files(new File(['x'], 'a.png')))
   await waitFor(() => expect(large().querySelector('img')?.getAttribute('src')).toBe('data:image/webp;base64,BBBB'))
   expect([inSight(), screen.queryByRole('alert')]).toEqual([['Tu imagen'], null])
+})
+
+it('the last thing chosen is what is worn', async () => {
+  const reading: { yes: (size: object) => void; no: (why: Error) => void }[] = []
+  vi.stubGlobal('createImageBitmap', () => new Promise((yes, no) => reading.push({ yes, no })))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as null)
+  let n = 0
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => `data:image/webp;base64,${++n}`)
+  const { user, dialog } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  const pick = () => fireEvent.change(dialog.getByLabelText('Imagen'), { target: { files: [new File(['x'], 'a.png')] } })
+  const end = (i: number) => act(async () => reading[i]!.yes({ width: 200, height: 200 }))
+  // A picture that takes long, and a colour meanwhile.
+  pick()
+  await user.click(dialog.getByRole('radio', { name: 'Azul', hidden: true }))
+  await end(0)
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
+  // Two pictures, the first one last; and one that breaks once another is chosen.
+  pick()
+  pick()
+  await end(2)
+  const worn = large().querySelector('img')!.getAttribute('src')
+  await end(1)
+  expect(large().querySelector('img')!.getAttribute('src')).toBe(worn)
+  pick()
+  await user.click(dialog.getByRole('button', { name: 'Quitar la imagen' }))
+  await act(async () => reading[3]!.no(new Error('not a picture')))
+  expect([dialog.queryByRole('alert'), drawing()]).toEqual([null, [shapes.shapes.ghost.d, 'face-blue']])
+  // With a picture on, no character is the one chosen: pressing the one under it brings it back.
+  pick()
+  await end(4)
+  await user.click(way('Personajes'))
+  expect(dialog.queryAllByRole('radio', { checked: true })).toEqual([])
+  await user.click(dialog.getByRole('radio', { name: 'Fantasma' }))
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
+  pick()
+  await end(5)
+  await user.click(dialog.getByRole('radio', { name: 'Azul' }))
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
 })
 
 it('three ways to a face', async () => {
@@ -218,6 +260,8 @@ it('Claude draws a face', async () => {
   expect([pictures().length, screen.getByText('timeout')]).toEqual([4, expect.anything()])
   b.draw.mockRejectedValueOnce(new Error('gone'))
   await user.click(button('Volver a intentar'))
+  // What was pressed goes away: the focus stays in the dialog, that Escape closes.
+  expect(document.activeElement).toBe(box)
   await screen.findByText('gone')
   expect(screen.getByRole('alert').textContent).toContain('Claude ha fallado.')
   // Another four: the one chosen stays worn.

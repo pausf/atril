@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Problem, rejection } from '../components/Problem'
 import { useT } from '../ui'
 import { paint } from './crop'
@@ -10,11 +10,14 @@ export function DrawFace({ image, onWear }: { image: string | undefined; onWear:
   const [drawn, setDrawn] = useState<{ of: string; images: string[] }>({ of: '', images: [] })
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<{ error: string; detail: string } | null>(null)
+  const box = useRef<HTMLInputElement>(null)
   const of = phrase.trim()
   const off = busy || of === ''
 
   const draw = async (): Promise<void> => {
     if (off) return
+    // The button pressed goes off, or away: without the focus, Escape would close nothing.
+    box.current!.focus()
     setBusy(true)
     setFailed(null)
     try {
@@ -31,6 +34,7 @@ export function DrawFace({ image, onWear }: { image: string | undefined; onWear:
     <>
       <div className="bot-phrase">
         <input
+          ref={box}
           aria-label={t('What it is like')}
           placeholder={t('An owl with glasses that watches at night')}
           value={phrase}
