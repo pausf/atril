@@ -2012,7 +2012,7 @@ export interface PodsApi {
   /** P32: sends what the pod said to Claude. */
   why(cluster: string, ns: string, name: string): Promise<PodWhy>
   /** P52: `of` as in `Pod`. */
-  change(cluster: string, ns: string, of: string): Promise<PodChange>
+  change(cluster: string, ns: string, of: string, pressed: boolean): Promise<PodChange>
   /** P60: `said`, what Claude answered, if it did. */
   brief(cluster: string, ns: string, name: string, said?: string): Promise<PodBrief>
   /** The page that says how to install kubectl. */

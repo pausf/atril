@@ -15,6 +15,7 @@ const GIT_MS = 10_000
 const MOST = 20
 const TEXT = 2000
 const EVENTS = 700
+const LINE = 300
 
 interface Container {
   name: string
@@ -131,7 +132,7 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     }
     const [one, ...others] = (await Promise.all((await readRepos()).map(look))).filter((p) => p.was && p.now)
     if (!one || others.length > 0) return 'nowhere'
-    const log = await git(one.path, 'log', '--first-parent', `--max-count=${MOST + 1}`, '--format=%B%x00', `${one.was}..${one.now}`)
+    const log = await git(one.path, 'log', '--first-parent', '--no-show-signature', `--max-count=${MOST + 1}`, '--format=%B%x00', `${one.was}..${one.now}`)
     if (log.code !== 0) return 'nowhere'
     const address = await mrOf(one.place)
     const all = log.stdout.split('\0').map((m) => m.trim()).filter(Boolean)
@@ -143,12 +144,12 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     return { project: one.id, commits, more: all.length > MOST }
   }
 
-  async function change(cluster: unknown, ns: unknown, of: unknown): Promise<PodChange> {
+  async function change(cluster: unknown, ns: unknown, of: unknown, pressed: unknown): Promise<PodChange> {
     const [kind, name, more] = String(of).split('/')
     if (![ns, name].every((x) => typeof x === 'string' && NAME.test(x)) || more !== undefined) throw new Error('not a pod') // i18n-ignore
     const to = await known(cluster, run)
     if (kind !== 'Deployment') return null
-    const r = await asked(to, run, false, async () => {
+    const r = await asked(to, run, pressed === true, async () => {
       const got = await ask(run, to, ['get', 'replicasets', `--namespace=${String(ns)}`, '-o', 'json'])
       return got.code === 0 ? got : wrong(got)
     })
@@ -166,13 +167,13 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     const pods = await podsIn(of, String(ns), run, Date.now())
     const pod = 'trouble' in pods ? undefined : pods.find((p) => p.name === name)
     if (!pod) throw new Error(t('The pod could not be read.'))
-    const [{ lines, events }, got] = await Promise.all([podDetail(of, pod, run), change(of, ns, pod.of)])
+    const [{ lines, events }, got] = await Promise.all([podDetail(of, pod, run), change(of, ns, pod.of, false)])
     const what = got && 'images' in got ? got : undefined
     const head = [
       `${pod.name}: ${podState(t, pod)}`,
       `${of} · ${pod.ns} · ${pod.since}`,
       ...(what?.images ?? []).map((i) => `${i.name}: ${i.from || '—'} → ${i.to || '—'}`),
-      ...(typeof said === 'string' && said ? [said] : [])
+      ...(typeof said === 'string' && said ? [blank(said)] : [])
     ]
     const tail = (all: string[], room: number): string[] => {
       const kept: string[] = []
@@ -186,8 +187,8 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
       const kept = tail(all, room - title.length - 2)
       return kept.length > 0 ? `\n\n${title}\n${kept.join('\n')}` : ''
     }
-    const clean = (all: string[]): string[] => blank(all.join('\n')).split('\n').filter(Boolean)
-    let text = clean(head).join('\n').slice(0, TEXT - EVENTS)
+    const clean = (all: string[]): string[] => blank(all.join('\n')).split('\n').filter(Boolean).map((l) => (l.length > LINE ? `${l.slice(0, LINE)}…` : l))
+    let text = head.join('\n').slice(0, TEXT - EVENTS)
     if (!('why' in events)) text += part(t('What happened'), clean(events.map((e) => e.text)), EVENTS)
     if (!('why' in lines)) text += part(t('Its last lines'), clean(lines), TEXT - text.length)
     return { text, ...(what?.found && what.found !== 'nowhere' && { project: what.found.project }) }
@@ -197,6 +198,6 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
 
 export function servePodChange(ipc: Pick<IpcMain, 'handle'>, run: Runner, gitlab: () => Promise<string | undefined>): void {
   const { change, brief } = createPodChange({ run, gitlab })
-  ipc.handle('atril:pods:change', (_e, cluster: unknown, ns: unknown, of: unknown) => change(cluster, ns, of))
+  ipc.handle('atril:pods:change', (_e, cluster: unknown, ns: unknown, of: unknown, pressed: unknown) => change(cluster, ns, of, pressed))
   ipc.handle('atril:pods:brief', (_e, cluster: unknown, ns: unknown, name: unknown, said: unknown) => brief(cluster, ns, name, said))
 }

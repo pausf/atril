@@ -3003,3 +3003,31 @@ Class: should-fix · always · self-heals
 «Saved» was added to the foot of the message box and the width at which its context takes a row of its own stayed at 380 px: at 1240 px the send button sat on the border. Whoever adds a piece to a row that folds by width adds its width to the fold, and looks at 1240.
 
 Check: src/renderer/chat/seen.test.tsx «a narrower window keeps the end in sight»
+
+## 2026-12-27 · pods-changed · 6→7
+Class: should-fix · always · sticks
+
+Two sibling elements were given the same `key`, the id of the pod: React kept the one of the pod before and it piled up under the next. The test only looked at a pod whose answer had not come. What is of one thing gets the key once, on its container, and the test goes back to a thing already seen.
+
+Check: src/renderer/pods/changed.test.tsx «it is asked once for each pod»
+
+## 2026-12-27 · pods-changed · 6→7
+Class: should-fix · sometimes · sticks
+
+The text blanked for keys included Atril's own words, `name: version`, and `keycloak: 21.0` read as a key with its value. Only what others say is blanked, before it is joined to what Atril says.
+
+Check: src/main/podchange.test.ts «the task says what fell»
+
+## 2026-12-27 · pods-changed · 6→7
+Class: should-fix · sometimes · sticks
+
+A button to check again called a road that keeps silent unless it is told that a person pressed, and nobody told it. A button that asks again says that it is a press.
+
+Check: src/renderer/pods/changed.test.tsx «it is asked once for each pod»
+
+## 2026-12-27 · pods-changed · 6→7
+Class: should-fix · rare · sticks
+
+`git log` was read without closing a setting of the person's that adds lines to what it prints (`log.showSignature`). Output that is parsed closes the settings that change it.
+
+Check: src/main/podchange.test.ts «a signed change keeps its title»

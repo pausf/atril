@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Clusters, Notice, Pod, PodDetail, PodsAsked, PodsProblem, PodState, PodThing, PodWatch, PodWhy } from '../../preload/api'
+import type { Clusters, Notice, Pod, PodBrief, PodDetail, PodState, PodThing, PodWatch, PodWhy, PodsAsked, PodsProblem } from '../../preload/api'
 import { nameOf, podState } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -16,13 +16,26 @@ const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 
-/** P60: from what fell to a task that says it. Mounted for one pod. */
-function ToTask({ onAsk }: { onAsk: () => Promise<void> }) {
+/** P60: from what fell to a task that says it. */
+function ToTask({ write, onTask }: { write: () => Promise<PodBrief>; onTask: (repoId: string | undefined, text: string) => void }) {
   const t = useT()
   const [state, setState] = useState<{ asking?: true; failed?: string }>({})
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => void (here.current = false)
+  }, [])
   const ask = (): void => {
     setState({ asking: true })
-    void onAsk().catch((e: unknown) => setState({ failed: rejection(e) }))
+    void write().then(
+      // Gone to another pod, it opens nothing.
+      ({ project, text }) => {
+        if (!here.current) return
+        setState({})
+        onTask(project, text)
+      },
+      (e: unknown) => setState({ failed: rejection(e) })
+    )
   }
   if (state.failed !== undefined) return <Problem what={t('The task could not be written.')} fix={t('Try again')} onFix={ask} detail={state.failed} />
   return (
@@ -32,6 +45,7 @@ function ToTask({ onAsk }: { onAsk: () => Promise<void> }) {
   )
 }
 
+/** Mounted for one pod: what was said of another goes with it. */
 function Detail({ pod, got, changed, why, task }: { pod: Pod; got: PodDetail | null; changed: ReactNode; why: ReactNode; task: ReactNode }) {
   const t = useT()
   const now = Date.now()
@@ -191,10 +205,9 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
     void window.atril.pods.why(cluster, p.ns, p.name).then(put, (e: unknown) => put({ error: t('Claude failed.'), detail: rejection(e) }))
   }
   const why = pod && whyOf(pod)
-  const toTask = async (p: Pod): Promise<void> => {
+  const briefOf = (p: Pod): Promise<PodBrief> => {
     const known = whyOf(p)
-    const { project, text } = await window.atril.pods.brief(cluster, p.ns, p.name, known && known !== 'asking' && 'looks' in known ? `${known.looks}\n${known.first}` : undefined)
-    onTask(project, text)
+    return window.atril.pods.brief(cluster, p.ns, p.name, known && known !== 'asking' && 'looks' in known ? `${known.looks}\n${known.first}` : undefined)
   }
   const trouble = all && 'trouble' in all ? all : wrong?.of === cluster ? wrong : null
   const now = Date.now()
@@ -315,7 +328,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
               </section>
             )}
           </div>
-          {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed key={key} cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask key={key} onAsk={() => toTask(pod)} />} />}
+          {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} />}
         </div>
       )}
     </section>

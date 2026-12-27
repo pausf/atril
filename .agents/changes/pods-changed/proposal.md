@@ -78,13 +78,13 @@ Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only tha
   Proof: src/main/podchange.test.ts each change with its MR
 - **P57** If a tag is not a plain image tag (letters, digits, `_`, `.`, `-`, 128 at most, not starting by `.` or `-`), or no project or more than one has both, then main shall answer the versions without a project, and git shall have been given no text of the image that starts by `-`.
   Proof: src/main/podchange.test.ts a version that is nowhere joins nothing
-- **P58** The pod's detail shall have, over why it fell, «Qué cambió»: the time of the last deployment, each pair of images once, as the image's name with the tag before and after — with the first 12 digits of the digest when the tags are missing or the same —, and «También cambió su configuración» when P52 says so, «Cambió su configuración» when no image did, and «Se reinició sin cambiar nada» when nothing else did either. With `back`, it shall say that it went back to an earlier version, and no time; with nothing to compare, that; when it could not be read, that, with kubectl's words folded and its own «Volver a comprobar». For another kind of owner there is no section.
+- **P58** The pod's detail shall have, over why it fell, «Qué cambió»: the time of the last deployment, each pair of images once, as the image's name with the tag before and after — with the first 12 digits of the digest when the tags are missing or the same —, and «También cambió su configuración» when P52 says so, «Cambió su configuración» when no image did, and «Se reinició sin cambiar nada» when nothing else did either. With `back`, it shall say that it went back to an earlier version, and no time; with nothing to compare, that; when it could not be read, that, with kubectl's words folded and its own «Volver a comprobar», which counts as a press for P51. For another kind of owner there is no section.
   Proof: src/renderer/pods/changed.test.tsx what changed is beside what fell
 - **P59** The window shall ask what changed once for each pod opened, and again only when the pod's detail is of another pod or the person presses «Volver a comprobar»; an answer about a pod no longer open is dropped.
   Proof: src/renderer/pods/changed.test.tsx it is asked once for each pod
 - **P62** Under the versions, the section shall list the changes of P55, the first 5 and the rest one press away, with «y más» when there are more than 20; one with an MR shall open it in the browser. If the project has both versions and no change between them, then it shall say that the new one is not ahead of the old one; if no single project has both, that this version is in none of the projects of this Mac.
   Proof: src/renderer/pods/changed.test.tsx the changes are under the versions
-- **P60** Where a pod is down, its detail shall have «Crear tarea», which opens the new task with the project of P55 chosen, or none, and with a text that main writes: what fell, in which cluster and namespace, its reason and since when; the versions before and after; what Claude said, when the window or the other AI passes it; its last events, the latest that fit in 700 characters; and its last lines, the latest that fit in what is left of 2,000 in all; blanked as in P33 before it is cut. While it is being written the button waits; if it fails, it says so and can be pressed again.
+- **P60** Where a pod is down, its detail shall have «Crear tarea», which opens the new task with the project of P55 chosen, or none, and with a text that main writes: what fell, in which cluster and namespace, its reason and since when; the versions before and after; what Claude said, when the window or the other AI passes it; its last events, the latest that fit in 700 characters; and its last lines, the latest that fit in what is left of 2,000 in all; of each line 300 characters at most. What Claude, the events and the lines say is blanked as in P33 before it is cut; the names, the state and the versions are not. If the person has gone to another pod before it is written, then nothing shall open. While it is being written the button waits; if it fails, it says so and can be pressed again.
   Proof: src/main/podchange.test.ts the task says what fell
   Proof: src/renderer/pods/changed.test.tsx from a fall to a task
 - **P61** The MCP shall have `pod_change` and `pod_brief`, both of the ones that only look, with the answers of P52–P57 and P60.
@@ -131,6 +131,10 @@ New tests with git repositories of their own and a stand-in for kubectl; the rea
 ### Complexity deliberately kept
 
 None.
+
+## Review findings
+
+A cold reviewer ran every proof (pass) and found six, all fixed: a name like `keycloak` or `token-service` in the task's first lines was taken for a key and its version blanked; «Volver a comprobar» did not count as a press, so in a cluster whose sign-in opens a browser it asked nothing; with `log.showSignature` on, a signed change lost its title and its MR; one very long line took all the others out of the task; a task written late opened over another pod; P1's own test did not ask for the versions. Driving the real app found one more: two pieces of the detail had the same key, and what changed in one pod stayed under the next.
 
 ## Checklist
 

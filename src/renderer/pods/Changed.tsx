@@ -38,7 +38,7 @@ function Commits({ of }: { of: PodCommits | 'nowhere' }) {
   )
 }
 
-/** P58: what the last deployment changed. Mounted for one pod: it is asked once (P59). */
+/** P58: what the last deployment changed. Asked once for each pod (P59). */
 export function Changed({ cluster, ns, of }: { cluster: string; ns: string; of: string }) {
   const t = useT()
   const [round, setRound] = useState(0)
@@ -46,14 +46,14 @@ export function Changed({ cluster, ns, of }: { cluster: string; ns: string; of: 
   useEffect(() => {
     let live = true
     void window.atril.pods
-      .change(cluster, ns, of)
+      .change(cluster, ns, of, round > 0)
       .catch((e: unknown) => ({ why: rejection(e) }))
       .then((c) => live && setGot(c))
     return () => void (live = false)
   }, [cluster, ns, of, round])
   if (got === 'asking' || got === null) return null
   return (
-    <section className="pod-change" aria-label={t('What changed')}>
+    <div role="group" className="pod-change" aria-label={t('What changed')}>
       <h3>{t('What changed')}</h3>
       {'why' in got ? (
         <Problem what={t('What changed could not be read.')} fix={t('Check again')} onFix={() => setRound((n) => n + 1)} detail={got.why} />
@@ -71,6 +71,6 @@ export function Changed({ cluster, ns, of }: { cluster: string; ns: string; of: 
           {got.found && <Commits of={got.found} />}
         </>
       )}
-    </section>
+    </div>
   )
 }

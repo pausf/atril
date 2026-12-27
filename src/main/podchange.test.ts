@@ -49,7 +49,7 @@ function boot(sets: ReplicaSet[] | RunResult, { site, pod = {}, log = ok(''), ev
     return ok('{}')
   })
   const { change, brief } = createPodChange({ run, gitlab: async () => site })
-  return { run, asked, brief, change: (of = 'Deployment/api') => change('shop', 'pay', of) }
+  return { run, asked, brief, change: (of = 'Deployment/api') => change('shop', 'pay', of, undefined) }
 }
 /** A project whose first-parent history is `messages`, the oldest first; answers the hash of each. */
 function project(id: string, origin: string, messages: string[]): { path: string; hashes: string[] } {
@@ -104,6 +104,18 @@ it('with nothing to compare it says so', async () => {
   expect(await boot([]).change()).toEqual({ alone: true })
   expect(await boot({ code: 1, stdout: '', stderr: 'replicasets is forbidden\n' }).change()).toEqual({ why: 'replicasets is forbidden' })
   expect(await boot({ code: 1, stdout: '', stderr: '' }).change()).toEqual({ why: 'other' })
+  // Asked again by a press, it is asked; by itself, a cluster that opens a browser is not.
+  let fails = true
+  const { run } = boot([])
+  const shy = vi.fn<Runner>(async (cmd, args, o) => {
+    if (args[1] === 'view') return ok(JSON.stringify({ users: [{ user: { exec: { command: 'tsh' } } }], contexts: [] }))
+    return args[1] === 'replicasets' && fails ? { code: 1, stdout: '', stderr: 'i/o timeout' } : run(cmd, args, o)
+  })
+  const again = createPodChange({ run: shy, gitlab: async () => undefined }).change
+  expect(await again('shop', 'pay', 'Deployment/api', true)).toEqual({ why: 'i/o timeout' })
+  fails = false
+  expect(await again('shop', 'pay', 'Deployment/api', undefined)).toEqual({ why: 'i/o timeout' })
+  expect(await again('shop', 'pay', 'Deployment/api', true)).toEqual({ alone: true })
   const { change, asked } = boot([])
   for (const of of ['StatefulSet/db', 'CronJob/night', 'Pod/one']) expect(await change(of)).toBeNull()
   expect(asked.filter((a) => a.startsWith('get'))).toEqual([])
@@ -184,6 +196,20 @@ it('each change with its MR', async () => {
   expect(await read('')).toEqual(none)
 })
 
+it('a signed change keeps its title', async () => {
+  const { path, hashes } = project('api', 'https://github.com/acme/api.git', ['one'])
+  const raw = join(tmp(), 'commit')
+  const [headers] = git(path, 'cat-file', 'commit', hashes[0]!).split('\n\n')
+  writeFileSync(raw, `${headers}\nparent-of ${hashes[0]}\n`.replace(/^(tree .*)\n([^]*)parent-of (.*)\n$/, '$1\nparent $3\n$2') + 'gpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----\n\nfeat: signed (#5)\n')
+  const signed = git(path, 'hash-object', '-t', 'commit', '-w', raw).trim()
+  git(path, 'config', 'log.showSignature', 'true')
+  const gpg = join(tmp(), 'gpg')
+  writeFileSync(gpg, '#!/bin/sh\necho "gpg: Signature made today" >&2\nexit 1\n', { mode: 0o755 })
+  git(path, 'config', 'gpg.program', gpg)
+  expect(git(path, 'log', '-1', '--format=%s', signed).trim()).not.toBe('feat: signed (#5)')
+  expect(found(await boot([version(1, `api:${hashes[0]}`), version(2, `api:${signed}`)]).change())).toMatchObject({ commits: [{ title: 'feat: signed (#5)', url: 'https://github.com/acme/api/pull/5' }] })
+})
+
 it('a version that is nowhere joins nothing', async () => {
   const { hashes, path } = project('api', '', ['one', 'two'])
   git(path, 'tag', '12345678', hashes[0]!)
@@ -192,7 +218,7 @@ it('a version that is nowhere joins nothing', async () => {
     const b = boot([version(1, `api${from}`), version(2, `api${to}`)])
     const f = found(await b.change())
     const refs = b.run.mock.calls.filter(([c]) => c === 'git').map(([, a]) => a.slice(2))
-    expect(refs.flat().filter((a) => a.startsWith('-')).every((a) => ['--verify', '--quiet', '--first-parent', '--max-count=21', '--format=%B%x00'].includes(a))).toBe(true)
+    expect(refs.flat().filter((a) => a.startsWith('-')).every((a) => ['--verify', '--quiet', '--first-parent', '--no-show-signature', '--max-count=21', '--format=%B%x00'].includes(a))).toBe(true)
     return { f, git: refs.length }
   }
   // Only digits, or only letters, is a name and no commit.
@@ -224,6 +250,12 @@ it('the task says what fell', async () => {
   expect([/event 19 /.test(cut.text), /event 1 /.test(cut.text)]).toEqual([true, false])
   const lines = await boot(sets, { log: ok(long.join('\n')) }).brief('shop', 'pay', 'api-h2-x', undefined)
   expect([lines.text.length > 1800, lines.text.length <= 2000, lines.text.endsWith(long[39]!), lines.text.includes('line 1 '), lines.text.includes('Qué ha pasado')]).toEqual([true, true, true, false, false])
+  // A line that is all of it is cut, and takes no other with it.
+  const one = await boot(sets, { log: ok(`fatal\n${'x'.repeat(2500)}`), events: [{ message: 'first', lastTimestamp: at(1) }, { message: 'y'.repeat(900), lastTimestamp: at(2) }] }).brief('shop', 'pay', 'api-h2-x', undefined)
+  expect(one.text.split('\n').slice(4)).toEqual(['Qué ha pasado', 'first', `${'y'.repeat(300)}…`, '', 'Sus últimas líneas', 'fatal', `${'x'.repeat(300)}…`])
+  // The names are Atril's own words: only what others say is looked at for keys.
+  const named = await boot([version(1, 'token-service:21.0'), version(2, 'token-service:22.0')]).brief('shop', 'pay', 'api-h2-x', undefined)
+  expect(named.text).toContain('token-service: 21.0 → 22.0')
   // With nothing but the pod itself.
   const bare = await boot({ code: 1, stdout: '', stderr: 'forbidden' }, { log: { code: 1, stdout: '', stderr: 'no' } }).brief('shop', 'pay', 'api-h2-x', 7)
   expect(bare).toEqual({ text: `api-h2-x: Se reinicia sin parar\nshop · pay · ${at(2)}` })

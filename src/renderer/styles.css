@@ -11650,12 +11650,14 @@ p.ch-ev :is(span, code) {
 .pod-change ul {
   margin: 8px 0 4px;
   padding-left: 18px;
+  color: var(--sub);
 }
 .pod-change li {
   margin: 4px 0;
   overflow-wrap: anywhere;
 }
 .pod-change .linklike {
+  vertical-align: top;
   text-align: left;
 }
 .pod-detail > .btn {

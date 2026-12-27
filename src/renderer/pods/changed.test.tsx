@@ -33,7 +33,7 @@ async function boot(list: Pod[], answer: PodChange | ((of: string) => Promise<Po
   await screen.findByRole('region', { name: 'pay' })
   return { user, asked, brief: vi.mocked(pods.brief), open: vi.mocked(chat.open) }
 }
-const box = (): HTMLElement | null => screen.queryByRole('region', { name: 'Qué cambió' })
+const box = (): HTMLElement | null => screen.queryByRole('group', { name: 'Qué cambió' })
 const says = async (answer: PodChange): Promise<string> => {
   await boot([pod('api-1')], answer)
   await waitFor(() => expect(box()).toBeTruthy())
@@ -64,14 +64,14 @@ it('what changed is beside what fell', async () => {
 it('it is asked once for each pod', async () => {
   const waits = new Map<string, (c: PodChange) => void>()
   const { user, asked } = await boot([pod('api-1'), pod('web-1')], (of) => new Promise((ok) => waits.set(of, ok)))
-  await waitFor(() => expect(asked.mock.calls).toEqual([['shop', 'pay', 'Deployment/api']]))
+  await waitFor(() => expect(asked.mock.calls).toEqual([['shop', 'pay', 'Deployment/api', false]]))
   // Asked for the pods again, it is not asked again.
   const lists = vi.mocked(window.atril.pods.list)
   const before = lists.mock.calls.length
   act(() => void document.dispatchEvent(new Event('visibilitychange')))
   await waitFor(() => expect(lists.mock.calls.length).toBeGreaterThan(before))
   expect(asked).toHaveBeenCalledTimes(1)
-  // One that comes late is not of the pod that is open now.
+  // One that comes late is not of the pod that is open now, and what was said of the one before goes with it.
   await openPod(user, 'web-1')
   await act(async () => waits.get('Deployment/api')!(change()))
   expect(box()).toBeNull()
@@ -85,6 +85,11 @@ it('it is asked once for each pod', async () => {
   await user.click(within(box()!).getByRole('button', { name: 'Volver a comprobar' }))
   await waitFor(() => expect(box()!.textContent).toBe('Qué cambióNo hay una versión anterior con la que comparar.'))
   expect(asked).toHaveBeenCalledTimes(4)
+  expect(asked.mock.calls.map((c) => c[3])).toEqual([false, false, true, true])
+  await openPod(user, 'api-1')
+  await act(async () => waits.get('Deployment/api')!(change()))
+  expect(box()!.textContent).toContain('4.12.0')
+  expect(screen.getAllByRole('button', { name: 'Crear tarea' })).toHaveLength(1)
 })
 
 it('the changes are under the versions', async () => {
@@ -124,6 +129,12 @@ it('from a fall to a task', async () => {
   expect(within(dialog).getByLabelText<HTMLSelectElement>('Repo').value).toBe('web')
   expect(brief.mock.calls.at(-1)).toEqual(['shop', 'pay', 'api-1', undefined])
   await user.keyboard('{Escape}')
+  // Gone to another pod, a task that comes late opens nothing.
+  brief.mockImplementationOnce(() => new Promise((ok) => (answer = ok)))
+  await user.click(await make())
+  await openPod(user, 'new-1')
+  await act(async () => answer({ text: 'late' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
   // What Claude said goes with it; what is not down has no task.
   await openPod(user, 'new-1')
   expect(screen.queryByRole('button', { name: /Crear tarea|Escribiéndola/ })).toBeNull()
