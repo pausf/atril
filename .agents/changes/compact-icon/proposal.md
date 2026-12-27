@@ -56,6 +56,9 @@ Durable decisions: the ones in Prior decisions below
 - **W1708** When that icon is pressed, one line shall open over it with «{n} % full» when there is a reading and «Compact», which does what W913 says: disabled while the agent works, with «when its turn ends» beside it, and while main answers, reading «Compacting…». The line shall close when main has done it, with Escape, that gives the focus back to the icon, on a press outside, and when the focus goes elsewhere; a refusal shall close it and show as W915 says.
   Proof: src/renderer/chat.test.ts compacting is always at hand
   Proof: src/renderer/components/CompactIcon.test.tsx the line opens over the icon and closes by itself
+- **W1560** (amended) While a talk is selected, «Turn into a task» shall stand in the line under its message box, beside the model and the effort, and open the dialog of the sidebar's «New task» with that repo and W1558's text. An MR's review on the branch the talk is on shall open its own session, never the talk. Ceiling: one test holds a case per clause and the MR's is main's.
+  Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
+  Proof: src/main/talk.test.ts an MR's review is never the talk
 - **W1604** (amended) When the window or the column changes size, a chat that was at its end shall stay at it, and one being read further up where it was. Ceiling: jsdom has no layout; the test gives the sizes, and the look is seen in the real app.
   Proof: src/renderer/chat/seen.test.tsx a narrower window keeps the end in sight
 
@@ -89,6 +92,11 @@ One component, `CompactIcon`, draws the icon and its line and knows nothing of w
 ### Validation and rollback
 
 The proofs above, red first; the app driven light and dark, narrow, and the phone at 390 px. Rollback: revert the request.
+
+## Review findings
+
+- nit · always · sticks: an outcome of the workspaces spec still put the context and «Compactar» inside the box. Reworded there.
+- nit · always · sticks: W1560 still said «in its message box, in place of the effort». Amended here.
 
 ## Checklist
 

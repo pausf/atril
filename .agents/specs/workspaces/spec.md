@@ -736,7 +736,7 @@ One rule says when a split is complete, and the window and main both read it.
 
 - The rail is 52 px of icons, each with its name on hover and for a screen reader.
 - Every screen opens with the same 48 px line: title, a short description and its actions.
-- The conversation and the message box share one 720 px column. The box holds the context, «Compactar» and a round send button.
+- The conversation and the message box share one 720 px column. The box holds a round send button; under it, the model, the effort and, at the end, the icon that compacts.
 - The steps of Libretto are on top of the panel, whose button is in the header at any width.
 - From 1240 px the projects stay in place on every screen, and choosing a work there opens it.
 

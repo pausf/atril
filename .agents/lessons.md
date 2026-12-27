@@ -3176,3 +3176,9 @@ Class: should-fix · sometimes · sticks
 
 A pattern taken from another criterion brought its ceiling along: there a wrong name was dropped by asking git, here nothing asked.
 Check: src/main/team.test.ts «a subagent tells the branch it made»
+
+## 2026-12-27 · compact-icon · 6→7
+Class: nit · always · sticks
+
+Moving something on screen left two sentences of the spec saying where it was before: only the criteria with its name had been looked for, not those that name its neighbours.
+Check: none — it is prose about a place; before moving a thing, search the spec for each word that stands beside it
