@@ -248,7 +248,7 @@ describe('rules', () => {
     const said = (s: string): string[] => long(s.replace(/\{\w+\}/g, ' '))
     const english = new Set(Object.keys(ES).flatMap(said))
     // English too, though no text of ours has them.
-    for (const w of ['color', 'media', 'normal', 'decide', 'actual', 'intro', 'ideas', 'lean']) english.add(w)
+    for (const w of ['color', 'media', 'normal', 'decide', 'actual', 'intro', 'ideas', 'lean', 'revision']) english.add(w)
     return new Set(Object.values(ES).flatMap(said).filter((w) => !english.has(w)))
   }
   const isSpanish = (name: string, words: Set<string>): boolean => (bare(name).match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? []).some((w) => words.has(w.toLowerCase()))
