@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`point-and-ask` (W1656–W1661): point
+`search-everything` (W1662–W1670): search
 
 ## Next
 

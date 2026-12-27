@@ -2719,6 +2719,24 @@ Class: should-fix · sometimes · sticks
 
 A press on the picture fell up to 15 px to the left: the size asked of Chrome leaves the scrollbar out, and the picture has it (measured: 741 against 756). It was already so in «Tomar el control». The double had both sizes the same.
 Check: src/main/qa-live.test.ts «a press and a text reach the device only while it is held»
+
+## 2026-12-26 · search-everything · 6→7
+Class: should-fix · sometimes · sticks
+
+A message chosen in the palette was gone to again each time the conversation came back from the terminal: what is asked for once was kept as a state. An order is dropped once done.
+Check: src/renderer/palette/said.test.tsx «a message chosen in the palette is gone to in its work»
+
+## 2026-12-26 · search-everything · 6→7
+Class: should-fix · rare · sticks
+
+After removing a kept message that was gone, the box went on saying it was: the empty words of the list matched the empty box.
+Check: src/renderer/chat/find.test.tsx «a kept message that is gone and removed is no longer spoken of»
+
+## 2026-12-26 · search-everything · 6→7
+Class: nit · always · sticks
+
+The user map went on naming the works of the palette by their branch, one line under the paragraph that was edited.
+Check: none — the map's prose is read, not run
 ## 2026-12-26 · row-cards · 6→7
 Class: blocks · sometimes · sticks
 

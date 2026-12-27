@@ -193,8 +193,8 @@ Steps (`data-tour` targets, in order): `rail`, `next-up`, `new-work`, `workspace
 
 ## Command palette
 
-Opens with `CmdOrCtrl+K` (menu «Buscar…») unless a modal is open. Dialog `role="dialog"` named «Buscar», combobox «Buscar en Atril» (placeholder «Pantallas, trabajos, MR, tareas o acciones»), listbox «Resultados» with `.pl-item` options (`.pl-label`, `.pl-kind`: Pantalla, Acción, Trabajo, MR, Tarea). Enter runs, arrows move, Esc closes.
-- Items: the ten screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`branch · repo`); every MR; every Jira task.
+Opens with `CmdOrCtrl+K` (menu «Buscar…») unless a modal is open. From three letters on it also finds what was said in any work's conversation (kind «Mensaje», `.pl-item mark`); choosing one opens the work with its search box on that message. Dialog `role="dialog"` named «Buscar», combobox «Buscar en Atril» (placeholder «Pantallas, trabajos, mensajes, MR, tareas o acciones»), listbox «Resultados» with `.pl-item` options (`.pl-label`, `.pl-kind`: Pantalla, Acción, Trabajo, MR, Tarea). Enter runs, arrows move, Esc closes.
+- Items: the ten screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`name · repo`, found by its branch too); every MR; every Jira task.
 - Matching ignores case and accents and also matches the English label; at most 50 shown. Empty result: «Nada coincide con «{query}»».
 - Snapshot `palette` opens it with the query `listado`.
 Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('listbox', { name: 'Resultados' })`, `.pl-item`.

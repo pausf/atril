@@ -341,3 +341,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Chat.tsx | BooleanLiteral | false — the default of `takes`: the app always gives it, only tests leave it out
 - src/main/qa-live.ts | ArrowFunction | () => undefined — `finally(() => clearTimeout(timer))`: without it a timer nobody waits for ends by itself; nothing to see from a test
 - src/renderer/chat/Live.tsx | ArrayDeclaration | ["Stryker was here"] — the dependencies of an effect that only runs as the card goes; an equivalent mutant
+- src/renderer/palette/Palette.tsx | ArrayDeclaration | ["Stryker was here"] — a thing said in no work, which is left out of the list; an equivalent mutant
+- src/renderer/components/Workspace.tsx | OptionalChaining | panes.current!.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box').focus — a pane still loading has neither: without the guard the focus is lost the same, with an error nobody sees
+- src/renderer/components/Workspace.tsx | ArithmeticOperator | f.n - 1 — the count of searches, which only has to be another number; an equivalent mutant

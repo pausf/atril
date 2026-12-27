@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
+import type { GoTo } from './chat/Find'
 import { MrLinks } from './chat/Links'
 import { CodeLinks, useCode } from './code/useCode'
 import { composerId } from './components/AgentCard'
@@ -407,6 +408,9 @@ function Shell() {
   const nextEnabled = focused ? waiting.length > 0 : (screen === 'work' || screen === 'tasks') && next.length > 0
   useEffect(() => window.atril.menu.setNext(nextEnabled), [nextEnabled])
 
+  /** W1668: the message chosen in the palette, until its work takes it. */
+  const [goTo, setGoTo] = useState<GoTo | null>(null)
+  const wentTo = useCallback(() => setGoTo(null), [])
   const openWorkspace = (id: string): void => {
     setSelected(id)
     setAll(false)
@@ -533,8 +537,8 @@ function Shell() {
       if (bigAvailable) showCode({ back: wide ? !panelFolded : panelOpen })
       return
     }
-    // The work that is on screen answers it.
-    if (a.kind === 'find') return
+    // The work that is on screen answers it; the enlarged code would cover the conversation.
+    if (a.kind === 'find') return void (document.querySelector('[aria-modal="true"]') ?? setBig(null))
     if (a.kind === 'overview') {
       if (overviewAvailable) showAll(!all)
       return
@@ -718,6 +722,8 @@ function Shell() {
                   <CodeLinks.Provider value={codeLinks}>
                   <MrLinks.Provider value={mrLinks}>
                   <Workspace
+                    goTo={goTo}
+                    onWent={wentTo}
                     ws={workspaces.find((w) => w.id === selected)}
                     qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' && !all && !bigBox }}
                     onSub={showSub}
@@ -884,7 +890,7 @@ function Shell() {
           }}
         />
       )}
-      {palette !== null && <Palette items={items()} initialQuery={palette} onClose={() => setPalette(null)} />}
+      {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setBig(null), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
       <Footer works={workspaces} onOpen={openWorkspace} />

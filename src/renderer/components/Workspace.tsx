@@ -3,6 +3,7 @@ import type { Carried, CarryFail, RemoveResult, WorkspaceResult, WorkspaceView }
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { fullName, nameOf } from '../projects'
 import { Chat, type Sent, type ChatQa } from '../chat/Chat'
+import type { GoTo } from '../chat/Find'
 import { take } from '../given'
 import { useFolded, useT } from '../ui'
 import { fixLabel, Problem, sharedFix } from './Problem'
@@ -99,6 +100,8 @@ export function Workspace({
   switcher,
   qa, onSub,
   onTask,
+  goTo = null,
+  onWent = () => undefined,
   fresh = null,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
@@ -116,6 +119,9 @@ export function Workspace({
   onSub?: (id: string) => void
   /** W1560: a new task in that repo, with that text. */
   onTask?: (repoId: string, text: string | undefined) => void
+  /** W1668: a message to go to, that this takes once. */
+  goTo?: GoTo | null
+  onWent?: () => void
   /** The start (`startKey`) the status poll does not know yet: it says «stopped» for up to 2 s after a reopen. */
   fresh?: string | null
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
@@ -125,26 +131,39 @@ export function Workspace({
   const t = useT()
   const panes = useRef<HTMLDivElement>(null)
   const wasBig = useRef(false)
-  // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back.
-  useEffect(() => {
-    if (wasBig.current && !big) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
-    wasBig.current = Boolean(big)
-  }, [big])
   const states = useAgentStates()
   const latest = useLatestActivity()
   const radar = useRadar()
   // W1470: kept with the other folds: the terminal is folded away until the person asks for it.
   const [chat, toggleChat] = useFolded('terminal', true)
   /** W1647: how many times the search was asked for, while it is open. */
-  const [find, setFind] = useState({ of: '', n: 0 })
+  const [find, setFind] = useState<{ of: string; n: number; to?: GoTo & { n: number } }>({ of: '', n: 0 })
+  // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back, unless the search took it.
+  useEffect(() => {
+    if (wasBig.current && !big && find.n === 0) panes.current!.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
+    wasBig.current = Boolean(big)
+  }, [big, find.n])
   const onFind = useEffectEvent((): void => {
     if (!ws || document.querySelector('[aria-modal="true"]')) return
     if (!chat) toggleChat()
-    setFind((f) => ({ of: ws.id, n: f.n + 1 }))
+    setFind((f) => ({ ...f, of: ws.id, n: f.n + 1 }))
   })
   useEffect(() => window.atril.menu.onAction((a) => a.kind === 'find' && onFind()), [])
   const endFind = useCallback(() => setFind({ of: '', n: 0 }), [])
   useEffect(() => endFind, [ws?.id, endFind])
+  const onGoTo = useEffectEvent((to: GoTo): void => {
+    if (!chat) toggleChat()
+    setFind((f) => ({ of: to.of, n: f.n + 1, to: { ...to, n: f.n + 1 } }))
+    onWent()
+  })
+  // Gone to once: coming back from the terminal does not go again.
+  useEffect(() => {
+    if (!chat) setFind(({ of, n }) => ({ of, n }))
+  }, [chat])
+  // After the one that ends the search of the work before.
+  useEffect(() => {
+    if (ws && goTo?.of === ws.id) onGoTo(goTo)
+  }, [goTo, ws?.id])
   const [sent, setSent] = useState<{ of: string; items: Sent[] }>({ of: '', items: [] })
   const serial = useRef(0)
   const onLanded = useCallback((key: number) => setSent((s) => ({ ...s, items: s.items.filter((x) => x.key !== key) })), [])
@@ -228,7 +247,7 @@ export function Workspace({
           )}
           {ws && chat ? (
             // Its own key: with the bar's, a stopped work got two bars.
-            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} onFound={endFind} />
+            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />
