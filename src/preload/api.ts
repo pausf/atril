@@ -1095,8 +1095,8 @@ export type ForgeStatus = { saved: false } | { saved: true; account?: string; si
 /** `idle` (W1162): at its prompt with nothing given since it started. */
 export type AgentState = 'working' | 'needs-you' | 'done' | 'paused' | 'stopped' | 'idle'
 
-/** W75: an option of the question due now, the person's own words for it (W640), or one of main's own actions; main chooses the keys. */
-export type QuickChoice = { option: number; question: number } | { question: number; other: string } | { allow: true } | { deny: true } | { continue: true }
+/** W75: an option of the question due now, the person's own words for it (W640), or one of main's own actions; main chooses the keys. `always` (W1715): with which command, that main judges again. */
+export type QuickChoice = { option: number; question: number } | { question: number; other: string } | { allow: true } | { always: string } | { deny: true } | { continue: true }
 /** The question due now as numbers a Mac reply can answer (N3). */
 export interface QuickReplies {
   options: string[]
@@ -1110,6 +1110,18 @@ export interface WaitQuestion {
   options: { label: string; description: string; preview?: string }[]
   multiSelect: boolean
 }
+/** W1714: `say`, in English, is the key of its text. */
+export interface Fact {
+  sort: 'good' | 'bad' | 'neutral'
+  say: string
+  with?: Record<string, string>
+}
+/** W1714: `kind`, what «Always allow» would keep of it: only of what looks safe. */
+export interface Judged {
+  verdict: 'safe' | 'careful' | 'unknown'
+  facts: Fact[]
+  kind?: string
+}
 export type WaitKind = 'question' | 'permission' | 'turn-end'
 /** W197–W202: what a needs-you agent waits for, as the card shows it. */
 export interface AgentWait {
@@ -1121,6 +1133,10 @@ export interface AgentWait {
   /** The question main will answer next (W75). */
   next: number
   permission?: { tool: string; summary?: string }
+  /** W1713: more than one permission is asked for, and nobody knows which is on screen. */
+  several?: true
+  /** W1714; none when only the name of the tool is known. */
+  judged?: Judged
   idle: boolean
   /** W1425: when the wait began, in seconds; the idle reminder keeps it (W195). */
   since?: number
@@ -1149,6 +1165,10 @@ export interface StatusApi {
   compose(workspaceId: string, text: string): Promise<QuickAnswer>
   /** Sends one answer to that workspace's agent (W75). */
   answer(workspaceId: string, choice: QuickChoice): Promise<QuickAnswer>
+  /** W1716: the kinds of command that work no longer asks for. */
+  allowed(workspaceId: string): Promise<string[]>
+  /** W1716: takes one of them out. */
+  askAgain(workspaceId: string, kind: string): Promise<QuickAnswer>
   /** Escape into a working agent and marks it paused (W86). */
   pause(workspaceId: string): Promise<QuickAnswer>
   /** Asks a paused agent to go on and clears the mark (W87). */

@@ -4,10 +4,12 @@ import { canAllow, type PhoneAnswer, type PhoneBot } from '../../preload/phone'
 import { isRecommended, unmarked } from '../../preload/recommended'
 import { permissionKind } from '../../preload/standing'
 import { takesText } from '../../preload/takes-text'
+import { Permission as What, permissionNote } from '../components/Permission'
 import { bare } from '../components/wireframe'
 import { turnWords } from '../components/turnWords'
 import { useT } from '../ui'
 import type { Said } from './ask'
+import { copied } from './copied'
 import { MacContext, whyNot } from './mac'
 import { useDraft, useGoing } from './screen'
 
@@ -80,7 +82,7 @@ function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
         question ? (
           <Question draft={`answer ${id} ${question.question}`} question={question} at={wait.next} other={takesText(question)} busy={busy} onGive={give} />
         ) : wait.kind === 'permission' ? (
-          <Permission head={wait.permission?.tool ? t('Wants to use {tool}', { tool: wait.permission.tool }) : t('Wants permission to go on')} summary={wait.permission?.summary} sure={!!wait.permission?.summary} busy={busy} onGive={give} />
+          <WorkPermission wait={wait} busy={busy} onGive={give} />
         ) : (
           <TurnEnd wait={wait} busy={busy} onGive={give} />
         )
@@ -221,7 +223,40 @@ function Question({ draft, question, at, other, busy, onGive }: Piece & { draft:
   )
 }
 
-/** `sure`: enough is known of it to allow it. */
+/** PH62: that of a work, judged by the Mac. Of several at once (W1713) nothing is known here. */
+function WorkPermission({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
+  const t = useT()
+  const { permission, judged } = wait
+  const summary = permission?.summary
+  const careful = judged?.verdict === 'careful'
+  const note = permissionNote(t, judged)
+  const allow = (label: string, main: boolean) => (
+    <button type="button" className={main ? 'ph-b main' : 'ph-b'} disabled={busy} onClick={() => void onGive({ allow: true })}>
+      {label}
+    </button>
+  )
+  return (
+    <>
+      <What wait={{ permission, judged }} copy={copied} />
+      {!summary && <p>{t('Atril knows no more of it: look at it on your Mac to allow it.')}</p>}
+      {summary && !careful && allow(t('Allow'), true)}
+      <div className="ph-two">
+        <button type="button" className="ph-b" disabled={busy} onClick={() => void onGive({ deny: true })}>
+          {t('Deny')}
+        </button>
+        {careful && allow(t('Allow this time'), false)}
+        {summary && judged?.kind && (
+          <button type="button" className="ph-b also" disabled={busy} onClick={() => void onGive({ always: summary })}>
+            {t('Always allow')}
+          </button>
+        )}
+      </div>
+      {note && <p className="perm-note">{note}</p>}
+    </>
+  )
+}
+
+/** That of a bot. `sure`: enough is known of it to allow it. */
 function Permission({ head, summary, sure, busy, onGive }: Piece & { head: string; summary: string | undefined; sure: boolean }) {
   const t = useT()
   return (

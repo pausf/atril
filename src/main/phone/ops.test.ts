@@ -1,6 +1,7 @@
 import { homedir } from 'node:os'
 import { expect, it, vi } from 'vitest'
 import { userHome } from '../paths'
+import { judge } from '../../../resources/permission.mjs'
 import { OPS } from './ops'
 
 const work = (id: string, over = {}) => ({ id, repoId: 'shop-web', branch: `fix/${id}`, path: '/Users/me/shop', session: 's', paneId: '%1', baseCommit: 'abc', mode: 'worktree', agent: 'claude', jiraComments: { a: '1' }, alive: true, ...over })
@@ -137,6 +138,26 @@ it('an answer to something else is not given', async () => {
   const { takes } = OPS.get('answer')!
   expect(takes(['w1', {}, {}])).toBe(true)
   for (const no of [[], ['w1'], [1, {}, {}], ['w1', null, {}], ['w1', {}, null], ['w1', 'x', {}], ['w1', {}, 'x'], ['w1', {}, {}, 1]]) expect(takes(no), JSON.stringify(no)).toBe(false)
+})
+
+it('always goes through the same door', async () => {
+  const wait = { kind: 'permission', questions: [], next: 0, idle: false, since: 5, permission: { tool: 'Bash', summary: 'pnpm test' }, judged: judge('pnpm test') }
+  const seen = JSON.parse(JSON.stringify(wait)) as object
+  const given = vi.fn().mockResolvedValue({ ok: true })
+  const go = (now: unknown) => goes({ 'ws:list': [work('w1')], 'status:list': { w1: 'needs-you' }, 'activity:latest': {}, 'flow:get': null, 'ui:get': {}, 'status:wait': now, 'status:answer': given })
+  // What it does goes with it.
+  expect(await OPS.get('now')!.run(go(wait))).toMatchObject({ works: [{ wait: { judged: { verdict: 'safe', kind: 'pnpm test' } } }] })
+  const always = (now: unknown, command = 'pnpm test') => OPS.get('answer')!.run(go(now), ...(['w1', seen, { always: command }] as never[]))
+  expect(await always(wait)).toEqual({ ok: true })
+  expect(given.mock.calls).toEqual([['w1', { always: 'pnpm test' }]])
+  given.mockClear()
+  // Main judges it again and says no; for something else on screen, it is not even asked.
+  given.mockResolvedValueOnce({ error: 'This one is always asked' })
+  expect(await always(wait)).toEqual({ error: 'This one is always asked' })
+  given.mockClear()
+  expect(await always({ ...wait, permission: { tool: 'Bash', summary: 'pnpm lint' } })).toEqual({ changed: true })
+  expect(await always({ kind: 'permission', questions: [], next: 0, idle: false, since: 5, several: true })).toEqual({ changed: true })
+  expect(given).not.toHaveBeenCalled()
 })
 
 it('the conversation goes through the same handlers', async () => {

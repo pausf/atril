@@ -69,7 +69,7 @@ One can decide on a permission without knowing the command, and is not asked ten
   Proof: src/main/status-answers.test.ts always is kept for this work, and only for what looks safe
   Proof: src/main/agent-hook-waits.test.ts what is always allowed is not asked again, and nothing else passes
 - **W1716** While a work has kinds kept, its «Activity» shall say over the list «Does not ask for» with each kind and «Ask again», which takes it out; closing the work shall delete them, and reopening it as a new one shall start with none.
-  Proof: src/renderer/activity.test.tsx what is not asked is seen and taken back
+  Proof: src/renderer/activity.test.ts what is not asked is seen and taken back
   Proof: src/main/close.test.ts closing a work forgets what it was always allowed
 
 ## Approach

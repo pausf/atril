@@ -40,7 +40,8 @@ export const LOOKS: Tool[] = [
   tool('list_closed_works', 'history:list', 'The works already closed.'),
   tool('list_worktrees', 'ws:trees', 'The worktrees each work has made for itself, by its id: how far each one is and when it last moved.'),
   tool('list_clashes', 'radar:get', 'The works that change the same files.'),
-  tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing.", { work: WORK }),
+  tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing. Of a permission, `judged` says whether it looks safe and what it does.", { work: WORK }),
+  tool('list_allowed', 'status:allowed', 'The kinds of command a work no longer asks for, since the person said “Always allow”.', { work: WORK }),
   tool('work_request', 'open:request', 'What a work was asked to do.', { work: WORK }),
   tool('work_activity', 'activity:get', "A work's latest steps, the newest first.", { work: WORK }),
   tool('last_activity', 'activity:latest', 'The latest step of every work.'),
@@ -205,8 +206,9 @@ export const ACTS: Tool[] = [
       ]
     }
   }), (args, work) => typeof obj(args['answer'])['other'] === 'string' && obj(work)['auto'] === true),
-  theWork(seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes to what an agent asks permission for; work_question tells what.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? { ...some(obj(w), 'permission'), since: new Date(Number(obj(w)['since']) * 1000).toLocaleTimeString() } : undefined))),
+  theWork(seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes once to what an agent asks permission for; work_question tells what. “Always” is left out: it is for the person to stop being asked.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? { ...some(obj(w), 'permission'), since: new Date(Number(obj(w)['since']) * 1000).toLocaleTimeString() } : undefined))),
   act('refuse_agent', 'status:answer', 'Says no to what an agent asks permission for.', { work: WORK, answer: always({ deny: true }) }),
+  act('ask_again', 'status:askAgain', 'Makes a work ask again for a kind of command it no longer asked for.', { work: WORK, kind: text('The kind, as list_allowed gives it') }),
   act('pause_work', 'status:pause', "Stops a work's agent where it is.", { work: WORK }),
   act('resume_work', 'status:resume', 'Lets a paused agent go on.', { work: WORK }),
   act('compact_work', 'status:compact', "Shortens what a work's agent remembers.", { work: WORK }),
