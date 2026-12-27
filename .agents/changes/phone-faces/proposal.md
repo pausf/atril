@@ -135,8 +135,10 @@ Cold review of the work, 27 Dec: 77 tests, all passed. Fixed: the title in the b
 
 ## Checklist
 
-- [ ] The subagents of each work in its card · Closes: PH53
-- [ ] The home: who waits and the bots in faces, one balloon, all of them behind «+n» · waits on box 1 · Closes: PH5, PH8, PH15, PH24, PH35, PH37, PH38, PH48, PH49, PH50, PH51, PH52
+- [x] The subagents of each work in its card · Closes: PH53
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (160/160), phone.ts 100.0% (4/4), Answer.tsx 99.2% (125/126), Bar.tsx 100.0% (1/1), Home.tsx 99.8% (468/469), Phone.tsx 100.0% (34/34); survivors justified in the allowlist
+- [x] The home: who waits and the bots in faces, one balloon, all of them behind «+n» · waits on box 1 · Closes: PH5, PH8, PH15, PH24, PH35, PH37, PH38, PH48, PH49, PH50, PH51, PH52
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (160/160), phone.ts 100.0% (4/4), Answer.tsx 99.2% (125/126), Bar.tsx 100.0% (1/1), Home.tsx 99.8% (468/469), Phone.tsx 100.0% (34/34); survivors justified in the allowlist
 
 ## Review findings
 
