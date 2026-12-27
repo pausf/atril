@@ -559,6 +559,7 @@ describe('something of the screen pointed at', () => {
       expect(readFileSync(r.picture).equals(PNG)).toBe(true)
     }
     expect(f.phone()).toEqual([])
+    expect(await q.point('and', 'android', [0, 2])).toEqual(no)
     // Its steps together have a limit too.
     f.held = new Promise(() => undefined)
     expect(await create({ run: f.run, shrink, limitMs: 20 }).point('ios', 'ios', [0, 0])).toEqual(no)

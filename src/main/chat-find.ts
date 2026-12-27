@@ -47,7 +47,7 @@ export async function findAll(pageOf: PageOf, ids: string[], raw: string, live: 
   const left = [...ids]
   const reader = async (): Promise<void> => {
     for (let work = left.shift(); work !== undefined && live(); work = left.shift()) {
-      const finds = await findIn(pageOf, work, raw, live, BY_WORK).catch(() => null)
+      const finds = await findIn(pageOf, work, raw, live, BY_WORK).catch(() => undefined)
       if (finds && 'found' in finds) said.push(...finds.found.map((f) => ({ ...f, work: work! })))
     }
   }
@@ -55,7 +55,7 @@ export async function findAll(pageOf: PageOf, ids: string[], raw: string, live: 
   return live() ? said.sort((a, b) => b.at.localeCompare(a.at)).slice(0, IN_ALL) : null
 }
 
-export function serveFind(ipc: Pick<IpcMain, 'handle'>, pageOf: PageOf, works: () => Promise<string[]>): void {
+export function serveFind(ipc: Pick<IpcMain, 'handle'>, pageOf: PageOf, works: () => Promise<{ id: string }[]>): void {
   /** By window: a conversation can take seconds to read, and only the last words matter. */
   const lastOnly = () => {
     const last = new Map<number, symbol>()
@@ -70,6 +70,7 @@ export function serveFind(ipc: Pick<IpcMain, 'handle'>, pageOf: PageOf, works: (
   ipc.handle('atril:chat:find', ({ sender }, id: unknown, words: unknown) => findIn(pageOf, String(id), String(words), one(sender.id), 100))
   ipc.handle('atril:chat:find-all', async ({ sender }, words: unknown) => {
     const live = all(sender.id)
-    return findAll(pageOf, await works(), String(words), live)
+    const ids = (await works()).map((w) => w.id)
+    return findAll(pageOf, ids, String(words), live)
   })
 }
