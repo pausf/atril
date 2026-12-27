@@ -86,9 +86,9 @@ describe('subagents hook', () => {
   }, 120000)
 
   it('a permission names the tool it waits for', async () => {
-    // The command for Bash, whitespace collapsed and whole.
+    // The command for Bash, whole and on its own lines: on one, what follows a `#` would read as a comment.
     const cmd = `rm   -rf\n  build ${'x'.repeat(120)}`
-    expect(stateOf((await fireIn([bash(cmd), permit()])).session)['permission']).toEqual({ tool: 'Bash', summary: cmd.replace(/\s+/g, ' ').trim() })
+    expect(stateOf((await fireIn([bash(cmd), permit()])).session)['permission']).toEqual({ tool: 'Bash', summary: cmd })
     // The path for Edit, Write and MultiEdit.
     for (const tool of ['Edit', 'Write', 'MultiEdit']) {
       const edit: [string, object] = ['PreToolUse', { tool_name: tool, tool_input: { file_path: '/repo/src/a.ts', old_string: 'SECRET' } }]

@@ -160,6 +160,32 @@ describe('free-text answers', () => {
     expect(sent).toEqual([key(deaf.paneId, 'Escape')])
   }, 30_000)
 
+  it('nothing Atril types chooses for the person', async () => {
+    const { answerAgent, replyToAgent } = await import('./status')
+    const a = await open(['cat'], 'feat/free-none')
+    const { run, sent } = await probe()
+    // To go on is no answer to a permission nor to a question: nothing is pressed.
+    for (const file of [
+      { at: 20, kind: 'permission', permission: { tool: 'Bash', summary: 'rm x' } },
+      { at: 21, kind: 'question', questions: ONE }
+    ]) {
+      wait(a.session, file)
+      expect(await answerAgent(a.id, { continue: true }, run)).toEqual({ error: 'Esa opción ya no existe.' })
+      expect(sent).toEqual([])
+    }
+    // Other words of Atril's: never over the options, and in the place of a permission.
+    expect(await replyToAgent(a.id, 'arregla los checks', run)).toBe('ignored')
+    expect(sent).toEqual([])
+    wait(a.session, { at: 22, kind: 'permission', permission: { tool: 'Bash', summary: 'rm x' } })
+    expect(await replyToAgent(a.id, 'arregla los checks', run)).toBe('sent')
+    expect(sent[0]).toEqual(key(a.paneId, 'Escape'))
+    const deaf = await deafPane('feat/free-none-deaf')
+    wait(deaf.session, { at: 23, kind: 'permission', permission: { tool: 'Bash', summary: 'rm x' } })
+    sent.length = 0
+    expect(await replyToAgent(deaf.id, 'arregla los checks', run)).toBe('ignored')
+    expect(sent).toEqual([key(deaf.paneId, 'Escape')])
+  }, 30_000)
+
   it('a free-text answer lands like an option', async () => {
     // W643: ok once the agent left the prompt; the call's last question reads working (W460), an earlier one does not.
     const { answerLanded, answerAgent, agentState, waitOf } = await import('./status')

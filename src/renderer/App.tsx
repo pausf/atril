@@ -10,6 +10,7 @@ import { composerId } from './components/AgentCard'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
+import { Leave } from './mcp/Leave'
 import { Footer } from './components/Footer'
 import { Rail, SCREENS, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
@@ -897,6 +898,7 @@ function Shell() {
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
       <Footer works={workspaces} onOpen={openWorkspace} />
+      <Leave />
     </div>
   )
 }

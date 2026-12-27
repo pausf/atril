@@ -31,7 +31,7 @@ async function boot(first: DoorState | Error) {
 }
 
 it('another AI is connected from Settings', async () => {
-  const { mcp, user, entry, card, press, sw } = await boot({ on: false, address })
+  const { mcp, user, entry, card, press, sw } = await boot({ on: false, acts: false, address })
   await waitFor(() => expect(sw.hasAttribute('disabled')).toBe(false))
   expect([sw.getAttribute('aria-checked'), entry.textContent, card.queryByText(address), card.queryAllByRole('button')]).toEqual(['false', 'Otras IAApagado', null, []])
   expect(card.getByText(/puede ver por MCP|ver por MCP/)).toBeTruthy()
@@ -40,7 +40,7 @@ it('another AI is connected from Settings', async () => {
   vi.mocked(mcp.turn).mockImplementationOnce(() => new Promise((yes) => (opened = yes)))
   await user.click(sw)
   expect([sw.hasAttribute('disabled'), vi.mocked(mcp.turn).mock.calls]).toEqual([true, [[true]]])
-  await act(async () => opened({ on: true, address }))
+  await act(async () => opened({ on: true, acts: false, address }))
   expect((await card.findByText(address)).parentElement!.textContent).toBe(`Dirección${address}`)
   expect([sw.getAttribute('aria-checked'), entry.textContent]).toEqual(['true', 'Otras IAPueden entrar'])
   expect(card.getByText(/lleva la clave.*Nadie ha pedido nada/)).toBeTruthy()
@@ -57,7 +57,7 @@ it('another AI is connected from Settings', async () => {
   await press('Cambiar la clave')
   // What was copied carries the key from before.
   expect(said()).toBe('')
-  await act(async () => changed({ on: true, address, last: Date.now() - 3 * 60_000 }))
+  await act(async () => changed({ on: true, acts: false, address, last: Date.now() - 3 * 60_000 }))
   await waitFor(() => expect(said()).toContain('Clave cambiada'))
   expect(card.getByText(/Última petición: .*3 min/)).toBeTruthy()
 
@@ -68,12 +68,12 @@ it('another AI is connected from Settings', async () => {
 })
 
 it('why the door did not open is said', async () => {
-  const { mcp, entry, card, press, sw } = await boot({ on: true, address, trouble: { why: 'taken', detail: 'EADDRINUSE' } })
+  const { mcp, entry, card, press, sw } = await boot({ on: true, acts: false, address, trouble: { why: 'taken', detail: 'EADDRINUSE' } })
   const alert = await card.findByRole('alert')
   expect(alert.textContent).toContain('Otro programa está usando el puerto de Atril.Hasta entonces no puede entrar ninguna otra IA')
   expect([sw.getAttribute('aria-checked'), entry.textContent, card.queryByText(address), within(alert).getByText('EADDRINUSE') !== null]).toEqual(['true', 'Otras IANo pueden entrar', null, true])
   for (const [why, words] of [['keychain', 'guardar la clave en el Llavero'], ['other', 'abrir la entrada']] as const) {
-    vi.mocked(mcp.turn).mockResolvedValueOnce({ on: true, address, trouble: { why, detail: 'x' } })
+    vi.mocked(mcp.turn).mockResolvedValueOnce({ on: true, acts: false, address, trouble: { why, detail: 'x' } })
     await press('Volver a intentar')
     await waitFor(() => expect(card.getByRole('alert').textContent).toContain(words))
   }
@@ -106,7 +106,7 @@ it('why the door did not open is said', async () => {
   vi.mocked(mcp.renew).mockImplementationOnce(() => new Promise((yes) => (changed = yes)))
   await press('Volver a intentar')
   expect(card.queryByRole('alert')).toBeNull()
-  await act(async () => changed({ on: true, address }))
+  await act(async () => changed({ on: true, acts: false, address }))
   await waitFor(() => expect(card.getByRole('status').textContent).toContain('Clave cambiada'))
   // Turning it off, that fails, is tried again as turning it off.
   vi.mocked(mcp.turn).mockClear().mockRejectedValueOnce(new Error('gone'))
@@ -126,7 +126,7 @@ it('the switch waits until it is known how it was left', async () => {
 })
 
 it('who comes in is seen without leaving the card', async () => {
-  const { mcp, card } = await boot({ on: true, address })
+  const { mcp, card } = await boot({ on: true, acts: false, address })
   await card.findByText(/Nadie ha pedido nada/)
   vi.useFakeTimers()
   const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
@@ -136,7 +136,7 @@ it('who comes in is seen without leaving the card', async () => {
     await later(0)
     fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }))
     await later(0)
-    vi.mocked(mcp.get).mockResolvedValue({ on: true, address, last: Date.now() })
+    vi.mocked(mcp.get).mockResolvedValue({ on: true, acts: false, address, last: Date.now() })
     await later(4999)
     expect(screen.queryByText(/Última petición: ahora/)).toBeNull()
     await later(1)
@@ -148,7 +148,7 @@ it('who comes in is seen without leaving the card', async () => {
     const now = screen.getByRole('switch', { name: 'Dejarlas entrar', hidden: true })
     fireEvent.click(now)
     await later(0)
-    await act(async () => old({ on: true, address }))
+    await act(async () => old({ on: true, acts: false, address }))
     expect(now.getAttribute('aria-checked')).toBe('false')
     vi.mocked(mcp.get).mockClear()
     await later(20_000)
@@ -156,4 +156,24 @@ it('who comes in is seen without leaving the card', async () => {
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('acting is allowed apart', async () => {
+  const { mcp, user, card, sw, press } = await boot({ on: false, acts: false, address })
+  await waitFor(() => expect(sw.hasAttribute('disabled')).toBe(false))
+  expect(card.queryByRole('switch', { name: 'Dejarlas hacer cosas' })).toBeNull()
+  await user.click(sw)
+  const acts = await card.findByRole('switch', { name: 'Dejarlas hacer cosas' })
+  expect(acts.getAttribute('aria-checked')).toBe('false')
+  expect(document.getElementById(acts.getAttribute('aria-describedby')!)!.textContent).toContain('Lo que se publica, se borra o se instala te lo sigue preguntando Atril')
+  await user.click(acts)
+  expect(mcp.acts).toHaveBeenLastCalledWith(true)
+  await waitFor(() => expect(acts.getAttribute('aria-checked')).toBe('true'))
+  vi.mocked(mcp.acts).mockRejectedValueOnce(new Error('gone'))
+  await user.click(acts)
+  await card.findByRole('alert')
+  expect(acts.getAttribute('aria-checked')).toBe('true')
+  await press('Volver a intentar')
+  expect(mcp.acts).toHaveBeenLastCalledWith(false)
+  await waitFor(() => expect(acts.getAttribute('aria-checked')).toBe('false'))
 })

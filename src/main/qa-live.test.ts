@@ -431,6 +431,11 @@ describe('a device under test, live', () => {
     expect(await qaRetest('web', null, f.run)).toEqual({ error: 'Tienes tú la pantalla: devuélvesela antes a Claude' })
     expect(f.calls).toEqual([])
     await q.give('web')
+    // Its prompt is on screen: the Enter would say yes to it.
+    f.calls = []
+    const prompt = (n: number): typeof f.run => async (cmd, args, o) => (args.includes('capture-pane') ? { code: 0, stdout: `Which one?\n❯ ${n}. Yes\n`, stderr: '' } : f.run(cmd, args, o))
+    for (const n of [1, 10]) expect(await qaRetest('web', null, prompt(n))).toEqual({ error: 'El agente espera tu respuesta: contéstale antes.' })
+    expect(f.calls.filter((c) => JSON.stringify(c).includes('send-keys'))).toEqual([])
     expect(await qaRetest('web', null, f.run)).toEqual({ ok: true })
   })
 

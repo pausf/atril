@@ -91,6 +91,9 @@ const SUBAGENT_EVENTS = ['SubagentStart', 'SubagentStop']
 const MAX_ENTRIES = 20
 const text = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 
+/** A command as it is: on one line, what follows a `#` would read as a comment. */
+const lines = (v) => (typeof v === 'string' ? v.trim() : '')
+
 function trackSubagents(home, name, event, payload, at) {
   if (!SUBAGENT_EVENTS.includes(event) && event !== 'UserPromptSubmit') return
   const file = join(home, 'subagents', `${name}.json`)
@@ -190,7 +193,7 @@ function toolOf(payload) {
   const tool = text(payload?.tool_name)
   if (!tool) return undefined
   const input = payload?.tool_input
-  const summary = tool === 'Bash' ? text(input?.command) : PATHS.includes(tool) ? text(input?.file_path) : ''
+  const summary = tool === 'Bash' ? lines(input?.command) : PATHS.includes(tool) ? text(input?.file_path) : ''
   return summary ? { tool, summary } : { tool }
 }
 
