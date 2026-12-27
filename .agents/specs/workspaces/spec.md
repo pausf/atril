@@ -904,6 +904,11 @@ At a glance each work is one box that says who it is, how it is in words, and wh
 QA runs in Chrome and I see a button that is too small. I press «Señalar», press the button on the picture, and my message box
 has its picture and a line with its selector, `#pay`, its size and its words. I write «más grande» and send it.
 
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- With ⌘K open, a person who types words said in any open work sees, under the usual results, who said them, in which work and with which words around.
+- Choosing one opens that work with its conversation at that message, with the words marked.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1916,6 +1921,12 @@ Out: editing in place (use it, change it, save it with the same name), folders, 
 In: Chrome, with the element; Android and iPhone, with the point. Out: Safari, which is not shown live; several at once in one
 press (pressing again adds another); drawing; reading an app's views on a phone; a page opened outside the QA.
 
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+In: the messages of the works in Atril's list, the talks about a project included; reading only.
+
+Out: closed works; contracts, code and tools' output; keeping an index on disk; a filter by work or date; messages from other apps.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2719,6 +2730,13 @@ its ceiling of lines.
 
 - Only a recorded work's own browser is reached, as W1622 does.
 - The page is untrusted: nothing it says is run, nor written as anything but words.
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- No Claude call, and nothing leaves the Mac.
+- The palette answers its own items at once, as today: the conversations never make them wait.
+- The words are searched as W1646 does, by its same code.
+- Only the last words asked for matter: an older search stops at its next page.
 
 ## Prior decisions
 
@@ -6709,6 +6727,27 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 - Q: what is said of a field? → A: its label or its placeholder, never what is written in it (assumed; from the cold reader)
 - Q: and while the box is for the answer to a question? → A: «Señalar» is not offered, as files are not taken then (assumed; same)
 
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- The palette is the one search of the whole app; ⌘F is the one of the conversation on screen (assumed, 2026-12-26).
+- No index on disk: the conversations are read each time. Ceiling: with some hundred MB of conversations the answer takes seconds; then, an index of texts by file and size (assumed, 2026-12-26).
+- One work gives at most 5 messages and all of them 30: the palette is to get to a work, and ⌘F goes on from there (assumed, 2026-12-26).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A search screen of its own | One more place to learn, for what one box already does |
+| An index in SQLite | A second copy of private conversations to keep right, before anybody has measured that reading is slow |
+| Opening ⌘F with the words written and nothing chosen | Two steps to a message that was already chosen |
+
+#### Decision log, answers as given (2026-12-27)
+
+- Q: where is it looked for? → A: in the ⌘K palette, under what it already finds: it is the one box of the whole app (assumed; a screen of its own would be one more place to learn)
+- Q: closed works too? → A: not in this change: closing a work drops where its conversations are (W92), so there is nothing to read yet; keeping it is a change of its own (assumed)
+- Q: contracts and code too? → A: no: only what was said, as W1646 (assumed)
+- Q: when is it searched? → A: 400 ms after the last key and from 3 letters on, because each search reads every conversation from disk (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9093,3 +9132,24 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/point.test.tsx a point of the screen is pressed to be told and not used
 - **W1661** When main answers, «Señalar» shall go off, and the message box shall get, after what it holds, the picture among its files and one line: for a page, that it is in Chrome, its path and selector between backquotes, its tag, its size, and its words after «la página dice» between «»; for a phone, its device's name and the point in parts of a hundred from the left and from the top. The focus shall be in the box with the caret at its end.
   Proof: src/renderer/chat/point.test.tsx what is pointed at goes to the message box
+
+### Search what was said in every work (search-everything, 27 dic 2026)
+
+- **W1662** When the window asks for words of at least 3 characters once W1646's cleaning is done, main shall answer the messages that have them, by W1646's match, in the conversations of every work in Atril's list, each with its work's id: per work its 5 latest, and of all of them the 30 latest by their time.
+  Proof: src/main/chat-find.test.ts what was said is found whatever the work
+- **W1663** If a work's conversation cannot be read, then the search shall leave that work out and answer the rest.
+  Proof: src/main/chat-find.test.ts a conversation that cannot be read does not stop the rest
+- **W1664** When the same window asks for other words while a search goes on, the search shall read no further page and answer null.
+  Proof: src/main/chat-find.test.ts only the last words asked for go on
+- **W1665** When 400 ms have gone by since the last change of what is typed in the palette and it has at least 3 characters, the palette shall ask main for it, once, and meanwhile keep showing its own items.
+  Proof: src/renderer/palette/said.test.tsx what was said in any work is found from the palette
+- **W1666** (amends W55: its 50 are of the palette's own items) When the answer to what is typed comes, the palette shall add, after its own items and as options of the same list, one per message, whatever number of its own there is, with who said it, the words with what is around them, the work's name and the kind «Mensaje»; an answer to other words, or a failed one, adds nothing.
+  Proof: src/renderer/palette/said.test.tsx what was said in any work is found from the palette
+- **W1667** While what is typed is to be searched (W1665), from the key pressed until its answer, and nothing else matches, the palette shall say «Buscando en las conversaciones…» in place of «Nada coincide con «…»».
+  Proof: src/renderer/palette/said.test.tsx nothing is said to be missing while it is still looked for
+- **W1668** When a message is chosen, Atril shall open its work with the conversation on screen, also from its terminal and when that work is the one already open, with the box of W1647 open and holding the words, and go to that message as W1648 does; if it is no longer there, the box shall say so while it holds those words.
+  Proof: src/renderer/palette/said.test.tsx a message chosen in the palette is gone to in its work
+- **W1670** (amends W55, W744) Each workspace item's label shall be «{name} · {repo}», its name the one the sidebar gives it: its title, or its branch when it has none; typing words of its branch shall keep it all the same.
+  Proof: src/renderer/palette/said.test.tsx a work is in the palette by the name it has everywhere
+- **W1669** When a message is chosen in the palette, or the search of the conversation is asked for (W1647), with the enlarged code open, Atril shall close it: it covers the conversation.
+  Proof: src/renderer/palette/said.test.tsx the enlarged code makes room for the conversation
