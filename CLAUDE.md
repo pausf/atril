@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mcp-door` (MC1–MC12): mcp
+`mcp-acts` (MC8, MC13–MC23): act
 
 ## Next
 
