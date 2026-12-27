@@ -42,7 +42,7 @@ export async function lineState(id: string, run: Runner): Promise<AgentState | '
   const state = await agentState(ws, run)
   if (state !== 'working') return state
   const file = join(stateDir(), `${ws.session}.json`)
-  const written = await stat(file).catch(() => null)
+  const written = await stat(file).catch(() => undefined)
   // Without a file nobody has spoken yet, and `agentState` takes it as working.
   if (!written) return 'silent'
   const { waiting } = await readFile(file, 'utf8').then(JSON.parse).catch(() => ({})) as { waiting?: string }
