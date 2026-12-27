@@ -34,6 +34,7 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
   }
   const read = (): void => void ask(window.atril.mcp.get(), read)
   const turn = (on: boolean): void => void ask(window.atril.mcp.turn(on), () => turn(on))
+  const act = (on: boolean): void => void ask(window.atril.mcp.acts(on), () => act(on))
   const renew = async (): Promise<void> => {
     if (await ask(window.atril.mcp.renew(), () => void renew())) setCopied('key')
   }
@@ -61,7 +62,7 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
   return (
     <section className="scard oai" aria-labelledby="oai-h">
       <h3 id="oai-h">{t('Connect another AI')}</h3>
-      <p className="hint2">{t('Another AI of this Mac, or your robot, can see through MCP what Atril sees: works, conversations, MRs, tests, bots and pods, and learn of each notice as it comes. It only looks: it changes nothing.')}</p>
+      <p className="hint2">{t('Another AI of this Mac, or your robot, can see through MCP what Atril sees: works, conversations, MRs, tests, bots and pods, and learn of each notice as it comes. It only looks, unless you let it do things.')}</p>
       <div className="arow">
         <span id="oai-sw">{t('Let them in')}</span>
         <button type="button" role="switch" className="sw" aria-checked={door?.on === true} aria-labelledby="oai-sw" disabled={busy || !door} onClick={() => turn(!door!.on)} />
@@ -79,6 +80,13 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
       {failed && <Problem what={t('Atril could not do it.')} cant={t('Everything stays as it was.')} fix={t('Try again')} busy={busy} onFix={failed.again} detail={failed.detail} />}
       {open && (
         <>
+          <div className="arow">
+            <span id="oai-acts">{t('Let them do things')}</span>
+            <button type="button" role="switch" className="sw" aria-checked={door.acts} aria-labelledby="oai-acts" aria-describedby="oai-acts-d" disabled={busy} onClick={() => act(!door.acts)} />
+          </div>
+          <p className="hint2" id="oai-acts-d">
+            {t('Write to your agents, start works, run tests. What is published, deleted or installed is still asked to you, whole, in Atril.')}
+          </p>
           <p className="oai-at">
             <span>{t('Address')}</span>
             <code>{door.address}</code>

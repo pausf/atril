@@ -158,7 +158,7 @@ Reach: rail click, palette «Skills».
 ## Ajustes (`settings`)
 
 Reach: rail click (last item), session chip top right, «Ir a Ajustes» links, palette «Ajustes» or the «Conectar …» actions.
-- An index «Secciones de Ajustes» (`.set-index`, `aria-current`) shows one section (`.set-section:not([hidden])`) at a time: «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Otras IA» (the MCP door: switch «Dejarlas entrar», `.oai`), «Ayuda» («Fallos», «Diagnóstico»); under 1000 px it is a row on top.
+- An index «Secciones de Ajustes» (`.set-index`, `aria-current`) shows one section (`.set-section:not([hidden])`) at a time: «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Otras IA» (the MCP door: switches «Dejarlas entrar» and «Dejarlas hacer cosas», `.oai`; what another AI asks for shows over any screen, `.leave`), «Ayuda» («Fallos», «Diagnóstico»); under 1000 px it is a row on top.
 - «Conexiones» card: Jira, GitHub, GitLab; each with «Conectar» / «Gestionar», «Guardar y comprobar», «Reemplazar», «Borrar»; Jira also «Tablero: {name}» with «Cambiar».
 - «Repos»: list with mode select, «Harness», «Archivos que se copian», «Quitar el repo»; buttons «＋ Añadir repo…», «＋ Crear repo…».
 - «Apariencia»: Tema, doce tarjetas (`.th-card`): Original, Grafito y diez de un solo lado; con los dos primeros, además Claro / Oscuro / Automático.

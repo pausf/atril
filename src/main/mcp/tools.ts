@@ -1,18 +1,27 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
+import { CONTROL } from '../tmux'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
 interface Kind {
   type: string
   description: string
   or?: unknown
+  /** What always goes, whoever calls, or what it says of the thing seen: it is not offered. */
+  is?: unknown | ((seen: unknown) => unknown)
   [more: string]: unknown
 }
 export interface Tool {
   name: string
   say: string
   channel: string
-  /** In the order the handler takes them; one without `or` has to come. */
+  /** In the order the handler takes them; one without `or` has to come, and one with `is` never does. */
   args: [string, Kind][]
+  /** MC16: what the person reads before saying yes; without it, it is done at once. */
+  leave?: string
+  /** When it only sometimes needs it. */
+  when?: (args: Record<string, unknown>, seen: unknown) => boolean
+  /** MC22: what is behind the arguments: the channel that looks, what it takes of them, and what the person has to see. */
+  sees?: { channel: string; args: string[]; pick: (answer: unknown, args: Record<string, unknown>) => Record<string, unknown> | undefined }[]
 }
 
 const text = (description: string): Kind => ({ type: 'string', description })
@@ -120,28 +129,233 @@ export const LOOKS: Tool[] = [
   tool('atril_settings', 'ui:get', "Atril's own choices: theme, language and the like.")
 ]
 
-/** Those that change something, or spend: they come with `mcp-acts`, with the person's leave. */
-export const ACTS_NEXT: string[] = [
-  'atril:auto:limit', 'atril:auto:remove', 'atril:auto:run', 'atril:auto:save', 'atril:auto:turn', 'atril:back:go', 'atril:back:settle', 'atril:bots:add-routine', 'atril:bots:allow',
-  'atril:bots:answer', 'atril:bots:face', 'atril:bots:instruct', 'atril:bots:profile', 'atril:bots:run-routine', 'atril:bots:send', 'atril:bots:turn-routine', 'atril:chat:give', 'atril:chat:keep',
-  'atril:doctor:install', 'atril:flow:save', 'atril:flow:toJira', 'atril:forge:create', 'atril:jira:place', 'atril:jira:proposeStart', 'atril:jira:start', 'atril:libretto:drop',
-  'atril:libretto:edit', 'atril:libretto:init', 'atril:libretto:jira', 'atril:libretto:queue', 'atril:libretto:retro', 'atril:libretto:start', 'atril:line:add', 'atril:line:move',
-  'atril:line:remove', 'atril:line:turn', 'atril:mr:applyChange', 'atril:mr:approve', 'atril:mr:commentLine', 'atril:mr:discardDraft', 'atril:mr:fixCi', 'atril:mr:fixLines', 'atril:mr:fixThread',
-  'atril:mr:merge', 'atril:mr:newCreate', 'atril:mr:newWrite', 'atril:mr:openWork', 'atril:mr:publishDraft', 'atril:mr:react', 'atril:mr:reply', 'atril:mr:resolve', 'atril:mr:review',
-  'atril:mr:score', 'atril:mr:sendDraft', 'atril:mr:solveBranch', 'atril:mr:suggest', 'atril:mr:updateBranch', 'atril:notices:markRead', 'atril:notify:set', 'atril:notify:test', 'atril:open:claude',
-  'atril:open:clone', 'atril:open:talk', 'atril:out:task', 'atril:qa:bug', 'atril:qa:choose', 'atril:qa:fix', 'atril:qa:give', 'atril:qa:launch', 'atril:qa:manual', 'atril:qa:other',
-  'atril:qa:point', 'atril:qa:preparePublish', 'atril:qa:publish', 'atril:qa:retest', 'atril:qa:stop', 'atril:qa:take', 'atril:qa:touch', 'atril:qa:unmanual', 'atril:refine:ask',
-  'atril:repos:addPath', 'atril:repos:addWithId', 'atril:repos:remove', 'atril:repos:setCarry', 'atril:repos:setOverride', 'atril:settings:forge:delete', 'atril:settings:jira:delete',
-  'atril:settings:jira:pickBoard', 'atril:skills:copy', 'atril:skills:create', 'atril:skills:marketplace', 'atril:skills:plugin', 'atril:skills:save', 'atril:skills:set', 'atril:skills:setMany',
-  'atril:skills:trash', 'atril:skills:untrash', 'atril:split:create', 'atril:split:propose', 'atril:status:answer', 'atril:status:compact', 'atril:status:compose', 'atril:status:pause',
-  'atril:status:resume', 'atril:ui:set', 'atril:ws:cleanup', 'atril:ws:forget', 'atril:ws:open', 'atril:ws:remove', 'atril:ws:reopen', 'atril:ws:tune'
+const act = tool
+/** What goes out, deletes, installs or lets something run alone: the title is what the band says. */
+const ask = (leave: string, ...args: Parameters<typeof tool>): Tool => ({ ...tool(...args), leave })
+type Row = Record<string, unknown>
+const obj = (v: unknown): Row => (v ?? {}) as Row
+const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.map(obj) : [])
+const some = (row: Row | undefined, ...fields: string[]): Row | undefined => row && Object.fromEntries(fields.flatMap((f) => (row[f] === undefined ? [] : [[f, row[f]]])))
+const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool['sees']>[number]['pick'], when?: Tool['when']): Tool => ({ ...t, sees: [...(t.sees ?? []), { channel: `atril:${channel}`, args, pick }], ...(when && { when }) })
+const byId = (field: string) => (list: unknown, args: Row) => rows(list).find((r) => r['id'] === args[field])
+/** Which work, by the names the person knows it by. */
+const theWork = (t: Tool, when?: Tool['when']): Tool => seeing(t, 'ws:list', [], (list, args) => some(byId('work')(list, args), 'title', 'branch', 'jiraKey', 'path', 'auto'), when)
+const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'bot', 'repoId', 'on', 'auto'))
+const theRoutine = (t: Tool): Tool => seeing(t, 'bots:routines', ['bot'], (list, args) => some(byId('routine')(list, args), 'name', 'instruction', 'schedule', 'active'))
+const theDraft = (t: Tool): Tool => seeing(t, 'mr:draftsOf', ['mr'], (d, args) => {
+  return some(byId('draft')(obj(d)['drafts'], args), 'file', 'line', 'text')
+})
+const theRequest = (t: Tool): Tool => seeing(t, 'bots:get', [], (b, args) => {
+  const bot = byId('bot')(obj(b)['bots'], args)
+  const wait = rows(bot?.['waits']).find((w) => w['id'] === args['request'])
+  return wait && { bot: bot!['name'], ...wait }
+})
+const theIdea = (t: Tool): Tool => seeing(t, 'libretto:state', ['project'], (l, args) => some(rows(obj(l)['queued']).find((q) => q['name'] === args['name']), 'ask', 'reading'))
+const theBot = (t: Tool): Tool => seeing(t, 'bots:get', [], (b, args) => {
+  const bot = byId('bot')(obj(b)['bots'], args)
+  return bot && { bot: bot['name'] }
+})
+const theMr = (t: Tool): Tool => seeing(t, 'mr:page', ['mr'], (p) => (obj(p)['head'] === undefined ? undefined : some(obj(p), 'head', 'about')))
+/** Where it is and what it says; what is answered to it meanwhile does not change it. */
+const said = (thread: Row | undefined, comment: Row | undefined): Row | undefined => comment && { ...some(thread, 'file', 'line'), ...some(comment, 'author', 'body') }
+const theThread = (t: Tool): Tool => seeing(t, 'mr:threads', ['mr'], (m, args) => {
+  const change = obj(args['change'])
+  const thread = rows(obj(m)['threads']).find((x) => x['id'] === (args['thread'] ?? change['thread']))
+  const comments = rows(thread?.['comments'])
+  return said(thread, args['change'] ? comments.find((c) => c['id'] === change['comment']) : comments[0])
+})
+const theComment = (t: Tool): Tool => seeing(t, 'mr:threads', ['mr'], (m, args) => {
+  const is = (c: Row): boolean => c['id'] === args['comment']
+  const thread = rows(obj(m)['threads']).find((x) => rows(x['comments']).some(is))
+  return said(thread, rows(thread?.['comments']).find(is))
+})
+const none = { type: 'object', description: '' }
+const shape = (description: string, properties: Record<string, Kind>, needed = Object.keys(properties)): Kind => ({ type: 'object', description, properties, required: needed, additionalProperties: false })
+const oneOf = (description: string, ...values: string[]): Kind => ({ type: 'string', enum: values, description })
+const maybe = (k: Kind): Kind => ({ ...k, or: undefined })
+const bool = (description: string): Kind => ({ type: 'boolean', description })
+const num = (description: string): Kind => ({ type: 'integer', description })
+const always = (is: unknown): Kind => ({ ...none, is })
+const MODEL = oneOf('Model of Claude', 'default', 'opus', 'sonnet', 'haiku')
+const EFFORT = oneOf('How much it thinks', 'default', 'low', 'medium', 'high', 'xhigh', 'max')
+const PLATFORM = oneOf('Where', 'chrome', 'safari', 'android', 'ios')
+const THREAD = text('Id of the thread, as mr_threads gives it')
+const DRAFT = text('Id of the draft, as mr_drafts gives it')
+const TASK = shape('The task, as list_tasks gives it', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' } })
+const SKILL = shape('Which one', { path: text('Its `path` in list_skills'), repoId: REPO }, ['path'])
+const AUTOMATION = text('Id of the automation, as list_automations gives it')
+const LINED = text('Id of the task, as list_line gives it')
+const CHANGE = text('Name of the change, as project_libretto gives it')
+
+/** What changes something. Each with `leave` waits for the person's yes. */
+export const ACTS: Tool[] = [
+  theWork(ask('Tell an agent', 'write_to_agent', 'status:compose', "Writes to a work's agent, as the person would.", { work: WORK, text: text('What to say') }), (args, work) => /^\s*[!/]/.test(String(args['text']).replace(CONTROL, '')) || obj(work)['auto'] === true),
+  theWork(ask('Tell an agent', 'answer_question', 'status:answer', "Answers a question of a work's agent, or tells it to go on.", {
+    work: WORK,
+    answer: {
+      description: 'One of its options, other words, or go on',
+      type: 'object',
+      oneOf: [
+        shape('An option', { question: num('Which question, from 0'), option: num('Which option, from 0') }),
+        shape('Other words', { question: num('Which question, from 0'), other: text('The words') }),
+        shape('Go on', { continue: { type: 'boolean', const: true, description: 'true' } })
+      ]
+    }
+  }), (args, work) => typeof obj(args['answer'])['other'] === 'string' && obj(work)['auto'] === true),
+  theWork(seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes to what an agent asks permission for; work_question tells what.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? { ...some(obj(w), 'permission'), since: new Date(Number(obj(w)['since']) * 1000).toLocaleTimeString() } : undefined))),
+  act('refuse_agent', 'status:answer', 'Says no to what an agent asks permission for.', { work: WORK, answer: always({ deny: true }) }),
+  act('pause_work', 'status:pause', "Stops a work's agent where it is.", { work: WORK }),
+  act('resume_work', 'status:resume', 'Lets a paused agent go on.', { work: WORK }),
+  act('compact_work', 'status:compact', "Shortens what a work's agent remembers.", { work: WORK }),
+  act('tune_work', 'ws:tune', "Changes the model and effort of a work's agent.", { work: WORK, to: shape('Both', { model: MODEL, effort: EFFORT }) }),
+  act('open_work', 'ws:open', 'Opens a work with an agent of its own.', { project: REPO, branch: text('Name of its branch'), agent: always('claude'), model: maybe(MODEL), task: maybe(text('What to do')), auto: always(false), worktree: always(undefined), effort: maybe(EFFORT) }),
+  act('reopen_work', 'ws:reopen', "Starts a work's agent again where it was.", { work: WORK, more: always(false) }),
+  theWork(ask('Close a work', 'close_work', 'ws:remove', 'Closes a work and takes away its folder.', { work: WORK })),
+  theWork(ask('Take a work off the list', 'forget_work', 'ws:forget', 'Takes off the list a work whose folder is gone.', { work: WORK })),
+  theWork(ask('Clean up a work', 'clean_up_work', 'ws:cleanup', 'Has its agent clean up what a merged work left.', { work: WORK })),
+  act('talk_about_project', 'open:talk', 'Opens a conversation about a project, without a task.', { project: REPO }),
+  act('keep_message', 'chat:keep', 'Keeps a message of a conversation, or stops keeping it.', {
+    work: WORK,
+    message: shape('As read_conversation gives it', { id: text('Its id'), at: text('Its time'), who: oneOf('Whose', 'person', 'agent'), text: text('Its text') }),
+    keep: bool('false to stop keeping it')
+  }),
+  theWork(ask('Take the files of a work back', 'go_back', 'back:go', 'Leaves the files of a work as they were at a kept point.', { work: WORK, point: text('The one asked to look_back'), seen: text('The `seen` that look_back gave') })),
+  act('settle_back', 'back:settle', 'Gives up undoing the last going back.', { work: WORK }),
+  act('suggest_request', 'refine:ask', 'Has Claude put a request in better words. It spends quota.', { text: text('The request') }),
+
+  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(false), effort: maybe(EFFORT) }),
+  act('place_task', 'jira:place', 'Says which project a task belongs to.', { task: TASK, project: REPO }),
+  ask('Start a task of Jira', 'start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
+    task: shape('With what propose_start gave', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' }, summary: text('Its title'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['key', 'components', 'repoId', 'branch', 'model'])
+  }),
+  act('propose_split', 'split:propose', 'Has Claude propose how to divide a big task. It spends quota.', { key: text('Key of the task') }),
+  ask('Create tasks in Jira', 'create_split', 'split:create', 'Creates in Jira the pieces of a divided task.', {
+    key: text('Key of the task'),
+    criteria: { type: 'array', items: { type: 'string' }, description: 'Those propose_split gave' },
+    pieces: { type: 'array', items: shape('A piece', { title: text('Its title'), criteria: { type: 'array', items: { type: 'integer' }, description: 'Which criteria, from 0' } }), description: 'The pieces' }
+  }),
+  theWork(ask('Write in a task of Jira', 'tell_task', 'out:task', "Writes a comment in the work's task.", { work: WORK, words: text('What to write') })),
+  theWork(ask('Pass a work to Jira', 'work_to_jira', 'flow:toJira', "Writes the work's contract in its task.", { work: WORK })),
+  act('line_up', 'line:add', 'Puts a task in the line, to be started when its turn comes.', { task: shape('The task', { text: text('What to do'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['text', 'repoId', 'branch']) }),
+  act('move_in_line', 'line:move', 'Moves a task in the line.', { task: LINED, by: { ...num('-1, a place sooner; 1, a place later'), enum: [-1, 1] } }),
+  ask('Take a task out of the line', 'take_out_of_line', 'line:remove', 'Takes a task out of the line.', { task: LINED }),
+  seeing(ask('Start or stop the line', 'turn_line', 'line:turn', 'Lets the line start its tasks by itself, or stops it.', { on: bool('Whether it runs') }), 'line:get', [], (l) => ({ on: obj(l)['on'], tasks: rows(obj(l)['tasks']).map((x) => some(x, 'text', 'repoId', 'branch', 'model', 'auto')) })),
+
+  ask('Write in an MR', 'comment_line', 'mr:commentLine', 'Comments on a line of an MR.', {
+    mr: URL,
+    note: shape('Where and what', { head: text('Its last commit, as read_mr gives it'), file: text('The file'), oldFile: text('Its name before; the same if it did not change'), line: num('The line'), old: num('The line before the change'), body: text('What to say') }, ['head', 'file', 'oldFile', 'line', 'body'])
+  }),
+  theThread(ask('Reply in an MR', 'reply_thread', 'mr:reply', 'Replies to a thread of an MR.', { mr: URL, thread: THREAD, text: text('What to say') })),
+  theThread(ask('Resolve a thread of an MR', 'resolve_thread', 'mr:resolve', 'Marks a thread as resolved, or opens it again.', { mr: URL, thread: THREAD, resolved: bool('false to open it again') })),
+  theComment(ask('React in an MR', 'react', 'mr:react', 'Puts or takes away a reaction to a comment.', { mr: URL, comment: text('Id of the comment'), emoji: text('Which'), on: bool('false to take it away') })),
+  theMr(ask('Approve an MR', 'approve_mr', 'mr:approve', 'Approves an MR.', { mr: URL, head: text('Its last commit, as read_mr gives it'), confirmed: always(true) })),
+  theMr(ask('Merge an MR', 'merge_mr', 'mr:merge', "Merges one of the person's MRs.", { mr: URL, confirmed: always(true) })),
+  theThread(ask('Apply a suggested change', 'apply_change', 'mr:applyChange', 'Commits a change somebody suggested in an MR.', { mr: URL, change: { type: 'object', description: 'As mr_threads gives it, with its thread, comment, place and head', properties: {}, additionalProperties: true }, confirmed: always(true) })),
+  theWork(ask('Open an MR', 'create_mr', 'mr:newCreate', "Pushes a work's branch and opens its MR.", {
+    work: WORK,
+    mr: shape('What it says', { head: text('Its last commit, as new_mr gives it'), title: text('Its title'), body: text('Its description'), draft: bool('As a draft'), reviewers: { type: 'array', items: { type: 'object', description: 'As find_reviewers gives it' }, description: 'Who reviews' } }),
+    confirmed: always(true)
+  })),
+  act('write_mr', 'mr:newWrite', 'Has Claude write the description of an MR. It spends quota.', { work: WORK, short: bool('A short one') }),
+  act('open_mr_work', 'mr:openWork', 'Opens a work on the branch of an MR.', { mr: URL }),
+  act('fix_checks', 'mr:fixCi', 'Has an agent fix the failed checks of an MR.', { mr: URL }),
+  act('fix_thread', 'mr:fixThread', 'Has an agent do what a thread asks.', { mr: URL, thread: THREAD }),
+  ask('Tell an agent', 'fix_lines', 'mr:fixLines', 'Has an agent change some lines of an MR.', { mr: URL, lines: shape('Which and how', { file: text('The file'), from: num('First line'), to: num('Last line'), code: text('The lines as they are'), words: text('What to do') }) }),
+  theWork(ask('Update a branch with its base', 'update_branch', 'mr:updateBranch', "Brings the base into a work's branch and pushes it.", { work: WORK })),
+  act('solve_clash', 'mr:solveBranch', "Has a work's agent solve a clash with the base.", { work: WORK }),
+  act('score_mr', 'mr:score', 'Has Claude say how hard and risky an MR is. It spends quota.', { mr: URL }),
+  act('review_mr', 'mr:review', 'Has Claude review an MR and leave drafts only the person sees. It spends quota.', { mr: URL }),
+  act('suggest_reply', 'mr:suggest', 'Has Claude write a draft reply to a thread. It spends quota.', { mr: URL, thread: THREAD, hint: maybe(text('What it should say')) }),
+  act('discard_draft', 'mr:discardDraft', 'Throws away a draft.', { mr: URL, draft: DRAFT }),
+  theDraft(ask('Publish a draft in an MR', 'publish_draft', 'mr:publishDraft', 'Publishes a draft on its line.', { mr: URL, draft: DRAFT })),
+  theDraft(ask('Send a draft reply in an MR', 'send_draft', 'mr:sendDraft', 'Sends a draft reply to its thread.', { mr: URL, draft: DRAFT })),
+
+  act('take_tests', 'qa:take', "Takes a work's screen to try it by hand.", { work: WORK }),
+  act('give_tests', 'qa:give', "Gives a work's screen back to its agent.", { work: WORK }),
+  act('start_tests', 'qa:launch', 'Starts what a work is tested on.', { work: WORK, target: maybe(text('Its key, as qa_status gives it')) }),
+  act('stop_tests', 'qa:stop', 'Stops what a work is tested on.', { work: WORK }),
+  act('test_again', 'qa:retest', 'Has a check of a work tested again.', { work: WORK, check: text('The check') }),
+  act('choose_target', 'qa:choose', 'Chooses what a work is tested on.', { work: WORK, target: text('Its key, as qa_status gives it') }),
+  act('test_elsewhere', 'qa:other', 'Also tests on another platform, or stops doing it.', { work: WORK, platform: PLATFORM, on: bool('false to stop') }),
+  act('touch_screen', 'qa:touch', 'Presses, writes or scrolls in what is under test.', {
+    work: WORK,
+    platform: PLATFORM,
+    act: {
+      type: 'object',
+      description: 'One thing',
+      oneOf: [
+        shape('Press', { press: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'Where, from 0 to 1 across and down' } }),
+        shape('Write', { write: text('What') }),
+        shape('Enter', { enter: { type: 'boolean', const: true, description: 'true' } }),
+        shape('Scroll', { scroll: oneOf('Where to', 'up', 'down') })
+      ]
+    }
+  }),
+  act('what_is_there', 'qa:point', 'What piece of the app is at a point of the screen under test.', { work: WORK, platform: PLATFORM, at: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'Where, from 0 to 1 across and down' } }),
+  { ...ask('Install Node', 'fix_target', 'qa:fix', 'Puts right what a test needs to start.', { work: WORK, fix: oneOf('What qa_status says is missing', 'pick-manual', 'install-node', 'install-android-studio', 'create-avd', 'update-xcode', 'open-xcode', 'open-workspace') }), when: (args) => args['fix'] === 'install-node' },
+  theWork(ask('Run a command to test a work', 'add_target', 'qa:manual', 'Says by hand how a work is started to be tested.', { work: WORK, how: shape('How', { platform: PLATFORM, dir: text('Folder'), command: text('Command') }) })),
+  act('remove_target', 'qa:unmanual', 'Forgets it.', { work: WORK, target: text('Its key') }),
+  theWork(ask('Report a failure', 'report_failure', 'qa:bug', 'Tells a failure to Jira or to the agent.', { work: WORK, failure: shape('Which', { to: oneOf('Whom', 'jira', 'agent'), title: text('Its title'), body: text('What happens') }) })),
+  act('prepare_report', 'qa:preparePublish', 'Shows the report of the tests as it would be published, and gives the `token` to do it.', { work: WORK }),
+  theWork(seeing(ask('Publish the report of the tests', 'publish_report', 'qa:publish', 'Publishes the report of the tests in its MR.', { work: WORK, token: text('The one prepare_report gave') }), 'qa:report', ['work'], (q) => some(q === null ? undefined : obj(q), 'criteria', 'entries', 'head'))),
+
+  act('queue_idea', 'libretto:queue', 'Keeps an idea in the queue of a project.', { project: REPO, text: text('The idea') }),
+  act('edit_idea', 'libretto:edit', 'Changes an idea of the queue.', { project: REPO, name: CHANGE, text: text('What it says now') }),
+  theIdea(ask('Throw away an idea', 'drop_idea', 'libretto:drop', 'Throws away an idea of the queue.', { project: REPO, name: CHANGE })),
+  act('start_idea', 'libretto:start', 'Opens a work for an idea of the queue.', { project: REPO, name: CHANGE }),
+  theIdea(ask('Create a task in Jira', 'idea_to_jira', 'libretto:jira', 'Creates in Jira the task of an idea.', { project: REPO, name: CHANGE })),
+  act('spend_lessons', 'libretto:retro', 'Has an agent spend the lessons of a project.', { project: REPO }),
+  ask('Prepare a project for Libretto', 'prepare_project', 'libretto:init', 'Writes in a project what Libretto needs.', { project: REPO }),
+  act('save_document', 'flow:save', "Saves a document of a work's change.", { work: WORK, change: CHANGE, name: text('Its name'), text: text('What it says now'), read: num('The `mtimeMs` work_documents gave') }),
+
+  theBot(ask('Send a message to a bot', 'tell_bot', 'bots:send', 'Writes to a bot.', { bot: BOT, text: text('What to say') })),
+  theRequest(ask('Answer a bot', 'answer_bot', 'bots:answer', 'Answers what a bot asks.', { bot: BOT, request: text('Id of what it asks'), answers: { type: 'object', description: 'Its answers, by question', properties: {}, additionalProperties: { type: 'array', items: { type: 'string' } } } })),
+  theRequest(ask('Let a bot do what it asks', 'allow_bot', 'bots:allow', 'Says yes or no to what a bot asks permission for.', { bot: BOT, request: text('Id of what it asks'), yes: bool('Whether it may') })),
+  theBot(ask('Change what a bot is told', 'instruct_bot', 'bots:instruct', 'Changes the instructions of a bot.', { bot: BOT, text: text('What it is told now'), before: text('What bot_instructions gave') })),
+  act('name_bot', 'bots:profile', 'Changes the name, title or description of a bot.', { bot: BOT, to: shape('Which', { name: text('Its name'), title: text('Its title'), description: text('What it does') }, []) }),
+  act('dress_bot', 'bots:face', 'Changes the face of a bot.', { bot: BOT, face: { type: 'object', description: 'As list_bots gives it', properties: {}, additionalProperties: true } }),
+  theBot(ask('Give a bot a routine', 'add_routine', 'bots:add-routine', 'Has a bot do something every so often.', { bot: BOT, routine: { type: 'object', description: 'Its name, instruction and schedule', properties: { name: text('Its name'), instruction: text('What to do'), schedule: { type: 'object', description: 'As bot_routines gives it' } }, required: ['name', 'instruction', 'schedule'], additionalProperties: false } })),
+  theBot(theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } }))),
+  theBot(theRoutine(ask('Turn a routine on or off', 'turn_routine', 'bots:turn-routine', 'Turns a routine of a bot on or off.', { bot: BOT, routine: text('Its id'), on: bool('Whether it runs') }))),
+
+  ask('Keep an automation', 'save_automation', 'auto:save', 'Creates or changes an automation.', { automation: { type: 'object', description: 'As list_automations gives it; without `id`, a new one', properties: {}, additionalProperties: true }, run: { ...bool('Also run it now'), or: false } }),
+  theAutomation(ask('Run an automation', 'run_automation', 'auto:run', 'Runs an automation now.', { automation: AUTOMATION })),
+  theAutomation(ask('Turn an automation on or off', 'turn_automation', 'auto:turn', 'Turns an automation on or off.', { automation: AUTOMATION, on: bool('Whether it runs') })),
+  theAutomation(ask('Delete an automation', 'delete_automation', 'auto:remove', 'Deletes an automation.', { automation: AUTOMATION })),
+  ask('Change what automations may spend', 'limit_automations', 'auto:limit', 'Changes how much of the plan automations may spend.', { percent: num('Of the week') }),
+
+  ask('Turn a skill on or off', 'set_skill', 'skills:set', 'Changes whether a skill or a plugin is used.', { to: { type: 'object', description: 'A skill with `origin`, `name` and `state` (on, name-only, user-invocable-only, off), or a plugin with `plugin` and `enabled`; with `repoId`, only there', properties: {}, additionalProperties: true } }),
+  ask('Turn several skills on or off', 'set_skills', 'skills:setMany', 'Changes several at once.', { project: { ...REPO, or: undefined }, skills: { type: 'array', items: shape('One', { origin: oneOf('Whose', 'personal', 'project', 'plugin', 'atril'), name: text('Its name'), state: oneOf('How', 'on', 'name-only', 'user-invocable-only', 'off') }), description: 'Which' } }),
+  ask('Create a skill', 'create_skill', 'skills:create', 'Creates an empty skill.', { skill: shape('Which', { origin: oneOf('Whose', 'personal', 'project'), repoId: REPO, name: text('Its name') }, ['origin', 'name']) }),
+  ask('Change a skill', 'save_skill', 'skills:save', 'Changes what a skill says.', { skill: shape('Which and how', { path: text('Its `path` in list_skills'), repoId: REPO, base: text('The `base` read_skill gave'), text: text('What it says now') }, ['path', 'base', 'text']) }),
+  ask('Copy a skill to change it', 'copy_skill', 'skills:copy', "Copies a skill of Atril's or of a plugin among the person's.", { skill: SKILL }),
+  ask('Delete a skill', 'delete_skill', 'skills:trash', 'Deletes a skill; its answer has the `undo` to bring it back.', { skill: SKILL }),
+  act('bring_back_skill', 'skills:untrash', 'Brings a deleted skill back.', { undo: text('The one delete_skill gave') }),
+  ask('Install or remove a plugin', 'change_plugin', 'skills:plugin', 'Installs, updates or removes a plugin of Claude Code.', { plugin: shape('Which and what', { action: oneOf('What', 'install', 'uninstall', 'update'), plugin: text('Its name'), scope: oneOf('For what', 'user', 'local'), repoId: REPO }, ['action', 'plugin', 'scope']) }),
+  ask('Add a store of plugins', 'add_marketplace', 'skills:marketplace', 'Adds a place plugins are installed from.', { store: shape('Which', { source: text('Its address'), repoId: REPO }, ['source']) }),
+
+  ask('Open a project', 'add_project', 'repos:addPath', 'Adds a folder of this Mac to the projects.', { path: text('Its path') }),
+  ask('Open a project', 'add_named_project', 'repos:addWithId', 'Adds a folder under a name, when its own is taken.', { path: text('Its path'), id: text('The name') }),
+  seeing(ask('Take a project off the list', 'remove_project', 'repos:remove', 'Takes a project off the list; its folder stays.', { project: REPO }), 'repos:list', [], (list, args) => some(byId('project')(list, args), 'path')),
+  ask('Choose what each work gets copied', 'set_project_carry', 'repos:setCarry', 'Which ignored files are copied into each work.', { project: REPO, files: { type: 'array', items: { type: 'string' }, description: 'Their paths' } }),
+  ask('Choose where the works of a project live', 'set_project_mode', 'repos:setOverride', 'Whether the works of a project have a folder of their own.', { project: REPO, mode: { ...oneOf('How; without it, as Atril sees fit', 'worktree', 'in-place'), or: null } }),
+  ask('Download a project', 'clone_project', 'open:clone', 'Downloads a project of GitHub or GitLab and opens it.', { address: text('Its address'), folder: maybe(text('Where')) }),
+  ask('Create a repository', 'create_repository', 'forge:create', 'Creates a repository in GitHub or GitLab.', { repository: shape('Which', { forge: oneOf('Where', 'github', 'gitlab'), name: text('Its name'), description: text('What it is'), public: bool('Whether all can see it'), confirmPublic: bool('true, if it is public') }, ['forge', 'name', 'description', 'public']), folder: maybe(text('Where to download it')) }),
+
+  act('mark_read', 'notices:markRead', 'Marks notices as read.', { notices: { type: 'array', items: { type: 'string' }, description: 'Their ids' } }),
+  act('try_notice', 'notify:test', 'Shows a notice on the Mac, to try it.', { kind: maybe(text('Its kind, as notice_settings gives it')) }),
+  ask('Change which notices reach the Mac', 'set_notices', 'notify:set', 'Changes which notices reach the Mac, and when.', { to: { type: 'object', description: 'What changes, as notice_settings gives it', properties: {}, additionalProperties: true } }),
+  ask('Disconnect GitHub or GitLab', 'disconnect_forge', 'settings:forge:delete', 'Deletes the token of GitHub or GitLab.', { forge: oneOf('Which', 'github', 'gitlab') }),
+  ask('Disconnect Jira', 'disconnect_jira', 'settings:jira:delete', 'Deletes the token of Jira.'),
+  act('pick_board', 'settings:jira:pickBoard', 'Chooses the Jira board.', { board: { ...shape('As find_boards gives it; without it, none', { id: num('Its id'), name: text('Its name') }), or: null } }),
+  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system') }, []) })
 ]
 
 const IN_FRONT = 'it opens a page or a program in front of the person'
 const CHOOSER = 'it opens a chooser in front of the person; its sibling takes a path'
 const CLIPBOARD = "it writes in the person's clipboard; other tools tell the same"
 const BY_HAND = "a token goes in only by the person's own hand"
-const DOOR = 'nobody opens, shuts or copies the key of the door they came in by'
+const DOOR = 'nobody opens the door they came in by, copies its key or gives leave to themselves'
 const PHOTOS = 'it is only for taking photos of Atril'
 
 /** What stays out, and why: without a reason it is a hole. */
@@ -151,13 +365,18 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:chat:open': IN_FRONT,
   'atril:code:edit': IN_FRONT,
   'atril:crash:openLast': "it opens a window on the Mac",
+  'atril:chat:give': 'it takes the bytes of a file; a path in the message tells the agent the same',
   'atril:diagnostics:copy': CLIPBOARD,
+  'atril:doctor:install': IN_FRONT,
   'atril:flow:get': "it also chooses which work the window watches; `flow:boxes` and `flow:review` tell the same",
   'atril:flow:report': CLIPBOARD,
   'atril:forge:open': IN_FRONT,
   'atril:forge:pickFolder': CHOOSER,
   'atril:harness:doc': IN_FRONT,
   'atril:libretto:open': IN_FRONT,
+  'atril:leave:answer': DOOR,
+  'atril:leave:list': DOOR,
+  'atril:mcp:acts': DOOR,
   'atril:mcp:copy': DOOR,
   'atril:mcp:get': DOOR,
   'atril:mcp:renew': DOOR,
@@ -167,6 +386,7 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:notices:seen': "it says what the person has in front",
   'atril:notify:openSystem': IN_FRONT,
   'atril:notify:permission': "it only asks macOS about its own notices",
+  'atril:open:claude': IN_FRONT,
   'atril:open:address': "it only tidies what is typed in a box",
   'atril:out:picture': IN_FRONT,
   'atril:out:share': IN_FRONT,

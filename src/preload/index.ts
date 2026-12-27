@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
+import type { Asked, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -300,8 +300,18 @@ const api: AtrilApi = {
   mcp: {
     get: () => ipcRenderer.invoke('atril:mcp:get'),
     turn: (on) => ipcRenderer.invoke('atril:mcp:turn', on),
+    acts: (on) => ipcRenderer.invoke('atril:mcp:acts', on),
     renew: () => ipcRenderer.invoke('atril:mcp:renew'),
     copy: (what) => ipcRenderer.invoke('atril:mcp:copy', what)
+  },
+  leave: {
+    list: () => ipcRenderer.invoke('atril:leave:list'),
+    answer: (id, yes) => ipcRenderer.invoke('atril:leave:answer', id, yes),
+    onChange: (cb) => {
+      const heard = (_e: unknown, asked: Asked[]): void => cb(asked)
+      ipcRenderer.on('atril:leave:changed', heard)
+      return () => void ipcRenderer.removeListener('atril:leave:changed', heard)
+    }
   },
   harness: {
     get: (repoId) => ipcRenderer.invoke('atril:harness:get', repoId),

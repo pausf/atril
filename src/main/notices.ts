@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AutomationRun, Notice, NoticeKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
+import type { Asked, AutomationRun, Notice, NoticeKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
 import { atrilHome } from './paths'
 import { quietedByFocus } from './focus'
 
@@ -218,6 +218,11 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     onAuto: (r: Pick<AutomationRun, 'id' | 'name' | 'lines' | 'repoId'>): Promise<Notice[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
     /** V27. */
     onBot: (bot: { id: string; name: string }, text: string): Promise<Notice[]> => change((s) => add(s, [{ kind: 'bot', title: bot.name, detail: text, vars: { bot: bot.id } }])),
+    /** MC19: `title` is an English key, for the window and the Mac to say. */
+    onLeave: ({ id, title }: Pick<Asked, 'id' | 'title'>): Promise<Notice[]> => change((s) => add(s, [{ kind: 'leave', title, vars: { asked: id } }])),
+    /** What no longer waits for the person has been seen. */
+    left: (waiting: Pick<Asked, 'id'>[]): Promise<Notice[]> =>
+      change((s) => (s.items = s.items.map((n) => (n.kind === 'leave' && !n.read && !waiting.some((a) => a.id === n.vars!['asked']) ? { ...n, read: true } : n)))),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
     expire: (workspaceId: string): Promise<Notice[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */
@@ -247,6 +252,7 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyRoute> = {
   opened: 'list',
   quota: 'mac',
   bot: 'mac',
+  leave: 'mac',
   auto: 'mac'
 }
 const ROUTES: readonly NotifyRoute[] = ['mac', 'list', 'mute']

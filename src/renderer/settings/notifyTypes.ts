@@ -27,7 +27,8 @@ export function typeGroups(t: T, m: number): TypeGroup[] {
         { k: 'radar', label: t('Clashes with another work'), ex: t('{a} and {b} touch {file}', RADAR), fresh: true },
         { k: 'qa', label: t('QA finished'), ex: t('WEB-3535 · 5 pass, 1 fails. See report ›'), fresh: true },
         { k: 'auto', label: t('An automation found something'), ex: `${t('Repo health')} · ${t('1 dependency has a serious hole ({file})', { file: 'pnpm-lock.yaml' })}`, fresh: true },
-        { k: 'bot', label: t('A bot needs you or has answered'), ex: `Ada · ${t('It asks for your permission: {what}', { what: 'pnpm install' })}`, fresh: true }
+        { k: 'bot', label: t('A bot needs you or has answered'), ex: `Ada · ${t('It asks for your permission: {what}', { what: 'pnpm install' })}`, fresh: true },
+        { k: 'leave', label: t('Another AI asks for permission'), ex: t('Merge an MR'), fresh: true }
       ]
     },
     {
@@ -91,6 +92,8 @@ export function example(t: T, k: NotifyType, m: number): Example {
       return { title: t('Repo health'), body: t('1 dependency has a serious hole ({file})', { file: 'pnpm-lock.yaml' }), actions: [] }
     case 'bot':
       return { title: 'Ada', body: t('It asks for your permission: {what}', { what: 'pnpm install' }), actions: [] }
+    case 'leave':
+      return { title: t('Another AI asks for permission'), body: t('Merge an MR'), actions: [] }
     case 'quota':
       return { title: t('Claude quota at 80 %'), body: t('5 h at {pct} % · resets at {time}', QUOTA), actions: [] }
   }

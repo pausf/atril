@@ -102,6 +102,8 @@ export function present(n: Notice, extra: { options?: number; closeWork?: boolea
     }
     case 'bot':
       return { title: n.title, body: str(n.detail) }
+    case 'leave':
+      return { title: t('Another AI asks for permission'), body: t(n.title) }
     case 'quota':
       if (v['share'] !== undefined) return { title: t('{work} has spent its share of the week', { work: str(v['work']) }), body: t('It has used the {n} % you gave it: it goes on without «Permanent».', { n: num(v['share']) }) }
       return { title: t('Claude quota at 80 %'), body: quotaBody(v) }
@@ -310,6 +312,8 @@ export function example(type: NotifyType): Notice {
       return { ...base, kind: 'auto', title: t('Repo health'), detail: t('1 dependency has a serious hole ({file})', { file: 'pnpm-lock.yaml' }) }
     case 'bot':
       return { ...base, kind: 'bot', title: 'Ada', detail: t('It asks for your permission: {what}', { what: 'pnpm install' }) }
+    case 'leave':
+      return { ...base, kind: 'leave', title: 'Merge an MR' }
     case 'quota':
       return { ...base, kind: 'quota', title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(new Date().setHours(14, 0, 0, 0)).toISOString() } }
     case 'review':

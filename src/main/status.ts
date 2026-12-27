@@ -301,6 +301,8 @@ export async function replyToAgent(id: string, text: string, run: Runner = defau
   const ws = await actingWorkspace(id, run)
   const plan = planReply(text, ws, ws ? await paneDead(ws.paneId, run) : true)
   if (plan.kind !== 'send') return plan.kind === 'gone' ? 'gone' : 'ignored'
+  const over = ws && (await overPrompt(ws.session))
+  if (over === 'question' || (over && !(await stepAside(ws!, run)))) return 'ignored'
   return ws && (await say(ws, plan.text, run, sendText)) ? 'sent' : 'gone'
 }
 
@@ -342,7 +344,8 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
   const waits = file.state === 'needs-you' || (await finished(ws.session, file))?.early === true
   if (!waits || isAnswered(ws.session, file)) return { error: t('That agent is no longer waiting for an answer.') }
   const sent = (ok: boolean): QuickAnswer => (ok ? { ok: true } : gone())
-  if ('continue' in choice) return sent(await say(ws, CONTINUE, run))
+  // The Enter of these words would choose for the person.
+  if ('continue' in choice) return (await overPrompt(ws.session)) ? noOption : sent(await say(ws, CONTINUE, run))
   if ('allow' in choice || 'deny' in choice) {
     if (kindOfWait(file) !== 'permission') return noOption
     // «1» is «Sí» in Claude Code's permission prompt; Escape refuses it.

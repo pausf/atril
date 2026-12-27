@@ -6,7 +6,7 @@ import { useT, type T } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
-const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot']
+const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot', 'leave']
 
 export interface NoticesState {
   items: Notice[]
@@ -79,6 +79,8 @@ function line(t: T, n: Notice): string {
     case 'quota':
       if (n.vars?.['share'] !== undefined) return t('{work} has spent its share of the week', { work: String(n.vars['work']) })
       return t('Claude quota at 80 %')
+    case 'leave':
+      return t(n.title)
     default:
       return n.title
   }
@@ -105,7 +107,8 @@ export const labels = (t: T): Record<NoticeKind, string> => ({
   qa: t('QA finished'),
   quota: t('Claude quota'),
   auto: t('Automation'),
-  bot: t('Bot')
+  bot: t('Bot'),
+  leave: t('Another AI asks for permission')
 })
 
 /** `open` answers with what to say when the notice's MR or workspace is gone, else null. */
