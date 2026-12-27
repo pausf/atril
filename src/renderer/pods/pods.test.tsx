@@ -372,3 +372,14 @@ it('the pods are one press away', async () => {
   await screen.findByText('Aquí no hay pods.')
   expect([screen.getByText('Tu usuario solo ve su propio espacio.').className, screen.getByRole('button', { name: 'Pods' }).textContent]).toEqual(['m', 'Pods'])
 })
+
+it('the palette takes there', async () => {
+  const { api, user, lists } = await boot(listOf(down('a')))
+  await user.click(screen.getByRole('button', { name: 'Ajustes' }))
+  expect(open()).toBeNull()
+  lists.mockClear()
+  act(() => api.menu({ kind: 'palette' }))
+  await user.type(screen.getByRole('combobox', { name: /Buscar/ }), 'pods{Enter}')
+  await waitFor(() => expect(open()).toBe('a'))
+  expect(lists).toHaveBeenCalled()
+})
