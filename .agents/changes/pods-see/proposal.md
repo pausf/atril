@@ -1,7 +1,6 @@
 # pods-see
 
 Tracker: none
-Queued: 2026-12-25
 Targets: pods
 Durable decisions: the five in Prior decisions below
 
@@ -158,6 +157,9 @@ Seen in the app by the builder: a container that never began was told as «its l
 
 ## Checklist
 
-- [ ] the pods of a cluster are read, told apart and shown · Closes: P1, P2, P3, P4, P5, P8, P9, P13, P14, P15, W1152
-- [ ] one pod's last words and events, open by itself when it is down · waits on box 1 · Closes: P6, P10
-- [ ] why a cluster cannot be read is said · waits on box 1 · Closes: P7, P11, P12
+- [x] the pods of a cluster are read, told apart and shown · Closes: P1, P2, P3, P4, P5, P8, P9, P13, P14, P15, W1152
+  Evidence: typecheck, lint, both test projects and spec-drift --anchors green · Mutation: pods.ts 99.7% (340/341), ui.ts 100.0% (13/13), App.tsx 93.3% (14/15), Rail.tsx 100.0% (11/11), items.ts 100.0% (4/4), Pods.tsx 97.5% (430/441), Tour.tsx 100.0% (5/5), ui.tsx 100.0% (2/2); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] one pod's last words and events, open by itself when it is down · waits on box 1 · Closes: P6, P10
+  Evidence: typecheck, lint, both test projects and spec-drift --anchors green · Mutation: pods.ts 99.7% (340/341), ui.ts 100.0% (13/13), App.tsx 93.3% (14/15), Rail.tsx 100.0% (11/11), items.ts 100.0% (4/4), Pods.tsx 97.5% (430/441), Tour.tsx 100.0% (5/5), ui.tsx 100.0% (2/2); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] why a cluster cannot be read is said · waits on box 1 · Closes: P7, P11, P12
+  Evidence: typecheck, lint, both test projects and spec-drift --anchors green · Mutation: pods.ts 99.7% (340/341), ui.ts 100.0% (13/13), App.tsx 93.3% (14/15), Rail.tsx 100.0% (11/11), items.ts 100.0% (4/4), Pods.tsx 97.5% (430/441), Tour.tsx 100.0% (5/5), ui.tsx 100.0% (2/2); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
