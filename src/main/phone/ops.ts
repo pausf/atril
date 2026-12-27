@@ -37,7 +37,7 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
   if (!running.length) return undefined
   const first = Math.min(...running.map((s) => s.startedAt))
   const round = all.filter((s) => s.startedAt >= first)
-  const kept = new Set([...round.filter((s) => s.endedAt).slice(-SUBS), ...running.slice(-SUBS)].slice(-SUBS))
+  const kept = new Set([...round.filter((s) => s.endedAt), ...running].slice(-SUBS))
   return {
     running: running.length,
     list: round.filter((s) => kept.has(s)).map(({ id, type, description, endedAt }) => ({ id, type, ...(description && { ask: description }), ...(endedAt && { done: true as const }) })),
@@ -71,7 +71,7 @@ async function bot(go: Go, id: string): Promise<PhoneTalk> {
 const WORDS = 300
 // ponytail: a face with a picture (100 KB at most) goes in every look; by its own op if a phone is ever far from the Mac
 async function botsOf(go: Go): Promise<PhoneBot[]> {
-  const all = await go<Bots>('bots:get').catch(() => null)
+  const all = await go<Bots>('bots:get').catch(() => undefined)
   if (all?.state !== 'ok') return []
   return all.bots.map(({ id, name, face, waits, turns }) => {
     const busy = turns.findLast((x) => x.state === 'queued' || x.state === 'running')

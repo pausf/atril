@@ -276,6 +276,8 @@ it('the subagents of a work are those of its latest round', async () => {
   const ids = async (all: unknown) => ((r) => [r.list.map((s) => s.id).join(''), r.more, r.running])((await of(all)) as { list: { id: string }[]; more: number; running: number })
   // The ones that run, before the finished; the newest, before the older; as they began.
   expect(await ids([sub('a', 1), sub('b', 2, 3), sub('c', 3, 4), sub('d', 4), sub('e', 5, 6), sub('f', 6, 7)])).toEqual(['adef', 2, 2])
+  expect(await ids([sub('a', 1), ...['b', 'c', 'd', 'e'].map((id, i) => sub(id, i + 2, 9))])).toEqual(['acde', 1, 1])
+  expect(await ids([...['b', 'c', 'd', 'e'].map((id, i) => sub(id, i + 1, 9)), sub('f', 1)])).toEqual(['cdef', 1, 1])
   expect(await ids(['a', 'b', 'c', 'd', 'e'].map((id, i) => sub(id, i + 1)))).toEqual(['bcde', 1, 5])
   expect(await of([sub('a', 1, 2)])).toBeUndefined()
   expect(await of(() => Promise.reject(new Error('gone')))).toBeUndefined()

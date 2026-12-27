@@ -420,7 +420,7 @@ export function Skills() {
   }
   const newButton = (origin: 'personal' | 'project') => (
     <button type="button" className="btn" onClick={() => guard(() => { setOpen(null); setCreating(origin) })}>
-      {t('New skill')}
+      {origin === 'personal' ? t('New personal skill') : t('New project skill')}
     </button>
   )
   const of = (origin: SkillItem['origin']): SkillItem[] => shown.filter((i) => i.origin === origin)
