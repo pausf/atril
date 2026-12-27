@@ -41,8 +41,6 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
   const { ask } = useContext(MacContext)
   const [text, setText] = useTold('search')
   const [, setProject] = useDraft('project')
-  const box = useRef<HTMLElement>(null)
-  const still = useStill(box)
   const projects = useList<PhoneProject[]>('projects')
   const github = useList<Exclude<PhoneRepos, { error: string }>>('repos', 'github')
   const gitlab = useList<Exclude<PhoneRepos, { error: string }>>('repos', 'gitlab')
@@ -51,13 +49,14 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
   const { files, looking, filesWhy, again } = useFiles(typed)
   const [busy, going] = useGoing('open')
   const [asked, setAsked] = useTold('open')
-  const [refused, setRefused] = useState('')
-  /** Who left while it was downloading is not brought to it. */
-  const here = useRef(true)
+  /** Kept as what was asked: it may be refused when nobody looks. */
+  const [refused, setRefused] = useTold('refused')
+  /** Who left while it was downloading, or reads a file, is not brought to it. */
+  const here = useRef(false)
   useEffect(() => {
-    here.current = true
+    here.current = !path
     return () => void (here.current = false)
-  }, [])
+  }, [path])
 
   const choose = (id: string): void => {
     setProject(id)
@@ -84,14 +83,14 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
   const mine = (Array.isArray(projects.got) ? projects.got : []).filter((p) => p.ok && has(p.id))
   const forges = ([['github', github], ['gitlab', gitlab]] as const).map(([id, { got, why, read }]) => ({ id, why, read, reading: !got && !why, off: !!got && 'unconnected' in got, repos: typed && got && 'repos' in got ? got.repos.filter((r) => has(r.name)) : [] }))
   const address = ADDRESS.test(typed) ? typed : ''
-  const nothing = typed && !address && !mine.length && !files.length && !looking && !filesWhy && forges.every((f) => !f.repos.length && !f.why && !f.reading)
+  const nothing = typed && projects.got && !address && !mine.length && !files.length && !looking && !filesWhy && forges.every((f) => !f.repos.length && !f.why && !f.reading)
   return (
     <div className="ph-talk">
       <header className="ph-top">
         <Back />
         <input className="ph-search" type="search" autoFocus aria-label={t('Search')} placeholder={t('A project, a repo or a file')} autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="search" value={text} onChange={(e) => setText(e.target.value)} />
       </header>
-      <main ref={box} onClickCapture={still}>
+      <Still>
         {address && (
           <Row name={t('Download this repo')} more="" onOpen={() => void download(address)}>
             <p>{address}</p>
@@ -132,8 +131,18 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
         {typed && looking && <p className="ph-none">{t('Searching…')}</p>}
         {nothing && <p className="ph-none">{t('Nothing with that name. A repo that is not among your latest is found by its address.')}</p>}
         {forges.every((f) => f.off) && <p className="ph-none">{t('To see your repos here, connect GitHub or GitLab in Atril, on your Mac.')}</p>}
-      </main>
+      </Still>
     </div>
+  )
+}
+
+/** PH23: with the results, not with the search, which stays while a file is read over it. */
+function Still({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLElement>(null)
+  return (
+    <main ref={box} onClickCapture={useStill(box)}>
+      {children}
+    </main>
   )
 }
 

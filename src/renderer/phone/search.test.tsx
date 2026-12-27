@@ -71,6 +71,7 @@ it('projects and repos are found as one types', async () => {
   await type('docs')
   expect(groups()).toEqual({ GitHub: ['acme/docs'] })
   await later(400)
+  // Not while something is still to come.
   await type('zzz')
   const none = /^Nada con ese nombre/
   expect(screen.queryByText(none)).toBeNull()
@@ -134,10 +135,27 @@ it('a repo is downloaded and a task starts in it', async () => {
   expect(calls('open').at(-1)).toEqual(['https://a.b/c'])
   expect(screen.getByText('Descargándolo en tu Mac…')).toBeTruthy()
 
-  // Who left is not brought to it.
+  // Who left is not brought to it, and what came of it is there on coming back.
   await back()
   await act(async () => answer({ ok: { id: 'mail' } }))
   expect(title()).toBe('Todo al día')
+  await press('Buscar')
+  await type('shop')
+  await press('acme/Shop-api')
+  await back()
+  await act(async () => answer({ ok: { error: 'No room left.' } }))
+  await press('Buscar')
+  await type('shop')
+  expect(within(row()).getByRole('alert').textContent).toBe('No room left.')
+
+  // Nor who is reading a file.
+  mac['find'] = { ok: [file('shop.md')] }
+  mac['read'] = { ok: { text: 'x' } }
+  await type('sho')
+  await press('acme/Shop-api')
+  await press('shop.md')
+  await act(async () => answer({ ok: { id: 'mail' } }))
+  expect(title()).toBe('shop.md')
 })
 
 it('a forge that does not answer says why', async () => {
@@ -157,6 +175,13 @@ it('a forge that does not answer says why', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
   const none = 'Para ver aquí tus repos, conecta GitHub o GitLab en Atril, en tu Mac.'
   expect([groups(), !!screen.getByText(none)]).toEqual([{ 'Tus proyectos': ['mail'] }, true])
+  cleanup()
+  // The projects are still to come: it is not said that there is nothing.
+  mac['projects'] = () => new Promise(() => undefined)
+  await boot()
+  await type('zzz')
+  await later(1000)
+  expect(screen.queryByText(/^Nada con ese nombre/)).toBeNull()
   cleanup()
   // With one of them there is something to see.
   mac['repos'] = (forge) => ({ ok: forge === 'github' ? { unconnected: true } : { repos: [] } })
@@ -238,6 +263,13 @@ it('a file is read on the phone', async () => {
   expect([box().value, Object.keys(groups())]).toEqual(['cart', ['Archivos de tu Mac']])
   await later(1000)
   expect(calls('find')).toHaveLength(asked)
+  // And a press just after something moves there still counts for nothing.
+  const read = calls('read').length
+  await type('car')
+  await later(300)
+  fireEvent.click(screen.getByRole('button', { name: 'cart.md' }))
+  await later(0)
+  expect(calls('read')).toHaveLength(read)
 
   for (const [got, says] of [
     [{ not: 'kind' }, /^No es texto ni una imagen/],
@@ -254,4 +286,11 @@ it('a file is read on the phone', async () => {
   mac['read'] = { ok: { picture: 'data:image/png;base64,AA' } }
   await press('cart.md')
   expect(screen.getByRole('img', { name: 'cart.md' }).getAttribute('src')).toBe('data:image/png;base64,AA')
+
+  // The page read again with it open.
+  cleanup()
+  await boot()
+  expect(title()).toBe('cart.md')
+  await back()
+  expect(box()).toBeTruthy()
 })

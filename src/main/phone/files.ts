@@ -14,7 +14,8 @@ const PICTURE = 3 * 1024 * 1024
 
 /** PH45: a name that says it holds keys, passwords or secrets. */
 const holdsSecrets = (name: string): boolean =>
-  /secret|credential|passw(or)?d|contraseña|^claves?\b|^tokens?(\.(txt|json))?$|^id_(rsa|dsa|ecdsa|ed25519)|\.env(\.|$)|\.(pem|key|p12|pfx|jks|keystore|keychain(-db)?|kdbx|ppk|gpg|asc|ovpn|tfstate|tfvars)$/i.test(name.normalize('NFC')) // i18n-ignore
+  /^([Cc]laves?|CLAVES?)(?![a-záéíóúñ])/.test(name) || // i18n-ignore
+  /secret|credential|passw(or)?d|contraseña|^tokens?(\.(txt|json))?$|^id_(rsa|dsa|ecdsa|ed25519)|\.env(?![a-z])|\.(pem|key|p12|pfx|jks|keystore|keychain(-db)?|kdbx|ppk|gpg|asc|ovpn|tfstate|tfvars)$/i.test(name.normalize('NFC')) // i18n-ignore
 /** `path`, from the home. */
 const left = (path: string): boolean => {
   const parts = path.split('/')
@@ -30,8 +31,9 @@ function pictureOf(b: Buffer): string | undefined {
   return at(0, 4) === 'RIFF' && at(8, 12) === 'WEBP' ? 'image/webp' : undefined
 }
 
-async function read(path: string): Promise<FileRead> {
+async function read(path: string, was: string): Promise<FileRead | null> {
   try {
+    if ((await realpath(path)) !== was) return null
     const { size } = await stat(path)
     if (size > PICTURE) return { not: 'large' }
     const all = await readFile(path)
@@ -55,9 +57,9 @@ export function serveFiles(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
     const name = String(text).trim()
     if (name.length < 2) return []
     const home = userHome()
-    const { code, stdout } = await run('mdfind', ['-onlyin', home, `kMDItemFSName == "*${name.replace(/["\\*]/g, '\\$&')}*"cd`], { timeoutMs: 20_000 })
+    const { code, stdout } = await run('mdfind', ['-0', '-onlyin', home, `kMDItemFSName == "*${name.replace(/["\\*]/g, '\\$&')}*"cd`], { timeoutMs: 20_000 })
     if (code !== 0) throw new Error(t('Your Mac could not look for files: its search, Spotlight, did not answer.'))
-    const paths = stdout.split('\n').filter((p) => p.startsWith(`${home}/`)).map((p) => relative(home, p)).filter((p) => !left(p))
+    const paths = stdout.split('\0').filter((p) => p.startsWith(`${home}/`)).map((p) => relative(home, p)).filter((p) => !left(p))
     const all = await Promise.all(
       paths.slice(0, LOOKED).map(async (path) => {
         const s = await stat(join(home, path)).catch(() => null)
@@ -79,8 +81,6 @@ export function serveFiles(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
     const refused = { error: t('Atril only opens the files that its search has shown.') }
     const was = typeof path === 'string' && shown.get(path)
     if (!was) return refused
-    const real = await realpath(join(userHome(), String(path).slice(2))).catch(() => null)
-    if (!real) return { not: 'gone' }
-    return real === was ? read(real) : refused
+    return (await read(join(userHome(), String(path).slice(2)), was)) ?? refused
   })
 }

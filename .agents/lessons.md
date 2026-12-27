@@ -3080,3 +3080,21 @@ Class: nit · sometimes · sticks
 
 Reading a list again left what was open inside it as it was read the first time.
 Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»
+
+## 2026-12-27 · phone-find · 6→7
+Class: blocks · sometimes · sticks
+
+A hook that watches an element was called in a component that sometimes draws another thing: opened there, the element was not yet, and the page broke; gone and back, it watched the one before. What watches an element lives in the component that always draws it.
+Check: src/renderer/phone/search.test.tsx «a file is read on the phone»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · sometimes · sticks
+
+The names that say «private» were tried only as one would write them well: `\b` takes `_` as part of a word, so `claves_banco.txt` was shown. A list that leaves things out is tried with separators, copies and capitals.
+Check: src/main/phone/files.test.ts «files are found by name, never the private ones»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · sometimes · sticks
+
+Again, what came of something long was kept in the screen that asked for it, and lost with it.
+Check: src/renderer/phone/search.test.tsx «a repo is downloaded and a task starts in it»

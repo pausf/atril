@@ -61,7 +61,7 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
   Proof: src/renderer/phone/search.test.tsx a repo is downloaded and a task starts in it
 - **PH44** If a forge does not give its list, then its group shall say why with «Try again»; one that is not connected shall not be named, and when none is, the screen shall say that they are connected on the Mac.
   Proof: src/renderer/phone/search.test.tsx a forge that does not answer says why
-- **PH45** When files are asked for by two characters or more, the system shall give the 50 last changed, of the first 5,000 that Spotlight gives, of the person's home whose name has them, each with its name, its folder from the home and when it changed; never one that is hidden or inside something hidden, in the home's `Library`, in a `node_modules`, a folder, or private: when its name or that of a folder it is in has `secret`, `credential`, `password`, `passwd` or `contraseña`, begins with `clave` or `claves` as a word, is `token` or `tokens` (alone, `.txt` or `.json`), begins as an SSH key (`id_rsa`, `id_ed25519`…), has `.env`, or ends in `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.keychain`, `.keychain-db`, `.kdbx`, `.ppk`, `.gpg`, `.asc`, `.ovpn`, `.tfstate` or `.tfvars`; nor a link that leads to one of those or out of the home. If Spotlight does not answer, then it shall say so. The phone shall ask 300 ms after the last key, and an answer to something typed before shall not be shown.
+- **PH45** When files are asked for by two characters or more, the system shall give the 50 last changed, of the first 5,000 that Spotlight gives, of the person's home whose name has them, each with its name, its folder from the home and when it changed; never one that is hidden or inside something hidden, in the home's `Library`, in a `node_modules`, a folder, or private: when its name or that of a folder it is in has `secret`, `credential`, `password`, `passwd` or `contraseña`, begins with `clave` or `claves` not followed by a small letter, is `token` or `tokens` (alone, `.txt` or `.json`), begins as an SSH key (`id_rsa`, `id_ed25519`…), has `.env` not followed by a letter, or ends in `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.keychain`, `.keychain-db`, `.kdbx`, `.ppk`, `.gpg`, `.asc`, `.ovpn`, `.tfstate` or `.tfvars`; nor a link that leads to one of those or out of the home. If Spotlight does not answer, then it shall say so. The phone shall ask 300 ms after the last key, and an answer to something typed before shall not be shown.
   Proof: src/main/phone/files.test.ts files are found by name, never the private ones
   Proof: src/main/phone/files.test.ts what is typed is never read as anything but a name
   Proof: src/renderer/phone/search.test.tsx files are asked for when one stops typing
@@ -125,6 +125,10 @@ To be forced red: the real path of a link to `~/.ssh`. Driven in the real app wi
 ### Complexity deliberately kept
 
 The memory of what was shown: without it, `read` is a door to the whole home.
+
+## Review findings
+
+Cold review of the work, 27 Dec: 73 proofs, all passed. Fixed: reading the page again with a file open broke it for good (blocks · sometimes · sticks); the guard of PH23 was lost after reading a file (should-fix); `claves_banco.txt` and `prod.env-backup` were shown (should-fix); a refused download was not said to who had left (should-fix); reading a file did not count as leaving the search (should-fix); «nothing» was said before the projects came (nit); a folder that Atril may not enter read as gone (nit). Also, names with a line break are found whole.
 
 ## Checklist
 

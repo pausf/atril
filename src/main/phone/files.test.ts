@@ -8,7 +8,7 @@ import { serveFiles } from './files'
 let home: string
 let listed: string[]
 let code = 0
-const run = vi.fn(async () => ({ code, stdout: listed.map((p) => `${p}\n`).join(''), stderr: '' }))
+const run = vi.fn(async () => ({ code, stdout: listed.map((p) => `${p}\0`).join(''), stderr: '' }))
 const put = (path: string, what: string | Buffer = 'x', at = 1000): void => {
   mkdirSync(dirname(join(home, path)), { recursive: true })
   writeFileSync(join(home, path), what)
@@ -36,8 +36,8 @@ afterEach(() => {
 })
 
 it('files are found by name, never the private ones', async () => {
-  const fine = ['Documents/cart.md', 'cart.txt', 'work/shop/tokens.css', 'work/shop/keys.ts', 'work/Library/cart.md', 'work/monkey.txt', 'work/environment.ts']
-  const kept = ['.ssh/cart', 'work/.git/cart', 'work/.env', 'Library/Mail/cart', 'work/node_modules/cart.js', 'work/id_rsa', 'id_ed25519.pub', 'cart.pem', 'cart.KEY', 'cart.p12', 'cart.kdbx', 'prod.env', 'prod.env.local', 'secrets/cart.md', 'My Secret plan.txt', 'aws-credentials.csv', 'passwords.txt', 'passwd', 'contrasen\u0303as.txt', 'claves.txt', 'token.txt', 'tokens', 'terraform.tfstate']
+  const fine = ['Documents/cart.md', 'cart.txt', 'work/shop/tokens.css', 'work/shop/keys.ts', 'work/Library/cart.md', 'work/monkey.txt', 'work/environment.ts', 'work/app.environment.ts', 'clavel.txt', 'two\nlines.md']
+  const kept = ['.ssh/cart', 'work/.git/cart', 'work/.env', 'Library/Mail/cart', 'work/node_modules/cart.js', 'work/id_rsa', 'id_ed25519.pub', 'cart.pem', 'cart.KEY', 'cart.p12', 'cart.kdbx', 'prod.env', 'prod.env.local', 'secrets/cart.md', 'My Secret plan.txt', 'aws-credentials.csv', 'passwords.txt', 'passwd', 'contrasen\u0303as.txt', 'claves.txt', 'claves_banco.txt', 'clave-wifi.txt', 'clavesBanco.txt', 'CLAVES.txt', 'prod.env-backup', 'app.env_old', 'prod.env~', 'token.txt', 'tokens', 'terraform.tfstate']
   fine.forEach((p, i) => put(p, 'x', 1000 + i))
   kept.forEach((p) => put(p))
   mkdirSync(join(home, 'cart folder'))
@@ -61,8 +61,8 @@ it('what is typed is never read as anything but a name', async () => {
   await find('  cart  ')
   await find('a"b\\c*d\'$(e)')
   expect(run.mock.calls).toEqual([
-    ['mdfind', ['-onlyin', home, 'kMDItemFSName == "*cart*"cd'], { timeoutMs: 20_000 }],
-    ['mdfind', ['-onlyin', home, 'kMDItemFSName == "*a\\"b\\\\c\\*d\'$(e)*"cd'], { timeoutMs: 20_000 }]
+    ['mdfind', ['-0', '-onlyin', home, 'kMDItemFSName == "*cart*"cd'], { timeoutMs: 20_000 }],
+    ['mdfind', ['-0', '-onlyin', home, 'kMDItemFSName == "*a\\"b\\\\c\\*d\'$(e)*"cd'], { timeoutMs: 20_000 }]
   ])
   run.mockClear()
   expect([await find('a'), await find(' a '), await find('')]).toEqual([[], [], []])
@@ -121,6 +121,7 @@ it('what a file is decides what is given of it', async () => {
     ['a.bin', bytes('____1234WEBP', 20), { not: 'kind' }],
     ['ñ.txt', 'año', { text: 'año' }],
     ['shut.md', 'x', { not: 'denied' }],
+    ['closed/a.md', 'x', { not: 'denied' }],
     ['gone.md', 'x', { not: 'gone' }]
   ]
   for (const [name, what] of files) put(name, what)
@@ -128,10 +129,12 @@ it('what a file is decides what is given of it', async () => {
   const { find, read } = served()
   await find('md')
   chmodSync(join(home, 'shut.md'), 0)
+  chmodSync(join(home, 'closed'), 0)
   rmSync(join(home, 'gone.md'))
   for (const [name, , gives] of files) {
     const got = await read(`~/${name}`)
     if (typeof gives === 'string') expect((got as { picture: string }).picture.slice(0, gives.length), name).toBe(gives)
     else expect(got, name).toEqual(gives)
   }
+  chmodSync(join(home, 'closed'), 0o700)
 })
