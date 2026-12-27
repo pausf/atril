@@ -304,6 +304,12 @@ const api: AtrilApi = {
     renew: () => ipcRenderer.invoke('atril:mcp:renew'),
     copy: (what) => ipcRenderer.invoke('atril:mcp:copy', what)
   },
+  phone: {
+    get: () => ipcRenderer.invoke('atril:phone:get'),
+    turn: (on) => ipcRenderer.invoke('atril:phone:turn', on),
+    code: () => ipcRenderer.invoke('atril:phone:code'),
+    remove: (id) => ipcRenderer.invoke('atril:phone:remove', id)
+  },
   leave: {
     list: () => ipcRenderer.invoke('atril:leave:list'),
     answer: (id, yes) => ipcRenderer.invoke('atril:leave:answer', id, yes),

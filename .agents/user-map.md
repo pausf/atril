@@ -15,7 +15,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the tab «En fila» (`#auto-tab-line`) holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
 - `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (character, colour, own picture, name, title, description, instructions). Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
-- `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
+- `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, phone (its code to scan), other AIs, diagnostics, failures.
 
 ## Trabajo (`work`)
 

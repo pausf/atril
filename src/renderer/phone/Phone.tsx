@@ -1,0 +1,174 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { resolveLang } from '../../preload/i18n'
+import type { PhoneNow, PhoneWork } from '../../preload/phone'
+import { stateWords } from '../components/StateLabel'
+import { ago } from '../flow/ActivityFeed'
+import { useT, useUi, UiContext, type T } from '../ui'
+import { ask, keyIn, type Key } from './ask'
+
+/** PH15: how often the works are asked for while the page is looked at. */
+const EVERY = 3000
+/** PH22: as far as the Mac lets two clocks be. */
+const APART = 60_000
+
+type Link = 'coming' | 'on' | 'lost' | 'late' | 'out'
+
+/** PH14: this phone's key, said hello with if what came was a code. */
+function useKey(): [Key | null, Link, (link: Link) => void] {
+  const [key, setKey] = useState(() => keyIn(location.hash))
+  const [link, setLink] = useState<Link>(key ? 'coming' : 'out')
+  useEffect(() => {
+    if (!key?.code) return
+    let live = true
+    void ask<{ id: string; key: string }>(key, 'hello').then((r) => {
+      if (!live) return
+      if ('silent' in r) {
+        setLink('lost')
+        // The same code in another object: said hello with again.
+        return void setTimeout(() => live && setKey({ ...key }), EVERY)
+      }
+      if (!('ok' in r)) return setLink('late' in r ? 'late' : 'out')
+      const own = `#${r.ok.id}.${r.ok.key}`
+      // In the place of the code, that is of no use any more: what is kept on the home screen is this.
+      history.replaceState(null, '', own)
+      setKey(keyIn(own))
+    })
+    return () => {
+      live = false
+    }
+  }, [key])
+  return [key?.code ? null : key, link, setLink]
+}
+
+/** PH15, PH21: the works, asked for only while somebody looks. */
+function useNow(key: Key | null, setLink: (link: Link) => void): { now: PhoneNow; at: number } | null {
+  const [seen, setSeen] = useState<{ now: PhoneNow; at: number } | null>(null)
+  useEffect(() => {
+    if (!key) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let busy = false
+    let live = true
+    const look = async (): Promise<void> => {
+      if (busy || document.hidden) return
+      clearTimeout(timer)
+      busy = true
+      const r = await ask<PhoneNow>(key, 'now')
+      busy = false
+      if (!live) return
+      if ('ok' in r) setSeen({ now: r.ok, at: Date.now() })
+      // A few seconds behind just after Atril opened is no clock to be put right.
+      setLink('ok' in r ? 'on' : 'out' in r ? 'out' : 'late' in r && Math.abs(r.late - Date.now()) > APART ? 'late' : 'lost')
+      if (!('out' in r)) timer = setTimeout(() => void look(), EVERY)
+    }
+    const back = (): void => void look()
+    void look()
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      live = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [key])
+  return seen
+}
+
+export function Phone() {
+  const [key, link, setLink] = useKey()
+  const seen = useNow(key, setLink)
+  const none = useUi()
+  const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
+  useEffect(() => void (document.documentElement.lang = lang), [lang])
+  return (
+    <UiContext.Provider value={{ ...none, ui: { tutorialSeen: true, theme: 'auto', folded: {}, lang } }}>
+      {link === 'out' ? <Out /> : <Works works={seen?.now.works} link={link} at={seen?.at} />}
+    </UiContext.Provider>
+  )
+}
+
+function Out() {
+  const t = useT()
+  return (
+    <main className="ph-out">
+      <h1>{t('This phone is not connected')}</h1>
+      <p>{t('In Atril, on your Mac, go to Settings, Phone, press «Add a phone» and scan the code with this phone.')}</p>
+    </main>
+  )
+}
+
+const waits = (w: PhoneWork): boolean => w.state === 'needs-you'
+const since = (w: PhoneWork): number => w.wait?.since ?? w.at
+
+function Works({ works, link, at }: { works?: PhoneWork[]; link: Link; at?: number }) {
+  const t = useT()
+  const latest = (works ?? []).toSorted((a, b) => b.at - a.at)
+  const groups: [string, PhoneWork[]][] = [
+    [t('Waiting for you@@works'), latest.filter(waits).sort((a, b) => since(a) - since(b))],
+    [t('Working@@works'), latest.filter((w) => w.state === 'working')],
+    [t('The rest'), latest.filter((w) => !waits(w) && w.state !== 'working')]
+  ]
+  return (
+    <>
+      <header className="ph-top">
+        <h1>{t('Works')}</h1>
+      </header>
+      <main>
+        <p className="ph-lost" role="status">
+          {link === 'late'
+            ? t("This phone's clock and the Mac's do not agree. Set both to be on time by themselves.")
+            : link === 'lost'
+              ? at
+                ? t('Your Mac does not answer. This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+                : t('Your Mac does not answer. Is it awake, with Atril open and on this same Wi-Fi?')
+              : ''}
+        </p>
+        {!works && link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
+        {works?.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
+        {groups.map(
+          ([name, those]) =>
+            those.length > 0 && (
+              <Group key={name} name={name}>
+                {those.map((w) => (
+                  <Work key={w.id} work={w} />
+                ))}
+              </Group>
+            )
+        )}
+      </main>
+    </>
+  )
+}
+
+const Group = ({ name, children }: { name: string; children: ReactNode }) => (
+  <section aria-label={name}>
+    <h2>{name}</h2>
+    {children}
+  </section>
+)
+
+/** What it waits for, in one line. */
+const asks = (t: T, { wait }: PhoneWork): string | undefined => {
+  const q = wait?.questions[wait.next]
+  if (q) return q.question
+  if (wait?.permission) return t('It wants to use {tool}', { tool: wait.permission.tool })
+  return wait?.said ?? wait?.text
+}
+
+function Work({ work }: { work: PhoneWork }) {
+  const t = useT()
+  const { title, project, state, alive, line } = work
+  const you = waits(work)
+  return (
+    <article className={you ? 'ph-work you' : 'ph-work'}>
+      <h3>
+        <i className={`ph-dot ${alive ? (state ?? '') : 'stopped'}`} aria-hidden="true" />
+        <span>{title}</span>
+        <small>{ago(t, you ? since(work) : work.at, Date.now())}</small>
+      </h3>
+      {you ? <p className="ph-asks">{asks(t, work)}</p> : line && <p>{line}</p>}
+      <p className="ph-of">
+        {project}
+        {state && !you && state !== 'working' && ` · ${stateWords(t, state)}`}
+      </p>
+    </article>
+  )
+}

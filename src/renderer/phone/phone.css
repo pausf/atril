@@ -1,0 +1,139 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f4f7;
+  --card: #ffffff;
+  --line: #e2e2e8;
+  --text: #1b1b1e;
+  --sub: #62626a;
+  --run: #0a62d0;
+  --you: #ee9000;
+  --ok: #2a9f4a;
+  --bad: #c62f2f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111113;
+    --card: #1f1f22;
+    --line: #343438;
+    --text: #f4f4f6;
+    --sub: #a3a3ab;
+    --run: #58a6ff;
+    --ok: #35d05d;
+    --bad: #ff7b72;
+  }
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.42 -apple-system, BlinkMacSystemFont, 'SF Pro Text', Roboto, sans-serif;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+}
+#root {
+  max-width: 560px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ph-top {
+  padding: calc(env(safe-area-inset-top) + 14px) 18px 4px;
+}
+.ph-top h1 {
+  font-size: 27px;
+  letter-spacing: -0.02em;
+}
+main {
+  padding: 0 calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);
+}
+section h2 {
+  margin: 18px 4px 8px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.ph-work {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-work.you {
+  box-shadow: 0 0 0 1.5px var(--you);
+}
+.ph-work h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+}
+.ph-work h3 span {
+  flex: 1;
+  min-width: 0;
+}
+.ph-work small {
+  flex: none;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 400;
+}
+.ph-work p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.ph-work .ph-asks {
+  margin: 8px 0;
+  font-size: 17px;
+}
+.ph-work .ph-of {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sub);
+}
+.ph-dot.working {
+  background: var(--run);
+}
+.ph-dot.needs-you {
+  background: var(--you);
+}
+.ph-dot.done {
+  background: var(--ok);
+}
+.ph-lost:not(:empty) {
+  margin: 10px 0 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.ph-none {
+  margin: 24px 4px;
+  color: var(--sub);
+}
+.ph-out {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 24px 28px;
+}
+.ph-out h1 {
+  font-size: 24px;
+}

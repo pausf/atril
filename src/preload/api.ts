@@ -1978,6 +1978,23 @@ export interface DoorApi {
   copy(what: DoorCopy): Promise<boolean>
 }
 
+/** PH1–PH7: the door by which the person's phone comes in. */
+export interface PhoneDoor {
+  on: boolean
+  /** PH2: turned on and yet shut. */
+  trouble?: { why: 'taken' | 'keychain' | 'no-network' | 'moved'; detail: string }
+  /** `since` and `last` are epoch ms; no `last`: it has not come since Atril opened. */
+  phones: { id: string; name: string; since: number; last?: number }[]
+  /** PH3: the address to be scanned, and until when. */
+  code?: { url: string; until: number }
+}
+export interface PhoneApi {
+  get(): Promise<PhoneDoor>
+  turn(on: boolean): Promise<PhoneDoor>
+  code(): Promise<PhoneDoor>
+  remove(id: string): Promise<PhoneDoor>
+}
+
 export interface UiState {
   tutorialSeen: boolean
   /** «Ya lo tengo» on «Primeros pasos» (W97); missing reads as not dismissed. */
@@ -2285,6 +2302,7 @@ export interface AtrilApi {
   bots: BotsApi
   pods: PodsApi
   mcp: DoorApi
+  phone: PhoneApi
   leave: LeaveApi
   harness: HarnessApi
   workspaces: WorkspacesApi

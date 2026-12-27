@@ -28,6 +28,7 @@ const PATHS = {
   pods: '<path d="M12 3.5 19.500 7.750v8.500L12 20.500 4.500 16.250v-8.500ZM4.500 7.750 12 12l7.500-4.250M12 12v8.500"/>',
   bots: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.500 12.5v1.500M14.500 12.5v1.500"/>',
   skills: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M13.5 8.5l-3 7"/>',
+  phone: '<rect x="7" y="3.5" width="10" height="17" rx="2.5"/><path d="M11 17.500h2"/>',
   link: '<path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.9-2.9a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.9 2.9a4 4 0 0 0 5.7 5.7l1-1"/>',
   smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.500 14a4.200 4.200 0 0 0 7 0M9.300 9.600v.1M14.700 9.600v.1"/>',
   look: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
