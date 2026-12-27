@@ -121,8 +121,13 @@ A cold reviewer ran the 20 proofs: all passed. Three findings and two questions.
 
 ## Checklist
 
-- [ ] A work has its three sides, «Look again» in the frame while «Changes» is on screen · Closes: PH54, PH18, PH40
-- [ ] Its team · waits on box 1 · Closes: PH55, PH56, W1522
-- [ ] Words about a line · waits on box 1 · Closes: PH57
-- [ ] A bot's conversation · Closes: PH58, PH59, PH49, PH5, PH23
-- [ ] The line of the connection, on every screen · waits on the others · Closes: PH21
+- [x] A work has its three sides, «Look again» in the frame while «Changes» is on screen · Closes: PH54, PH18, PH40
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (75/75), team.ts 100.0% (15/15), Bot.tsx 98.6% (70/71), Changes.tsx 100.0% (18/18), Code.tsx 100.0% (30/30), Home.tsx 100.0% (20/20), Mr.tsx 100.0% (5/5), Note.tsx 100.0% (56/56), Phone.tsx 96.6% (57/59), Talk.tsx 97.3% (36/37), Work.tsx 98.9% (91/92), mac.ts 92.3% (24/26), screen.ts 100.0% (12/12), subagents.ts 90.0% (9/10), Team.tsx 99.0% (104/105); survivors justified in the allowlist
+- [x] Its team · waits on box 1 · Closes: PH55, PH56, W1522
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (75/75), team.ts 100.0% (15/15), Bot.tsx 98.6% (70/71), Changes.tsx 100.0% (18/18), Code.tsx 100.0% (30/30), Home.tsx 100.0% (20/20), Mr.tsx 100.0% (5/5), Note.tsx 100.0% (56/56), Phone.tsx 96.6% (57/59), Talk.tsx 97.3% (36/37), Work.tsx 98.9% (91/92), mac.ts 92.3% (24/26), screen.ts 100.0% (12/12), subagents.ts 90.0% (9/10), Team.tsx 99.0% (104/105); survivors justified in the allowlist
+- [x] Words about a line · waits on box 1 · Closes: PH57
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (75/75), team.ts 100.0% (15/15), Bot.tsx 98.6% (70/71), Changes.tsx 100.0% (18/18), Code.tsx 100.0% (30/30), Home.tsx 100.0% (20/20), Mr.tsx 100.0% (5/5), Note.tsx 100.0% (56/56), Phone.tsx 96.6% (57/59), Talk.tsx 97.3% (36/37), Work.tsx 98.9% (91/92), mac.ts 92.3% (24/26), screen.ts 100.0% (12/12), subagents.ts 90.0% (9/10), Team.tsx 99.0% (104/105); survivors justified in the allowlist
+- [x] A bot's conversation · Closes: PH58, PH59, PH49, PH5, PH23
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (75/75), team.ts 100.0% (15/15), Bot.tsx 98.6% (70/71), Changes.tsx 100.0% (18/18), Code.tsx 100.0% (30/30), Home.tsx 100.0% (20/20), Mr.tsx 100.0% (5/5), Note.tsx 100.0% (56/56), Phone.tsx 96.6% (57/59), Talk.tsx 97.3% (36/37), Work.tsx 98.9% (91/92), mac.ts 92.3% (24/26), screen.ts 100.0% (12/12), subagents.ts 90.0% (9/10), Team.tsx 99.0% (104/105); survivors justified in the allowlist
+- [x] The line of the connection, on every screen · waits on the others · Closes: PH21
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (75/75), team.ts 100.0% (15/15), Bot.tsx 98.6% (70/71), Changes.tsx 100.0% (18/18), Code.tsx 100.0% (30/30), Home.tsx 100.0% (20/20), Mr.tsx 100.0% (5/5), Note.tsx 100.0% (56/56), Phone.tsx 96.6% (57/59), Talk.tsx 97.3% (36/37), Work.tsx 98.9% (91/92), mac.ts 92.3% (24/26), screen.ts 100.0% (12/12), subagents.ts 90.0% (9/10), Team.tsx 99.0% (104/105); survivors justified in the allowlist
