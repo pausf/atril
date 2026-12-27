@@ -36,16 +36,16 @@ describe('refine', () => {
     expect(cmd).toBe('claude')
     // The request goes on stdin only: never in argv, where `ps` would show it.
     expect(args.some((a) => a.includes('laboratorios'))).toBe(false)
-    expect(args.slice(0, 10)).toEqual(['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', args[9]])
-    const schema = JSON.parse(args[9]!)
+    expect(args.slice(0, 12)).toEqual(['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema', args[11]])
+    const schema = JSON.parse(args[11]!)
     expect(schema.properties.questions).toMatchObject({ type: 'array', minItems: 1, maxItems: 5, items: { type: 'string' } })
-    expect(args).toHaveLength(11)
-    expect(args[10]).toMatch(/Write the questions in Spanish\.$/)
+    expect(args).toHaveLength(13)
+    expect(args[12]).toMatch(/Write the questions in Spanish\.$/)
     expect(opts).toMatchObject({ input: REQUEST, timeoutMs: 60_000, secret: true })
 
     setLang('en')
     await refiner.ask(REQUEST)
-    expect(calls[1]!.args[10]).toMatch(/Write the questions in English\.$/)
+    expect(calls[1]!.args[12]).toMatch(/Write the questions in English\.$/)
 
     const bad = fakeClaude()
     const other = createRefiner({ run: bad.run })

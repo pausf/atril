@@ -54,6 +54,17 @@ describe('window crashes', () => {
 })
 
 describe('Fallos card', () => {
+  it('the dev photo of the crashes opens the question', async () => {
+    mockApi()
+    window.atril.snapshotView = async () => 'settings-crashes'
+    render(
+      <UiProvider>
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+      </UiProvider>
+    )
+    expect(await screen.findByRole('dialog', { name: '¿Enviar los fallos a GitHub?' })).toBeTruthy()
+  })
+
   it("the Fallos card asks before sending and shows the last send", async () => {
     const m = mockApi()
     render(
@@ -71,6 +82,7 @@ describe('Fallos card', () => {
     await within(card).findByText('Conecta GitHub en Conexiones para enviarlos.')
 
     // Turning it on asks first; «Cancelar» leaves it off.
+    expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(sw)
     let dialog = screen.getByRole('dialog', { name: '¿Enviar los fallos a GitHub?' })
     expect(

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Line, LineTask, NotifyTarget, RepoView } from '../../preload/api'
 import { App } from '../App'
@@ -50,11 +51,13 @@ it('a task is left in line and the line started', async () => {
   await user.click(leave())
   // Nothing starts: the other button does not say so.
   expect([leave(), form().getByRole('button', { name: 'Empezar' })].map((b) => (b as HTMLButtonElement).disabled)).toEqual([true, true])
+  expect(leave().title).toBe('Empezará cuando pongas en marcha la fila, en Automatizaciones')
   await act(async () => answer({ error: 'Ya hay 50 tareas en la fila.' }))
   expect(form().getByText('Ya hay 50 tareas en la fila.')).toBeTruthy()
   line.add.mockRejectedValueOnce(new Error('ENOSPC'))
   await user.click(leave())
   expect(form().getByText('No he podido dejarla en la fila.')).toBeTruthy()
+  expect(form().queryByText('Ya hay 50 tareas en la fila.')).toBeNull()
   expect((form().getByRole('textbox', { name: /^¿Qué hay que hacer/ }) as HTMLTextAreaElement).value).toBe('Haz algo')
   await user.click(form().getByRole('button', { name: 'Volver a intentar' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -73,6 +76,8 @@ it('a task is left in line and the line started', async () => {
   await user.click(await area.findByRole('tab', { name: 'En fila' }))
   expect(await area.findByText(/^No espera ninguna/)).toBeTruthy()
   expect(area.getByRole('button', { name: 'Empezar la fila' })).toHaveProperty('disabled', true)
+  // Nothing had its turn, and no file was set aside.
+  expect([area.queryByRole('heading', { name: 'Ya les ha tocado' }), document.querySelector('.autos .notice'), area.getByRole('button', { name: 'Empezar la fila' }).className]).toEqual([null, null, 'btn p'])
   // The limit is in sight here too.
   await user.selectOptions(area.getByRole('combobox'), '75')
   expect(window.atril.automations.limit).toHaveBeenLastCalledWith(75)
@@ -81,6 +86,7 @@ it('a task is left in line and the line started', async () => {
   const rows = (name: string): string[] => within(area.getByRole('list', { name })).getAllByRole('listitem').map((r) => r.textContent!)
   expect(rows('Esperan')).toEqual([expect.stringMatching(/^1Haz ashopfeat\/aAutomático/), expect.stringMatching(/^2Haz bshopfeat\/bManual/)])
   expect(rows('Ya les ha tocado')).toEqual([expect.stringMatching(/^·Haz c.*te necesita.*Abrir$/), expect.stringMatching(/^!Haz d.*La rama está en uso/), expect.stringMatching(/^·Haz e.*Su trabajo está cerrado$/)])
+  expect([area.getByRole('heading', { name: 'Ya les ha tocado' }).tagName, area.getByText('La rama está en uso').className, area.getByRole('button', { name: 'Quitar «Haz b» de la fila' }).textContent]).toEqual(['H2', 'auto-last wrong', 'Quitar'])
   const press = (name: string): Promise<void> => user.click(area.getByRole('button', { name }))
   expect(['Subir «Haz a»', 'Bajar «Haz a»', 'Subir «Haz b»', 'Bajar «Haz b»'].map((name) => (area.getByRole('button', { name }) as HTMLButtonElement).disabled)).toEqual([true, false, false, true])
   await press('Bajar «Haz a»')
@@ -93,6 +99,10 @@ it('a task is left in line and the line started', async () => {
   line.add.mockResolvedValueOnce({ error: 'Otra tarea de la fila ya tiene la rama feat/d.' })
   await press('Volver a poner «Haz d» en la fila')
   expect(await area.findByText('Otra tarea de la fila ya tiene la rama feat/d.')).toBeTruthy()
+  expect([line.remove.mock.calls.length, area.queryByText('Ver detalle')]).toEqual([0, null])
+  line.add.mockRejectedValueOnce(new Error('ENOSPC'))
+  await press('Volver a poner «Haz d» en la fila')
+  expect(await area.findByText('No he podido cambiar la fila.')).toBeTruthy()
   expect(line.remove).not.toHaveBeenCalled()
   await press('Volver a poner «Haz d» en la fila')
   await waitFor(() => expect(line.remove).toHaveBeenLastCalledWith('d'))
@@ -100,8 +110,10 @@ it('a task is left in line and the line started', async () => {
 
   await press('Empezar la fila')
   expect(line.turn).toHaveBeenLastCalledWith(true)
+  expect(area.getByRole('status').textContent).toMatch(/^Empiezan una detrás de otra/)
   await show({ tasks: [task('a')], on: true })
   expect(area.getByRole('status').textContent).toMatch(/^En marcha/)
+  expect(area.getByRole('button', { name: 'Parar la fila' }).className).toBe('btn')
   await press('Parar la fila')
   expect(line.turn).toHaveBeenLastCalledWith(false)
   line.turn.mockRejectedValueOnce(new Error('x'))
@@ -130,3 +142,49 @@ it('a task is left in line and the line started', async () => {
   await press('Abrir «Haz c»')
   expect(screen.getByRole('button', { name: 'Trabajo' }).getAttribute('aria-current')).toBe('page')
 }, 30_000)
+
+it('starting now says so, also after leaving it in line failed', async () => {
+  const { user, line } = await open()
+  await user.click(screen.getAllByRole('button', { name: 'Nueva tarea' })[0]!)
+  const form = within(screen.getByRole('dialog', { name: 'Nueva tarea' }))
+  await user.selectOptions(await form.findByLabelText('Repo'), 'shop')
+  await user.type(form.getByLabelText('¿Qué hay que hacer? (opcional)'), 'Haz algo')
+  await user.clear(form.getByLabelText('Rama'))
+  await user.type(form.getByLabelText('Rama'), ' feat/x ')
+  let answer: (r: { error: string }) => void = () => undefined
+  const later = (): Promise<{ error: string }> => new Promise((ok) => (answer = ok))
+  const open_ = vi.mocked(window.atril.workspaces.open)
+  const start = async (): Promise<void> => {
+    open_.mockImplementationOnce(later)
+    await user.click(form.getByRole('button', { name: 'Empezar' }))
+    expect(form.getByRole('button', { name: 'Empezando…' })).toBeTruthy()
+    await act(async () => answer({ error: 'Esa rama ya existe.' }))
+    expect(form.getByText('Esa rama ya existe.')).toBeTruthy()
+  }
+  await start()
+  // What went wrong before is not said while it tries again, whatever it was.
+  line.add.mockImplementationOnce(later)
+  await user.click(form.getByRole('button', { name: 'Dejar en fila' }))
+  expect([form.queryByText('Esa rama ya existe.'), line.add.mock.lastCall![0]]).toEqual([null, expect.objectContaining({ branch: 'feat/x' })])
+  await act(async () => answer({ error: 'Ya hay 50 tareas en la fila.' }))
+  await start()
+  open_.mockResolvedValueOnce({ error: 'Falta la carpeta.', fix: 'settings' })
+  await user.click(form.getByRole('button', { name: 'Empezar' }))
+  expect(await form.findByText('Falta la carpeta.')).toBeTruthy()
+  line.add.mockImplementationOnce(later)
+  await user.click(form.getByRole('button', { name: 'Dejar en fila' }))
+  expect(form.queryByText('Falta la carpeta.')).toBeNull()
+  await act(async () => answer({ error: 'x' }))
+  line.add.mockRejectedValueOnce(new Error('ENOSPC'))
+  await user.click(form.getByRole('button', { name: 'Dejar en fila' }))
+  expect(await form.findByText('No he podido dejarla en la fila.')).toBeTruthy()
+  line.add.mockImplementationOnce(later)
+  await user.click(form.getByRole('button', { name: 'Dejar en fila' }))
+  expect(form.queryByText('No he podido dejarla en la fila.')).toBeNull()
+  await act(async () => answer({ error: 'x' }))
+})
+
+it('a field of several lines has the ring of the others', () => {
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  expect(css).toMatch(/\ninput:focus-visible,\nselect:focus-visible,\ntextarea:focus-visible,\n[^{]*\{\n {2}outline: 2px solid var\(--ring\);/)
+})

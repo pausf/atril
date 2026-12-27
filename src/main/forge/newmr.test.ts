@@ -157,7 +157,7 @@ it('claude writes the title and the description', async () => {
   expect(await m.mr.write('a', false)).toEqual(good)
   const { args, input } = m.asked[0]!
   const text = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength })
-  expect([args.slice(0, 8), JSON.parse(args[args.indexOf('--json-schema') + 1]!)]).toEqual([['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence'], { type: 'object', additionalProperties: false, required: ['title', 'body'], properties: { title: text(72), body: text(4000) } }])
+  expect([args.slice(0, 10), JSON.parse(args[args.indexOf('--json-schema') + 1]!)]).toEqual([['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence'], { type: 'object', additionalProperties: false, required: ['title', 'body'], properties: { title: text(72), body: text(4000) } }])
   expect(args.at(-1)).toMatch(/^Your stdin holds.*in Markdown\. Say why.*Never claim that something was tested.*at most 4000\. Answer in the language of the commit messages/)
   expect([m.queued.mock.calls.length, m.asked[0]!.timeoutMs, m.asked[0]!.secret]).toEqual([1, 180_000, true])
   // All of it data: the template, the messages, the files and the changes.
