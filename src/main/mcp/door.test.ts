@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer, request } from 'node:http'
+import { createServer, request, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
@@ -47,9 +47,9 @@ async function door(handlers: Record<string, (...a: never[]) => unknown> = {}, o
   return { d, deps, port, kept, copied, key, url: `http://127.0.0.1:${port}/mcp` }
 }
 /** By hand: fetch does not let `Host` be changed. */
-const knock = (port: number, headers: Record<string, string>, body = '{}', path = '/mcp'): Promise<number> =>
+const knock = (port: number, headers: Record<string, string>, body = '{}', path = '/mcp', method = 'POST'): Promise<number> =>
   new Promise((done, fail) => {
-    const r = request({ host: '127.0.0.1', port, path, method: 'POST', headers }, (res) => (res.resume(), done(res.statusCode!)))
+    const r = request({ host: '127.0.0.1', port, path, method, headers }, (res) => (res.resume(), done(res.statusCode!)))
     r.once('error', fail)
     r.end(body)
   })
@@ -74,7 +74,9 @@ it('it is shut until it is turned on and stays as it was left', async () => {
   // Atril opens again with it on, and then with it off.
   const again = createDoor({ ...deps, port: await freePort() })
   shut.push(() => again.turn(false))
-  expect((await again.start()).on).toBe(true)
+  const reopened = await again.start()
+  expect(reopened.on).toBe(true)
+  expect((await fetch(reopened.address, { method: 'POST' })).status).toBe(401)
   expect(JSON.parse(readFileSync(join(home, 'mcp.json'), 'utf8'))).toEqual({ on: true })
   expect((await d.turn(false)).on).toBe(false)
   await expect(knock(port, {})).rejects.toThrow('ECONNREFUSED')
@@ -105,13 +107,23 @@ it('who may not come in', async () => {
   expect(await knock(port, { ...good, origin: 'http://127.0.0.1' }, call)).toBe(403)
   expect(await knock(port, { ...good, host: 'evil.example' }, call)).toBe(403)
   expect(await knock(port, { ...good, host: '127.0.0.1.evil.example' }, call)).toBe(403)
+  expect(await knock(port, { ...good, host: 'evil.127.0.0.1' }, call)).toBe(403)
   expect(await knock(port, good, call, '/')).toBe(404)
+  const told = async (path: string, init: RequestInit): Promise<unknown[]> => {
+    const r = await fetch(`http://127.0.0.1:${port}${path}`, init)
+    return [r.status, r.headers.get('www-authenticate')]
+  }
+  expect([await told('/mcp', { method: 'POST' }), await told('/', { method: 'POST', headers: { authorization } })]).toEqual([[401, 'Bearer'], [404, null]])
   expect(await knock(port, good, call.padEnd(1024 * 1024 + 1))).toBe(413)
   expect(works).not.toHaveBeenCalled()
   expect((await d.state()).last).toBeUndefined()
   expect(await knock(port, good, call.padEnd(1024 * 1024))).toBe(200)
   expect(await knock(port, { ...good, host: `localhost:${port}` }, call)).toBe(200)
-  expect(works).toHaveBeenCalledTimes(2)
+  expect(await knock(port, { ...good, host: 'localhost' }, call)).toBe(200)
+  expect(works).toHaveBeenCalledTimes(3)
+  // One without a body is answered, and one that cannot be read is not left waiting.
+  expect((await told('/mcp', { headers: good }))[0]).toBe(405)
+  await expect(knock(port, good, '', '/mcp', 'TRACE')).rejects.toThrow('socket hang up')
   expect(Date.now() - (await d.state()).last!).toBeLessThan(60_000)
 })
 
@@ -140,6 +152,11 @@ it('the key is kept, changed and never shown', async () => {
   await again.turn(true)
   await again.copy('other')
   expect(copied.at(-1)).toContain(key())
+  // Shut, it is changed all the same.
+  const was = key()
+  await d.turn(false)
+  await d.renew()
+  expect(key()).not.toBe(was)
 })
 
 it('a client of either revision sees the tools', async () => {
@@ -169,6 +186,8 @@ it('a tool answers what the window would get', async () => {
     'skills:list': skills,
     'status:wait': async () => undefined,
     'chat:shot': () => 'data:image/png;base64,aGk=',
+    'pods:clusters': () => null,
+    'mr:list': () => ['data:image/png;base64,aGk='],
     'chat:media': () => ({ kind: 'video', src: 'data:video/mp4;base64,AAAAAAAA' }),
     'qa:live': () => ({ screens: [{ src: 'data:image/jpeg;base64,YQ==' }, { src: 'data:image/png;base64,Yg==' }] })
   })
@@ -180,6 +199,8 @@ it('a tool answers what the window would get', async () => {
   expect(said(await ask('list_skills'))).toBe('"all of them"')
   expect(said(await ask('work_question', { work: 'w1' }))).toBe('null')
   expect((await ask('conversation_picture', { work: 'w1', picture: 'p' })).content).toEqual([{ type: 'text', text: '"[picture 1]"' }, { type: 'image', mimeType: 'image/png', data: 'aGk=' }])
+  expect(await ask('list_clusters')).toEqual(expect.not.objectContaining({ isError: true }))
+  expect((await ask('list_mrs')).content).toEqual([{ type: 'text', text: '["[picture 1]"]' }, { type: 'image', mimeType: 'image/png', data: 'aGk=' }])
   expect(await ask('work_picture', { work: 'w1', path: 'a.mp4' })).toMatchObject({ content: [{ type: 'text', text: '{"kind":"video","src":"[video/mp4, 6 bytes, not sent]"}' }] })
   expect((await ask('qa_screens', { work: 'w1' })).content).toEqual([
     { type: 'text', text: '{"screens":[{"src":"[picture 1]"},{"src":"[picture 2]"}]}' },
@@ -207,6 +228,7 @@ it('what goes wrong is said to the one who asked', async () => {
   }
   expect(await wrong('read_conversation')).toContain('work')
   expect(await wrong('read_conversation', { work: 7 })).toContain('string')
+  expect(await wrong('read_conversation', { work: 7, cursor: 7 })).toMatch(/work.*cursor/)
   expect(await wrong('read_conversation', { work: 'w1', more: 1 })).toContain('additional')
   expect(page).not.toHaveBeenCalled()
   expect(await wrong('list_works')).toBe('the list is damaged')
@@ -258,6 +280,13 @@ it('a taken port is told and does not stop Atril', async () => {
   await new Promise((done) => other.close(done))
   expect(await d.turn(true)).not.toHaveProperty('trouble')
   expect(await knock(port, {})).toBe(401)
+
+  const refused = vi.spyOn(Server.prototype, 'listen').mockImplementation(function (this: Server) {
+    this.emit('error', Object.assign(new Error('not allowed'), { code: 'EACCES' }))
+    return this
+  })
+  expect(await d.turn(true)).toMatchObject({ on: true, trouble: { why: 'other', detail: 'not allowed' } })
+  refused.mockRestore()
 
   // Without a key that can be kept there is no door.
   const shutKeychain = await door({}, { store: { saveSecret: async () => ({ error: 'no keychain' }), readSecret: () => Promise.reject(new Error('locked')) } })

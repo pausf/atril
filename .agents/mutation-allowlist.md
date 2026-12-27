@@ -353,3 +353,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/pods/Pods.tsx | EqualityOperator | finished >= 1 — one is said before; an equivalent mutant
 - src/renderer/pods/Pods.tsx | ArithmeticOperator | (SHOWN.indexOf(p.state) + SHOWN.length + 1) * (SHOWN.length + 1) — what is well or finished is counted apart, so its place among the rest is not seen
 - src/renderer/pods/Pods.tsx | ArithmeticOperator | SHOWN.indexOf(p.state) - SHOWN.length — what is well or finished is counted apart, so its place among the rest is not seen
+- src/main/mcp/waiting.ts | CallExpression | ; — a wake that nobody waits for any more does nothing; it only takes memory
+- src/renderer/settings/OtherAi.tsx | BooleanLiteral | false — it asks as it opens, and asking is what makes it busy; an equivalent mutant
+- src/renderer/settings/OtherAi.tsx | UpdateOperator | presses.current-- — the count of presses only has to be another number; an equivalent mutant
+- src/renderer/settings/OtherAi.tsx | ArrayDeclaration | ["Stryker was here"] — a list that never changes is the same as an empty one; an equivalent mutant
