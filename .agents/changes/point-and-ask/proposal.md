@@ -115,7 +115,8 @@ None.
 
 ## Checklist
 
-- [ ] a point of a live screen becomes words and a picture in the message box · Closes: W1656, W1657, W1658, W1659, W1660, W1661
+- [x] a point of a live screen becomes words and a picture in the message box · Closes: W1656, W1657, W1658, W1659, W1660, W1661
+  Evidence: qa-live.test.ts, qa-page.test.ts and point.test.tsx red, then green; driven in the real app with a real Chrome at 1240 and 900, light and dark · Mutation: given.ts 100.0% (5/5), qa-ipc.ts 100.0% (1/1), qa-live.ts 99.0% (103/104), qa-page.ts 100.0% (71/71), Again.tsx 100.0% (14/14), Chat.tsx 100.0% (3/3), Live.tsx 98.9% (86/87); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
