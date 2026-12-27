@@ -18,6 +18,7 @@ export function unseal(key: Buffer, about: string, sealed: Buffer): unknown {
     const d = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, NONCE), { authTagLength: TAG }).setAAD(Buffer.from(about)).setAuthTag(sealed.subarray(-TAG))
     return JSON.parse(Buffer.concat([d.update(sealed.subarray(NONCE, -TAG)), d.final()]).toString())
   } catch {
-    return undefined
+    // Forged, cut short or for another.
   }
+  return undefined
 }

@@ -3049,3 +3049,16 @@ Class: nit · always · sticks
 The button that was pressed went with its press and the focus fell to the page. Where a question takes the place of its button, the focus goes to it, and back.
 
 Check: src/renderer/phone/mrs.test.tsx «approving takes two presses»
+## 2026-12-27 · phone-install · 6→7
+Class: should-fix · always · sticks
+
+A new address was allowed by a new criterion while the old one still said that every other address answers 404. Before writing a criterion that opens something, look for the one that says it is shut, and amend it.
+
+Check: none — two criteria that contradict each other are only seen by reading them
+
+## 2026-12-27 · phone-install · 6→7
+Class: should-fix · always · sticks
+
+A hint that goes away by itself where the system can tell came back for ever where it cannot. What cannot be known is asked of the person with a word that serves for both.
+
+Check: src/renderer/phone/phone.test.tsx «it says how to have it as an app»

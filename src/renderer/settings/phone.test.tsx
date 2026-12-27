@@ -36,6 +36,8 @@ async function boot(first: PhoneDoor) {
 it('a phone is added and removed', async () => {
   const { api, card, say, tab, press, toggle } = await boot(door({ on: false }))
   expect(tab()).toBe('MóvilApagado')
+  expect(toggle().getAttribute('aria-checked')).toBe('false')
+  expect(within(card).getByText(/^Mira tus trabajos desde el móvil/)).toBeTruthy()
   expect(within(card).getByText(/solo en una red de confianza/)).toBeTruthy()
   expect(within(card).queryByRole('button', { name: 'Añadir un móvil' })).toBeNull()
   const asked = api.get.mock.calls.length
@@ -50,6 +52,7 @@ it('a phone is added and removed', async () => {
   expect(toggle().getAttribute('aria-checked')).toBe('true')
   expect(tab()).toBe('MóvilPuede entrar')
   const rows = (): (string | null)[] => within(within(card).getByRole('list', { name: 'Móviles' })).queryAllByRole('listitem').map((l) => l.textContent)
+  expect(within(card).getByRole('status').textContent).toBe('')
   expect(rows()).toEqual(['iPhone Última vez: hace 3 minQuitar', 'Móvil No ha entrado desde que se abrió AtrilQuitar'])
 
   const code = { url: `http://192.168.1.5:47801/#c.${'a'.repeat(32)}.${'b'.repeat(64)}`, until: T0 + 600_000 }
@@ -60,6 +63,8 @@ it('a phone is added and removed', async () => {
   const qr = within(card).getByRole('img', { name: 'Código para escanear con tu móvil' })
   // The three corners every code has, and white around it.
   expect(qr.getAttribute('viewBox')).toMatch(/^-4 -4 (\d+) \1$/)
+  // The whole address is in it.
+  expect(Number(qr.getAttribute('viewBox')!.split(' ')[2])).toBeGreaterThan(45)
   expect(qr.querySelector('path')!.getAttribute('d')).toMatch(/^M0 0h1v1h-1zM1 0h1v1h-1z.*M6 0h1v1h-1z(?!M7 0)/)
   expect(within(card).getByText(/Dura 10 minutos/)).toBeTruthy()
   await later(4000)
@@ -93,7 +98,7 @@ it('what is wrong with the door is said with one button', async () => {
   await press('Volver a intentar')
   expect(api.turn).toHaveBeenLastCalledWith(true)
   await say(door({ trouble: { why: 'keychain', detail: '' } }))
-  expect(problem()).toMatch(/Llavero/)
+  expect(problem()).toMatch(/^No se ha podido guardar la clave en el Llavero/)
   await press('Abrir Acceso a Llaveros')
   expect(window.atril.settings.openKeychain).toHaveBeenCalled()
   await say(door({ trouble: { why: 'no-network', detail: '' } }))
@@ -109,7 +114,64 @@ it('what is wrong with the door is said with one button', async () => {
   // A call that fails keeps things as they were, with the same call again.
   api.code.mockRejectedValueOnce(new Error('broke')).mockResolvedValue(door({ code: { url: 'http://x/#c', until: T0 + 1 } }))
   await press('Añadir un móvil')
-  expect(problem()).toMatch(/Todo sigue como estaba/)
+  expect(problem()).toMatch(/^Atril no ha podido hacerlo\..*Todo sigue como estaba/)
   await press('Volver a intentar')
+  expect(within(card).queryByRole('alert')).toBeNull()
   expect(within(card).getByRole('img')).toBeTruthy()
+})
+
+it('one press at a time, and what was asked before it is old', async () => {
+  const [a, b] = [phone('a', { last: T0 }), phone('b', { last: T0 })]
+  const { api, card, say, press, toggle } = await boot(door({ phones: [a] }))
+  api.code.mockResolvedValue(door({ phones: [a], code: { url: 'http://x/#c', until: T0 + 600_000 } }))
+  await press('Añadir un móvil')
+  await say(door({ phones: [a, b] }))
+  expect(within(card).getByText(/Acaba de entrar/)).toBeTruthy()
+
+  // Off, that is refused, asked again, and slow.
+  api.turn.mockRejectedValueOnce(new Error('broke'))
+  fireEvent.click(toggle())
+  await later(0)
+  let done: (now: PhoneDoor) => void = () => undefined
+  api.turn.mockImplementation(() => new Promise((ok) => (done = ok)))
+  await press('Volver a intentar')
+  expect(api.turn.mock.calls).toEqual([[false], [false]])
+  expect(within(card).queryByRole('alert')).toBeNull()
+  expect((toggle() as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => done(door({ on: false, phones: [a, b] })))
+  expect((toggle() as HTMLButtonElement).disabled).toBe(false)
+  api.turn.mockResolvedValue(door({ phones: [a, b] }))
+  fireEvent.click(toggle())
+  await later(0)
+  expect(within(card).queryByText(/Acaba de entrar/)).toBeNull()
+
+  // Asked before the press and answered after it.
+  let old: (now: PhoneDoor) => void = () => undefined
+  api.get.mockImplementation(() => new Promise((ok) => (old = ok)))
+  await later(2000)
+  api.remove.mockRejectedValueOnce(new Error('broke')).mockResolvedValue(door({ phones: [b] }))
+  fireEvent.click(within(within(card).getAllByRole('listitem')[0]!).getByRole('button', { name: 'Quitar' }))
+  await later(0)
+  await press('Volver a intentar')
+  expect(api.remove.mock.calls).toEqual([['a'], ['a']])
+  await act(async () => old(door({ phones: [a, b] })))
+  expect(within(card).getAllByRole('listitem')).toHaveLength(1)
+
+  // Nobody looks at it any more.
+  cleanup()
+  const asked = api.get.mock.calls.length
+  await later(10_000)
+  expect(api.get).toHaveBeenCalledTimes(asked)
+})
+
+it('a door that cannot be read is not turned', async () => {
+  mockApi()
+  vi.mocked(window.atril.phone).get.mockRejectedValue(new Error('broke'))
+  render(
+    <UiProvider>
+      <Settings onRepos={() => undefined} reveal={{ card: 'phone', n: 1 }} />
+    </UiProvider>
+  )
+  await later(0)
+  expect((screen.getByRole('switch', { name: 'Dejar entrar a tu móvil' }) as HTMLButtonElement).disabled).toBe(true)
 })
