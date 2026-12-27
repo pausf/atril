@@ -295,6 +295,13 @@ const api: AtrilApi = {
     clusters: () => ipcRenderer.invoke('atril:pods:clusters'),
     list: (cluster) => ipcRenderer.invoke('atril:pods:list', cluster),
     detail: (cluster, { ns, name, container, before }) => ipcRenderer.invoke('atril:pods:detail', cluster, { ns, name, container, before }),
+    watched: () => ipcRenderer.invoke('atril:pods:watched'),
+    watch: ({ cluster, ns, of }, on) => ipcRenderer.invoke('atril:pods:watch', { cluster, ns, of }, on),
+    onWatched: (cb) => {
+      const heard = (_e: unknown, things: Parameters<typeof cb>[0]): void => cb(things)
+      ipcRenderer.on('atril:pods:changed', heard)
+      return () => void ipcRenderer.off('atril:pods:changed', heard)
+    },
     install: () => ipcRenderer.invoke('atril:pods:install')
   },
   mcp: {

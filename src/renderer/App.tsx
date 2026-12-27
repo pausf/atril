@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
+import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, PodsAsked, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import type { GoTo } from './chat/Find'
@@ -143,6 +143,7 @@ function Shell() {
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
   const [bots, setBots] = useState<Bot[]>([])
   const [podsDown, setPodsDown] = useState(0)
+  const [podAsked, setPodAsked] = useState<PodsAsked>()
   const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {
     const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => undefined)
@@ -152,6 +153,7 @@ function Shell() {
   useEffect(() => {
     setAutoRun(undefined)
     setBotShown({})
+    setPodAsked(undefined)
     if (screen !== 'tasks') setLitTask(undefined)
     if (screen === 'settings') return
     setJiraOpen(false)
@@ -160,6 +162,11 @@ function Shell() {
   const showBot = (id: string): void => {
     setBotShown({ id })
     setScreen('bots')
+  }
+  const showPod = ({ cluster, ns, of }: PodsAsked): void => {
+    setPodsCluster(cluster)
+    setPodAsked({ cluster, ...(ns && of && { ns, of }) })
+    setScreen('pods')
   }
   const showRun = (id: string): void => {
     setAutoRun({ id })
@@ -369,6 +376,7 @@ function Shell() {
         if (to.kind === 'notices') return setScreen('notices')
         if (to.kind === 'auto') return showRun(to.id)
         if (to.kind === 'bot') return showBot(to.id)
+        if (to.kind === 'pod') return showPod(to)
         if (to.kind === 'close') {
           setSelected(to.id)
           setAll(false)
@@ -474,6 +482,10 @@ function Shell() {
     }
     if (to.kind === 'bot') {
       showBot(to.id)
+      return null
+    }
+    if (to.kind === 'pod') {
+      showPod(to)
       return null
     }
     if (to.kind !== 'mr') {
@@ -835,7 +847,7 @@ function Shell() {
               }}
             />
           )}
-          {screen === 'pods' && <Pods kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} />}
+          {screen === 'pods' && <Pods asked={podAsked} kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} />}
           {screen === 'bots' && (
             <Bots
               shown={botShown}

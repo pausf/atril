@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Asked, AutomationRun, Notice, NoticeKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
+import type { Asked, AutomationRun, Notice, NoticeKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, PodThing, Weekday } from '../preload/api'
+import { nameOf } from '../preload/pods-i18n'
 import { atrilHome } from './paths'
+import type { PodNews } from './podwatch'
 import { quietedByFocus } from './focus'
 
 const KEEP = 300
@@ -220,6 +222,15 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     onBot: (bot: { id: string; name: string }, text: string): Promise<Notice[]> => change((s) => add(s, [{ kind: 'bot', title: bot.name, detail: text, vars: { bot: bot.id } }])),
     /** MC19: `title` is an English key, for the window and the Mac to say. */
     onLeave: ({ id, title }: Pick<Asked, 'id' | 'title'>): Promise<Notice[]> => change((s) => add(s, [{ kind: 'leave', title, vars: { asked: id } }])),
+    /** P19, P21. */
+    onPod: (news: PodNews): Promise<Notice[]> => change((s) => add(s, [{ kind: 'pod', title: 'of' in news ? nameOf(news.of) : news.cluster, vars: { ...news } }])),
+    /** P20, P21: it is well again, or read again. */
+    podWell: (about: PodThing | { cluster: string }): Promise<Notice[]> =>
+      change((s) => {
+        const { cluster, ns, of } = about as Partial<PodThing>
+        s.items = s.items.map((n) => (n.kind === 'pod' && !n.read && n.vars?.['cluster'] === cluster && n.vars?.['ns'] === ns && n.vars?.['of'] === of ? { ...n, read: true } : n))
+        return s.items
+      }),
     /** What no longer waits for the person has been seen. */
     left: (waiting: Pick<Asked, 'id'>[]): Promise<Notice[]> =>
       change((s) => (s.items = s.items.map((n) => (n.kind === 'leave' && !n.read && !waiting.some((a) => a.id === n.vars?.['asked']) ? { ...n, read: true } : n)))),
@@ -253,7 +264,8 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyRoute> = {
   quota: 'mac',
   bot: 'mac',
   leave: 'mac',
-  auto: 'mac'
+  auto: 'mac',
+  pod: 'mac'
 }
 const ROUTES: readonly NotifyRoute[] = ['mac', 'list', 'mute']
 const WEEKDAYS: readonly Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']

@@ -141,6 +141,7 @@ Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
 
 - Header: «Clúster» select, only with more than one context. Reads with the person's `kubectl` every 10 s while in sight; writes nothing.
 - One region per namespace (its name), those with something down first; rows `button.pod.<state>`; `.pods-rest` («n bien · n terminados») unfolds the rest.
+- Beside each pod, `button.looker` «Vigilar {name}» (pressed or not): the bot watches what the pod belongs to, every 30 s from any screen; watched ones stay in sight, «Sin pods» when it has none. A fall leaves a «Pod caído» notice that opens it; its route is in Ajustes › Notificaciones, «Se cae un pod que vigilas».
 - `aside.pod-detail` (named as the pod): last lines (`pre`) and events (`.pod-events`); the first that is down opens by itself.
 - Why it cannot be read: `.problem` with «Volver a comprobar» or «Cómo instalarlo».
 

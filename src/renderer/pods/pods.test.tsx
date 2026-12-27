@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Pod, PodDetail, PodList, UiState } from '../../preload/api'
+import type { Pod, PodDetail, PodList, PodThing, UiState } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString()
-const pod = (name: string, over: Partial<Pod> = {}): Pod => ({ ns: 'pay', name, state: 'well', reason: '', restarts: 0, since: ago(90), container: 'app', before: false, ...over })
+const pod = (name: string, over: Partial<Pod> = {}): Pod => ({ ns: 'pay', name, of: `Deployment/${name}`, born: ago(90), state: 'well', reason: '', restarts: 0, since: ago(90), container: 'app', before: false, ...over })
 const down = (name: string, over: Partial<Pod> = {}): Pod => pod(name, { state: 'down', reason: 'CrashLoopBackOff', restarts: 6, since: ago(4), before: true, ...over })
 const listOf = (...pods: Pod[]): PodList => ({ pods, only: false })
 const DETAIL: PodDetail = { lines: ['starting', 'DB_POOL_MAX is required'], events: [{ at: ago(2), bad: true, text: 'BackOff: restarting', times: 6 }, { at: '', bad: false, text: 'Pulled', times: 1 }] }
@@ -38,7 +38,7 @@ async function boot(list: PodList | Error = listOf(), { names = ['shop'], curren
   await user.click(await screen.findByRole('button', { name: /^Pods/ }))
   return { api, user, lists, details, clusters: vi.mocked(pods.clusters) }
 }
-const rows = (ns: string): string[] => within(screen.getByRole('region', { name: ns })).getAllByRole('button').map((b) => b.textContent!)
+const rows = (ns: string): string[] => within(screen.getByRole('region', { name: ns })).getAllByRole('button').filter((b) => !b.matches('.looker')).map((b) => b.textContent!)
 const open = (): string | null => document.querySelector('.pod-detail h2')?.textContent ?? null
 const hide = (hidden: boolean): void => {
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
@@ -284,4 +284,78 @@ it('the pods are one press away', async () => {
   await boot({ pods: [], only: true })
   await screen.findByText('Aquí no hay pods.')
   expect([screen.getByText('Tu usuario solo ve su propio espacio.').className, screen.getByRole('button', { name: 'Pods' }).textContent]).toEqual(['m', 'Pods'])
+})
+
+const thing = (name: string, ns = 'pay'): PodThing => ({ cluster: 'shop', ns, of: `Deployment/${name}` })
+const bots = (): string[] => screen.getAllByRole('button', { name: /^Vigilar/ }).map((b) => `${b.getAttribute('aria-label')} ${b.getAttribute('aria-pressed')}`)
+const names = (ns: string): string[] => [...screen.getByRole('region', { name: ns }).querySelectorAll('li')].map((l) => l.querySelector('b')?.textContent ?? l.textContent!)
+
+it('a press on the bot watches what the pod belongs to', async () => {
+  const { user } = await boot(listOf(down('api-1', { of: 'Deployment/api' }), down('api-2', { of: 'Deployment/api' }), down('web-1', { of: 'Deployment/web' })))
+  await screen.findByRole('region', { name: 'pay' })
+  expect(bots()).toEqual(['Vigilar api false', 'Vigilar api false', 'Vigilar web false'])
+  const watch = vi.mocked(window.atril.pods.watch)
+  const [first] = screen.getAllByRole('button', { name: 'Vigilar api' })
+  expect([first!.title, first!.querySelector('path') !== null]).toEqual(['Avísame si se cae', true])
+  await user.click(first!)
+  expect(watch).toHaveBeenLastCalledWith(thing('api'), true)
+  await waitFor(() => expect(bots()).toEqual(['Vigilar api true', 'Vigilar api true', 'Vigilar web false']))
+  expect([first!.title, first!.querySelector('path')]).toEqual(['Vigilando: pulsa para dejarlo', null])
+  // It opens nothing: it is not the pod's button.
+  expect(open()).toBe('api-1')
+
+  // One that could not be kept says why and stays as it was.
+  watch.mockRejectedValueOnce(new Error('disk full'))
+  await user.click(screen.getAllByRole('button', { name: 'Vigilar api' })[1]!)
+  expect(watch).toHaveBeenLastCalledWith(thing('api'), false)
+  await screen.findByText('No se ha podido guardar.')
+  expect(screen.getByText('disk full')).toBeTruthy()
+  expect(bots()[0]).toBe('Vigilar api true')
+  await user.click(screen.getAllByRole('button', { name: 'Vigilar api' })[1]!)
+  await waitFor(() => expect(bots()[0]).toBe('Vigilar api false'))
+  expect(screen.queryByText('No se ha podido guardar.')).toBeNull()
+})
+
+it('what is watched is always in sight', async () => {
+  const { user } = await boot(listOf(pod('a'), pod('b'), pod('c', { state: 'finished' }), pod('d', { state: 'starting' }), pod('b', { ns: 'buy' })))
+  await screen.findByRole('region', { name: 'pay' })
+  expect(names('pay')).toEqual(['d', '2 bien · 1 terminado'])
+  // Marked from outside, the window knows.
+  const heard = vi.mocked(window.atril.pods.onWatched).mock.lastCall![0]
+  act(() => heard([thing('b'), thing('c'), { ...thing('a'), cluster: 'other' }]))
+  expect([names('pay'), names('buy')]).toEqual([['d', 'b', '1 bien · 1 terminado'], ['1 bien']])
+  await user.click(screen.getByRole('button', { name: '1 bien · 1 terminado' }))
+  expect(names('pay')).toEqual(['d', 'b', '1 bien · 1 terminado', 'a', 'c'])
+})
+
+it('what is watched and has no pods can be unmarked', async () => {
+  const start = async (list: PodList | Error, watched: PodThing[]) => {
+    cleanup()
+    mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
+    const { pods } = window.atril
+    vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
+    if (list instanceof Error) vi.mocked(pods.clusters).mockResolvedValue({ trouble: 'no-cluster', detail: '' })
+    else vi.mocked(pods.list).mockResolvedValue(list)
+    vi.mocked(pods.watched).mockResolvedValue(watched)
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /^Pods/ }))
+  }
+  const gone = { ...thing('old'), cluster: 'gone' }
+  await start(listOf(pod('a')), [thing('zero', 'idle'), thing('zero'), gone])
+  await screen.findByRole('region', { name: 'idle' })
+  expect(screen.getByRole('region', { name: 'idle' }).textContent).toBe('idle 0 podszeroSin pods')
+  expect(names('pay')).toEqual(['zero', '1 bien'])
+  expect(screen.getByRole('region', { name: 'Clústeres que ya no están' }).textContent).toContain('oldpay · gone')
+  await userEvent.click(screen.getByRole('button', { name: 'Vigilar old' }))
+  expect(window.atril.pods.watch).toHaveBeenLastCalledWith(gone, false)
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'idle' })).toBeNull())
+
+  // Seen only in part, what is elsewhere is not said to be empty.
+  await start({ pods: [pod('a')], only: true }, [thing('zero', 'idle'), thing('zero')])
+  await screen.findByRole('region', { name: 'idle' })
+  expect(screen.getByText('No se ve desde aquí')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'pay' }).textContent).toContain('zeroSin pods')
+
+  await start(new Error(), [gone])
+  await screen.findByRole('button', { name: 'Vigilar old' })
 })

@@ -16,6 +16,7 @@ import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { servePods } from './pods'
+import { startPodWatch } from './podwatch'
 import { heard, serveDoor } from './mcp/door'
 import { launchQa } from './qa'
 import { serveQa } from './qa-ipc'
@@ -955,6 +956,7 @@ app.whenReady().then(async () => {
   })
   serveTune(ipcMain, run, usage.last)
   servePods(ipcMain, run, (url) => shell.openExternal(url))
+  startPodWatch(ipcMain, { run, tell: (news) => (tell(notices.onPod(news)), notices.list()), over: notices.podWell, changed: (things) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:pods:changed', things)) })
   // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
   const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())

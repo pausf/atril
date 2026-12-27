@@ -5,7 +5,7 @@ import type { Runner, RunResult } from './run'
 
 /** P1: every question Atril asks a cluster is in this file, and none of them writes. */
 const LIMIT_MS = 20_000
-const NAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/
+export const NAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/
 const STARTING = new Set(['ContainerCreating', 'PodInitializing'])
 const SLOW_MS = 5 * 60_000
 const RECENT_MS = 10 * 60_000
@@ -26,7 +26,15 @@ interface Container {
   lastState?: { terminated?: Ended }
 }
 interface Item {
-  metadata: { name: string; namespace: string; creationTimestamp: string; deletionTimestamp?: string; deletionGracePeriodSeconds?: number }
+  metadata: {
+    name: string
+    namespace: string
+    creationTimestamp: string
+    deletionTimestamp?: string
+    deletionGracePeriodSeconds?: number
+    labels?: Record<string, string>
+    ownerReferences?: { kind: string; name: string; controller?: boolean }[]
+  }
   status?: {
     phase?: string
     reason?: string
@@ -37,6 +45,16 @@ interface Item {
 }
 
 const failed = (e: Ended | undefined): e is Ended => e !== undefined && (e.exitCode ?? 0) !== 0
+
+/** P16: what outlives the pod: Kubernetes gives the one that takes its place another name. */
+function ownerOf({ name, labels, ownerReferences }: Item['metadata']): string {
+  const owner = ownerReferences?.find((o) => o.controller)
+  if (!owner) return `Pod/${name}`
+  const hash = `-${labels?.['pod-template-hash']}`
+  if (owner.kind === 'ReplicaSet' && owner.name.endsWith(hash)) return `Deployment/${owner.name.slice(0, -hash.length)}`
+  const task = owner.kind === 'Job' && /^(.+)-\d{8,}$/.exec(owner.name)
+  return task ? `CronJob/${task[1]}` : `${owner.kind}/${owner.name}`
+}
 
 /** P3, P4, P15: one pod as the screen needs it, and nothing else of what kubectl says. */
 export function podOf({ metadata, status = {} }: Item, now: number): Pod {
@@ -72,6 +90,8 @@ export function podOf({ metadata, status = {} }: Item, now: number): Pod {
   return {
     ns: metadata.namespace,
     name: metadata.name,
+    of: ownerOf(metadata),
+    born: metadata.creationTimestamp,
     state,
     reason: status.reason ?? (worst && stuck(worst)) ?? ended?.reason ?? (well ? '' : (of('PodScheduled')?.reason ?? '')),
     restarts: all.reduce((n, c) => n + (c.restartCount ?? 0), 0),
@@ -107,7 +127,7 @@ export async function clusters(run: Runner): Promise<Clusters> {
 }
 
 /** P2: a name kubectl does not list is not asked about. */
-async function known(cluster: unknown, run: Runner): Promise<string> {
+export async function known(cluster: unknown, run: Runner): Promise<string> {
   const c = await clusters(run)
   if (typeof cluster !== 'string' || 'trouble' in c || !c.names.includes(cluster)) throw new Error('unknown cluster') // i18n-ignore
   return cluster
@@ -116,6 +136,14 @@ async function known(cluster: unknown, run: Runner): Promise<string> {
 const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>
   run('kubectl', [...args, `--context=${cluster}`, '--request-timeout=15s'], { timeoutMs: LIMIT_MS })
 
+const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+
+/** P18: those of one namespace, of a cluster already known. */
+export async function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+  const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
+  return r.code === 0 ? read(r, now) : wrong(r)
+}
+
 export async function pods(cluster: unknown, run: Runner, now = Date.now()): Promise<PodList> {
   const of = await known(cluster, run)
   const every = await ask(run, of, ['get', 'pods', '--all-namespaces', '-o', 'json'])
@@ -123,7 +151,7 @@ export async function pods(cluster: unknown, run: Runner, now = Date.now()): Pro
   const only = every.code !== 0 && troubleOf(every) === 'not-allowed'
   const r = only ? await ask(run, of, ['get', 'pods', '-o', 'json']) : every
   if (r.code !== 0) return wrong(r)
-  return { pods: (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now)), only }
+  return { pods: read(r, now), only }
 }
 
 /** The last characters, whole: half an emoji is not one. */

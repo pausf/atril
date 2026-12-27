@@ -29,7 +29,7 @@ The second of four. A button beside each pod, the face of a bot that looks when 
 - Q: how often is it looked at? → A: every 30 s while Atril is open, only the namespaces with something marked; with nothing marked, never (assumed)
 - Q: how many times is a fall told? → A: once, until it is well again; one already down when it is marked is not told, the person has it in front (assumed)
 - Q: and coming back? → A: the notice still unread becomes read; the Mac says nothing (assumed)
-- Q: and if the cluster cannot be read? → A: after 5 minutes one notice says that nobody is watching, once until it is read again: a mark that does not watch and keeps quiet is worse than none (assumed)
+- Q: and if the cluster cannot be read? → A: after ten rounds in a row, some 5 minutes, one notice says that nobody is watching, once until it is read again: a mark that does not watch and keeps quiet is worse than none (assumed)
 - Q: does it go on with the window closed? → A: no: closing the window quits Atril, and changing that is another matter; minimised or behind others, it does (assumed)
 - Q: a task that Kubernetes repeats keeps its failed runs: is it down for ever? → A: of a CronJob only its newest pod counts (assumed)
 - Q: and what has no pods? → A: it has its row all the same, with the bot, so that it can be unmarked; it is not a fall (assumed)
@@ -90,16 +90,16 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
   Proof: src/main/podwatch.test.ts what was down when marked is not told
 - **P20** When something watched is well again, main shall mark as read the notice of its fall.
   Proof: src/main/podwatch.test.ts being well again reads its notice
-- **P21** If no namespace of a cluster with something watched has been read in two rounds or more and 5 minutes since the first that failed, then main shall file one notice, `pod`, that says it is not being watched and which of P7 it is, never kubectl's words; it shall file no other of that cluster, not even after Atril opens again, until one is read, and then mark it as read.
+- **P21** If no namespace of a cluster with something watched has been read in ten rounds in a row, then main shall file one notice, `pod`, that says it is not being watched and which of P7 it is, never kubectl's words; it shall file no other of that cluster, not even after Atril opens again, until one is read, and then mark it as read.
   Proof: src/main/podwatch.test.ts a cluster that cannot be read is told once
 - **P22** The notice shall say in the person's language what fell, why in the words of the «Pods» screen, and where; or that a cluster is not being watched and why.
   Proof: src/main/notify.test.ts a fallen pod says what why and where
 - **P29** When a notice of these is pressed, in Notices or on the Mac, «Pods» shall open on its cluster, which stays as the one chosen (P13), with the first pod of it that is down open, or its first pod when none is.
-  Proof: src/renderer/notices/podnotice.test.tsx a fallen pod's notice opens it
+  Proof: src/renderer/pods/podnotice.test.tsx a fallen pod's notice opens it
   Proof: src/main/notify.test.ts a click on a fallen pod's notice takes the window to it
 - **P30** Settings shall have a row for these notices, «Se cae un pod que vigilas», on the Mac by default, and the filter of Notices shall call them «Pod caído».
   Proof: src/main/notices.test.ts a fallen pod goes to the Mac by default
-  Proof: src/renderer/settings/notifications.test.ts every kind of notice has its row
+  Proof: src/renderer/settings/notifyTypes.test.ts the notice of a fallen pod has its row and its example
 - **P23** Each pod of the «Pods» screen shall have beside it a button of its own, a bot that looks when what it belongs to is watched and sleeps when not, named «Vigilar {name}» and pressed or not for a screen reader; all the pods of the same thing change at once; if it could not be kept, then the screen shall say why and the button stay as it was.
   Proof: src/renderer/pods/pods.test.tsx a press on the bot watches what the pod belongs to
 - **P9** (amended 2026-12-27) The screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all.
@@ -107,9 +107,9 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
 - **P24** Where something watched of the cluster has no pods, the screen shall give it a row in its namespace that says «Sin pods», with its bot.
   Proof: src/renderer/pods/pods.test.tsx what is watched and has no pods can be unmarked
 - **P25** Through MCP, `list_watched_pods` shall answer what is watched, as the tools that look.
-  Proof: src/main/mcp/pods.test.ts another AI sees what is watched
+  Proof: src/main/mcp/tools.test.ts another AI sees what is watched
 - **P31** Through MCP, `watch_pod` shall mark or unmark, as the tools that act without the band that asks: only where the person lets other AIs do things (MC13).
-  Proof: src/main/mcp/pods.test.ts another AI marks what is watched
+  Proof: src/main/mcp/tools.test.ts another AI marks what is watched
 
 ## Approach
 
@@ -124,7 +124,7 @@ New: `src/main/podwatch.ts`, its test, `src/renderer/pods/Looker.tsx` (the bot).
 ### The approach
 
 - `appOf(item)`: pure, from `ownerReferences` and the label.
-- `createPodWatch({ run, notices, now })`: `list`, `set`, `tick`; its file holds, of each thing, `{ cluster, ns, of, down? }`, `down` absent until its first round, and the clusters whose silence was already told. Since when one fails lives in memory: after opening again, 5 more minutes before the first telling, and none if it was told.
+- `createPodWatch({ run, notices, now })`: `list`, `set`, `tick`; its file holds, of each thing, `{ cluster, ns, of, down? }`, `down` absent until its first round, and the clusters whose silence was already told. How many rounds in a row it failed lives in memory: rounds and not minutes, or a Mac that wakes without network would be told at once; after opening again, ten more before the first telling, and none if it was told.
 - A round groups by cluster and namespace, one after another: a sign-in program that hangs holds one place, not ten.
 - A notice opens by `{ cluster, ns, of }`: the screen looks for the pod that is down among those of that thing.
 
