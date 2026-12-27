@@ -2632,3 +2632,10 @@ Class: blocks · rare · sticks
 
 `--tools ''` was taken for «no tools», and it only takes away those of Claude Code: a diff written by a stranger was read with the person's own MCP servers at hand. The same line was copied in six places, so it was wrong in six.
 Check: src/main/oneshot.test.ts «nobody asks Claude by hand»
+
+## 2026-12-27 · board · 6→7
+Class: nit · rare · self-heals
+
+A test said that a text does not hold «W9», and the text carries a temporary folder whose random name did. What must be absent is looked for by words that nothing random can write.
+
+Check: src/main/qa-report.test.ts «the qa prompt asks for a report per criterion»
