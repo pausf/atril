@@ -65,9 +65,9 @@ Out: latency, errors and requests (the cluster does not measure them); the machi
   Proof: src/main/podusage.test.ts what each container uses
 - **P64** Main shall keep the measures of a container of the last 3 hours, in memory, each time of measure once, and forget a pod when its last measure is older than that.
   Proof: src/main/podusage.test.ts three hours are kept
-- **P65** While something is watched, main shall ask for the measures of its namespaces when a round of P18 has ended, without that round or the next one waiting for it and never twice at once, and keep those of the pods of what is watched; if the measures cannot be read, then the watching goes on the same and nothing is told.
+- **P65** While something is watched, main shall ask for the measures of its namespaces when a round of P18 has ended, without that round waiting for it and never twice at once (in a cluster whose sign-in may open the browser the next question waits its turn, as all of them do by P51), and keep those of the pods of what is watched; if the measures cannot be read, then the watching goes on the same and nothing is told.
   Proof: src/main/podwatch.test.ts what is watched is measured too
-- **P66** When the window asks for the use of a pod, main shall ask for the measures of its namespace, keep the ones of that pod, and answer, of each of its containers with any measure kept: its name, the limits of CPU and memory that the pod has at that moment, sidecars among them, and its measures kept, the earliest first.
+- **P66** When the window asks for the use of a pod, main shall ask for the measures of its namespace, keep the ones of that pod, and answer, of each of its containers with any measure kept: its name, the limits of CPU and memory that the pod has at that moment, or the last ones read when it is gone or they cannot be read, sidecars among them, and its measures kept, the earliest first.
   Proof: src/main/podusage.test.ts the use of a pod
 - **P67** If the measures cannot be read, then main shall answer why, together with the measures kept: `none` when the cluster has no Metrics API, and then that cluster shall not be asked for measures by anyone for 10 minutes; `not-allowed` when the person's user may not; `other` with kubectl's words. Of these only a session that has ended or a cluster that does not answer shall count as a failure of the cluster for P51: the others stop neither the list nor the watching.
   Proof: src/main/podusage.test.ts a cluster that does not measure
@@ -136,3 +136,13 @@ None.
 - [ ] what a pod uses is measured and kept, for what is watched and what is open, and other AIs can ask it · Closes: P1, P63, P64, P65, P66, P67, P73
   Evidence: src/renderer, src/preload, the MCP's and the pods' tests, 997 green; driven in the real app with a stand-in for kubectl whose memory climbs to its limit, at 1240 and 900 wide, light and dark · Mutation: pending
 - [ ] memory and CPU beside the pod, with their limit · waits on box 1 · Closes: P68, P69, P70, P71, P72
+
+## Review findings
+
+Of the cold work-reviewer, in its order; all fixed but the second, which was the contract's:
+
+1. should-fix · sometimes · self-heals: limits that could not be read were shown as «no limit», and took away the warning. The last ones read are kept, and when there are none the screen does not say there is no limit.
+2. should-fix · sometimes · self-heals: in a cluster whose sign-in may open the browser the next round waits for the measuring. It is what P51 asks for; P65 says it now.
+3. should-fix · rare · self-heals: measures older than 3 hours were answered while there were no new ones.
+4. nit · sometimes · self-heals: a click on a chart chose by position and not by time.
+5. nit · sometimes · sticks: «1 cores».

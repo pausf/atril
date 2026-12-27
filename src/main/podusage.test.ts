@@ -17,14 +17,14 @@ const spec = (limits: Record<string, object | undefined>, side: Record<string, o
 }
 
 function boot({ user = {} }: { user?: object } = {}) {
-  const s = { now: NOW, items: [] as unknown[], fails: undefined as RunResult | undefined, pod: spec({ app: { cpu: '500m', memory: '512Mi' } }) as object | null, asked: [] as string[] }
+  const s = { now: NOW, items: [] as unknown[], fails: undefined as RunResult | undefined, pod: spec({ app: { cpu: '500m', memory: '512Mi' } }) as object | null, unread: undefined as RunResult | undefined, asked: [] as string[] }
   const run = vi.fn<Runner>(async (_cmd, args) => {
     const line = args.join(' ')
     if (line === 'config get-contexts -o name') return { code: 0, stdout: 'shop\nother\n', stderr: '' }
     if (args[0] === 'config') return ok({ users: [{ user }] })
     s.asked.push(line)
     if (args[1] === 'pods.metrics.k8s.io') return s.fails ?? ok({ items: s.items })
-    return s.pod ? ok({ items: [s.pod] }) : no('gone')
+    return s.unread ?? ok({ items: s.pod ? [s.pod] : [] })
   })
   const usage = createPodUsage({ run, now: () => s.now })
   return { ...usage, s, run, see: () => usage.ask('shop', 'pay', 'api-1') }
@@ -53,6 +53,11 @@ it('three hours are kept', async () => {
   expect(await at(2, { app: ['1m', '1'] })).toEqual([['app', [0, 2]], ['side', [0]]])
   expect(await at(180, { app: ['1m', '1'] })).toEqual([['app', [0, 2, 180]], ['side', [0]]])
   expect(await at(181, { app: ['1m', '1'] })).toEqual([['app', [2, 180, 181]]])
+  // With nothing new to keep, the old goes as well.
+  b.s.fails = no('forbidden')
+  b.s.now = NOW + 362 * MIN
+  expect((await b.see()).containers).toEqual([])
+  b.s.fails = undefined
   // A pod that is gone is forgotten; another cluster's of the same name was never this one.
   b.s.items = []
   b.s.now = NOW + 400 * MIN
@@ -75,14 +80,18 @@ it('the use of a pod', async () => {
       { name: 'odd', memory: 64 * 2 ** 20, measures: [[NOW, 1, 4 * 2 ** 20]] }
     ]
   })
-  // Born again with another limit, it has its own; one that is gone keeps what it did, without limits.
+  // Born again with another limit, it has its own; gone, or not read, it keeps the last it had.
   b.s.pod = spec({ app: { memory: '1Gi' } })
   expect((await b.see()).containers[0]).toMatchObject({ memory: 2 ** 30 })
-  for (const gone of [null, {}]) {
-    b.s.pod = gone
-    b.s.items = []
-    expect((await b.see()).containers[0]).toEqual({ name: 'app', measures: [[NOW, 100, 2 ** 20]] })
-  }
+  b.s.pod = null
+  b.s.items = []
+  expect(await b.see()).toMatchObject({ containers: [{ name: 'app', memory: 2 ** 30, measures: [[NOW, 100, 2 ** 20]] }, {}, {}, {}] })
+  b.s.unread = no('i/o timeout\n')
+  const kept = await b.see()
+  expect([kept.containers[0]!.memory, kept.wrong]).toEqual([2 ** 30, { why: 'other', detail: 'i/o timeout' }])
+  b.s.unread = undefined
+  b.s.pod = {}
+  expect((await b.see()).containers[0]).toEqual({ name: 'app', measures: [[NOW, 100, 2 ** 20]] })
   for (const bad of ['', '-x', 'A', 7]) {
     await expect(b.ask('shop', bad, 'api-1')).rejects.toThrow('not a pod')
     await expect(b.ask('shop', 'pay', bad)).rejects.toThrow('not a pod')
@@ -126,4 +135,12 @@ it('a cluster that does not measure', async () => {
     await listPods('shop', d.run, NOW)
     expect(d.s.asked.length, said).toBe(stops ? 0 : 1)
   }
+  // Nor does a session lost between one question and the next go unheard.
+  const late = boot({ user: shy })
+  late.s.items = [measured('api-1', NOW, { app: ['1m', '1'] })]
+  late.s.unread = no('Unauthorized')
+  await late.see()
+  late.s.asked = []
+  await listPods('shop', late.run, NOW)
+  expect(late.s.asked).toEqual([])
 })
