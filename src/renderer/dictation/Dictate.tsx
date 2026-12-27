@@ -123,7 +123,8 @@ function Panel({ title, extra, onEscape, children }: { title: string; extra?: Re
     onEscape()
   }
   return (
-    <div className="dict" role="group" aria-label={title} onKeyDown={onKey}>
+    // Pressed where there is nothing it keeps the focus, so that Escape still gets here.
+    <div className="dict" role="group" aria-label={title} tabIndex={-1} onKeyDown={onKey}>
       <div className="dict-top">
         <b role="status">{title}</b>
         {extra}

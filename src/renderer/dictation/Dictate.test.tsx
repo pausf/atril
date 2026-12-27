@@ -114,7 +114,7 @@ it('a model comes while one goes on writing', async () => {
   const { api, dictation } = await put({ state: dictationState() })
   const push = (over: Parameters<typeof dictationState>[1], chosen: DictationState['chosen'] = null): void => act(() => api.pushDictation(dictationState(chosen, over)))
   push({ parakeet: { state: 'coming', have: 311_200_000 } })
-  const row = (): HTMLElement => panel('Descargando Parakeet v3')!
+  const row = (name = 'Descargando Parakeet v3'): HTMLElement => panel(name)!
   expect(row().textContent).toBe('Descargando Parakeet v3311 de 740 MBCancelar')
   expect(within(row()).getByRole<HTMLProgressElement>('progressbar').value).toBe(311_200_000)
   expect(box().compareDocumentPosition(row()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -127,9 +127,9 @@ it('a model comes while one goes on writing', async () => {
   expect(dictation.cancel).toHaveBeenCalledTimes(1)
 
   push({ parakeet: { state: 'preparing', have: 1 } })
-  expect([row().textContent, within(row()).getByRole<HTMLProgressElement>('progressbar').value]).toEqual(['Descargando Parakeet v3Preparándolo…', 739_508_576])
+  expect([row('Parakeet v3').textContent, within(row('Parakeet v3')).getByRole<HTMLProgressElement>('progressbar').value]).toEqual(['Parakeet v3Preparándolo…', 739_508_576])
   push({ parakeet: { state: 'here' } }, 'parakeet')
-  expect([panel('Descargando Parakeet v3'), mic()!.disabled, vi.mocked(record).mock.calls.length]).toEqual([null, false, 0])
+  expect([panel('Parakeet v3'), mic()!.disabled, vi.mocked(record).mock.calls.length]).toEqual([null, false, 0])
   // With one to dictate with, another that comes does not stop it.
   push({ parakeet: { state: 'here' }, 'whisper-small': { state: 'coming', have: 0 } }, 'parakeet')
   expect(mic()!.disabled).toBe(false)
@@ -201,6 +201,9 @@ it('what is said ends in the box and is not sent', async () => {
   await press('Descartar')
   expect([made.at(-1)!.discard.mock.calls.length, box().value, box().hidden]).toEqual([1, 'b fin', false])
   await press('Dictar')
+  // After pressing where there is nothing to press: the browser gives the focus to what is around that takes it, or to nobody.
+  ;(document.activeElement as HTMLElement).blur()
+  document.querySelector('.dict-wave')!.closest<HTMLElement>('[tabindex]')?.focus()
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   expect([made.at(-1)!.discard.mock.calls.length, box().value, box().hidden]).toEqual([1, 'b fin', false])
   await press('Dictar')

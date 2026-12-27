@@ -7,10 +7,11 @@ import { howMuch, isComing, whyNot } from './models'
 export function Coming({ model: m }: { model: DictationModel }) {
   const t = useT()
   const cancel = (): void => void window.atril.dictation.cancel()
-  if (isComing(m))
+  if (isComing(m)) {
+    const title = m.state === 'preparing' ? m.name : t('Downloading {name}', { name: m.name })
     return (
-      <div className="dict-coming" role="group" aria-label={t('Downloading {name}', { name: m.name })}>
-        <b>{t('Downloading {name}', { name: m.name })}</b>
+      <div className="dict-coming" role="group" aria-label={title}>
+        <b>{title}</b>
         <progress max={m.size} value={m.state === 'preparing' ? m.size : m.have} />
         <small>{howMuch(m, t)}</small>
         {m.state === 'coming' && (
@@ -20,6 +21,7 @@ export function Coming({ model: m }: { model: DictationModel }) {
         )}
       </div>
     )
+  }
   if (!m.failed) return null
   const again = m.failed.why !== 'cancelled'
   return <Problem what={whyNot(m, t)} fix={again ? t('Try again') : undefined} onFix={() => void window.atril.dictation.download(m.id, false)} detail={again ? m.failed.detail : ''} onClose={cancel} />

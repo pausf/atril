@@ -137,6 +137,13 @@ A double of the engine in the tests; the real engine once in the drive, with a s
 
 A process per dictation, where a module in main would be shorter: it is what gives the memory back.
 
+## Review findings
+
+- should-fix · always · sticks: two criteria of `settings` came along unmarked, and landing would have stopped halfway. Taken out.
+- should-fix · always · sticks: the mutation was not run. It is, before landing.
+- should-fix · sometimes · self-heals (asked, then seen to be so): after pressing on the wave, Escape did not give the dictation up. Fixed.
+- nit · always · self-heals (seen in the real app): it said «Downloading» while it prepared the model, and the wave did not fill the box. Fixed.
+
 ## Checklist
 
 - [ ] a model is had, from Settings and from outside · Closes: DC1, DC2, DC3, DC11, DC13

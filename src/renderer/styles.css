@@ -2734,6 +2734,7 @@ svg.ask-look {
   display: none;
 }
 .dict {
+  outline: none;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2791,7 +2792,6 @@ svg.ask-look {
 }
 .dict-wave i {
   flex: 1;
-  max-width: 8px;
   border-radius: 2px;
   background: var(--run);
 }

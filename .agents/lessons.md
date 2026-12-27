@@ -3187,3 +3187,15 @@ Class: should-fix · sometimes · sticks
 
 A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
 Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
+
+## 2026-12-27 · dictation · 6→7
+Class: should-fix · sometimes · self-heals
+
+A panel that hears Escape stopped hearing it when something in it that takes no focus was pressed: the focus went to the page. What hears the keyboard can hold the focus itself.
+Check: src/renderer/dictation/Dictate.test.tsx «what is said ends in the box and is not sent»
+
+## 2026-12-27 · dictation · 6→7
+Class: should-fix · always · sticks
+
+A delta carried two criteria of the capability copied as they were, unmarked: landing stops halfway on an id that already exists.
+Check: scripts/land.py, which refuses it
