@@ -162,6 +162,11 @@ it('all that waits, in one list over the home', async () => {
   await press(/^.+Más/)
   expect([title(), screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)]).toEqual(['3 te esperan', ['Work oldhace 9 min', 'Work latehace 1 min', 'Bot b']])
   expect([document.querySelector('.ph-faces'), screen.queryByRole('navigation')]).toEqual([null, null])
+  mac['bot'] = { ok: { id: 'b', name: 'Bot b', waits: [], turns: [] } }
+  await press('Bot b')
+  expect([title(), calls('bot')[0]]).toEqual(['Bot b', ['b']])
+  act(() => history.back())
+  await settled()
   mac['answer'] = { ok: { ok: true } }
   await press('Sí', screen.getAllByRole('article')[1])
   expect(calls('answer')[0]![0]).toBe('late')

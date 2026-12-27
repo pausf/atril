@@ -314,7 +314,7 @@ it('a team goes with what each one did, and nothing of where', async () => {
     { id: 'run', type: 'Plan', ask: 'Plan it', steps: [{ name: 'Bash', arg: 'pnpm test' }], said: '' }
   ])
   const go = goes({
-    'ws:list': [work('w', { path }), work('x')],
+    'ws:list': [work('x', { path: `${path}/src` }), work('w', { path })],
     'subagents:get': [
       { id: 'old', type: 'Explore', startedAt: 9, endedAt: 12, description: `Read ${path}/src` },
       { id: 'lost', type: 'general-purpose', startedAt: 20, endedAt: 21, description: 'No transcript' },
