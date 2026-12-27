@@ -89,7 +89,7 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 - **Texts:** Spanish from Spain, through `t()` in main and `useT()` in the window, the key is the English text and each has its Spanish entry in `src/preload/i18n-es.ts`; the S16/S19 scans must stay green. The language is the one at the moment of showing (W48).
 - **Colours:** only tokens from `:root` and `[data-theme='dark']`; the card uses grey + the accent (`--run`), as in the sketch.
 - **Errors:** a sentence saying what happened and what you cannot do, a button that fixes it and the technical detail folded in «Ver detalle» (`Problem` component).
-- **Titles:** a job's Mac notice carries its name in the title — `jiraKey`, or the branch if it has none — and the repo in the subtitle; MR ones carry the kind's phrase in the title and the MR title in the body.
+- **Titles:** a job's Mac notice carries its name in the title — its own title, else its `jiraKey`, else its branch — and the repo in the subtitle; MR ones carry the kind's phrase in the title and the MR title in the body.
 - Atomic (`.tmp` + `rename`) and serialised writes, like `notices.json` and `ui.json`.
 - Tests with a temporary `ATRIL_HOME` and their own tmux socket; no `~/.claude.json`, no default tmux sessions, no real repos.
 

@@ -123,12 +123,12 @@ export interface NoticesDeps {
   events?: { merged: () => Promise<boolean>; found: (items: Found[]) => void }
 }
 
-type Work = { id: string; branch: string; repoId: string; jiraKey?: string }
+type Work = { id: string; branch: string; repoId: string; title?: string; jiraKey?: string }
 type WorkKind = 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'qa' | 'radar'
 /** The notices a person answers by answering the agent (V11, V18, V21). */
 const ANSWERED = new Set<NoticeKind>(['ask', 'done', 'idle', 'stuck', 'agent'])
-/** W177: a work is named by its Jira key, else its branch. */
-export const workName = (ws: { branch: string; jiraKey?: string }): string => ws.jiraKey || ws.branch
+/** V3: a work is named as the sidebar names it. */
+export const workName = (ws: { branch: string; title?: string; jiraKey?: string }): string => ws.title || ws.jiraKey || ws.branch
 
 /** V3: an end of turn says «Claude dice: » or is «Claude ha terminado»; anything else is a question. */
 export const kindOf = (text: string | undefined): 'ask' | 'done' =>

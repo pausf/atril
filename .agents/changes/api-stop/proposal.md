@@ -17,6 +17,7 @@ Found while building `chat-events`: when the plan runs out, the session expires 
 
 ### Session 2026-12-27
 - Q: which state? → A: «needs you», with why; `stopped` is for a process that is gone (assumed)
+- Q: a notice names the work by its branch and the sidebar by its title → A: by its title everywhere, then its Jira key, then its branch (assumed)
 - Q: does Automático go on by itself? → A: no: it would fail again and Claude Code has already retried. Going on when the plan refills is its own change (assumed)
 - Q: in the chat there is a card already → A: the one over the message box is not drawn there (assumed)
 
@@ -108,4 +109,4 @@ A cold reviewer ran the proofs, all green, and found six things; opening the app
 
 ## Checklist
 
-- [ ] the hook tells it and the window says it · Closes: W1684, W1685, W1686, W1687, W1688, AU20
+- [ ] the hook tells it and the window says it · Closes: W1684, W1685, W1686, W1687, W1688, AU20, V3

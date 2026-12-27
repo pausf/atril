@@ -104,6 +104,7 @@ export const ES: Record<string, string> = {
   'One': 'Uno',
   'Work view': 'Vista de trabajo',
   'All agents (⌘⇧A)': 'Todos los agentes (⌘⇧A)',
+  '1 workspace': '1 trabajo',
   '{n} workspaces': '{n} trabajos',
   'no activity': 'sin actividad',
   'no Libretto': 'sin Libretto',
