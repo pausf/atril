@@ -52,7 +52,7 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
   /** Kept as what was asked: it may be refused when nobody looks. */
   const [refused, setRefused] = useTold('refused')
   /** Who left while it was downloading, or reads a file, is not brought to it. */
-  const here = useRef(false)
+  const here = useRef<boolean>(undefined)
   useEffect(() => {
     here.current = !path
     return () => void (here.current = false)
@@ -151,7 +151,7 @@ function Still({ children }: { children: ReactNode }) {
 function useFiles(name: string): { files: FileFound[]; looking: boolean; filesWhy: string; again: () => void } {
   const t = useT()
   const { ask } = useContext(MacContext)
-  const [seen, setSeen] = useState<{ of: string; files: FileFound[]; why: string }>({ of: '', files: [], why: '' })
+  const [seen, setSeen] = useState<{ of: string; files: FileFound[]; why: string } | null>(null)
   const [round, setRound] = useState({})
   const wanted = name.length > 1 && !ADDRESS.test(name)
   useEffect(() => {
@@ -167,8 +167,8 @@ function useFiles(name: string): { files: FileFound[]; looking: boolean; filesWh
       clearTimeout(timer)
     }
   }, [ask, name, wanted, round, t])
-  const now = wanted && seen.of === name
-  return { files: now ? seen.files : [], looking: wanted && !now, filesWhy: now ? seen.why : '', again: useCallback(() => (setSeen({ of: '', files: [], why: '' }), setRound({})), []) }
+  const now = wanted && seen?.of === name ? seen : null
+  return { files: now?.files ?? [], looking: wanted && !now, filesWhy: now?.why ?? '', again: useCallback(() => (setSeen(null), setRound({})), []) }
 }
 
 /** PH47. */

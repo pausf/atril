@@ -14,7 +14,7 @@
     "check:fast": "node scripts/check.mjs --fast",
     "lint": "eslint .",
     "mutate": "node scripts/mutate.mjs",
-    "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac",
+    "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac --config electron-builder.config.cjs",
     "rebuild": "install-electron && electron-rebuild -f -w node-pty",
     "prepare": "git config core.hooksPath .githooks && (chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper 2>/dev/null || true)"
   },
