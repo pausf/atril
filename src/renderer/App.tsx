@@ -156,7 +156,7 @@ function Shell() {
     setAutoRun(undefined)
     setBotShown({})
     setPodAsked(undefined)
-    if (screen !== 'tasks') setLitTask(undefined)
+    setLitTask(undefined)
     if (screen === 'settings') return
     setJiraOpen(false)
     setReveal(undefined)

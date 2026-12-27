@@ -1,9 +1,10 @@
 import { EventEmitter } from 'node:events'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { until } from '../test/wait'
 import { checkFake, concatList, fakeShell, ffmpegArgs, launch, record } from './cdp-record.mjs'
 
 const made: string[] = []
@@ -171,6 +172,29 @@ describe('cdp-record', () => {
       )
     expect(seed).not.toHaveBeenCalled()
     expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('a screen that goes still is recorded as it ended', async () => {
+    const b64 = (s: string) => Buffer.from(s).toString('base64')
+    const cdp = Object.assign(new EventEmitter(), {
+      send: vi.fn(async (method: string) => {
+        // The compositor's last change never arrives as a frame: only a photo has it.
+        if (method === 'Page.startScreencast') cdp.emit('Page.screencastFrame', { data: b64('halfway'), sessionId: 1, metadata: { timestamp: Date.now() / 1000 } })
+        return method === 'Page.captureScreenshot' ? { data: b64('ended') } : {}
+      })
+    })
+    const page = { context: () => ({ newCDPSession: async () => cdp }) }
+    const photos = (): number => cdp.send.mock.calls.filter((c) => c[0] === 'Page.captureScreenshot').length
+    let files: string[] = []
+    const exec = vi.fn((_c: string, args: string[]) => {
+      const from = args[args.indexOf('-i') + 1]!
+      if (!from.endsWith('list.txt')) return
+      const list = readFileSync(from, 'utf8')
+      files = [...list.matchAll(/^file '(.*)'$/gm)].map((m) => readFileSync(m[1]!, 'utf8'))
+    })
+    await record(page, join(tmp(), 'demo'), () => until(() => photos() === 1), { exec, tmpRoot: tmp(), stillMs: 100 })
+    expect(files).toEqual(['halfway', 'ended', 'ended'])
+    expect(photos()).toBe(1)
   })
 
   it('record acks frames stops on failure and encodes', async () => {

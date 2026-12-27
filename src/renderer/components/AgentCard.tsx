@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
-import { RECOMMENDED } from '../../preload/recommended'
+import { unmarked, isRecommended } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
 import { useT } from '../ui'
 import { Icon } from './Icon'
@@ -240,9 +240,9 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     head = question.question
     if (!question.multiSelect)
       buttons = question.options.map((o, option) => ({
-        label: o.label.replace(RECOMMENDED, ''),
+        label: unmarked(o.label),
         description: o.description,
-        recommended: RECOMMENDED.test(o.label),
+        recommended: isRecommended(o.label),
         preview: o.preview,
         choice: { option, question: wait.next }
       }))
@@ -370,8 +370,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
             <ul className="ask-multi">
               {question.options.map((o, i) => (
                 <li key={i}>
-                  <span className="ask-label">{o.label.replace(RECOMMENDED, '')}</span>
-                  {RECOMMENDED.test(o.label) && <span className="ask-rec">{t('Recommended')}</span>}
+                  <span className="ask-label">{unmarked(o.label)}</span>
+                  {isRecommended(o.label) && <span className="ask-rec">{t('Recommended')}</span>}
                   {o.description && <span className="ask-desc">{o.description}</span>}
                 </li>
               ))}

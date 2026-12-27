@@ -15,7 +15,7 @@ interface Props {
   text: string
   disabled?: boolean
   onText: (text: string) => void
-  box: () => HTMLTextAreaElement | null
+  box: () => HTMLTextAreaElement
 }
 
 /** W1552–W1555: the requests the person keeps, at hand in every box where one is written. */
@@ -35,12 +35,11 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
     setOpen(false)
     setFilling(null)
     setDeleting(null)
-    setFailed(null)
   }
   /** The button that was pressed goes away or off: the keyboard stays in the panel, where Escape is heard. */
   const begin = (): void => {
     setFailed(null)
-    card.current?.focus()
+    card.current!.focus()
   }
   const read = (): void => {
     begin()
@@ -63,14 +62,14 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
   const put = (more: string): void => {
     onText(text.trim() === '' ? more : `${text.trimEnd()}\n${more}`)
     close()
-    box()?.focus()
+    box().focus()
   }
 
   useEffect(() => {
     if (!open) return
     read()
     const onDown = (e: MouseEvent): void => {
-      if (!root.current?.contains(e.target as Node)) close()
+      if (!root.current!.contains(e.target as Node)) close()
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -78,12 +77,10 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
 
   // The same when its view changes.
   useEffect(() => {
-    if (open && !filling && !deleting) card.current?.focus()
+    if (open && !filling && !deleting) card.current!.focus()
   }, [open, filling, deleting])
 
-  useEffect(() => {
-    if (disabled) close()
-  }, [disabled])
+  useEffect(close, [disabled])
 
   const written = name.trim()
   const long = text.trim().length > MAX_ASK
@@ -94,7 +91,7 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
     if (filling && filled) put(filling.text.replace(BLANK, (whole, b: string) => filling.answers.get(b.trim()) ?? whole))
   }
   const save = (): void => {
-    if (written && text.trim() && !long) keep(written, text.trim())
+    if (written) keep(written, text.trim())
   }
 
   return (
@@ -102,7 +99,7 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
       className="asks"
       ref={root}
       onBlur={(e) => {
-        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close()
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close()
       }}
       onKeyDown={(e) => {
         if (!open) return
@@ -113,7 +110,7 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
         e.stopPropagation()
         if (enter) return filling ? useFilled() : save()
         close()
-        button.current?.focus()
+        button.current!.focus()
       }}
     >
       <button ref={button} type="button" className="eff-chip" aria-haspopup="dialog" aria-expanded={open} disabled={disabled} title={t('Requests you keep to use again')} onClick={() => (open ? close() : setOpen(true))}>

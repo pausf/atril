@@ -5,6 +5,7 @@ import type { CiState, MrAiScore, MrMetrics, MrScore, MrScoreState, MrSize } fro
 import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { getLang, t } from '../lang'
+import { oneShot } from '../oneshot'
 import { atrilHome } from '../paths'
 import type { Runner } from '../run'
 import { networkText, statusText } from './mrs'
@@ -228,7 +229,7 @@ export function createScorer({ store, run, fetchImpl = fetch, target, emit, queu
     const m = metrics(diff)
     const lang = getLang()
     const { text, cut } = cutDiff(diff)
-    const args = ['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(lang, m)]
+    const args = oneShot('sonnet', SCHEMA, instruction(lang, m))
     const r = await run('claude', args, { input: text, timeoutMs: CLAUDE_MS, secret: true })
     // M16: a code or a fixed word, never Claude's own output.
     const fail = (detail: string | number): MrScoreState => ({ state: 'error', text: t('Claude could not score this MR ({detail})', { detail }) })
