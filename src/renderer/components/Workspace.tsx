@@ -165,8 +165,7 @@ export function Workspace({
     [id, setTabs]
   )
   const closeTab = (key: string): void => {
-    const opener = openers.current.get(`${id} ${key}`)?.deref()
-    openers.current.delete(`${id} ${key}`)
+    const opener = openers.current.get(`${id} ${key}`)!.deref()
     const after = drop(tabs, key)
     if (front && keyOf(front) === key) focusAt.current = () => (!frontOf(after) && opener instanceof HTMLElement && opener.isConnected ? opener : tabInFront())
     // Another one: only a focus that was on its tab has to go somewhere.
