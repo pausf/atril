@@ -282,6 +282,11 @@ function Shell() {
   // What else to do with the one opened, when a task asked for it; null, nothing is being opened.
   const [openingProject, setOpeningProject] = useState<{ then?: (id: string) => void } | null>(null)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
+  const taskIn = (repoId: string | undefined, text: string): void => {
+    setNewIn(repoId)
+    setOwnSeed({ text })
+    setDialog('task')
+  }
   const [startError, setStartError] = useState<string | Failed | null>(null)
   /** The palette's starting query; null while it is closed. */
   const [palette, setPalette] = useState<string | null>(null)
@@ -842,14 +847,10 @@ function Shell() {
               works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}
               onBot={showBot}
               onOpenWorkspace={openWorkspace}
-              onTask={(repoId, text) => {
-                setNewIn(repoId)
-                setOwnSeed({ text })
-                setDialog('task')
-              }}
+              onTask={taskIn}
             />
           )}
-          {screen === 'pods' && <Pods asked={podAsked} notices={notices.items} kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} />}
+          {screen === 'pods' && <Pods asked={podAsked} notices={notices.items} kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} onTask={taskIn} />}
           {screen === 'bots' && (
             <Bots
               shown={botShown}

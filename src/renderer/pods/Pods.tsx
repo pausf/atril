@@ -5,6 +5,7 @@ import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
+import { Changed } from './Changed'
 import { Looker } from './Looker'
 import { Trouble } from './Trouble'
 import { Why } from './Why'
@@ -15,7 +16,23 @@ const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 
-function Detail({ pod, got, why }: { pod: Pod; got: PodDetail | null; why: ReactNode }) {
+/** P60: from what fell to a task that says it. Mounted for one pod. */
+function ToTask({ onAsk }: { onAsk: () => Promise<void> }) {
+  const t = useT()
+  const [state, setState] = useState<{ asking?: true; failed?: string }>({})
+  const ask = (): void => {
+    setState({ asking: true })
+    void onAsk().catch((e: unknown) => setState({ failed: rejection(e) }))
+  }
+  if (state.failed !== undefined) return <Problem what={t('The task could not be written.')} fix={t('Try again')} onFix={ask} detail={state.failed} />
+  return (
+    <button type="button" className="btn" disabled={state.asking} onClick={ask}>
+      {state.asking ? t('Writing it…') : t('Create task')}
+    </button>
+  )
+}
+
+function Detail({ pod, got, changed, why, task }: { pod: Pod; got: PodDetail | null; changed: ReactNode; why: ReactNode; task: ReactNode }) {
   const t = useT()
   const now = Date.now()
   const at = (iso: string): string => (iso ? ago(t, Date.parse(iso) / 1000, now) : '')
@@ -25,7 +42,9 @@ function Detail({ pod, got, why }: { pod: Pod; got: PodDetail | null; why: React
       <p className="m">
         {[pod.ns, podState(t, pod), at(pod.since)].join(' · ')}
       </p>
+      {changed}
       {why}
+      {task}
       <h3>{t('Its last lines')}</h3>
       {!got ? (
         <p className="m">{t('Reading…')}</p>
@@ -56,7 +75,7 @@ function Detail({ pod, got, why }: { pod: Pod; got: PodDetail | null; why: React
 }
 
 /** The pods of a cluster, only read (P1): what is down on top and already open, what is well folded. */
-export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: PodsAsked | undefined; /** P40: where why something fell comes. */ notices: Notice[]; /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void }) {
+export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { asked?: PodsAsked | undefined; /** P40: where why something fell comes. */ notices: Notice[]; /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void; /** P60. */ onTask: (repoId: string | undefined, text: string) => void }) {
   const t = useT()
   const [all, setAll] = useState<Clusters | null>(null)
   const [round, setRound] = useState(0)
@@ -172,6 +191,11 @@ export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: Pods
     void window.atril.pods.why(cluster, p.ns, p.name).then(put, (e: unknown) => put({ error: t('Claude failed.'), detail: rejection(e) }))
   }
   const why = pod && whyOf(pod)
+  const toTask = async (p: Pod): Promise<void> => {
+    const known = whyOf(p)
+    const { project, text } = await window.atril.pods.brief(cluster, p.ns, p.name, known && known !== 'asking' && 'looks' in known ? `${known.looks}\n${known.first}` : undefined)
+    onTask(project, text)
+  }
   const trouble = all && 'trouble' in all ? all : wrong?.of === cluster ? wrong : null
   const now = Date.now()
   const isOn = (x: PodThing): boolean => watched.some((w) => same(w, x))
@@ -291,7 +315,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: Pods
               </section>
             )}
           </div>
-          {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} />}
+          {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed key={key} cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask key={key} onAsk={() => toTask(pod)} />} />}
         </div>
       )}
     </section>

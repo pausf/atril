@@ -10,7 +10,7 @@ import { oneShot } from '../oneshot'
 import { qaReport } from '../qa-report'
 import type { Runner } from '../run'
 import { callsTo, NotAllowed, Refused, type Call } from './act'
-import { createBranches } from './branches'
+import { createBranches, hosted } from './branches'
 import type { Queue } from './scores'
 
 const PUSH_MS = 120_000
@@ -94,7 +94,7 @@ function written(stdout: string, most: number): { title: string; body: string } 
 
 /** M89–M94: an MR from the branch of a work, against origin's default one. */
 export function createNewMr({ store, fetchImpl = fetch, run, queue }: NewMrDeps) {
-  const { look, hosted, git } = createBranches(run)
+  const { look, git } = createBranches(run)
   const at = (ws: WorkspaceView, ...args: string[]) => git('git', ['-C', ws.path, ...args])
 
   /** The branch as it is now, when an MR can come out of it. */
@@ -111,13 +111,13 @@ export function createNewMr({ store, fetchImpl = fetch, run, queue }: NewMrDeps)
   async function forgeOf(ws: WorkspaceView): Promise<Forge | NewMrRefusal> {
     const none = (): NewMrRefusal => ({ error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' })
     const [url, push] = await Promise.all([at(ws, 'remote', 'get-url', 'origin'), at(ws, 'remote', 'get-url', '--push', '--all', 'origin')])
-    const place = await hosted(url.stdout.trim())
+    const place = await hosted(url.stdout.trim(), run)
     const [host, ...path] = place.split('/')
     for (const forge of ['github', 'gitlab'] as const) {
       const secret = await store.readSecret(forge).catch(() => undefined)
       if (!secret?.['token']) continue
       if (new URL(forge === 'github' ? 'https://github.com' : (secret['site'] ?? 'https://gitlab.com')).hostname !== host) continue
-      for (const to of push.stdout.split('\n').filter(Boolean)) if ((await hosted(to)).toLowerCase() !== place.toLowerCase()) return { error: t('`origin` pushes to another place.') }
+      for (const to of push.stdout.split('\n').filter(Boolean)) if ((await hosted(to, run)).toLowerCase() !== place.toLowerCase()) return { error: t('`origin` pushes to another place.') }
       return { forge, project: path.join('/'), you: (await store.hasSecret(forge)).account, call: callsTo(forge, secret, fetchImpl, t('{forge} did not let the MR be created.', { forge: FORGE_NAME[forge] })) }
     }
     return none()

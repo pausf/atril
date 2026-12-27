@@ -11636,6 +11636,31 @@ p.ch-ev :is(span, code) {
 .pod-why .btn + p {
   margin-top: 8px;
 }
+.pod-change p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pod-change p + p {
+  margin-top: 4px;
+}
+.pod-change .m {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.pod-change ul {
+  margin: 8px 0 4px;
+  padding-left: 18px;
+}
+.pod-change li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.pod-change .linklike {
+  text-align: left;
+}
+.pod-detail > .btn {
+  margin-top: 10px;
+}
 .pods-why {
   display: inline-flex;
   align-items: center;

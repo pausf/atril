@@ -113,7 +113,7 @@ export function troubleOf({ code, stderr }: Pick<RunResult, 'code' | 'stderr'>):
   return 'other'
 }
 
-const wrong = (r: RunResult): PodsProblem => ({ trouble: troubleOf(r), detail: r.stderr.trim() })
+export const wrong = (r: RunResult): PodsProblem => ({ trouble: troubleOf(r), detail: r.stderr.trim() })
 
 export async function clusters(run: Runner): Promise<Clusters> {
   const [all, now] = await Promise.all([
@@ -134,7 +134,7 @@ export async function known(cluster: unknown, run: Runner): Promise<string> {
   return cluster
 }
 
-const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>
+export const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>
   run('kubectl', [...args, `--context=${cluster}`, '--request-timeout=15s'], { timeoutMs: LIMIT_MS })
 
 const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))

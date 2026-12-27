@@ -306,6 +306,8 @@ const api: AtrilApi = {
       ipcRenderer.on('atril:pods:changed', heard)
       return () => void ipcRenderer.off('atril:pods:changed', heard)
     },
+    change: (cluster, ns, of) => ipcRenderer.invoke('atril:pods:change', cluster, ns, of),
+    brief: (cluster, ns, name, said) => ipcRenderer.invoke('atril:pods:brief', cluster, ns, name, said),
     install: () => ipcRenderer.invoke('atril:pods:install')
   },
   mcp: {
