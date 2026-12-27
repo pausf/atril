@@ -19,8 +19,10 @@ The person runs several agents on their Mac and walks away from it. From the pho
 - Q: Installed app or web page? → A: a web page, opened by a QR and kept on the home screen (assumed: nothing to install or sign; the person said a PWA is fine).
 - Q: What does the phone go through? → A: a server of its own in main, that runs a closed list of the window's own handlers (assumed: the MCP door is for programs of this Mac and asks the person for leave; the phone is the person).
 - Q: How is it encrypted without HTTPS? → A: each body with AES-256-GCM and a key per phone that never travels in clear; in the page with `@noble/ciphers` (MIT), as browsers give `crypto.subtle` only to secure pages (assumed).
-- Q: What can go wrong with that? → A: the page itself arrives in clear, so somebody who controls the Wi-Fi could change it. It is said in Settings, and the door only opens at the address where the person opened it (assumed).
+- Q: What can go wrong with that? → A: the page itself arrives in clear, so any device of the same network that gets in between (not only the router) could change it, take that phone's key and, with it, write to the agents until the phone is removed. It is accepted for now, as the person asked for a local connection; Settings says it in those words, and the door only opens in the network where the person opened it (assumed; an HTTPS address ends it).
 - Q: Notices with the phone locked, or offline? → A: not now: a browser wants HTTPS for both (assumed; when Atril has an HTTPS address).
+- Q: What is the same network? → A: the same address of the Mac and the same router (its hardware address): an address alone repeats from one café to the next (assumed).
+- Q: Can a phone allow something Atril knows only by the name of its tool? → A: no: that is looked at on the Mac (assumed).
 - Q: What if what waits changes while the person reads it? → A: the answer goes with what was on screen, and one to something else is not given (assumed).
 
 ## Outcomes
@@ -47,7 +49,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 
 - (2026-12-27, phone) The phone is a web page served by the Mac on the local network over HTTP, each body encrypted with AES-256-GCM and a key per phone. No TLS, no cloud. Ceiling: the page itself travels in clear, so it is for a network one trusts; an HTTPS address replaces it.
 - (2026-12-27, phone) The phone runs only a closed list of operations, each over the window's own handler; widening it is a change with a contract.
-- (2026-12-27, phone) The code's key only serves to pair: the phone gets its own in the answer, encrypted. A photographed code is worth nothing afterwards.
+- (2026-12-27, phone) The code's key only serves to pair, once: the phone gets its own in the answer, encrypted. Ceiling: who has a photo of the code and also recorded the network while it was used can read that answer; a key agreement (X25519) replaces it if it ever matters.
 - (2026-12-27, phone) Fixed port 47801, and only on the address where the person turned it on; taken or gone is a trouble that is told, never another port or address.
 - (2026-12-27, phone) The key lives in the page's address after `#`, that browsers do not send: the icon on the home screen of an iPhone does not share the browser's storage.
 
@@ -62,15 +64,17 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 
 ### The Mac's side
 
-- **PH1** When the person turns the phone door on, the system shall listen on port 47801 of the Mac's address on its local network and on no other address, keep that it is on and at which address, and open again there when Atril starts; when it is turned off, it shall close the port and every connection. The address is the first private IPv4 (10/8, 172.16/12, 192.168/16) of an `en*` interface.
+- **PH1** When the person turns the phone door on, the system shall listen on port 47801 of the Mac's address on its local network and on no other address, keep that it is on and in which network (that address and the hardware address of its router), and open again there when Atril starts; when it is turned off, it shall close the port and every connection. The address is the first private IPv4 (10/8, 172.16/12, 192.168/16) of an `en*` interface.
   Proof: src/main/phone/server.test.ts "it opens where the person said and nowhere else"
-- **PH2** If the port is taken, the Keychain does not keep keys, or the Mac has no local address or another than the one it was turned on at, then the system shall listen on nothing and say which of the four it is (`taken`, `keychain`, `no-network`, `moved`); turning it on again while `moved` shall open it at the new address.
+- **PH2** If the port is taken, the Keychain does not keep keys, the Mac has no local network, or it is in another than the one the door was turned on in, then the system shall listen on nothing and say which of the four it is (`taken`, `keychain`, `no-network`, `moved`). It shall look at the network when Atril starts, when the Mac wakes and every 30 seconds while on, close at once when it is another and open by itself when it is back; turning it on again while `moved` shall open it in the new one.
   Proof: src/main/phone/server.test.ts "why it does not open is told"
+  Proof: src/main/phone/server.test.ts "in another network it closes, and opens when back"
 - **PH3** When the person asks for a code, the system shall make one that lasts 10 minutes, in place of the one before: an address `http://<ip>:47801/#c.<id>.<key>` with a random id of 16 bytes and key of 32. When a phone says hello with it, the system shall answer, encrypted under the code's key, an id and a key of its own, keep that phone with its name (its browser's word for it: iPhone, iPad, Android, or Phone), and the code shall serve no more: a second hello with it, or one after 10 minutes, shall be refused.
   Proof: src/main/phone/server.test.ts "a code pairs one phone, once"
-- **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, was sealed more than 60 seconds away from the Mac's clock, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; a body over 256 KB shall get 413 and any address but the page's and `/ask` 404.
+- **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock, or before the door last opened, it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; a body over 256 KB shall get 413 and any address but the page's and `/ask` 404.
   Proof: src/main/phone/server.test.ts "what is forged, old, repeated or too big runs nothing"
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer its result encrypted under that phone's key; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+  Proof: src/main/phone/server.test.ts "what was recorded before it opened again runs nothing"
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id, name and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts "only what is on the list is run"
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts "a key is never told twice"
@@ -78,7 +82,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
   Proof: src/main/phone/server.test.ts "a removed phone is out at once"
 - **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when), what each `needs-you` one waits for, and the person's language, and none of the works' folders, sessions or comments ids.
   Proof: src/main/phone/ops.test.ts "what the phone sees of each work"
-- **PH9** When a phone answers, the system shall read again what that work waits for and pass the answer on only if it is what the phone had on screen; if not, it shall answer `changed` and give nothing to the agent.
+- **PH9** When a phone answers or writes, the system shall read again what that work waits for and pass it on only if it is what the phone had on screen, also when that was nothing; if not, it shall answer `changed` and give nothing to the agent. It shall refuse to allow a tool of which only the name is known.
   Proof: src/main/phone/ops.test.ts "an answer to something else is not given"
 - **PH10** The page shall be one document with its code and styles inside, sent with a policy that lets it run only its own code and talk only to where it came from, and never be kept by a cache nor framed by another page.
   Proof: src/main/phone/server.test.ts "the page only runs its own code"
@@ -87,7 +91,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 
 ### Settings
 
-- **PH12** The «Phone» card shall have the switch, off by default; on, the phones paired, each with when it was last there and «Remove», and «Add a phone», which shows the code as a picture with a text for who cannot see it, that it lasts 10 minutes and serves for one phone, and goes away by itself when that phone comes in or the time passes. It shall say that it is for a network one trusts.
+- **PH12** The «Phone» card shall have the switch, off by default; on, the phones paired, each with when it was last there and «Remove», and «Add a phone», which shows the code as a picture with a text for who cannot see it, that it lasts 10 minutes and serves for one phone, and goes away by itself when a phone comes in, saying which one and with «Remove» beside it, or when the time passes. It shall say that it is for a network one trusts, as somebody in the same one could get in between and write to the agents.
   Proof: src/renderer/settings/phone.test.tsx "a phone is added and removed"
 - **PH13** If the door is in trouble, then the card shall say which of the four with one button that fixes it: «Try again», «Open Keychain Access», or, when the Mac has moved, «Open it here» and that the phones have to scan again.
   Proof: src/renderer/settings/phone.test.tsx "what is wrong with the door is said with one button"
@@ -98,18 +102,20 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
   Proof: src/renderer/phone/phone.test.tsx "the code becomes this phone's key"
 - **PH15** The works shall come in three groups, only those that have any: «Waiting for you», the longest wait first, «Working» and «The rest», each group's works by their latest line, the newest first. While the page is looked at it shall ask every 3 seconds, one request at a time; hidden, never; back in sight, at once.
   Proof: src/renderer/phone/phone.test.tsx "what waits goes first"
-- **PH16** A work that asks a question shall show it with its options, the recommended one picked beforehand, and «Answer»; one that asks permission, what it wants to run, whole, with «Allow» and «Don't allow» and nothing picked; one that ended its turn, «Go on». Questions with several answers or with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac or in other words.
+- **PH16** A work that asks a question shall show it with its options, the recommended one picked beforehand, and «Answer»; one that asks permission, the tool and the whole command or file, with «Allow» and «Don't allow» and nothing picked, and without «Allow», saying to look at it on the Mac, when only the tool's name is known; one that ended its turn, «Go on». Questions with several answers or with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac. A question shall also take the person's own words.
   Proof: src/renderer/phone/phone.test.tsx "a question is answered from the list"
 - **PH17** When an answer is on its way the system shall not take another press; when it lands the work shall leave «Waiting for you»; if it comes back `changed`, the page shall show what waits now and say that it changed; if it fails, it shall say so with «Try again» and keep what was picked.
   Proof: src/renderer/phone/phone.test.tsx "an answer that does not land is said"
 - **PH18** When a work is opened, the page shall show its latest messages, «Earlier messages» while there are more, what the agent did as one line per stretch, the same question as the list, a box to write and a button to pause a working agent or let a paused one go on; the phone's back gesture shall go back to the list.
   Proof: src/renderer/phone/phone.test.tsx "a conversation is read and written in"
-- **PH19** What is written and not sent, in a conversation or in a new task, shall be there after leaving that screen or closing the page, and be gone once sent.
+- **PH19** What is written and not sent in a conversation shall be there after leaving that screen or closing the page, and be gone once sent.
   Proof: src/renderer/phone/phone.test.tsx "what was being written is still there"
-- **PH20** «New task» shall ask what to do and in which project, the one used last picked beforehand, start it as «New task» does in Atril, and open its conversation; a refusal shall be told in Atril's words and lose nothing of what was written.
+- **PH20** «New task» shall ask what to do and in which project, the one used last picked beforehand, start it as «New task» does in Atril, and open its conversation; a refusal shall be told in Atril's words, with «In its own folder» when that gets past it, and lose nothing of what was written, that shall also be there after closing the page.
   Proof: src/renderer/phone/phone.test.tsx "a task is started from the phone"
 - **PH21** If the Mac does not answer, then the page shall say since when what is seen is from, keep it on screen, go on asking, and take the line away when it answers.
   Proof: src/renderer/phone/phone.test.tsx "without the Mac it says how old this is"
+- **PH22** If an answer cannot be opened with this phone's key as the answer to that very request, then the page shall show nothing of it and treat it as the Mac not answering; a 401 shall read as this phone not being connected; a `late` of more than 60 seconds shall say that the two clocks do not agree.
+  Proof: src/renderer/phone/ask.test.ts "only the answer to this question is believed"
 
 ## Approach
 
@@ -125,7 +131,8 @@ Electron 45, Node 24, React 19, electron-vite 6 on vite 8, vitest 5 (`unit` and 
 
 - **Envelope** (`seal.ts`, both ends the same bytes): `nonce(12) ‖ ciphertext ‖ tag(16)`, the additional data `<id>` for a request and `<id>\n<nonce of the request>` for its answer, so that an answer cannot be passed for another's. Main uses `node:crypto`; the page `managedNonce(gcm)` of `@noble/ciphers/aes.js`. A test seals with one and opens with the other.
 - **Request**: `POST /ask`, the body's first line the id in hex and the rest the envelope of `{ at, op, args }`. The answer, 200 with the envelope of `{ ok }`, `{ error }` or `{ changed }`. Nonces seen are kept for 2 minutes by phone.
-- **Clocks**: an answer to a request that is well sealed but out of time is the same 401; the page then says that the phone's clock and the Mac's do not agree if its own hello was good before. (A phone sets its clock by itself.)
+- **Clocks**: the nonces live in memory, so nothing sealed before the door last opened is run (PH4): a restart forgets none that matters. A phone that is a few seconds behind just asks again.
+- **Network**: `route -n get default` gives the router and `arp -n` its hardware address, through the `run` that main already uses; a timer of 30 s and Electron's `powerMonitor` ask again.
 - **Phones**: one entry `phones` of the secret store, a field per phone with `{ key, name, since }` as JSON; `last` is kept in memory. Where the door is and whether it is on: `phone.json`, like `mcp.json`.
 - **Address**: `os.networkInterfaces()`, injected; the server listens on that address only.
 - **Operations** (`ops.ts`): a table `op → { check, run }`. `now` joins `ws:list`, `status:list`, `activity:latest`, `status:wait` of those waiting, and the language. `answer` takes `{ work, choice, seen }`, reads `status:wait` again and compares with `isDeepStrictEqual` after passing both through JSON. `start` takes `{ project, text }`: branch from `slugBranch`, model and effort from `ui.startWith`, manual.
@@ -152,7 +159,8 @@ Electron 45, Node 24, React 19, electron-vite 6 on vite 8, vitest 5 (`unit` and 
 | Somebody who controls the Wi-Fi changes the page | accepted and told in Settings (PH12); only at the address the person chose (PH1) |
 | A yes to something else than what was read | PH9 |
 | The page says one thing and the window another | both read the same handlers (PH5, PH8) |
-| The Mac's address changes | `moved`, with its button, and pairing again (PH2, PH13) |
+| The Mac's address or network changes | it closes; `moved`, with its button, and pairing again (PH2, PH13) |
+| A false answer is shown to the person | each answer is tied to its request (PH22) |
 
 ### Validation and rollback
 
@@ -164,7 +172,7 @@ Time and nonces, although the body is encrypted: without them whoever records a 
 
 ## Checklist
 
-- [ ] a phone is paired, removed, and sees the works · Closes: PH1, PH2, PH3, PH4, PH5, PH6, PH7, PH8, PH10, PH11, PH12, PH13, PH14, PH15, PH21
+- [ ] a phone is paired, removed, and sees the works · Closes: PH1, PH2, PH3, PH4, PH5, PH6, PH7, PH8, PH10, PH11, PH12, PH13, PH14, PH15, PH21, PH22 (of PH5, `now`; each box adds its own to the list)
 - [ ] what waits is answered · waits on box 1 · Closes: PH9, PH16, PH17
-- [ ] a conversation is read and written in · waits on box 1 · Closes: PH18, PH19
+- [ ] a conversation is read and written in · waits on box 2 · Closes: PH18, PH19
 - [ ] a task is started · waits on box 3 · Closes: PH20
