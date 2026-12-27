@@ -122,7 +122,8 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   }
   const back = (): void => {
     flushSync(() => setSearching(null))
-    toSearch.current?.focus()
+    const to = toSearch.current ?? document.querySelector<HTMLElement>('.pods-in button')
+    to?.focus()
   }
   useEffect(() => {
     if (!asked) return
@@ -326,7 +327,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
       {!trouble && !mine && <p className="m" role="status">{!all || cluster ? t('Reading…') : t('Choose above which cluster to look at.')}</p>}
       {mine?.only && <p className="m">{t('Your user only sees its own namespace.')}</p>}
       {mine && pods.length === 0 && <p className="m">{t('There are no pods here.')}</p>}
-      {(spaces.length > 0 || gone.length > 0) && (
+      {(spaces.length > 0 || gone.length > 0 || searching) && (
         <div className="pods-in">
           <div>
             {spaces.map(({ ns, pods: here, down, bare, deploying }) => {

@@ -20,10 +20,11 @@ const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000)
 const pod = (name: string, state: Pod['state'] = 'well', of = 'api'): Pod => ({ ns: 'pay', name, of: `Deployment/${of}`, born: ago(60), state, reason: '', restarts: 0, since: ago(60), container: 'app', before: false })
 const fault = (over: Partial<PodFault> = {}): PodFault => ({ says: 'no pool', text: '{"msg":"no pool"}', trace: ['  at Pool.take'], times: 38, pods: 3, first: ago(50), last: ago(2), ...over })
 const said = (text: string, pod = 'api-7d-a', at = '2026-12-27T10:00:01.5Z'): PodLine => ({ at, pod, text })
-const answer = (over: Partial<PodLogs> = {}): PodLogs => ({ pods: 2, read: 2, more: false, wrong: [], groups: [fault(), fault({ says: 'once', text: 'once', trace: [], times: 1, pods: 1 })], lines: [said('No Pool here'), said('all well', 'api-7d-b')], ...over })
+const answer = (over: Partial<PodLogs> = {}): PodLogs => ({ pods: 2, read: 2, more: false, wrong: [], kinds: 2, groups: [fault(), fault({ says: 'once', text: 'once', trace: [], times: 1, pods: 1 })], lines: [said('No Pool here'), said('all well', 'api-7d-b')], ...over })
 
-async function boot(logs: (minutes: number) => Promise<PodLogs | PodsProblem> = async () => answer(), list: Pod[] = [pod('api-7d-a'), pod('api-7d-b'), pod('web-1', 'down', 'web')]) {
+async function boot(logs: (minutes: number) => Promise<PodLogs | PodsProblem> = async () => answer(), list: Pod[] = [pod('api-7d-a'), pod('api-7d-b'), pod('web-1', 'down', 'web')], onOpen?: typeof window.atril.notify.onOpen) {
   mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
+  if (onOpen) window.atril.notify.onOpen = onOpen
   const { pods } = window.atril
   vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop', 'other'], current: 'shop' })
   vi.mocked(pods.list).mockImplementation(async () => ({ pods: list, only: false }))
@@ -74,15 +75,31 @@ it('the errors of a service', async () => {
 
 it('only a choice closes the search', async () => {
   const list = [pod('api-7d-a'), pod('api-7d-b'), pod('web-1', 'down', 'web')]
-  const { user, into, panel } = await boot(undefined, list)
+  let press: Parameters<typeof window.atril.notify.onOpen>[0] = () => undefined
+  const { user, into, panel } = await boot(undefined, list, (cb) => {
+    press = cb
+    return () => undefined
+  })
   await into()
   // Its pod goes: the search stays.
   list.shift()
   await act(async () => void fireEvent(document, new Event('visibilitychange')))
   expect(screen.queryByRole('button', { name: /^api-7d-a/ })).toBeNull()
   expect(panel()).toBeTruthy()
+  // And when none is left, with what was typed.
+  const [b, web] = list.splice(0)
+  const box = within(panel()!).getByRole('searchbox')
+  await user.type(box, 'pool')
+  await act(async () => void fireEvent(document, new Event('visibilitychange')))
+  expect([screen.queryByRole('region', { name: 'pay' }), within(panel()!).getByRole('searchbox') === box]).toEqual([null, true])
+  list.push(b!, web!)
+  await act(async () => void fireEvent(document, new Event('visibilitychange')))
   await user.click(screen.getByRole('button', { name: /^web-1/ }))
   expect([panel(), screen.queryByRole('complementary', { name: 'web-1' })]).toEqual([null, expect.anything()])
+  await user.click(screen.getByRole('button', { name: /^api-7d-b/ }))
+  await into()
+  act(() => press({ kind: 'pod', cluster: 'shop', ns: 'pay', of: 'Deployment/web' }))
+  await waitFor(() => expect(panel()).toBeNull())
   await user.click(screen.getByRole('button', { name: /^api-7d-b/ }))
   await into()
   await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'other')
@@ -94,7 +111,7 @@ it('with no errors its lines are shown', async () => {
   const { into } = await boot(async () => answer({ groups: [], lines: Array.from({ length: 501 }, (_, i) => said(`line ${i}`)) }))
   const p = await into()
   expect(within(p).getByText('Ningún error en este tiempo.')).toBeTruthy()
-  expect([rows(p).length, rows(p)[0]]).toEqual([500, `${time}7d-aline 1`])
+  expect([rows(p).length, rows(p)[0]]).toEqual([500, `${time}aline 1`])
   expect(within(p).getByText('Las últimas 500 de 501 líneas')).toBeTruthy()
   cleanup()
   const none = await boot(async () => answer({ groups: [], lines: [] }))
@@ -110,7 +127,7 @@ it('a word is searched in every pod', async () => {
   await act(async () => waits[0]!(answer()))
   const box = within(p).getByRole('searchbox')
   await user.type(box, 'pool ')
-  expect(rows(p)).toEqual([`${time}7d-aNo Pool here`])
+  expect(rows(p)).toEqual([`${time}aNo Pool here`])
   expect([...p.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Pool '])
   expect(within(p).getByText('1 línea')).toBeTruthy()
   await user.clear(box)
@@ -134,27 +151,36 @@ it('a word is searched in every pod', async () => {
   expect(asked.mock.calls.map((c) => c[3])).toEqual([60, 360, 15])
   await act(async () => waits[2]!(answer({ lines: [said('pool of 15')] })))
   await act(async () => waits[1]!(answer({ lines: [said('pool of 360')] })))
-  expect(rows(p)).toEqual([`${time}7d-apool of 15`])
+  expect(rows(p)).toEqual([`${time}apool of 15`])
   expect(box).toHaveProperty('value', 'pool')
 
   // Read again, what there was stays until it comes.
   const again = within(p).getByRole('button', { name: 'Volver a leer' })
   await user.click(again)
-  expect([again.hasAttribute('disabled'), rows(p)]).toEqual([true, [`${time}7d-apool of 15`]])
+  await user.click(again)
+  expect([again.getAttribute('aria-disabled') === 'true', rows(p)]).toEqual([true, [`${time}apool of 15`]])
   await act(async () => waits[3]!(answer({ lines: [said('pool again')] })))
-  expect([again.hasAttribute('disabled'), rows(p), asked.mock.calls.at(-1)![3]]).toEqual([false, [`${time}7d-apool again`], 15])
+  expect([again.getAttribute('aria-disabled') === 'true', asked.mock.calls.length, rows(p), asked.mock.calls.at(-1)![3]]).toEqual([false, 4, [`${time}apool again`], 15])
+  // It was pressed: Escape is still heard.
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('complementary', { name: /^Registros/ })).toBeNull()
 })
 
 it('what is missing is said', async () => {
   let now: PodLogs | PodsProblem = answer({ pods: 14, read: 10, more: true })
   const { user, asked, into } = await boot(async () => now)
   const p = await into()
-  expect(within(p).getByText('Se han leído 10 de 14 pods.')).toBeTruthy()
+  expect(within(p).getByText('Se han leído los 10 pods más nuevos de 14.')).toBeTruthy()
   expect(within(p).getByText('Había más líneas de las que caben: se ven las últimas.')).toBeTruthy()
+  expect(within(p).queryByText(/errores distintos/)).toBeNull()
   const again = async (r: PodLogs | PodsProblem): Promise<void> => {
     now = r
     await user.click(within(p).getByRole('button', { name: 'Volver a leer' }))
   }
+  await again(answer({ kinds: 73 }))
+  expect(within(p).getByText('Hay 73 errores distintos: estos son los que más se repiten.')).toBeTruthy()
+  await again(answer({ pods: 0, read: 0, groups: [], lines: [] }))
+  expect([within(p).getByText('Ahora no tiene pods.'), within(p).queryByText(/No ha dicho/)]).toEqual([expect.anything(), null])
   await again(answer({ pods: 2, read: 1, wrong: ['one is forbidden', 'two'] }))
   const problem = p.querySelector<HTMLElement>('.problem')!
   expect(problem.textContent).toContain('Se han leído 1 de 2 pods.')
@@ -172,6 +198,8 @@ it('what is missing is said', async () => {
   now = answer()
   await user.click(within(p).getByRole('button', { name: 'Volver a comprobar' }))
   expect([rows(p).length, asked.mock.calls.length]).toEqual([2, before + 1])
+  // The button that was pressed is gone.
+  expect(document.activeElement).toBe(within(p).getByRole('searchbox'))
   asked.mockRejectedValueOnce(new Error('broken'))
   await user.click(within(p).getByRole('button', { name: 'Volver a leer' }))
   expect(p.querySelector('.problem')!.textContent).toContain('broken')

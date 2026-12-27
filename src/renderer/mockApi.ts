@@ -410,7 +410,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       change: vi.fn(async (): Promise<PodChange> => null),
       usage: vi.fn(async (): Promise<PodUsage> => ({ containers: [] })),
       rollouts: vi.fn(async (): Promise<PodRollout[]> => []),
-      logs: vi.fn(async (): Promise<PodLogs | PodsProblem> => ({ pods: 1, read: 1, more: false, wrong: [], groups: [], lines: [] })),
+      logs: vi.fn(async (): Promise<PodLogs | PodsProblem> => ({ pods: 1, read: 1, more: false, wrong: [], kinds: 0, groups: [], lines: [] })),
       brief: vi.fn(async (): Promise<PodBrief> => ({ text: 'api' })),
       install: vi.fn(async () => undefined)
     },

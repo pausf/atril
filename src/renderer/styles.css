@@ -11919,6 +11919,12 @@ p.ch-ev :is(span, code) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pod-said mark {
+  background: none;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline 2px var(--run);
+}
 .pod-said span {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

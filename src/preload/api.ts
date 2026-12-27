@@ -2031,6 +2031,8 @@ export interface PodLogs {
   read: number
   more: boolean
   wrong: string[]
+  /** How many different errors there were: `groups` are the ones that happen most. */
+  kinds: number
   groups: PodFault[]
   lines: PodLine[]
 }

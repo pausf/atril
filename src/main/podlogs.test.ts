@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { PodLogs } from '../preload/api'
-import { isError, podLogs, shapeOf } from './podlogs'
+import { podLogs, readingOf, shapeOf } from './podlogs'
 import type { Runner, RunResult } from './run'
 
 const NOW = Date.parse('2026-12-27T12:00:00Z')
@@ -44,7 +44,7 @@ it('the lines of every pod of a service', async () => {
   const end = ' --context=shop --request-timeout=15s'
   expect(k.asked.slice(1).sort()).toEqual([`logs api-old${rest} --previous${end}`, ...['old', 11, 10, 9, 8, 7, 6, 5, 4, 3].map((n) => `logs api-${n}${rest}${end}`)].sort())
   expect(k.most()).toBe(3)
-  expect(r).toEqual({ pods: 13, read: 10, more: false, wrong: [], groups: [], lines: [] })
+  expect(r).toEqual({ pods: 13, read: 10, more: false, wrong: [], kinds: 0, groups: [], lines: [] })
   for (const minutes of [15, 60, 360]) expect(await k.ask({ minutes })).toHaveProperty('lines')
 
   k.run.mockClear()
@@ -103,24 +103,27 @@ it('what cannot be read does not take the rest', async () => {
 
   expect(await kube([item('api-0'), item('api-1')], { 'api-0': said(denied), 'api-1': no(denied) }).ask()).toEqual({ trouble: 'not-allowed', detail: denied })
   expect(await kube(no('Unable to connect to the server: timeout'), {}).ask()).toMatchObject({ trouble: 'silent' })
-  expect(await kube([], {}).ask()).toEqual({ pods: 0, read: 0, more: false, wrong: [], groups: [], lines: [] })
+  expect(await kube([], {}).ask()).toEqual({ pods: 0, read: 0, more: false, wrong: [], kinds: 0, groups: [], lines: [] })
 })
 
 it('what counts as an error', () => {
   const yes = [
     '{"time":"x","level":"error","msg":"no pool"}', '{"severity": "CRITICAL"}', '{"levelname":"ERROR"}', '{"lvl":"fatal"}', '{"level":50,"msg":"pino"}', '{"message":"monolog","level":400,"level_name":"ERROR"}', 'level=err msg=x', 'time=1 level=panic',
     'ERROR could not connect', '[error] 7#7: upstream', 'app.CRITICAL: Uncaught', 'an error', 'Fatal: out of memory', 'panic: runtime', 'php ALERT now', 'EMERGENCY x',
-    'java.lang.NullPointerException: x', 'ValueError: 3', 'Uncaught Exception', 'App\\Pay\\CardException in x', '{"error":"timeout"}', 'level=high error'
+    'java.lang.NullPointerException: x', 'ValueError: 3', 'Uncaught Exception', 'App\\Pay\\CardException in x', '{"error":"timeout"}', 'level=high error',
+    'ERROR:  null value in column "id" violates not-null constraint', 'java.lang.NullPointerException: null', 'TypeError: null is not an object', 'KeyError: 0', 'error: none of the brokers are available', 'ERROR: 0 rows updated, expected 1',
+    'java.io.IOException: Broken pipe', 'PDOException: SQLSTATE[HY000]', 'OSError: [Errno 28]', 'EOFError', 'ERROR invalid isolation level: 3', 'ERROR could not set level: info', 'ERROR cannot apply log level=debug', '{"ctx":{"level":3},"level":"error","msg":"x"}', '2026-12-27 10:00:00.1 at="a b" level=error', '{"log.level":"error"}', '{"a":1} error',
+    `{"message":"Payment declined","context":"${'x'.repeat(2100)}","level":400}`
   ]
   const not = [
     '{"level":"info","msg":"retry after error"}', 'level=warning msg="error once"', '{"level":30,"msg":"error"}', '{"level":100,"msg":"error"}', '{"level":300,"msg":"fatal"}', '{"level":"debug","error":"x"}',
-    'terrors', 'error_count 3', 'GET /error 200', 'GET /api/error/3', 'error-page.html', '0 errors', '0 error', 'no error', 'without error', 'errors=0', 'error=0', 'error: null', '"error":null', '"error":""', '"error": false,', 'lastError: none', 'a critical alert was sent', 'onError(3)', 'ErrorBoundary', 'all well'
+    'terrors', 'error_count 3', 'GET /error 200', 'GET /api/error/3', 'error-page.html', '0 errors', '0 error', 'no error', 'without error', 'errors=0', 'error=0', 'error: null', '"error":null', '"error":""', '"error": false,', 'lastError: none', 'a critical alert was sent', 'onError(3)', 'ErrorBoundary', 'all well', '2026-12-27T10:00:00Z level=info msg="error once"', 'a="b c" level=info error', '{"levelname":"INFO","msg":"error"}', 'error=0 retries=3', '{"lastError":"x","level":"warn"}', 'error: null, status 3'
   ]
-  expect(yes.filter((l) => !isError(l))).toEqual([])
-  expect(not.filter(isError)).toEqual([])
+  expect(yes.filter((l) => !readingOf(l).bad)).toEqual([])
+  expect(not.filter((l) => readingOf(l).bad)).toEqual([])
   // One that is long is not slow.
   const from = performance.now()
-  for (const c of ['a', '0', 'error=', '"', ' ', 'a1-']) isError(c.repeat(2000 / c.length))
+  for (const c of ['a', '0', 'error=', '"', ' ', 'a1-', 'a=b=c ', 'a="b" ', '1 2:', 'Aa', '{"']) readingOf(c.repeat(2000 / c.length))
   expect(performance.now() - from).toBeLessThan(500)
 })
 
@@ -138,7 +141,7 @@ it('the same error is one', async () => {
     ['error in api-0', 'error in api-1']
   ] as const)
     expect(shapeOf(a, 'api-0'), a).toBe(shapeOf(b, 'api-1'))
-  for (const [a, b] of [['error in "orders"', 'error in "payments"'], ['error deadbeef', 'error feedface'], ['error of pay-service-v2-orders', 'error of buy-service-v2-orders']] as const) expect(shapeOf(a, 'p'), a).not.toBe(shapeOf(b, 'p'))
+  for (const [a, b] of [['error in "orders"', 'error in "payments"'], ['error deadbeef', 'error feedface'], ['error in Cafe::add', 'error in Cafe::dec'], ['error of pay-service-v2-orders', 'error of buy-service-v2-orders']] as const) expect(shapeOf(a, 'p'), a).not.toBe(shapeOf(b, 'p'))
 
   const k = kube([item('api-0'), item('api-1')], {
     'api-0': said(
@@ -147,7 +150,9 @@ it('the same error is one', async () => {
       line('api-0', '11:00:03', '  at old'),
       line('api-0', '11:00:05', 'ERROR once'),
       line('api-0', '11:00:06', 'fine'),
-      line('api-0', '11:00:07', '  of the fine one, error'),
+      line('api-0', '11:00:07', '  of the fine one'),
+      line('api-0', '11:00:07.5', ' [ERROR] Command failed'),
+      line('api-0', '11:00:07.6', '         so it did, error'),
       line('api-0', '11:00:09', '{"level":"error","message":"no card","id":4}')
     ),
     'api-1': said(
@@ -162,15 +167,20 @@ it('the same error is one', async () => {
   expect(groups.map((g) => [g.says, g.times, g.pods, g.first, g.last])).toEqual([
     ['ERROR no pool 2', 2, 2, '2026-12-27T11:00:02Z', '2026-12-27T11:00:04Z'],
     ['no card', 1, 1, '2026-12-27T11:00:09Z', '2026-12-27T11:00:09Z'],
+    [' [ERROR] Command failed', 1, 1, '2026-12-27T11:00:07.5Z', '2026-12-27T11:00:07.5Z'],
     ['ERROR once', 1, 1, '2026-12-27T11:00:05Z', '2026-12-27T11:00:05Z']
   ])
+  expect(groups[2]!.trace).toEqual(['         so it did, error'])
   expect(groups[1]!.text).toBe('{"level":"error","message":"no card","id":4}')
   expect([groups[0]!.trace.length, ...groups[0]!.trace.slice(0, 3)]).toEqual([30, '\tat Pool.take(Error.java:3)', 'Caused by: java.net.ConnectException', ' at n0'])
-  expect(groups[2]!.trace).toEqual([])
+  expect(groups[3]!.trace).toEqual([])
 
   const word = (i: number): string => String.fromCharCode(97 + (i % 26), 97 + Math.floor(i / 26))
   const lots = (await kube([item('api-0')], { 'api-0': said(...Array.from({ length: 60 }, (_, i) => line('api-0', `11:00:${10 + (i % 50)}`, `error ${word(i)}`)), line('api-0', '11:59:00', '{"level":"error","msg":7}')) }).ask()) as PodLogs
-  expect([lots.groups.length, lots.groups[0]!.says]).toEqual([50, '{"level":"error","msg":7}'])
+  expect([lots.kinds, lots.groups.length, lots.groups[0]!.says]).toEqual([61, 50, '{"level":"error","msg":7}'])
+  // Cut, its message is whole.
+  const long = (await kube([item('api-0')], { 'api-0': said(line('api-0', '11:00:00', `{"msg":"no card","context":"${'x'.repeat(3000)}","level":"error"}`), line('api-0', '11:00:01', `ERROR ${'x'.repeat(1993)}😀`)) }).ask()) as PodLogs
+  expect(long.groups.map((g) => [g.says.slice(0, 8), g.text.length])).toEqual([['ERROR xx', 1999], ['no card', 2000]])
 })
 
 it('another AI gets the last ones that have a text', async () => {
@@ -181,4 +191,34 @@ it('another AI gets the last ones that have a text', async () => {
   const odd = (await k.ask({ find: 'odd' })) as PodLogs
   expect([odd.lines.length, odd.lines[0]!.text, odd.groups[0]!.times]).toEqual([150, 'Odd 1', 150])
   expect(((await k.ask({ find: 'ODD 29' })) as PodLogs).lines.map((l) => l.text)).toEqual(['Odd 29', 'Odd 291', 'Odd 293', 'Odd 295', 'Odd 297', 'Odd 299'])
+})
+
+it('what kubectl says in place of the lines is why they are missing', async () => {
+  const gone = 'unable to retrieve container logs for containerd://0123abc'
+  const k = kube([item('api-0', { restarts: 1 }), item('api-1')], { 'api-0': said(`[pod/api-0/app] ${gone}`, line('api-0', '11:00:00', 'well', 'proxy')), 'api-0 before': said(`[pod/api-0/app] ${gone}`), 'api-1': said() })
+  const r = (await k.ask()) as PodLogs
+  expect([texts(r), r.wrong, r.read]).toEqual([['well'], [gone], 2])
+  const before = (await kube([item('api-0', { restarts: 1 })], { 'api-0 before': said(`[pod/api-0/app] ${gone}`) }).ask()) as PodLogs
+  expect([before.lines, before.wrong]).toEqual([[], []])
+})
+
+it('one that cannot be read now is still told by what it said before', async () => {
+  const r = (await kube([item('api-0', { restarts: 1 })], { 'api-0': no('Error from server: refused'), 'api-0 before': said(line('api-0', '11:00:00', 'ERROR the reason')) }).ask()) as PodLogs
+  expect([texts(r), r.pods, r.read, r.wrong]).toEqual([['ERROR the reason'], 1, 0, ['Error from server: refused']])
+})
+
+it('a session that ends stops the rest, and only that is of the cluster', async () => {
+  const loud = { exec: { command: 'kubelogin', args: ['get-token'] } }
+  const five = Array.from({ length: 5 }, (_, i) => item(`api-${i}`, { born: `2026-12-27T10:1${9 - i}:00Z` }))
+  const out = kube(five, Object.fromEntries(five.map((_, i) => [`api-${i}`, no('error: You must be logged in to the server (Unauthorized)')])), loud)
+  expect(await out.ask()).toMatchObject({ trouble: 'signed-out' })
+  expect(out.asked).toHaveLength(2)
+  await out.ask()
+  expect(out.asked).toHaveLength(2)
+
+  // One that does not answer for its lines says nothing of the cluster: it is asked again.
+  const slow = kube([item('api-0')], { 'api-0': { code: 124, stdout: '', stderr: '' } }, loud)
+  expect(await slow.ask()).toEqual({ trouble: 'silent', detail: 'kubectl: 124' })
+  await slow.ask()
+  expect(slow.asked).toHaveLength(4)
 })
