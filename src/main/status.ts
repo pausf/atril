@@ -13,7 +13,7 @@ import { orProblem, readState, StateError } from './state'
 import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
-import { RECOMMENDED } from '../preload/recommended'
+import { unmarked, isRecommended } from '../preload/recommended'
 import { takesText } from '../preload/takes-text'
 import { kindOf } from './notices'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
@@ -692,11 +692,11 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
     if (kind === 'question') {
       const questions = questionsOf(file)
       if (questions.length === 0 || questions.some((q) => q.multiSelect || q.options.length === 0)) return state
-      const picks = questions.map((q) => Math.max(0, q.options.findIndex((o) => RECOMMENDED.test(o.label))))
+      const picks = questions.map((q) => Math.max(0, q.options.findIndex((o) => isRecommended(o.label))))
       for (const [question, option] of picks.entries())
         if ('error' in (await answerAgent(ws.id, { option, question }, run))) return state
       a.answered = file.at
-      decided.set(ws.session, { text: `Decidió: ${picks.map((o, i) => questions[i]!.options[o]!.label.replace(RECOMMENDED, '')).join(' · ')}`, ...(await newestLine(ws.session)) }) // i18n-ignore: an activity line, localised when shown
+      decided.set(ws.session, { text: `Decidió: ${picks.map((o, i) => unmarked(questions[i]!.options[o]!.label)).join(' · ')}`, ...(await newestLine(ws.session)) }) // i18n-ignore: an activity line, localised when shown
       decidedListeners.forEach((cb) => cb())
       return 'working'
     }

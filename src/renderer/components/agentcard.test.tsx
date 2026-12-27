@@ -126,8 +126,8 @@ describe('agent card', () => {
     vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
     const ask = (question: string): AgentWait => ({ kind: 'question', questions: [q(question, [['Corto', 'uno'], ['Largo']])], next: 0, idle: false })
     const api = mockApi({
-      workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3'), workspace('aaaaaaa4', 'PF-4'), workspace('aaaaaaa5', 'PF-5'), workspace('aaaaaaa6', 'PF-6')],
-      states: { aaaaaaa1: 'working', aaaaaaa2: 'needs-you', aaaaaaa3: 'needs-you', aaaaaaa4: 'needs-you', aaaaaaa5: 'needs-you', aaaaaaa6: 'needs-you' },
+      workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3'), workspace('aaaaaaa4', 'PF-4'), workspace('aaaaaaa5', 'PF-5'), workspace('aaaaaaa6', 'PF-6'), workspace('aaaaaaa7', 'PF-7')],
+      states: { aaaaaaa1: 'working', aaaaaaa2: 'needs-you', aaaaaaa3: 'needs-you', aaaaaaa4: 'needs-you', aaaaaaa5: 'needs-you', aaaaaaa6: 'needs-you', aaaaaaa7: 'needs-you' },
       activity: {
         aaaaaaa1: [{ at: 5, kind: 'read', text: 'Leyendo a.ts' }],
         aaaaaaa2: [{ at: 5, kind: 'asks', text: 'Te pregunta: ¿Cómo seguimos?' }]
@@ -137,7 +137,8 @@ describe('agent card', () => {
         aaaaaaa3: { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false },
         aaaaaaa4: { kind: 'turn-end', questions: [], next: 0, idle: false },
         aaaaaaa5: { ...ask('¿Ya?'), next: 1 },
-        aaaaaaa6: { kind: 'question', questions: [q('¿Cuáles?', [['A'], ['B']], true)], next: 0, idle: false }
+        aaaaaaa6: { kind: 'question', questions: [q('¿Cuáles?', [['A'], ['B']], true)], next: 0, idle: false },
+        aaaaaaa7: { kind: 'question', questions: [], next: 0, idle: false }
       }
     })
     render(createElement(App))
@@ -153,6 +154,8 @@ describe('agent card', () => {
     expect(line('PF-4')!.textContent).toBe('Ha terminado su turno')
     expect(line('PF-5')!.textContent).toBe('Enviado')
     expect(line('PF-6')!.textContent).toBe('¿Cuáles?')
+    // A question that could not be read is still one, not an answer sent.
+    expect(line('PF-7')!.textContent).toBe('Te pregunta algo')
     expect(line('PF-1')).toBeNull()
     // Under a question, its state in words; any other thing is said once.
     const says = (n: number): string | undefined => item(`PF-${n}`).querySelector('.ws-says')?.textContent
