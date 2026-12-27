@@ -62,9 +62,12 @@ async function open(chat: Record<string, ChatPage>, more: Opts = {}, stored?: Ui
 
 describe('chat', () => {
   it('the centre shows the conversation', async () => {
-    const steps = [step('Read', 'a.ts'), step('Read', 'b.ts'), step('Bash', 'npm test', true), step('Odd')]
+    const steps = [step('Read', 'a.ts'), step('Read', 'b.ts'), step('BashOutput', 'b1', true), step('Odd')]
+    const ran = [{ ...step('Bash', 'npm test', true), command: 'npm test', out: '1 roja' }]
+    // Among the steps it is neither counted nor listed; alone, there is no line.
+    steps.splice(1, 0, ...ran)
     const { user, pick } = await open({
-      aaaaaaa1: page([person('1', 'arregla **esto**'), agent('2', 'Ya **voy**'), { id: '3', at, kind: 'did', steps }, { id: '4', at, kind: 'cut' }, { id: '5', at, kind: 'person', text: 'La primera', asked: '¿Cuál?' }]),
+      aaaaaaa1: page([person('1', 'arregla **esto**'), agent('2', 'Ya **voy**'), { id: '3', at, kind: 'did', steps }, { id: '4', at, kind: 'cut' }, { id: '6', at, kind: 'did', steps: ran }, { id: '5', at, kind: 'person', text: 'La primera', asked: '¿Cuál?' }]),
       aaaaaaa2: page([agent('9', 'lo de antes')])
     })
     await waitFor(() => expect(texts()).toEqual(['arregla **esto**', 'Ya voy', '2112 archivos leídos · 1 comando · 1 paso más1 ha fallado', 'Aquí se resumió la conversación', '¿Cuál?La primera']))
@@ -75,7 +78,12 @@ describe('chat', () => {
     // Who says it is not told by the side it is on alone.
     expect(within(talk()).getAllByRole('article').map((e) => e.getAttribute('aria-label'))).toEqual(['Tú', 'El agente', 'Tú'])
     await user.click(did.querySelector('summary')!)
-    expect([did.open, [...did.querySelectorAll('li')].map((l) => l.textContent)]).toEqual([true, ['Read a.ts', 'Read b.ts', 'Bash npm testha fallado', 'Odd ']])
+    expect([did.open, [...did.querySelectorAll('li')].map((l) => l.textContent)]).toEqual([true, ['Read a.ts', 'Read b.ts', 'BashOutput b1ha fallado', 'Odd ']])
+    const consoles = within(talk()).getAllByRole('group', { name: 'Comandos' })
+    expect([consoles.map((c) => c.querySelector('.con-out')!.textContent), did.nextElementSibling]).toEqual([['1 roja', '1 roja'], consoles[0]])
+    // What is copied is what was run.
+    await user.click(within(consoles[0]!).getByRole('button', { name: 'Copiar' }))
+    expect(await navigator.clipboard.readText()).toBe('npm test')
     // A stopped work keeps its conversation, under the way back.
     await pick('PF-2')
     await waitFor(() => expect(texts()).toEqual(['lo de antes']))

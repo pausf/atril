@@ -13,6 +13,10 @@
   --fill: #ececf1;
   --main: #2558b8;
   --on-main: #ffffff;
+  --con-bg: #16161a;
+  --con-text: #d1d1d6;
+  --con-sub: #9a9aa0;
+  --con-bad: #e59b94;
   --face-blue: #3b82e0;
   --face-orange: #d9741a;
   --face-green: #1f9d63;
@@ -443,6 +447,89 @@ button {
   margin: 10px 4px;
   color: var(--sub);
   font-size: 14px;
+}
+/* PH61: the commands of a stretch, as in a terminal: dark in both themes. */
+.con {
+  margin: 10px 0;
+  padding: 6px 0;
+  border-radius: 14px;
+  background: var(--con-bg);
+  color: var(--con-text);
+  font: 13px/1.6 ui-monospace, Menlo, monospace;
+}
+.con pre {
+  min-width: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  overflow-x: auto;
+  white-space: pre;
+  font: inherit;
+}
+.con code {
+  font: inherit;
+}
+.con-one {
+  padding: 5px 12px;
+}
+.con-run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.con-run pre {
+  flex: 1;
+}
+.con-sign,
+.con-more,
+.con-out,
+.con button {
+  color: var(--con-sub);
+}
+.con-more {
+  display: block;
+  margin: 0;
+}
+.con button {
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+}
+.con > .con-more {
+  margin-left: 12px;
+}
+.con button:hover {
+  color: var(--con-text);
+}
+.con .con-out {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.con-bad,
+.con-failed :is(.con-sign, .con-out) {
+  color: var(--con-bad);
+}
+.con :focus-visible {
+  outline-color: var(--con-text);
+}
+.con-going {
+  flex: none;
+}
+.con-going svg {
+  animation: ph-turn 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .con-going svg {
+    animation: none;
+  }
 }
 .ph-why:not(:empty) {
   padding: 10px 18px;

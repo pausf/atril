@@ -18,6 +18,8 @@ export function countOf(t: T, steps: ChatStep[]): { icon: IconName; n: number; w
   for (const s of steps) counts[KINDS.findIndex((k) => k.of.test(s.name))]! += 1
   return KINDS.flatMap((k, i) => (counts[i] === 0 ? [] : [{ icon: k.icon, n: counts[i]!, words: k.say(t, counts[i]!) }]))
 }
+/** W1467: the commands, which have their console, apart from the rest. */
+export const apart = (steps: ChatStep[]): { ran: ChatStep[]; rest: ChatStep[] } => ({ ran: steps.filter((s) => s.command !== undefined), rest: steps.filter((s) => s.command === undefined) })
 export function didLabel(t: T, steps: ChatStep[]): string {
   const said = countOf(t, steps).map((c) => c.words).join(' · ')
   return said.charAt(0).toUpperCase() + said.slice(1)

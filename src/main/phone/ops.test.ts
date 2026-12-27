@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { expect, it, vi } from 'vitest'
+import { userHome } from '../paths'
 import { OPS } from './ops'
 
 const work = (id: string, over = {}) => ({ id, repoId: 'shop-web', branch: `fix/${id}`, path: '/Users/me/shop', session: 's', paneId: '%1', baseCommit: 'abc', mode: 'worktree', agent: 'claude', jiraComments: { a: '1' }, alive: true, ...over })
@@ -189,6 +190,37 @@ it('nothing says where things are on the Mac', async () => {
     cursor: 'c'
   })
   expect(await page({ unreadable: `${home}/x.jsonl` })).toEqual({ unreadable: '' })
+})
+
+it('the commands go to the phone without where the work is', async () => {
+  const home = userHome()
+  const ran = (command: string, over: object = {}) => ({ name: 'Bash', arg: command, failed: false, command, ...over })
+  const lines = (n: number): string => Array.from({ length: n }, (_, i) => `l${i + 1}`).join('\n')
+  const steps = [
+    ran('one', { out: 'x' }),
+    ran('one', { out: 'x', failed: true }),
+    { name: 'Read', arg: `${home}/wt/a.ts`, failed: false },
+    ran(`cd ${home}/wt && node ${home}/wt/b.mjs ${home}/c`, { out: `${home}/wt/d.ts\n${home}/e`, more: 2 }),
+    ran('long', { out: `${lines(9)}`, more: 4, cut: true }),
+    ran('wide', { out: `a\n${'y'.repeat(1001)}` }),
+    ran('going')
+  ]
+  const sent = (works: unknown) => OPS.get('page')!.run(goes({ 'ws:list': works, 'chat:page': { messages: [{ id: '1', at: '', kind: 'did', steps }], more: false, cursor: '' } }), ...(['w1', ''] as never[]))
+  const bare = { name: 'Bash', arg: '', failed: false }
+  const got = (await sent([{ id: 'w0', path: '/other' }, { id: 'w1', path: `${home}/wt` }])) as { messages: { steps: object[] }[] }
+  expect(got.messages[0]!.steps).toStrictEqual([
+    { ...bare, command: 'one', lost: true },
+    { ...bare, failed: true, command: 'one', out: 'x' },
+    { name: 'Read', arg: '', failed: false },
+    { ...bare, command: 'cd . && node b.mjs ~/c', lost: true },
+    { ...bare, cut: true, command: 'long', out: lines(9).slice(3), more: 5 },
+    { ...bare, command: 'wide', out: 'y'.repeat(1000), more: 1 },
+    { ...bare, command: 'going' }
+  ])
+  const near = steps.slice(3, 4)
+  steps.splice(0, 9, ...near)
+  expect(await sent([{ id: 'w1', path: `${home}/wt` }])).toMatchObject({ messages: [{ steps: [{ out: 'd.ts\n~/e', more: 2 }] }] })
+  expect(await sent({ problem: { error: 'no' } })).toMatchObject({ messages: [{ steps: [{ command: 'cd ~/wt && node ~/wt/b.mjs ~/c' }] }] })
 })
 
 it('a task is started as New task does', async () => {

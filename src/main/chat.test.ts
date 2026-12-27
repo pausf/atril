@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ChatMessage, ChatNews, ChatPage } from '../preload/api'
+import type { ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
 import { chatPage, followChat, serveChat } from './chat'
 import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
@@ -142,6 +142,78 @@ describe('chat', () => {
     const { messages } = ok(await chatPage('w1'))
     expect(new Set(messages.map((m) => m.id)).size).toBe(messages.length)
     expect(messages.every((m) => m.at === at)).toBe(true)
+  })
+
+  const did = async (cursor?: string): Promise<ChatStep[]> => ok(await chatPage('w1', cursor)).messages.flatMap((m) => (m.kind === 'did' ? m.steps : []))
+  const gave = (id: string, content: unknown, isError = false): string => said([{ type: 'tool_result', tool_use_id: id, content, is_error: isError }])
+  const bash = (id: string, command: unknown = id): Line => use(id, 'Bash', { command })
+  const rows = (from: number, to: number): string => Array.from({ length: to - from + 1 }, (_, i) => `l${from + i}`).join('\n')
+
+  it('a command comes whole, with the end of what it answered', async () => {
+    const step = (command: string, more: object = {}) => ({ name: 'Bash', arg: command.replace(/\s+/g, ' ').trim(), failed: false, command, ...more })
+    write(
+      agent(bash('a', ' ls\n  -l '), bash('b'), bash('c'), bash('d'), bash('e'), bash('f'), use('r', 'Read', { file_path: 'x' }), use('n', 'Bash', { command: 5 }), use('o', 'Odd', { command: 'x' })),
+      gave('a', '\x1b[32mgreen\x1b[0m\x1b]0;title\x07 \x1b]8;;u\x1b\\link\r\n10%\r20%\ttab\x07\n\n'),
+      gave('b', [{ type: 'text', text: rows(1, 20) }, { type: 'image' }, { type: 'text', text: rows(21, 31) }], true),
+      gave('c', `short\n${'x'.repeat(3000)}`),
+      gave('d', ''),
+      gave('e', undefined),
+      gave('r', 'a file'),
+      gave('n', 'x')
+    )
+    expect(await did()).toStrictEqual([
+      step(' ls\n  -l ', { out: 'green link\n10%\n20%\ttab' }),
+      step('b', { failed: true, out: rows(2, 31), more: 1 }),
+      step('c', { out: 'x'.repeat(3000), more: 1 }),
+      step('d', { out: '' }),
+      step('e', { out: '' }),
+      step('f'),
+      { name: 'Read', arg: 'x', failed: false },
+      { name: 'Bash', arg: '', failed: false },
+      { name: 'Odd', arg: 'x', failed: false }
+    ])
+    write(agent(bash('w', 'w'.repeat(20_000)), bash('x', 'x'.repeat(20_001))))
+    expect((await did()).map((s) => [s.command!.length, s.cut])).toEqual([[20_000, undefined], [20_000, true]])
+  })
+
+  it('an answer in a later page finds its command', async () => {
+    const ids = Array.from({ length: 7 }, (_, i) => `c${i}`)
+    // The page starts between the commands and what they answered.
+    write(agent(...ids.map((id) => bash(id))), agent(use('r', 'Read', {})), ...Array.from({ length: 60 }, (_, i) => text(`t${i}`)), gave('c0', rows(1, 40)), gave('c1', 'y'.repeat(1001)), ...ids.slice(2).map((id) => gave(id, id, id === 'c6')), gave('r', 'z'))
+    const last = ok(await chatPage('w1'))
+    const { outs, ended } = JSON.parse(last.cursor)
+    expect([Object.keys(outs), ended]).toEqual([ids.slice(0, 5), ['c5', 'c6', 'r']])
+    const before = ok(await chatPage('w1', last.cursor))
+    expect((await did(last.cursor)).map((s) => ({ ...s, command: '', arg: '', name: '' }))).toStrictEqual([
+      { failed: false, out: rows(11, 40), more: 10 },
+      { failed: false, out: 'y'.repeat(1000) },
+      ...ids.slice(2, 5).map((id) => ({ failed: false, out: id })),
+      { failed: false, lost: true },
+      { failed: true, lost: true },
+      { failed: false }
+    ].map((s) => ({ ...s, command: '', arg: '', name: '' })))
+    // What found nobody goes no further back.
+    expect(JSON.parse(before.cursor)).toMatchObject({ outs: {}, ended: [] })
+    const from = { ino: statSync(file).ino, at: statSync(file).size }
+    const loose = (cursor: object): Promise<ChatStep[]> => did(JSON.stringify({ ...from, at: JSON.parse(last.cursor).at, ...cursor }))
+    expect((await loose({ outs: { c0: { out: 5 }, c1: { out: 'o', more: 'x' }, c2: { out: 'o', more: 3 }, c3: null }, ended: [4, 'c4'] })).slice(0, 5).map((s) => [s.out, s.more, s.lost])).toEqual([[undefined, undefined, undefined], ['o', undefined, undefined], ['o', 3, undefined], [undefined, undefined, undefined], [undefined, undefined, true]])
+    expect((await loose({ outs: 'no', ended: 5 }))[0]!.out).toBeUndefined()
+  })
+
+  it('a command that gets its answer comes again', async () => {
+    write(said('go'), agent(bash('a')))
+    const news: ChatNews[] = []
+    holdClock()
+    const stop = followChat('w1', (n) => news.push(n), 10)
+    await round(10)
+    appendFileSync(file, gave('a', 'done'))
+    await round(10)
+    await round(10)
+    stop()
+    const [first, then] = news as [{ page: Exclude<ChatPage, { unreadable: string }> }, { messages: ChatMessage[] }]
+    expect(first.page.messages[1]).toMatchObject({ kind: 'did', steps: [{ command: 'a' }] })
+    expect(then.messages).toEqual([{ ...first.page.messages[1], steps: [{ name: 'Bash', arg: 'a', failed: false, command: 'a', out: 'done' }] }])
+    expect(news).toHaveLength(2)
   })
 
   it('a field of another type gives nothing', async () => {

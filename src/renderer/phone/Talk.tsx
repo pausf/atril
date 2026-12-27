@@ -2,7 +2,8 @@ import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from
 import type { ChatMessage, ChatPage, ContextReading, QuickAnswer } from '../../preload/api'
 import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
 import { filesIn } from '../../preload/words'
-import { didLabel } from '../chat/did'
+import { Console } from '../chat/Console'
+import { apart, didLabel } from '../chat/did'
 import { Markdown, OpenWeb } from '../chat/Markdown'
 import { CompactIcon } from '../components/CompactIcon'
 import { Icon } from '../components/Icon'
@@ -37,6 +38,7 @@ export function Talk({ work }: { work: PhoneWork }) {
   useFollowed<ChatPage>('page', [id, ''], useCallback((r) => void ('ok' in r && setPage((was) => joined(was, r.ok))), []))
 
   const messages = page && 'messages' in page ? page.messages : []
+  const lastDid = messages.findLast((m) => m.kind === 'did')?.id
   const mine = messages.filter((m) => m.kind === 'person')
   const going = sent.filter((s) => !mine.slice(s.after).some((m) => one(m.text) === one(s.text)))
   useLayoutEffect(() => {
@@ -89,7 +91,7 @@ export function Talk({ work }: { work: PhoneWork }) {
         )}
         <OpenWeb.Provider value={openWeb}>
           {messages.map((m) => (
-            <Message key={m.id} m={m} />
+            <Message key={m.id} m={m} runs={work.state === 'working' && m.id === lastDid} />
           ))}
         </OpenWeb.Provider>
         {going.map((s, n) => (
@@ -147,12 +149,40 @@ function joined(was: ChatPage | null, last: ChatPage): ChatPage {
   return from < 1 ? last : { ...was, messages: [...was.messages.slice(0, from), ...last.messages] }
 }
 
+/** PH61: over plain http the page has no clipboard, but what is selected can be copied. */
+async function copied(text: string): Promise<boolean> {
+  const was = document.activeElement as HTMLElement
+  const field = document.createElement('textarea')
+  field.value = text
+  field.readOnly = true
+  field.className = 'ph-only'
+  document.body.append(field)
+  field.focus({ preventScroll: true })
+  field.select()
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    field.remove()
+    was.focus()
+  }
+}
+
 const Message = memo(
-  function Message({ m }: { m: ChatMessage }) {
+  function Message({ m, runs }: { m: ChatMessage; /** Its commands without an answer go on. */ runs: boolean }) {
     const t = useT()
     if (m.kind === 'cut') return <p className="ph-did">{t('The conversation was summarised here')}</p>
     if (m.kind === 'agent') return <Markdown text={m.text} />
-    if (m.kind === 'did') return <p className="ph-did">{didLabel(t, m.steps)}</p>
+    if (m.kind === 'did') {
+      const { ran, rest } = apart(m.steps)
+      return (
+        <>
+          {rest.length > 0 && <p className="ph-did">{didLabel(t, rest)}</p>}
+          <Console steps={ran} runs={runs} copy={copied} />
+        </>
+      )
+    }
     const { words, paths } = filesIn(m.text)
     return (
       <div className="ph-me" role="article" aria-label={t('You@@speaker')}>
@@ -166,7 +196,7 @@ const Message = memo(
     )
   },
   // Every reading brings them all again: only what changed is drawn.
-  (a, b) => JSON.stringify(a.m) === JSON.stringify(b.m)
+  (a, b) => a.runs === b.runs && JSON.stringify(a.m) === JSON.stringify(b.m)
 )
 
 /** PH19: `name`, of what is being written. */
