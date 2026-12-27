@@ -1,7 +1,6 @@
 # mcp-acts
 
 Tracker: none
-Queued: 2026-12-26
 Targets: mcp
 Durable decisions: the four in Prior decisions below
 
@@ -149,7 +148,8 @@ The leave is kept in main, not in the window: closing the window must not lose w
 
 ## Checklist
 
-- [ ] another AI does what Atril does, behind its own switch, and what goes out waits for the person · Closes: MC8, MC13, MC14, MC15, MC16, MC17, MC18, MC19, MC20, MC21, MC22, MC23
+- [x] another AI does what Atril does, behind its own switch, and what goes out waits for the person · Closes: MC8, MC13, MC14, MC15, MC16, MC17, MC18, MC19, MC20, MC21, MC22, MC23
+  Evidence: typecheck, lint, unit and slow tests, all green; the tests of src/main/mcp, src/renderer/mcp, settings and notices were seen red first · Mutation: door.ts 99.5% (209/210), leave.ts 100.0% (110/110), tools.ts 99.4% (180/181), notices.ts 96.4% (27/28), notify.ts 100.0% (9/9), qa-report.ts 100.0% (6/6), status.ts 100.0% (16/16), Leave.tsx 97.8% (134/137), Notices.tsx 100.0% (4/4), Notifications.tsx 100.0% (0/0), OtherAi.tsx 100.0% (7/7), notifyTypes.ts 100.0% (19/19); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
