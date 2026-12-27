@@ -3098,3 +3098,8 @@ Class: should-fix · sometimes · sticks
 
 Again, what came of something long was kept in the screen that asked for it, and lost with it.
 Check: src/renderer/phone/search.test.tsx «a repo is downloaded and a task starts in it»
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»

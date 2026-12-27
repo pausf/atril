@@ -531,3 +531,145 @@ it('a list that moves takes no press', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Contestar' }))
   expect(thread('src/sizes.ts:10').getByRole('textbox')).toBeTruthy()
 })
+
+it('what is on its way says so, and only the first time', async () => {
+  const works = (n: number): PhoneWork[] => Array.from({ length: n }, (_, i) => ({ id: `w${i}`, project: 'shop-web', title: `Work ${i}`, alive: true, state: 'needs-you', at: 1 }))
+  let land!: (r: Said<unknown>) => void
+  const pending = (): Promise<Said<unknown>> => new Promise((ok) => (land = ok))
+  const lands = async (r: Said<unknown>): Promise<void> => {
+    await act(async () => land(r))
+    await later(500)
+  }
+  const look = () => screen.getByRole('button', { name: 'Volver a comprobar' }) as HTMLButtonElement
+  mac['mrs'] = mac['mr'] = pending
+  await boot()
+  const place = () => within(screen.getByRole('navigation')).getAllByRole('button')[0]!.textContent
+  expect(place()).toBe('Trabajos')
+  mac['now'] = { ok: { works: works(2), lang: 'es' } }
+  await later(3000)
+  expect(place()).toBe('Trabajos2 te esperan')
+  await press('MR')
+  expect(screen.getByRole('main').textContent).toBe('Leyendo…')
+  await lands(mrs({ review: [row('u1')], mine: [row('calm')] }))
+  expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Te toca a ti', 'Esperando a otros'])
+  await press('Volver a comprobar')
+  expect(screen.queryByText('Leyendo…')).toBeNull()
+  await lands(mrs({ review: [row('u1')] }))
+  // Read a minute ago, to the millisecond, it is still good.
+  const before = calls('mrs').length
+  const at = Date.now() - 500
+  vi.setSystemTime(at + 60_000)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(calls('mrs')).toHaveLength(before)
+  await later(0)
+
+  await press('MR u1')
+  expect(screen.getByRole('main').textContent).toBe('Leyendo…')
+  expect(look().disabled).toBe(true)
+  await lands({ silent: true })
+  expect(screen.queryByText('Leyendo…')).toBeNull()
+  await press('Volver a comprobar')
+  await lands(page([]))
+  await press('Volver a comprobar')
+  expect(look().disabled).toBe(true)
+  expect(screen.queryByText('Leyendo…')).toBeNull()
+})
+
+it('each thread shows its own line', async () => {
+  mac['mrs'] = mrs({ review: [row('g1', { forge: 'gitlab' })] })
+  const files: MrPageFile[] = [{ ...file, path: 'src/a.ts', oldPath: 'src/a.ts', lines: [{ kind: 'context', old: 1, new: 1, text: 'not this one' }] }, file, { ...file, path: 'src/new.ts', oldPath: 'src/old.ts' }]
+  mac['mr'] = page(
+    {
+      threads: [
+        said('first', { file: 'src/sizes.ts', line: 1, yourTurn: true }),
+        said('cut', { file: 'src/sizes.ts', line: 9 }),
+        said('moved', { file: 'src/old.ts', line: 10, side: 'old' }),
+        said('new', { file: 'src/new.ts', line: 1 }),
+        said('whole', { file: 'src/sizes.ts' }),
+        said('loose')
+      ],
+      more: true
+    },
+    { files, about: { body: ' \n', at: iso(60) } }
+  )
+  await open('g1')
+  expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Aprobar' }))
+  expect(screen.getByRole('banner').querySelector('p')!.textContent).toBe('acme/shop-web · marta')
+  expect(document.querySelector('.ph-about')).toBeNull()
+  expect(heads('Hilos')).toEqual(['src/sizes.ts:1Te toca responder', 'src/sizes.ts:9', 'src/old.ts:10', 'src/new.ts:1', 'src/sizes.ts', 'General'])
+  const all = within(screen.getByRole('region', { name: 'Hilos' })).getAllByRole('article')
+  expect(all.map((a) => [...a.querySelectorAll('.ph-code > span')].map((l) => l.textContent))).toEqual([[' import x'], [' const sizes = all'], [' const sizes = all', '−return sizes'], [' import x'], [], []])
+  expect(all.map((a) => a.className)).toEqual(['ph-work you', ...Array(5).fill('ph-work')])
+  expect(all[0]!.querySelector('.ph-said small')!.textContent).toBe('hace 9 min')
+  expect(screen.getByText('Hay más: ábrelas en GitLab')).toBeTruthy()
+  expect(heads('Archivos')).toEqual(['src/a.ts+2 −1', 'src/sizes.ts+2 −1', 'src/new.ts+2 −1'])
+  expect(screen.queryByText(/^Demasiado grande/)).toBeNull()
+  await press('Contestar', thread('src/sizes.ts:9'))
+  const box = thread('src/sizes.ts:9').getByRole('textbox', { name: 'Responder' })
+  fireEvent.change(box, { target: { value: '  ' } })
+  expect((thread('src/sizes.ts:9').getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(true)
+
+  // Resolved, it is nobody's turn.
+  mac['mr'] = page([said('done', { file: 'src/sizes.ts', line: 1, yourTurn: true, resolved: true })])
+  await press('Volver a comprobar')
+  expect(thread(/sizes.ts:1/).getByRole('heading').closest('article')!.className).toBe('ph-work')
+  mac['mr'] = page([])
+  await press('Volver a comprobar')
+  expect(screen.queryByRole('region', { name: 'Hilos' })).toBeNull()
+})
+
+it('what goes on in one thread is not told in another', async () => {
+  mac['mrs'] = mrs({ mine: [row('u1', { waiting: 1 })] })
+  mac['mr'] = page([said('a', { file: 'src/sizes.ts', line: 10 }), said('b', { file: 'src/sizes.ts', line: 9 })])
+  let land!: (r: Said<unknown>) => void
+  mac['suggest'] = () => new Promise((ok) => (land = ok))
+  await open()
+  const [a, b] = ['src/sizes.ts:10', 'src/sizes.ts:9']
+  await press('Que conteste la IA', thread(a!))
+  expect(thread(a!).queryByRole('alert')).toBeNull()
+  expect(thread(b!).getByRole('button', { name: 'Que conteste la IA' })).toBeTruthy()
+  await act(async () => land({ ok: { text: 'It hides them.' } }))
+  await later(500)
+  expect(thread(a!).getByRole('button', { name: 'Volver a lo mío' })).toBeTruthy()
+  expect(thread(b!).queryByRole('button', { name: 'Volver a lo mío' })).toBeNull()
+  mac['reply'] = { ok: { error: 'You may not write here' } }
+  await press('Enviar', thread(a!))
+  expect(thread(a!).getByRole('alert')).toBeTruthy()
+  expect(thread(b!).queryByRole('alert')).toBeNull()
+  // Tried again, what it said before is no longer so.
+  mac['reply'] = () => new Promise(() => {})
+  await press('Enviar', thread(a!))
+  expect(thread(a!).queryByRole('alert')).toBeNull()
+})
+
+it('approving one says nothing of another, nor takes the focus from where it is', async () => {
+  mac['mrs'] = mrs({ review: [row('x1'), row('x2')] })
+  mac['mr'] = page([])
+  let land!: (r: Said<unknown>) => void
+  mac['approve'] = () => new Promise((ok) => (land = ok))
+  await open('x1')
+  expect(screen.getByRole('contentinfo').getAttribute('tabindex')).toBe('-1')
+  await press('Aprobar')
+  screen.getByRole('button', { name: 'Volver' }).focus()
+  await press('Volver a comprobar')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Volver' }))
+  await press('Cancelar')
+  // What comes under the finger by itself takes no press.
+  await press('Aprobar')
+  mac['mr'] = page([], { head: 'h2' })
+  await later(500)
+  fireEvent.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  await later(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
+  await later(500)
+  expect(screen.queryByRole('button', { name: 'Sí, aprobar' })).toBeNull()
+  await press('Aprobar')
+  await press('Sí, aprobar')
+  await press('Volver')
+  await press('MR x2')
+  expect((screen.getByRole('button', { name: 'Aprobar' }) as HTMLButtonElement).disabled).toBe(false)
+  await act(async () => land({ ok: { error: 'You may not approve it' } }))
+  await later(500)
+  expect(screen.getByRole('button', { name: 'Aprobar' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
