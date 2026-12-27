@@ -105,7 +105,22 @@ it('a subagent tells the branch it made', async () => {
     ['git checkout -b $NAME', undefined],
     ['git checkout -b', undefined],
     ['git commit -c feat/a', undefined],
-    ['echo git checkout -b feat/a', undefined]
+    ['echo git checkout -b feat/a', undefined],
+    ['git checkout -bfeat/a', 'feat/a'],
+    ['git switch --create=feat/a', 'feat/a'],
+    ['git switch -cfeat/a', 'feat/a'],
+    ['git switch --created feat/a', undefined],
+    [`git checkout -b "feat/a" && git commit -m 'it'`, 'feat/a'],
+    // What only talks of git makes nothing.
+    ['git commit -m "docs: how to start\ngit checkout -b feat/a"', undefined],
+    ["git commit -m 'start\ngit checkout -b feat/a'", undefined],
+    ["cat > README.md <<'EOF'\ngit checkout -b feat/a\nEOF\ngit switch -c feat/b", 'feat/b'],
+    ["cat <<EOF\nEOF\ngit switch -c feat/b", 'feat/b'],
+    ['cat <<EOF\ngit switch -c feat/b', 'feat/b'],
+    ['rg "foo|git switch -c feat/a" .', undefined],
+    ['git checkout main # -b feat/a', undefined],
+    ["ls # don't; git checkout -b feat/a\ngit switch -c feat/b", 'feat/b'],
+    ['echo \\"; git switch -c feat/b; echo \\"', 'feat/b']
   ]
   for (const [command, branch] of says) expect(await made(agent('m', [bash('a', command)])), command).toBe(branch)
   // The last one, whatever comes after it; one that failed made none, and only a command makes one.

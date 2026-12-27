@@ -53,7 +53,7 @@ In the card of the subagents and in their tab, a subagent that works has a sign 
 
 ## Verification criteria
 
-- **W1707** When main tells a subagent of a team (W1522), it shall give as `branch`, its own one, the last that a Bash step of its transcript asked git to make, from when it asks and unless that step fails, with `-b` or `-B` of `git worktree add` or `git checkout`, or with `-c`, `-C`, `--create` or `--force-create` of `git switch`, where a command starts (W1692), when W1692 would keep such a name; without one, the branch that the `HEAD` of the folder it runs in names, when that folder is the one Claude Code made for it (its last part is `agent-` and the start of its id, W1694) and is still there; and none otherwise. Ceiling: one test holds a case per clause; a name held by a variable, or that git takes from the folder when no option gives it, is not known, and one made in another repo counts as well.
+- **W1707** When main tells a subagent of a team (W1522), it shall give as `branch`, its own one, the last that a Bash step of its transcript asked git to make, from when it asks and unless that step fails, with `-b` or `-B` of `git worktree add` or `git checkout`, or with `-c`, `-C`, `--create` or `--force-create` of `git switch`, glued to its name or after it, where a command starts (W1692) and not in a heredoc, a comment or between quotes, when W1692 would keep such a name; without one, the branch that the `HEAD` of the folder it runs in names, when that folder is the one Claude Code made for it (its last part is `agent-` and the start of its id, W1694) and is still there; and none otherwise. Ceiling: one test holds a case per clause; a name held by a variable, or that git takes from the folder when no option gives it, is not known, and one made in another repo counts as well.
   Proof: src/main/team.test.ts a subagent tells the branch it made
   Proof: src/main/team.test.ts the branch of the folder made for it
 - **W1522** (amended) When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, with a file of the work named from its folder, and cut after that) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; `model`, the last one named; and `branch` (W1707) when it made one; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens`, a null `model` and no `branch`. One test holds a case per field.
@@ -97,6 +97,13 @@ And in `spec-mobile.md`: PH55 and PH56 (amended).
 ### Validation and rollback
 
 The proofs above, red first; the app driven with one subagent of each kind, light and dark, and the phone at 390 px. Rollback: revert the request.
+
+## Review findings
+
+- should-fix · sometimes · sticks: a long branch was never cut on the Mac and squeezed the row. Fixed: its column may shrink. Seen in the real app.
+- should-fix · sometimes · sticks: text that quotes a git command was told as a branch. Fixed: heredocs, comments and quotes start no command.
+- nit · rare · sticks: words read on into a comment. Fixed.
+- nit · rare · sticks: `--create=name` and `-bname` gave none. Fixed.
 
 ## Checklist
 

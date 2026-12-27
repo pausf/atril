@@ -3,13 +3,30 @@ const GIT = `(?:^|\\n|&&|\\|\\||[;|(])[ \\t]*git(?:[ \\t]+-C[ \\t]+(?:"[^"]*"|'[
 const ADD = new RegExp(`${GIT}worktree[ \\t]+add(?=[ \\t])`, 'g')
 const MAKE = new RegExp(`${GIT}(worktree[ \\t]+add|checkout|switch)(?=[ \\t])`, 'g')
 /** A word as the shell takes it, with its quotes; none where the command ends, or at a quote left open. */
-const WORD = /[ \t]*((?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\;|&()])+)/y
+const WORD = /[ \t]*(?!#)((?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\;|&()])+)/y
 const good = (name) => /^[\p{L}\p{M}\p{N}_./-]+$/u.test(name) && !/^\.*$/.test(name)
+
+// W420: a heredoc body is text, not commands; an opener with no delimiter line strips nothing.
+const OPENER = /(?<!<)<<(-?)[ \t]*(['"]?)([A-Za-z_]\w*)\2/
+export function withoutHeredocs(command) {
+  const lines = command.split('\n')
+  const kept = []
+  for (let i = 0; i < lines.length; i++) {
+    kept.push(lines[i])
+    const m = OPENER.exec(lines[i])
+    if (!m) continue
+    const end = lines.findIndex((l, j) => j > i && (m[1] ? l.replace(/^\t+/, '') : l) === m[3])
+    if (end > 0) i = end
+  }
+  return kept.join('\n')
+}
+/** What is quoted or commented starts no command: blanked, each thing where it was. */
+const bare = (text) => text.replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"|(?<=^|\s)#.*/gm, (q) => (/^['"]/.test(q) ? q[0] + '_'.repeat(q.length - 2) + q[0] : q[0] === '#' ? '_'.repeat(q.length) : q))
 
 /** Each time it is asked for: what was asked, and its words. */
 function* asked(command, what) {
-  const all = command.replace(/\\\n/g, ' ')
-  for (const start of all.matchAll(what)) yield [start[1], wordsFrom(all, start.index + start[0].length)]
+  const all = withoutHeredocs(command.replace(/\\\n/g, ' '))
+  for (const start of bare(all).matchAll(what)) yield [start[1], wordsFrom(all, start.index + start[0].length)]
 }
 
 function wordsFrom(command, at) {
@@ -34,14 +51,13 @@ export function treeNames(command) {
   return names.filter(good)
 }
 
-const NEW = ['-b', '-B']
-const NEW_OF_SWITCH = ['-c', '-C', '--create', '--force-create']
 /** W1707: the branches it makes, in their order. */
 export function branchesMade(command) {
   const names = []
   for (const [verb, words] of asked(command, MAKE)) {
-    const at = words.findIndex((w) => (verb === 'switch' ? NEW_OF_SWITCH : NEW).includes(w))
-    if (at >= 0) names.push(words[at + 1] ?? '')
+    const option = verb === 'switch' ? /^(?:-[cC]|--(?:force-)?create(?:=|$))(.*)/ : /^-[bB](.*)/
+    const at = words.findIndex((w) => option.test(w))
+    if (at >= 0) names.push(option.exec(words[at])[1] || (words[at + 1] ?? ''))
   }
   return names.filter(good)
 }

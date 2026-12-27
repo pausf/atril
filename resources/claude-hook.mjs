@@ -11,27 +11,17 @@ import { Buffer } from 'node:buffer'
 import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
 import { checkpoint } from './checkpoint.mjs'
-import { treeNames, withNames } from './trees.mjs'
+import { treeNames, withNames, withoutHeredocs } from './trees.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
 
 // W59: pushes and request creation in an automatic workspace need the person.
 // ponytail: any git … push in one command segment; a `push` word in a commit message only adds a question.
 const UPLOAD = /\bgit\b[^;&|\n]*?\spush\b|\bgh\b[^;&|\n]*?\spr\s+create\b|\bglab\b[^;&|\n]*?\smr\s+create\b/
 // W420/W421: heredoc bodies and quoted strings are text, not commands; the argument of `sh|bash|zsh -c` is a command.
-// ponytail: line loop + one regex, no parser (a `\x` is skipped so an escaped quote opens nothing); an opener with no delimiter line strips nothing, so it can only add a question.
-const OPENER = /(?<!<)<<(-?)[ \t]*(['"]?)([A-Za-z_]\w*)\2/
+// ponytail: one regex, no parser (a `\x` is skipped so an escaped quote opens nothing); it can only add a question.
 const SHELL_C = /\b(?:ba|z)?sh\s+(?:-\S+\s+)*-\w*c\s+$/
 function commandText(command) {
-  const lines = command.split('\n')
-  const kept = []
-  for (let i = 0; i < lines.length; i++) {
-    kept.push(lines[i])
-    const m = OPENER.exec(lines[i])
-    if (!m) continue
-    const end = lines.findIndex((l, j) => j > i && (m[1] ? l.replace(/^\t+/, '') : l) === m[3])
-    if (end > 0) i = end
-  }
-  return kept.join('\n').replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/g, (q, at, all) => (q[0] === '\\' || SHELL_C.test(all.slice(0, at)) ? q : q[0] + q[0]))
+  return withoutHeredocs(command).replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/g, (q, at, all) => (q[0] === '\\' || SHELL_C.test(all.slice(0, at)) ? q : q[0] + q[0]))
 }
 const ASK = {
   hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'Modo automático: confirma antes de subir' }
