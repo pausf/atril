@@ -127,6 +127,7 @@ export const LOOKS: Tool[] = [
   tool('jira_connection', 'settings:jira:status', 'Whether Jira is connected, never its token.'),
   tool('find_boards', 'settings:jira:searchBoards', 'The Jira boards that can be chosen.', { name: text('Part of the name') }),
   tool('forge_connection', 'settings:forge:status', 'Whether a forge is connected, never its token.', { forge: { type: 'string', enum: ['github', 'gitlab'], description: 'Which one' } }),
+  tool('list_dictation_models', 'dictation:get', 'The models that turn the voice into words: what each is good for, its size, whether it is here and which is used.'),
   tool('atril_settings', 'ui:get', "Atril's own choices: theme, language and the like.")
 ]
 
@@ -185,6 +186,7 @@ const DRAFT = text('Id of the draft, as mr_drafts gives it')
 const TASK = shape('The task, as list_tasks gives it', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' } })
 const SKILL = shape('Which one', { path: text('Its `path` in list_skills'), repoId: REPO }, ['path'])
 const AUTOMATION = text('Id of the automation, as list_automations gives it')
+const DICTATION = oneOf('Which, as list_dictation_models gives it', 'parakeet', 'whisper-small', 'whisper-turbo')
 const LINED = text('Id of the task, as list_line gives it')
 const CHANGE = text('Name of the change, as project_libretto gives it')
 
@@ -349,6 +351,10 @@ export const ACTS: Tool[] = [
   ask('Disconnect GitHub or GitLab', 'disconnect_forge', 'settings:forge:delete', 'Deletes the token of GitHub or GitLab.', { forge: oneOf('Which', 'github', 'gitlab') }),
   ask('Disconnect Jira', 'disconnect_jira', 'settings:jira:delete', 'Deletes the token of Jira.'),
   act('pick_board', 'settings:jira:pickBoard', 'Chooses the Jira board.', { board: { ...shape('As find_boards gives it; without it, none', { id: num('Its id'), name: text('Its name') }), or: null } }),
+  act('download_dictation_model', 'dictation:download', 'Downloads a model of dictation; it answers at once, and list_dictation_models tells how it goes.', { model: DICTATION, use: { ...bool('Whether it is the one to use once here'), or: false } }),
+  act('cancel_dictation_model', 'dictation:cancel', 'Stops the model of dictation that is coming.'),
+  act('use_dictation_model', 'dictation:use', 'Chooses the model that turns the voice into words, among those here.', { model: DICTATION }),
+  act('delete_dictation_model', 'dictation:remove', 'Deletes a model of dictation; it can be downloaded again.', { model: DICTATION }),
   act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system') }, []) })
 ]
 
@@ -357,6 +363,7 @@ const CHOOSER = 'it opens a chooser in front of the person; its sibling takes a 
 const CLIPBOARD = "it writes in the person's clipboard; other tools tell the same"
 const BY_HAND = "a token goes in only by the person's own hand"
 const DOOR = 'nobody opens the door they came in by, copies its key or gives leave to themselves'
+const MICROPHONE = "it takes what the person says to the window's microphone; another AI has none here"
 const PHOTOS = 'it is only for taking photos of Atril'
 
 /** What stays out, and why: without a reason it is a hole. */
@@ -373,6 +380,9 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:crash:openLast': "it opens a window on the Mac",
   'atril:chat:give': 'it takes the bytes of a file; a path in the message tells the agent the same',
   'atril:diagnostics:copy': CLIPBOARD,
+  'atril:dictation:discard': MICROPHONE,
+  'atril:dictation:hear': MICROPHONE,
+  'atril:dictation:privacy': IN_FRONT,
   'atril:doctor:install': IN_FRONT,
   'atril:flow:get': "it also chooses which work the window watches; `flow:boxes` and `flow:review` tell the same",
   'atril:flow:report': CLIPBOARD,

@@ -6,13 +6,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ForgeId, ForgeStatus, NotifySettings } from '../../preload/api'
 import { App } from '../App'
-import { mockApi, mockSystemTheme } from '../mockApi'
+import { dictationState, mockApi, mockSystemTheme } from '../mockApi'
 import { UiProvider } from '../ui'
 import { Settings } from './Settings'
 import { ForgeCard } from './Forges'
 
-const NAMES = ['Conexiones', 'Repos', 'Avisos del Mac', 'Apariencia e idioma', 'Móvil', 'Otras IA', 'Ayuda']
-const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['Tu móvil'], ['Conectar otra IA'], ['Fallos', 'Diagnóstico']]
+const NAMES = ['Conexiones', 'Repos', 'Avisos del Mac', 'Apariencia e idioma', 'Móvil', 'Otras IA', 'Dictado', 'Ayuda']
+const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['Tu móvil'], ['Conectar otra IA'], ['Dictado'], ['Fallos', 'Diagnóstico']]
 
 const index = (): HTMLElement => screen.getByRole('navigation', { name: 'Secciones de Ajustes' })
 const entry = (name: string): HTMLElement => within(index()).getByText(name).closest('button')!
@@ -71,13 +71,13 @@ it('a forge card reads the forge it is given', async () => {
 it('the index says how each stands', async () => {
   const forges: Partial<Record<ForgeId, ForgeStatus>> = { gitlab: { saved: true, account: 'pau', site: 'https://gitlab.com' } }
   const repo = (id: string) => ({ id, path: `/r/${id}`, override: null, health: 'ok' }) as never
-  mockApi({ forges, repos: [repo('shop-web'), repo('orders-api')] }, { tutorialSeen: true, theme: 'dark', language: 'es', folded: {} })
+  mockApi({ forges, repos: [repo('shop-web'), repo('orders-api')], dictation: dictationState('parakeet', { parakeet: { state: 'here' } }) }, { tutorialSeen: true, theme: 'dark', language: 'es', folded: {} })
   const types = (await window.atril.notify.get()).types
   const kinds = Object.keys(types).length
   vi.mocked(window.atril.notify.get).mockResolvedValue({ ...(await window.atril.notify.get()), types: Object.fromEntries(Object.keys(types).map((k, i) => [k, i < 2 ? 'mac' : 'list'])) } as NotifySettings)
   vi.mocked(window.atril.mcp.get).mockResolvedValue({ on: true, acts: false, address: 'x' })
   render(alone())
-  await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Apagado', 'Pueden entrar', 'Fallos y diagnóstico']))
+  await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Apagado', 'Pueden entrar', 'Parakeet v3', 'Fallos y diagnóstico']))
   cleanup()
 
   // One repo is one; what could not be read says nothing.
@@ -86,8 +86,9 @@ it('the index says how each stands', async () => {
   window.atril.notify.get = () => Promise.reject(new Error('read died'))
   window.atril.mcp.get = () => Promise.reject(new Error('read died'))
   window.atril.phone.get = () => Promise.reject(new Error('read died'))
+  window.atril.dictation.get = () => Promise.reject(new Error('read died'))
   render(alone())
-  await waitFor(() => expect(states()).toEqual([null, '1 repo', null, 'Automático · Sistema', null, null, 'Fallos y diagnóstico']))
+  await waitFor(() => expect(states()).toEqual([null, '1 repo', null, 'Automático · Sistema', null, null, null, 'Fallos y diagnóstico']))
   cleanup()
 
   // Nor what is still being read.
@@ -95,7 +96,7 @@ it('the index says how each stands', async () => {
   window.atril.repos.list = () => new Promise(() => undefined)
   render(alone())
   const english = (): (string | null)[] => within(screen.getByRole('navigation', { name: 'Settings sections' })).getAllByRole('button').map((b) => b.querySelector('.set-state')?.textContent ?? null)
-  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'Off', 'Off', 'Failures and diagnostics']))
+  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'Off', 'Off', 'No model yet', 'Failures and diagnostics']))
 })
 
 it('what is asked for from outside opens its section', async () => {
