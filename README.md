@@ -1,29 +1,58 @@
 # Atril
 
-A Mac app that runs each Jira task through the Libretto flow with Claude Code agents in tmux, and manages your GitHub/GitLab merge requests.
+[![ci](https://github.com/pausf/atril/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pausf/atril/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The goal is simple: one person carrying three tasks at once without losing focus. Atril shows what each agent is doing, asks you only when it needs you, and keeps the MRs you own or review in one place.
+A Mac app to lead several Claude Code agents at once without losing track of any of them.
 
-> Early software. Many flows have only been tested against doubles, not against real forges, Jira or Claude. Expect rough edges.
+Each task gets its own agent, in its own git worktree, following the [Libretto](https://github.com/pausf/libretto-automata) flow: spec, plan, build, review, land. Atril shows what each one is doing and calls you only when one needs you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/work-dark.png">
+  <img alt="Atril: the works of three projects on the left, the chat with one agent, and the steps of its change" src="docs/work-light.png">
+</picture>
+
+> **Early software.** Many flows have only been tested against stand-ins, not against real forges, Jira, clusters or phones. Expect rough edges.
 
 ## What it does
 
-- **Tasks to jobs.** Pick a Jira task (or write your own) and Atril starts a Claude Code agent for it in a tmux session, in its own git worktree, following the Libretto flow: spec, plan, build, review, land.
-- **Focus.** One row per job with its step, its state and what it is waiting for (a question, a permission, the end of a turn). The terminal is read-only; you answer from Atril.
-- **Merge requests.** Lists of your MRs and the ones awaiting your review, CI status, a review page with code and threads, scores, and merge, for GitHub and GitLab.
-- **Skills.** Browse, toggle, edit and install the Claude Code skills, commands and plugins on your machine.
-- **QA.** Per-job QA reports against a browser, an iOS simulator or an Android emulator.
+- **Work.** One row per work with its state in words: working, waiting for you, done. You talk to the agent in a chat that shows its pictures, code and test runs, and open files, pages and code in tabs beside it.
+- **Tasks and board.** Start from a Jira task, from an idea of your own, or from a project you open from disk, GitHub or GitLab. The board shows every task in four columns.
+- **Merge requests.** GitHub and GitLab together: what waits for you, threads, checks, code, a score of how critical each one is, review drafts, and merging.
+- **QA.** Each work's criteria tried in a browser, an iOS simulator or an Android emulator, with its screenshots.
+- **Pods.** What is down in a Kubernetes cluster and what it last said. Atril only reads: it changes nothing in the cluster.
+- **Automations and bots.** Routines that run at their time, and your [OpenBot](https://openbot.run) bots if you have it installed.
+- **Skills.** Read, turn on and off, edit and install the Claude Code skills, commands and plugins on your Mac.
+- **Dictation.** Say a message instead of typing it. The voice is turned into text on your Mac, with a model that you choose and download once.
+- **Phone.** Scan a code and follow the works, answer questions and allow or refuse what an agent asks, over your own network.
+- **Other AIs.** An MCP server, off until you turn it on, lets another assistant see and use what Atril has.
 
-Tokens (Jira, GitHub, GitLab) are stored and used only in the Electron main process.
+In English and Spanish, light and dark, with ten colour themes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/board-dark.png">
+  <img alt="The board: tasks, in progress, test and completed" src="docs/board-light.png">
+</picture>
+
+<sub>Sample data.</sub>
 
 ## Requirements
 
-- macOS
-- [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io)
-- `git`, `tmux` and [Claude Code](https://claude.com/claude-code), signed in. Whatever is missing, Atril's «First steps» installs it for you in Terminal. Libretto comes with Atril
-- Optional: a Jira account, a GitHub or GitLab token, Xcode (iOS) or the Android SDK (Android)
+- A Mac with Apple silicon
+- `git`, `tmux` and [Claude Code](https://claude.com/claude-code), signed in to your own account. Whatever is missing, «First steps» installs it for you in Terminal
+- Optional: a Jira account, a GitHub or GitLab token, `kubectl`, Xcode (iOS) or the Android SDK (Android)
 
-## Install from source
+Libretto comes with the app. From source, its skills do too, and its command has to be installed: Atril says how.
+
+## Install
+
+Get the `.dmg` from the [latest release](https://github.com/pausf/atril/releases/latest), open it and drag Atril to Applications. It is not signed with an Apple account yet, so macOS stops it the first time: open it, then go to System Settings → Privacy & Security and press «Open Anyway».
+
+If there is no release yet, or you would rather build it:
+
+### From source
+
+You also need [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io) 11.
 
 ```sh
 git clone https://github.com/pausf/atril.git
@@ -33,25 +62,28 @@ pnpm run rebuild   # downloads Electron and compiles node-pty against it
 pnpm dev
 ```
 
-To package a `.dmg`: `pnpm dist`.
+## Your data
+
+- Tokens stay on your Mac and are used only by Atril's main process, never by its windows.
+- Agents run with your own Claude Code account and spend its plan.
+- What you dictate never leaves your Mac, and its audio is not kept.
+- The phone door and the MCP server are off until you turn them on.
+- Crash reports are off. If you turn on «Send failures to GitHub as a PR» in Settings, Atril scrubs paths, tokens, emails, server addresses and Jira keys on your Mac and opens a **public** issue here with your GitHub account, which a workflow turns into a pull request. The scrubbing is best effort, not a guarantee. The same failure is sent once, and at most 5 a day.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Develop
 
 ```sh
-pnpm dev         # run the app with hot reload
-pnpm typecheck
-pnpm lint
-pnpm test
+pnpm dev          # the app, with hot reload
+pnpm check:fast   # types, lint and the quick tests
+pnpm check        # everything, before a pull request
 ```
 
-`pnpm install` enables the `.githooks/pre-commit` hook (typecheck and lint). Tests use their own tmux socket and a temporary `ATRIL_HOME`, so they never touch your real sessions or data. Project conventions and the contribution flow are in [CLAUDE.md](CLAUDE.md); living specs are in `.agents/specs/`.
-
-## Crash reports (opt-in)
-
-Off by default. In Settings → "Failures" you can turn on "Send failures to GitHub as a PR". The first time, a dialog tells you what is sent.
-
-When Atril fails in a way it did not expect, it builds a report (message, stack trace, where it happened, Atril/Electron/macOS versions, time), scrubs paths, tokens, emails, server addresses and Jira keys on your Mac, and opens an issue titled `Crash <signature>:` in this repository with your connected GitHub account. A workflow in `.github/workflows/crash-report.yml` turns it into a pull request adding `crash-reports/<signature>.md`. The issue and the PR are **public**. The scrubbing is best effort, not a guarantee. Nothing is sent unless you turn it on, the same failure is reported once, and at most 5 reports a day leave your Mac.
+Tests use their own tmux socket and a temporary `ATRIL_HOME`, so they never touch your sessions or data. [CONTRIBUTING.md](CONTRIBUTING.md) says how a change goes in.
 
 ## License
 
-[MIT](LICENSE) © 2026 pausf
+Atril is free software under the [MIT License](LICENSE) © 2026 pausf. You can use, change and share it, at work too, as long as you keep the copyright notice.
+
+It includes other people's work, each under its own licence: see [THIRD-PARTY.md](THIRD-PARTY.md). Claude Code and OpenBot are not included: you install them yourself, under their own terms.

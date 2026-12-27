@@ -532,6 +532,15 @@ it('a list that moves takes no press', async () => {
   expect(thread('src/sizes.ts:10').getByRole('textbox')).toBeTruthy()
 })
 
+it('an MR is still there after the page is read again', async () => {
+  mac['mrs'] = mrs({ review: [row('u1')] })
+  mac['mr'] = page([said('a')])
+  await open()
+  cleanup()
+  await boot()
+  expect([screen.getByRole('heading', { level: 1 }).textContent, !!screen.getByText('About a')]).toEqual(['MR u1', true])
+})
+
 it('what is on its way says so, and only the first time', async () => {
   const works = (n: number): PhoneWork[] => Array.from({ length: n }, (_, i) => ({ id: `w${i}`, project: 'shop-web', title: `Work ${i}`, alive: true, state: 'needs-you', at: 1 }))
   let land!: (r: Said<unknown>) => void
