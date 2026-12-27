@@ -36,6 +36,20 @@ describe('stageOf', () => {
     expect((await stageOf(path, base, run)).stage).toBe('spec')
   })
 
+  it('only the heading of the criteria counts, however it is spaced', async () => {
+    const { path, base } = repo()
+    for (const [heading, stage] of [['##  Verification criteria', 'spec'], ['### Verification criteria', 'intake']] as const) {
+      change(path, 'c', { 'proposal.md': `# C\n\n${heading}\n- X\n` })
+      expect((await stageOf(path, base, run)).stage).toBe(stage)
+    }
+  })
+
+  it('a count that git could not give is not taken for commits', async () => {
+    const { path, base } = repo()
+    mkdirSync(join(path, '.agents'))
+    expect(await stageOf(path, base, async () => ({ code: 128, stdout: '3', stderr: 'bad revision' }))).toEqual({ stage: 'intake', others: [] })
+  })
+
   it('approach without boxes is plan', async () => {
     const { path, base } = repo()
     change(path, 'c', { 'proposal.md': '## Verification criteria\n- X\n\n## Approach\nDo it\n\n## Checklist\n' })

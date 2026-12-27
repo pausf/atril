@@ -36,7 +36,7 @@ interface Step {
   label: string
   to?: Column
   main?: boolean
-  run: () => Promise<Why | void>
+  run: () => Promise<Why | undefined>
 }
 
 interface Card {
@@ -104,28 +104,28 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
   const no = useRef<HTMLButtonElement>(null)
   useEffect(() => no.current?.focus(), [sure])
 
-  const run = async (id: string, step: () => Promise<Why | void>): Promise<void> => {
+  const run = async (id: string, step: () => Promise<Why | undefined>): Promise<void> => {
     if (busy !== null) return setSaid(t('Wait for the last step to end.'))
     setBusy(id)
     setSaid('')
     setSure(null)
     setWhy((was) => ({ ...was, [id]: undefined }))
-    let problem: Why | void
+    let problem: Why | undefined
     try {
       problem = await step()
     } catch (err) {
       problem = { what: t("I couldn't do it."), detail: rejection(err) }
     }
     setBusy(null)
-    if (problem) setWhy((was) => ({ ...was, [id]: problem }))
+    setWhy((was) => ({ ...was, [id]: problem }))
   }
 
-  const start = async (i: JiraIssue): Promise<Why | void> => {
+  const start = async (i: JiraIssue): Promise<Why | undefined> => {
     if (!i.repoId) return { what: t('This task has no project yet.'), fix: t('Choose its project'), onFix: () => onTask(i.key) }
     const e = await onStart(i)
     if (e) return typeof e === 'string' ? { what: e } : { what: e.what, detail: e.detail, fix: t('Try again'), onFix: () => void run(taskId(i), () => start(i)) }
   }
-  const test = async (w: WorkspaceView): Promise<Why | void> => {
+  const test = async (w: WorkspaceView): Promise<Why | undefined> => {
     const qa = { fix: t('Open QA'), onFix: () => onQa(w.id) }
     const key = tests[w.id]?.report?.target?.key
     if (key === undefined) return { what: t("I don't know what to test this work with."), ...qa }
@@ -133,13 +133,13 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
     if ('error' in r) return { what: r.error, ...qa }
     await read(w.id)
   }
-  const sendBack = async (w: WorkspaceView, report: QaReport): Promise<Why | void> => {
+  const sendBack = async (w: WorkspaceView, report: QaReport): Promise<Why | undefined> => {
     const bad = failed(report)
     const body = bad.map((e) => [`${e.id}: ${report.criteria.find((c) => c.id === e.id)?.text ?? ''}`, e.note, ...e.steps.map((s, i) => `${i + 1}. ${s.text}`)].join('\n')).join('\n\n')
     const r = await window.atril.qa.bug(w.id, { to: 'agent', title: t('QA {branch}: {n} criteria fail', { branch: report.branch, n: bad.length }), body })
     if ('error' in r) return { what: r.error, fix: t('Open the work'), onFix: () => onOpen(w.id) }
   }
-  const askMerge = async (w: WorkspaceView): Promise<Why | void> => {
+  const askMerge = async (w: WorkspaceView): Promise<Why | undefined> => {
     // Asked again: the agent may have just opened it, or its CI gone green.
     const [mr, lists] = await Promise.all([window.atril.qa.mrFor(w.id), window.atril.mr.list()])
     const m = lists.mine.find((x) => x.url === mr?.url)
@@ -147,7 +147,7 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
     if (!m.mergeable) return { what: t('«{title}» cannot be merged yet.', { title: m.title }), fix: t('Open the request'), onFix: () => onMr(m.url) }
     setSure({ id: w.id, url: m.url, title: m.title })
   }
-  const merge = async (id: string, url: string): Promise<Why | void> => {
+  const merge = async (id: string, url: string): Promise<Why | undefined> => {
     const r = await window.atril.mr.merge(url, true)
     if ('error' in r) return { what: r.error, detail: r.detail, fix: t('Open the request'), onFix: () => onMr(url) }
     keep((was) => ({ ...was, merged: [...was.merged, id] }))
@@ -155,9 +155,9 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
   }
 
   const lineOf = (w: WorkspaceView): ReactNode => {
-    const { live, report } = tests[w.id] ?? { live: false, report: null }
+    const report = tests[w.id]?.report
     if (isMerged(w)) return t('Merged@@board')
-    if (live) return t('Testing live')
+    if (tests[w.id]?.live) return t('Testing live')
     const bad = failed(report)
     if (report?.entries.length) {
       const counts = t('{pass} pass · {fail} fail', { pass: report.entries.filter((e) => e.status === 'pass').length, fail: bad.length })
@@ -172,11 +172,11 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
     if (at === 'done') return []
     const probe: Step = { label: t('Test@@verb'), to: 'test', main: at === 'doing', run: () => test(w) }
     if (at === 'doing') return [probe]
-    const { live, report } = tests[w.id] ?? { live: false, report: null }
+    const report = tests[w.id]?.report
     const bad = failed(report).length > 0
     return [
       ...(report && bad ? [{ label: t('Send back to the agent'), to: 'doing' as const, main: true, run: () => sendBack(w, report) }] : []),
-      ...(live ? [] : [{ ...probe, to: undefined }]),
+      ...(tests[w.id]?.live ? [] : [{ ...probe, to: undefined }]),
       { label: t('Merge…'), to: 'done', main: !bad, run: () => askMerge(w) }
     ]
   }
@@ -203,7 +203,7 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
   ]
   const projects = [...new Set(cards.flatMap((c) => c.project ?? []))].sort()
   // A project whose last card went away is no longer a choice.
-  const only = kept.only !== null && projects.includes(kept.only) ? kept.only : null
+  const only = projects.find((p) => p === kept.only) ?? null
   const shown = cards.filter((c) => only === null || c.project === only)
   // One that moved by itself while it was held is let go: its steps are others now.
   const held = shown.find((c) => c.id === holding?.id && c.at === holding.at)
