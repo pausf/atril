@@ -92,7 +92,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Composer.tsx | ArrayDeclaration | [] — the box is keyed by its work, so the id never changes in one; an equivalent mutant
 - src/renderer/components/Composer.tsx | OptionalChaining | box.current.focus — the box is mounted when its effect runs; the check is for the types; an equivalent mutant
 - src/renderer/components/Composer.tsx | OptionalChaining | box.current.setSelectionRange — the same box; an equivalent mutant
-- src/renderer/flow/FlowPanel.tsx | UpdateOperator | --picks.current — a number that only has to be another one; an equivalent mutant
 - src/renderer/flow/FlowPanel.tsx | ConditionalExpression | true — choosing no file is what no choice is: the newest shows; an equivalent mutant
 - src/renderer/flow/FlowPanel.tsx | OptionalChaining | tabs.current[next].focus — both tabs are mounted; the check is for the types; an equivalent mutant
 - src/renderer/App.tsx | ObjectLiteral | {} — the count of asks before the first one, which only has to be another number; an equivalent mutant
@@ -384,3 +383,14 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/worktrees.ts | StringLiteral | "Stryker was here!" — with no names kept, a text that names no worktree is the same as none; an equivalent mutant
 - src/main/worktrees.ts | ConditionalExpression | false — with no change touched, the join without a name throws and is taken for none; an equivalent mutant
 - src/main/worktrees.ts | ArrowFunction | () => undefined — a work whose folder is gone holds no worktree that is there; an equivalent mutant
+- src/renderer/components/Tabs.tsx | ArithmeticOperator | from - step — the menu has two things at most: one step either way is the other one; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | from <= 0 — from the first, one up is the last by either way; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | step <= 0 — a step is 1 or -1; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | on.right >= room.right — when they are equal it moves by nothing; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | on.left <= room.left — when they are equal it moves by nothing; an equivalent mutant
+- src/renderer/components/Opened.tsx | StringLiteral | "" — whatever is not `shot` is asked for as a file of the conversation; an equivalent mutant
+- src/renderer/components/Workspace.tsx | OptionalChaining | list.current.querySelector — the tabs are always drawn where one is closed or answered from; an equivalent mutant
+- src/renderer/components/Workspace.tsx | OptionalChaining | focusAt.current?.().focus — what takes the focus is always drawn by then; an equivalent mutant
+- src/renderer/components/Workspace.tsx | UpdateOperator | --picks.current — the count only has to be another number; an equivalent mutant
+- src/renderer/chat/Chat.tsx | OptionalChaining | qa.liveTab — a device is only asked for where there is qa; an equivalent mutant
+- src/renderer/chat/Live.tsx | StringLiteral | "Stryker was here!" — no work has that name; an equivalent mutant
