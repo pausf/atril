@@ -40,10 +40,11 @@ export interface PhoneDeps {
   network: () => Promise<Network | null>
   /** The whole document, with its code and styles inside. */
   page: string
+  icon: Buffer
   port?: number
 }
 
-const nameOf = (agent = ''): string => /iPhone|iPad|Android/.exec(agent)?.[0] ?? 'Phone'
+const nameOf = (agent: string | undefined): string => /iPhone|iPad|Android/.exec(String(agent))?.[0] ?? 'Phone'
 const askedOf = (v: unknown): Asked | undefined => {
   const { at, door, op, args } = (v ?? {}) as Partial<Asked>
   return typeof at === 'number' && Array.isArray(args) ? { at, door, op, args } : undefined
@@ -51,10 +52,10 @@ const askedOf = (v: unknown): Asked | undefined => {
 /** PH10: only what the page itself carries runs, and it talks to nobody else. */
 export function policyOf(page: string): string {
   const of = (tag: string): string => [...page.matchAll(new RegExp(`<${tag}[^>]*>(.*?)</${tag}>`, 'gs'))].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`).join(' ') || "'none'"
-  return `default-src 'none'; script-src ${of('script')}; style-src ${of('style')}; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
+  return `default-src 'none'; script-src ${of('script')}; style-src ${of('style')}; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
 }
 
-export function createPhones({ handlers, store, network, page, port = PORT }: PhoneDeps) {
+export function createPhones({ handlers, store, network, page, icon, port = PORT }: PhoneDeps) {
   const file = (): string => join(atrilHome(), 'phone.json')
   const phones = new Map<string, Phone>()
   /** The nonces each one has used, and when. */
@@ -63,13 +64,13 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
   let http: Server | undefined
   let where: Network | undefined
   /** PH4: another each time it opens: what was recorded before is not for this one, whatever the clocks say. */
-  let door = ''
+  let door: string | undefined
   let trouble: PhoneDoor['trouble']
   let caller = 0
   let queue: Promise<unknown> = Promise.resolve()
 
   const kept = async (): Promise<{ on: boolean; at?: Network }> => {
-    const s = await readFile(file(), 'utf8').then((text) => JSON.parse(text) as { on?: unknown; at?: Network } | null).catch(() => null)
+    const s = await readFile(file()).then((text) => JSON.parse(String(text)) as { on?: unknown; at?: Network } | null).catch(() => undefined)
     return { on: s?.on === true, ...(s?.at && { at: s.at }) }
   }
   const keep = async (what: { on: boolean; at?: Network }): Promise<void> => {
@@ -94,7 +95,7 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     if (!saved) return save(phones)
     for (const [id, text] of Object.entries(saved)) {
       const { key, name, since } = JSON.parse(text) as { key: string; name: string; since: number }
-      phones.set(id, { key: Buffer.from(key, 'hex'), name, since, ...(phones.has(id) && { last: phones.get(id)!.last }) })
+      phones.set(id, { key: Buffer.from(key, 'hex'), name, since, last: phones.get(id)?.last })
     }
   }
 
@@ -134,6 +135,8 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
       return void res
         .writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policyOf(page), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' })
         .end(page)
+    // PH34: an iPhone takes no icon written inside the page.
+    if (method === 'GET' && url === '/icon.png') return void res.writeHead(200, { 'content-type': 'image/png' }).end(icon)
     if (method !== 'POST' || url !== '/ask') return void res.writeHead(404).end()
     const parts: Buffer[] = []
     let size = 0
@@ -180,12 +183,12 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     where = at
   }
   /** PH2: open where it was turned on, and shut anywhere else. */
-  const look = async (again = true): Promise<void> => {
+  const look = async (): Promise<void> => {
     const { on, at } = await kept()
     if (!on) return
     const here = await network()
     if (http && isDeepStrictEqual(here, where)) return
-    if (here && isDeepStrictEqual(here, at)) return again || !trouble || trouble.why === 'moved' || trouble.why === 'no-network' ? open(here) : undefined
+    if (here && isDeepStrictEqual(here, at)) return !trouble || trouble.why === 'moved' || trouble.why === 'no-network' ? open(here) : undefined
     await shut()
     trouble = here ? { why: 'moved', detail: here.address } : { why: 'no-network', detail: '' }
   }
@@ -195,7 +198,7 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     return {
       on: (await kept()).on,
       ...(trouble && { trouble }),
-      phones: [...phones].map(([id, { name, since, last }]) => ({ id, name, since, ...(last !== undefined && { last }) })),
+      phones: [...phones].map(([id, { name, since, last }]) => ({ id, name, since, last })),
       ...(code && where && { code: { url: `http://${where.address}:${port}/#c.${code.id}.${code.key.toString('hex')}`, until: code.until } })
     }
   }
@@ -205,7 +208,7 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     state,
     start: (): Promise<PhoneDoor> => change(look),
     /** The network may be another: only what depends on it is tried again. */
-    look: (): Promise<PhoneDoor> => change(() => look(false)),
+    look: (): Promise<PhoneDoor> => change(look),
     turn: (on: boolean): Promise<PhoneDoor> =>
       change(async () => {
         trouble = undefined

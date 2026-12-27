@@ -3000,3 +3000,16 @@ Class: nit · sometimes · sticks
 
 A button that goes off when pressed drops the focus on the page, and a dialog's Escape hangs from the focus. Before turning it off, the focus goes somewhere that stays.
 Check: src/renderer/bots/edit.test.tsx «Claude draws a face»
+## 2026-12-27 · phone-install · 6→7
+Class: should-fix · always · sticks
+
+A new address was allowed by a new criterion while the old one still said that every other address answers 404. Before writing a criterion that opens something, look for the one that says it is shut, and amend it.
+
+Check: none — two criteria that contradict each other are only seen by reading them
+
+## 2026-12-27 · phone-install · 6→7
+Class: should-fix · always · sticks
+
+A hint that goes away by itself where the system can tell came back for ever where it cannot. What cannot be known is asked of the person with a word that serves for both.
+
+Check: src/renderer/phone/phone.test.tsx «it says how to have it as an app»

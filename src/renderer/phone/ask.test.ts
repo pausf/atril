@@ -35,6 +35,7 @@ it('only the answer to this question is believed', async () => {
   expect(r).toEqual({ ok: { at: expect.any(Number), door: '', op: 'now', args: ['a'] } })
   expect(r.ok.at - before).toBeLessThan(5000)
   expect(fetch.mock.lastCall![0]).toBe('/ask')
+  expect(fetch.mock.lastCall![1]).toMatchObject({ method: 'POST' })
   expect(await ask(own, 'now')).toMatchObject({ ok: { args: [] } })
 
   // In the clear, with another key, or the answer to another request: as if nobody had answered.
