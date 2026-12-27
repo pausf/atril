@@ -51,10 +51,12 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   /** How each Deployment goes, by `cluster/ns/name`; a text is why they cannot be read. */
   const deploys: Record<string, 'stuck' | 'going' | 'done'> | { fails: string } = {}
   const followed: string[] = []
+  let follow: Promise<void> | undefined
   const run: Runner = async (cmd, args, opts): Promise<RunResult> => {
     const line = args.join(' ')
     if (args[1] === 'deployments') {
       followed.push(line)
+      await follow
       if ('fails' in deploys) return { code: 1, stdout: '', stderr: deploys['fails'] }
       const from = `${/--context=(\S+)/.exec(line)![1]}/${/--namespace=(\S+)/.exec(line)![1]}/`
       const items = Object.entries(deploys).filter(([k]) => k.startsWith(from)).map(([k, how]) => ({
@@ -120,6 +122,12 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
         await vi.advanceTimersByTimeAsync(30_000)
         await watch.idle()
       }
+    },
+    /** The answer about the deployments is on its way. */
+    holdFollow: () => {
+      let go = (): void => undefined
+      follow = new Promise((r) => (go = r))
+      return () => ((follow = undefined), go())
     },
     hold: () => {
       let go = (): void => undefined
@@ -589,8 +597,10 @@ it('deployments are only asked where one is watched', async () => {
   s.deploys[AT] = 'going'
   await s.rounds()
   s.deploys[AT] = 'stuck'
-  const go = s.hold()
+  const go = s.holdFollow()
+  const before = s.followed.length
   const round = s.rounds()
+  await vi.waitFor(() => expect(s.followed).toHaveLength(before + 1))
   await s.watch(API, false)
   go()
   await round

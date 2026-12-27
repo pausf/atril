@@ -3043,3 +3043,21 @@ Class: should-fix · rare · self-heals
 
 What expires was only thrown away when something new arrived, so it lived for as long as nothing did. Expiry goes with the reading, not with the writing.
 Check: src/main/podusage.test.ts «three hours are kept»
+
+## 2026-12-27 · pods-rollout · 6→7
+Class: should-fix · sometimes · self-heals
+
+What hangs from another question was asked again only when that one went well, so on failure its old answer stayed as if it were now. When the first fails, what hangs from it goes too.
+Check: src/renderer/pods/rollout.test.tsx «the lines go when the cluster does not answer»
+
+## 2026-12-27 · pods-rollout · 6→7
+Class: nit · rare · self-heals
+
+A late answer was told by whom it asked about, and there were two questions about the same. Each question is its own thing: compare the question, not its subject.
+Check: src/renderer/pods/rollout.test.tsx «only the last answer counts, and only while it is looked at»
+
+## 2026-12-27 · pods-rollout · 6→7
+Class: nit · rare · sticks
+
+A test of «meanwhile» held the wrong question, and what it watched never happened. Before letting go, prove that the one held has been asked.
+Check: src/main/podwatch.test.ts «deployments are only asked where one is watched»

@@ -195,21 +195,23 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
       })
   }, [key, mine?.at])
 
-  /** The cluster whose deployments are on their way: a slow one is waited for. */
-  const following = useRef('')
+  /** The question about the deployments that is on its way: a slow one is waited for. */
+  const following = useRef<{ of: string }>(null)
   useEffect(() => {
-    if (!mine || following.current === cluster) return
-    following.current = cluster
+    if (!mine || document.hidden || following.current?.of === cluster) return
+    const asked = { of: cluster }
+    following.current = asked
     void window.atril.pods
       .rollouts(cluster)
       .catch(() => [])
       .then((list) => {
-        if (following.current !== cluster) return
-        following.current = ''
+        if (following.current !== asked) return
+        following.current = null
         setRolling({ of: cluster, list })
       })
   }, [cluster, mine?.at])
-  const deploying = mine && rolling.of === cluster ? rolling.list : []
+  // P76: with the cluster silent, how they went is no longer known.
+  const deploying = mine && wrong?.of !== cluster && rolling.of === cluster ? rolling.list : []
   /** P78. */
   const opener = (r: PodRollout): (() => void) | undefined => {
     const its = pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`).sort((a, b) => b.born.localeCompare(a.born))
