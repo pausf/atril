@@ -17,6 +17,7 @@ describe('stop', () => {
     expect(stopOf(ask([q(STOP)]), building(0))).toEqual({ question: 0, approve: 0, halt: 2 })
     // Spanish words, the mark elsewhere, «Para» followed by a non-letter.
     expect(stopOf(ask([q(['Cambiar el documento', 'Seguir con la fase 6 (Recomendado)', 'Para aquí'])]), building(0))).toEqual({ question: 0, approve: 1, halt: 2 })
+    expect(stopOf(ask([q(['Go on', ' Stop here'])]), building(0))).toEqual({ question: 0, approve: 0, halt: 1 })
     for (const word of ['STOP', 'halt now', 'Parar', 'Detener', 'detente ya', 'Stop'])
       expect(stopOf(ask([q(['Go on', word])]), building(0))?.halt).toBe(1)
     // No mark: the first option approves.

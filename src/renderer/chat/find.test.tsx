@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatFinds, ChatFound, ChatMessage, ChatPage, KeptMessage } from '../../preload/api'
@@ -59,11 +59,21 @@ it('a word is found in the conversation', async () => {
   // From its terminal too.
   await user.click(screen.getByRole('button', { name: 'Terminal' }))
   expect(screen.queryByRole('region', { name: 'Conversación' })).toBeNull()
+  // With the sidebar away it stays away.
+  const side = (): HTMLElement | null => screen.queryByRole('button', { name: /^PF-2/ })
+  act(() => api.menu({ kind: 'sidebar' }))
+  expect(side()).toBeNull()
   open()
-  expect(document.activeElement).toBe(box())
+  expect([document.activeElement === box(), side(), box()!.placeholder]).toEqual([true, null, 'Buscar en la conversación'])
+  act(() => api.menu({ kind: 'sidebar' }))
   await screen.findByRole('region', { name: 'Conversación' })
 
   // One letter is nothing yet; and it is asked once the person stops.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  fireEvent.change(box()!, { target: { value: 's' } })
+  vi.advanceTimersByTime(1000)
+  vi.useRealTimers()
+  fireEvent.change(box()!, { target: { value: '' } })
   await user.type(box()!, ' s')
   expect([find.mock.calls, status()]).toEqual([[], 'Lo que guardes estará aquí'])
   let answer: (r: ChatFinds | null) => void = () => undefined
@@ -78,6 +88,16 @@ it('a word is found in the conversation', async () => {
   await act(async () => first({ found: [found('a')], more: false }))
   expect([rows(), status()]).toEqual([[], 'Buscando…'])
   await act(async () => answer({ found: [], more: false }))
+  expect(status()).toBe('Nadie ha dicho eso aquí')
+  expect(panel().querySelector('ul')).toBeNull()
+  // Nor one that comes after the answer to the last ones.
+  await user.type(box()!, 'y')
+  await waitFor(() => expect(find).toHaveBeenCalledTimes(3))
+  const slow = answer
+  await user.type(box()!, 'z')
+  await waitFor(() => expect(find).toHaveBeenCalledTimes(4))
+  await act(async () => answer({ found: [], more: false }))
+  await act(async () => slow({ found: [found('a')], more: false }))
   expect(status()).toBe('Nadie ha dicho eso aquí')
 
   find.mockResolvedValue({ found: [found('a'), found('p', { who: 'person', before: 'quita la ', after: '', at: '' })], more: true })
@@ -123,7 +143,7 @@ it('a word is found in the conversation', async () => {
 
 it('it goes to a message however far back it is', async () => {
   const lines = (from: string): ChatMessage[] => [said(`${from}1`, `${from} uno`), said(`${from}2`, `${from} con una sesión`, 'person')]
-  const { chat, user, api, id, open } = await boot({ messages: lines('c'), more: true, cursor: 'b' }, { b: { messages: lines('b'), more: true, cursor: 'a' }, a: { messages: lines('a'), more: false, cursor: '' } })
+  const { chat, user, api, id, open } = await boot({ messages: lines('c'), more: true, cursor: 'b' }, { b: { messages: lines('b'), more: true, cursor: 'a' }, a: { messages: lines('a'), more: true, cursor: 'z' }, z: { messages: [], more: false, cursor: '' } })
   const top = vi.fn()
   Element.prototype.scrollIntoView = function (o) {
     top(this.textContent, o)
@@ -133,8 +153,16 @@ it('it goes to a message however far back it is', async () => {
   await user.type(box()!, 'sesion')
   await waitFor(() => expect(rows()).toHaveLength(3))
   top.mockClear()
+  // Drawn at once, and no further than it.
+  const ask = vi.mocked(chat.page).getMockImplementation()!
+  const drawn: number[] = []
+  vi.mocked(chat.page).mockImplementation((...a) => {
+    drawn.push(document.querySelectorAll('[data-message]').length)
+    return ask(...a)
+  })
   await user.click(press(/a2$/))
   await waitFor(() => expect(shown()).not.toBeNull())
+  expect([drawn, shown()!.tabIndex]).toEqual([[2, 2], -1])
   expect(vi.mocked(chat.page).mock.calls).toEqual([[id, 'b'], [id, 'a']])
   expect([...document.querySelectorAll('[data-message]')].map((x) => (x as HTMLElement).dataset['message'])).toEqual(['a1', 'a2', 'b1', 'b2', 'c1', 'c2'])
   expect([shown()!.textContent, document.activeElement === shown(), top.mock.calls.at(-1)![1]]).toEqual([expect.stringContaining('a con una sesión'), true, { block: 'start' }])
@@ -163,8 +191,13 @@ it('it goes to a message however far back it is', async () => {
   await waitFor(() => expect(shown()!.textContent).toContain('c con una sesión'))
   expect(document.querySelectorAll('.ch-found')).toHaveLength(1)
   await user.click(press(/z$/))
-  expect(status()).toBe('Ese mensaje ya no está en la conversación')
+  await waitFor(() => expect(status()).toBe('Ese mensaje ya no está en la conversación'))
   expect([shown(), lit.size]).toEqual([null, 0])
+  // It is said of its row, not of others.
+  vi.mocked(chat.find).mockResolvedValue({ found: [found('c2', { after: ' c2' })], more: false })
+  await user.type(box()!, 'es')
+  await waitFor(() => expect(rows()).toHaveLength(1))
+  expect(status()).toBe('')
   await user.click(press(/c2$/))
   await waitFor(() => expect(shown()).not.toBeNull())
   await user.click(press('Cerrar'))
@@ -195,10 +228,12 @@ it('a match near the end stays where it was left when more comes', async () => {
   await user.type(box()!, 'sesion')
   await waitFor(() => expect(rows()).toHaveLength(1))
   await user.click(press(/ya no está$/))
+  // One pixel is the browser's rounding.
+  messages.scrollTop = 491
   act(() => void messages.dispatchEvent(new Event('scroll')))
   height = 1200
   act(() => api.pushChat(id, { messages: [said('d', 'nuevo')] }))
-  expect(messages.scrollTop).toBe(490)
+  expect(messages.scrollTop).toBe(491)
   // The person goes to the end by themself: from there on it follows again.
   messages.scrollTop = 800
   act(() => void messages.dispatchEvent(new Event('scroll')))
@@ -233,6 +268,7 @@ it('a message is kept from under it', async () => {
   const keep = vi.mocked(chat.keep)
   const buttons = (): HTMLElement[] => screen.getAllByRole('button', { name: 'Guardar' })
   expect(buttons().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false'])
+  expect([buttons()[0]!.getAttribute('aria-label'), buttons()[0]!.title]).toEqual(['Guardar', 'Guardar'])
   const one: KeptMessage = { id: 'p', at, who: 'person', text: 'mira' }
   keep.mockResolvedValueOnce({ kept: [one] })
   await user.click(buttons()[0]!)
@@ -259,11 +295,12 @@ it('what is kept is found again, also without its conversation', async () => {
   vi.mocked(first.chat.kept).mockResolvedValue(kept)
   first.open()
   await waitFor(() => expect(rows()).toHaveLength(2))
+  expect(status()).toBe('')
   expect(rows()[0]).toMatch(/\d\dTítulo largo .{100,130}Quitar$/)
   expect(panel().querySelector('mark')).toBeNull()
   await first.user.click(press(/quita la sesión$/))
   await waitFor(() => expect(shown()!.textContent).toContain('quita la sesión'))
-  expect(lit.size).toBe(0)
+  expect([lit.size, panel().querySelector('.fi-whole')]).toEqual([0, null])
   vi.mocked(first.chat.keep).mockResolvedValueOnce({ kept: [kept[0]!] })
   await first.user.click(within(within(panel()).getAllByRole('listitem')[1]!).getByRole('button', { name: 'Quitar' }))
   expect([vi.mocked(first.chat.keep).mock.lastCall, rows().length, document.activeElement === box()]).toEqual([[first.id, kept[1], false], 1, true])
@@ -289,4 +326,17 @@ it('what is kept is found again, also without its conversation', async () => {
   await user.click(press(/Título/))
   expect(status()).toBe('Ese mensaje ya no está en la conversación')
   expect(panel().querySelector('.fi-whole')!.textContent).toBe(kept[0]!.text)
+})
+
+it('a kept message that is gone and removed is no longer spoken of', async () => {
+  const kept: KeptMessage = { id: 'z', at, who: 'agent', text: 'se fue' }
+  const { chat, user, open } = await boot()
+  vi.mocked(chat.kept).mockResolvedValue([kept])
+  open()
+  await waitFor(() => expect(rows()).toHaveLength(1))
+  await user.click(press(/se fue$/))
+  await waitFor(() => expect(status()).toBe('Ese mensaje ya no está en la conversación'))
+  vi.mocked(chat.keep).mockResolvedValueOnce({ kept: [] })
+  await user.click(press('Quitar'))
+  await waitFor(() => expect(status()).toBe('Lo que guardes estará aquí'))
 })

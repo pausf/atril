@@ -133,6 +133,13 @@ it('a message chosen in the palette is gone to in its work', async () => {
   await choose('w2', 'dos1', 'hola')
   await waitFor(() => expect(shown()).toContain('dos hola'))
   expect(search().value).toBe('hola')
+  // It is gone to once: coming back from the terminal does not go again.
+  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await user.click(screen.getByRole('button', { name: 'Chat' }))
+  await screen.findByText('dos hola')
+  expect([search().value, shown()]).toEqual(['', undefined])
+  await choose('w2', 'dos1', 'hola')
+  await waitFor(() => expect(shown()).toContain('dos hola'))
   // Closing takes the marks off, and it is not gone to again.
   await user.click(within(screen.getByRole('search')).getByRole('button', { name: 'Cerrar' }))
   expect([shown(), lit.size]).toEqual([undefined, 0])

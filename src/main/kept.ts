@@ -41,7 +41,7 @@ async function change(work: string, m: unknown, on: boolean): Promise<KeptAnswer
   await mkdir(dir, { recursive: true })
   const temp = join(dir, `${work}.${randomUUID()}.tmp`)
   try {
-    await writeFile(temp, JSON.stringify(kept, null, 2) + '\n')
+    await writeFile(temp, JSON.stringify(kept, null, 2))
     await rename(temp, join(dir, `${work}.json`))
   } finally {
     await rm(temp, { force: true })

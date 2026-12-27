@@ -114,6 +114,14 @@ New tests in `chat-find.test.ts` and `said.test.tsx`; the goal's test must be se
 
 None.
 
+## Review findings
+
+A cold work-reviewer ran the eight proofs (all green) and found three; all fixed, the two of code with a test seen red:
+
+- a message chosen in the palette was gone to again on coming back from the terminal
+- a kept message that was gone was still spoken of after removing it
+- the user map named the works by their branch
+
 ## Checklist
 
 - [ ] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668, W1669, W1670

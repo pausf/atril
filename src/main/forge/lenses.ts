@@ -5,6 +5,7 @@ import type { LensFrequency, LensHealing, LensName, LensSeverity, MrComment, MrD
 import type { SecretStore } from '../credentials/store'
 import { getLang, t } from '../lang'
 import { changeFolders } from '../flow/stage'
+import { oneShot } from '../oneshot'
 import type { Runner } from '../run'
 import { replyGone } from '../status'
 import { postLine, renames } from './linecomments'
@@ -245,7 +246,7 @@ export function createLenses({ store, run, fetchImpl = fetch, target, listed, po
     const ask = agent ? await askOf(agent.path).catch(() => undefined) : undefined
 
     const text = withRequest(cutDiff(diff).text, mr, ask)
-    const args = ['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang(), metrics(diff))]
+    const args = oneShot('sonnet', SCHEMA, instruction(getLang(), metrics(diff)))
     const r = await run('claude', args, { input: text, timeoutMs: CLAUDE_MS, secret: true })
     // M16's details: a code or a fixed word, never Claude's own output.
     if (r.code === 124) return fail(t('timed out'))
