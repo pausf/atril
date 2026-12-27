@@ -70,7 +70,7 @@ Out: creating, removing or merging worktrees; a conversation for each (they have
   Proof: src/main/worktrees.test.ts "a work can come from another"
   Proof: src/renderer/worktrees.test.tsx "a work without the one it came from is on its own"
 - **W1452 (amended)** The sidebar shall list one group per repo of `repos.json` in that file's order, then one per other repo id named by a work that is not merged, each with its works that are not merged in the order of the `workspaces` list, those that come from another right after it (W1699); a group with none shall show «No tasks yet» («Sin tareas»). Ceiling: one test holds a case per clause.
-  Proof: src/renderer/projects.test.ts "each project has its works"
+  Proof: src/renderer/projects.test.ts "works hang from their project in one order"
 
 ## Approach
 
