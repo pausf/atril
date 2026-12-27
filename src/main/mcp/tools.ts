@@ -362,6 +362,7 @@ const PHOTOS = 'it is only for taking photos of Atril'
 /** What stays out, and why: without a reason it is a hole. */
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
+  'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
   'atril:bots:open': IN_FRONT,
   'atril:chat:open': IN_FRONT,
   'atril:code:edit': IN_FRONT,

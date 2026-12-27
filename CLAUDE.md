@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`center-tabs` (W1699–W1706): tabs
+`bot-drawn` (BT19–BT22): drawn
 
 ## Next
 

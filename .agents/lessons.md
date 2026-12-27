@@ -2970,6 +2970,36 @@ Class: nit · sometimes · sticks
 
 What was in front of the window went with the conversation because it lived in the same box: clashes and a stuck agent stopped being said. A warning is not part of what it is about.
 Check: src/renderer/tabs.test.tsx «what the work has to say stays over what is open»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: should-fix · sometimes · sticks
+
+A dialog that takes files cancelled every drop, and dragging text into its own boxes stopped working. Who listens on a whole area takes only what is its own.
+Check: src/renderer/bots/edit.test.tsx «an image is dropped on the dialog»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: should-fix · rare · sticks
+
+The drawer was tested alone and the window with a double: taking the line that joins them left every test green. A new channel is called once through what registers it.
+Check: src/main/bots.test.ts «Atril looks by itself while it is open, except for a photograph»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: nit · rare · sticks
+
+What takes time to read arrived after another choice and replaced it. An answer that comes late looks at whether it is still the last thing asked.
+Check: src/renderer/bots/edit.test.tsx «the last thing chosen is what is worn»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: nit · sometimes · sticks
+
+A radio marked under something else that is worn cannot be pressed: it gives no change. Only what is in force is marked.
+Check: src/renderer/bots/edit.test.tsx «the last thing chosen is what is worn»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: nit · sometimes · sticks
+
+A button that goes off when pressed drops the focus on the page, and a dialog's Escape hangs from the focus. Before turning it off, the focus goes somewhere that stays.
+Check: src/renderer/bots/edit.test.tsx «Claude draws a face»
 ## 2026-12-27 · phone-install · 6→7
 Class: should-fix · always · sticks
 

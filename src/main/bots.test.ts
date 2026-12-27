@@ -593,12 +593,14 @@ it('Atril looks by itself while it is open, except for a photograph', async () =
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const ipc = { handle: (n: string, fn: () => unknown) => void on.set(n, fn), on: () => undefined } as never
   const push = vi.fn()
-  const run = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))
+  const run = vi.fn<(...args: unknown[]) => Promise<{ code: number; stdout: string; stderr: string }>>(async () => ({ code: 0, stdout: '', stderr: '' }))
   const start = (still: boolean) => startBots(ipc, { run, browse: async () => undefined, tell: () => undefined, push, still })
   start(true)
   vi.advanceTimersByTime(3000)
   const b = start(false)
   expect([vi.getTimerCount(), await on.get('atril:bots:open')!({}), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
+  // A drawing is asked of the same Claude.
+  expect([await on.get('atril:bots:draw')!({}, 'un búho'), run.mock.calls[1]![0]]).toEqual([expect.objectContaining({ detail: 'json' }), 'claude'])
   vi.advanceTimersByTime(1000)
   await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(1))
   expect(asked(f, '/v1/agents')).toBe(1)
