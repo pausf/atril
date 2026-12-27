@@ -21,8 +21,11 @@ it('Claude is asked for four faces', async () => {
   const [cmd, args, opts] = run.mock.calls[0]!
   expect([cmd, args.slice(0, 3), args.some((a) => a.includes('búho'))]).toEqual(['claude', ['-p', '--model', 'sonnet'], false])
   expect(opts).toEqual({ input: 'un búho con gafas', timeoutMs: 120_000, secret: true })
-  const { faces } = JSON.parse(args[args.indexOf('--json-schema') + 1]!).properties
-  expect([faces.minItems, faces.maxItems, Object.keys(faces.items.properties.shapes.items.properties)]).toEqual([4, 4, ['fill', 'x', 'y', 'rx', 'ry', 'd']])
+  const number = { type: 'number' }
+  const only = (required: string, properties: object): object => ({ type: 'object', additionalProperties: false, required: [required], properties })
+  const shape = only('fill', { fill: { type: 'string' }, x: number, y: number, rx: number, ry: number, d: { type: 'string' } })
+  const face = only('shapes', { shapes: { type: 'array', minItems: 1, maxItems: 60, items: shape } })
+  expect(JSON.parse(args[args.indexOf('--json-schema') + 1]!)).toEqual(only('faces', { faces: { type: 'array', minItems: 4, maxItems: 4, items: face } }))
   expect(args.at(-1)).toContain('four different faces')
 
   // Nothing is spent on what is no phrase, nor twice at once.
@@ -32,7 +35,7 @@ it('Claude is asked for four faces', async () => {
   let end!: (r: RunResult) => void
   none.run.mockImplementationOnce(() => new Promise((yes) => (end = yes)))
   const first = none.draw('x'.repeat(200))
-  expect(await none.draw('otro')).toMatchObject({ detail: 'busy' })
+  expect(await none.draw('otro')).toEqual({ error: 'Ya está dibujando.', detail: 'busy', fix: 'retry' })
   end(says([{ shapes: [eye] }]))
   expect(await first).toEqual({ faces: [[eye]] })
   expect(await none.draw('otro')).toHaveProperty('faces')
@@ -50,7 +53,7 @@ it('only shapes come through', async () => {
   expect(await of({ shapes: edges })).toEqual({ faces: [edges] })
   expect(await of({ shapes: Array(60).fill(eye) })).toEqual({ faces: [Array(60).fill(eye)] })
   // A face with one bad shape is not drawn by halves.
-  const wrong = [null, 'x', {}, { ...eye, fill: 'red' }, { ...eye, fill: '#fff' }, { ...eye, fill: 'x#1d1d1f' }, { ...eye, fill: '#1d1d1f;' }, { ...eye, fill: 7 }, { fill: eye.fill }, { ...eye, x: '40' }, { ...eye, y: undefined }, { ...eye, x: -101 }, { ...eye, y: 201 }, { ...eye, rx: 0 }, { ...eye, ry: -1 }, { ...eye, rx: 201 }, { ...beak, d: '' }, { ...beak, d: 'url(#a)' }, { ...beak, d: 'M0 0<' }, { ...beak, d: `M0 0${' '.repeat(1997)}` }, { ...beak, d: 7 }]
+  const wrong = [null, 'x', {}, { ...eye, fill: 'red' }, { ...eye, fill: '#fff' }, { ...eye, fill: 'x#1d1d1f' }, { ...eye, fill: '#1d1d1f;' }, { ...eye, fill: 7 }, { ...eye, fill: ['#1d1d1f'] }, { fill: eye.fill }, { ...eye, x: '40' }, { ...eye, y: undefined }, { ...eye, x: -101 }, { ...eye, y: 201 }, { ...eye, rx: 0 }, { ...eye, ry: -1 }, { ...eye, rx: 201 }, { ...beak, d: '' }, { ...beak, d: 'url(#a)' }, { ...beak, d: 'M0 0<' }, { ...beak, d: `M0 0${' '.repeat(1997)}` }, { ...beak, d: 7 }]
   for (const bad of wrong) expect([bad, await of({ shapes: [eye, bad] }, one)]).toEqual([bad, { faces: [[eye]] }])
   for (const bad of [null, 'x', {}, { shapes: 'x' }, { shapes: [] }, { shapes: Array(61).fill(eye) }]) expect([bad, await of(bad, one)]).toEqual([bad, { faces: [[eye]] }])
 })

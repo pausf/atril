@@ -14,6 +14,10 @@ In Settings the person turns on «Phone», scans a code and, from then on, that 
 
 On an iPhone, what is kept on the home screen has Atril's icon and name, opens with nothing of the browser around it and is already connected. The page tells how, in the words of that phone, and does not say it again once it is an installed app or the person has said «Got it» (on Android over HTTP the icon opens the browser, so there it is the button).
 
+### Merge requests on the phone (phone-mrs, 27 dic 2026)
+
+At the bottom of the phone there are two places, «Works» and «MRs». In «MRs» what waits for the person goes first, the most critical above. An MR opens with what it is about, what people say, each with the lines it is about, and its files. The person answers a thread, or has Claude write the answer and changes it before sending, and approves the ones they were asked to review.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -27,6 +31,12 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 In: the icon and the name, the page that says how, the words in Settings.
 
 Out: HTTPS, a manifest and a service worker (they do nothing without it); notices with the phone locked; the stores.
+
+### Merge requests on the phone (phone-mrs, 27 dic 2026)
+
+In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the user map.
+
+Out: merging, asking for changes, resolving, reactions, comments on a line, applying a proposed change, giving work to an agent, scoring, lens reviews, commits and checks, creating an MR; notices and pods (next change).
 
 ## Constraints
 
@@ -44,6 +54,13 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
 
 - The icon is the only thing served besides the page; it says nothing of the person.
 - What waits for the person stays first.
+
+### Merge requests on the phone (phone-mrs, 27 dic 2026)
+
+- The list of what a phone can ask for stays closed; each new thing runs the window's own handler.
+- Nothing is sent to a forge without a press for that very text or that very commit.
+- Claude is only called by the press that says so.
+- Buttons at least 44 px tall; code no smaller than 13 px, and it never makes the page scroll sideways.
 
 ## Prior decisions
 
@@ -94,6 +111,26 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
 - Q: What does Android give without HTTPS? → A: an icon that opens the browser; Chrome only installs from an HTTPS address. Said to the person; an HTTPS address through Tailscale is asked and is another change (assumed).
 - Q: Where is it said? → A: in the page, below what waits for the person, until it is installed or put away (assumed).
 
+### Merge requests on the phone (phone-mrs, 27 dic 2026)
+
+- (2026-12-27, phone-mrs) The forges are read from the phone only when an MR screen is opened, seen again after a minute, or by a press: never on a clock, as each reading spends the person's calls.
+- (2026-12-27, phone-mrs) The phone does not merge. Whoever adds it settles first what stands for the Mac's checks and its question.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The window's `Thread` and `CodeView` on the phone | they bring reactions, changes to apply and picking lines, and styles for a wide page |
+| Reading the forges with the works, every 3 seconds | 1200 readings an hour, each of several calls |
+| Tabs that each leave a step in the history | going back would walk through the tabs instead of leaving |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: All that the Mac's page does, or a part? → A: read, answer a thread, let Claude write the answer, approve (assumed: the four things done away from the desk; the rest needs to see much code at once).
+- Q: «Ask for changes», as in the sketch? → A: not now: Atril does not do it on the Mac either (assumed).
+- Q: Merge from the phone? → A: no (assumed: it cannot be undone, and the sketch does not have it).
+- Q: How often is the list read? → A: when its screen is opened or seen again, at most once a minute, and when it is pressed (assumed: each reading costs calls to the forge, that has a limit; the works are read every 3 seconds because they are on the Mac).
+- Q: One press to approve? → A: two, as on the Mac: the second says who will see it (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -111,9 +148,10 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest` or `approve`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts only what is on the list is run
   Proof: src/main/phone/ops.test.ts nothing says where things are on the Mac
+  Proof: src/main/phone/ops.test.ts only what was on screen goes to the forge
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts a key is never told twice
 - **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again and when another phone came in meanwhile.
@@ -154,9 +192,9 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
   Proof: src/renderer/phone/phone.test.tsx without the Mac it says how old this is
 - **PH22** If an answer cannot be opened with this phone's key as the answer to that very request, then the page shall show nothing of it and treat it as the Mac not answering; a 401 shall read as this phone not being connected; a `late` shall say that the two clocks do not agree.
   Proof: src/renderer/phone/ask.test.ts only the answer to this question is believed
-- **PH23** If something moves in the works or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
+- **PH23** If something moves in the works, in the MRs, in one of them or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
   Proof: src/renderer/phone/phone.test.tsx a press just after something moved counts for nothing
-
+  Proof: src/renderer/phone/mrs.test.tsx a list that moves takes no press
 ### The phone's page is an app (phone-install, 27 dic 2026)
 
 - **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
@@ -165,3 +203,32 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
   Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
 - **PH36** When the person presses «Got it», the system shall not say it again on that phone; while it is open from the home screen of an iPhone or as an installed app, it shall not say it.
   Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
+
+### Merge requests on the phone (phone-mrs, 27 dic 2026)
+
+- **PH24** While the works or the MRs are listed, the page shall have at the bottom «Works», with how many wait for the person, and «MRs», the one shown marked as current; from «MRs», «Works» and the phone's back gesture shall both go to the works. In a conversation, an MR or a new task there shall be none.
+  Proof: src/renderer/phone/mrs.test.tsx two places, and the way back
+- **PH25** When a phone asks for `mrs`, the system shall answer what the window's listing gives with the scores that are done of those in it, and score none; for one that is being scored again the page shall keep the score it already had.
+  Proof: src/main/phone/ops.test.ts the merge requests, with the scores there are
+- **PH26** The MRs shall come in the groups of the window (M69), only those that have any and in its order, each with its title, project and when it moved, and, but in «Following» (M70), its criticality or that it has none, whether its checks fail, it clashes, and how many threads wait for the person. If a forge failed, then the page shall say it in the Mac's words above those of the other; without any forge connected it shall say to connect it on the Mac.
+  Proof: src/renderer/phone/mrs.test.tsx what waits for you goes first
+- **PH27** The page shall read the list when its screen is opened or is seen again, if a minute has passed since the last reading, and when «Check again» is pressed; an MR each time it is opened, when it is seen again after a minute, and when «Check again» is pressed; neither on a clock. What was read shall be on screen meanwhile, also when reading it again fails. If the Mac does not answer, then it shall say so and keep it. If an MR cannot be read, then «Check again» shall read the list before it, as the Mac only knows those of its last listing.
+  Proof: src/renderer/phone/mrs.test.tsx the forge is not asked on a clock
+- **PH28** When a phone asks for `mr` with an address, the system shall answer that MR's page and threads together, each with its own trouble when it could not be read.
+  Proof: src/main/phone/ops.test.ts an MR with what is said in it
+- **PH29** When an MR is opened, the page shall show what it is about, why Claude scored it so if it did, its threads, those whose turn is the person's first and the resolved ones last and folded whoever's turn it is, none moving from its place while the MR is open, each with the line it is about and the two before when they are in the diff, and its files folded, with their lines coloured and signed. The comments on no line shall each go apart, under «Conversation». A file, or a whole diff, too large to be sent shall say so. Threads that could not be read shall not hide the files, nor the other way round.
+  Proof: src/renderer/phone/mrs.test.tsx an MR is read
+  Proof: src/renderer/phone/mrs.test.tsx each thread shows its own line
+  Proof: src/renderer/phone/mrs.test.tsx what is on its way says so, and only the first time
+- **PH30** When the person answers a thread, or writes in the box that «Conversation» always has, the system shall send that text once, to that thread or as a general comment, and show it there; while it is on its way it shall take no other for the same place, also for who left and came back. If it fails, then the page shall say why, or that it is not known whether it arrived, also to who had left and comes back, read the threads again and keep the text. What is written and not sent shall be there after closing the page.
+  Proof: src/renderer/phone/mrs.test.tsx a thread is answered
+  Proof: src/renderer/phone/mrs.test.tsx what goes on in one thread is not told in another
+- **PH31** When «Let the AI write it» is pressed, the system shall ask Claude with what the person had typed as the hint, wait for it up to 4 minutes, and put its words in the box in place of the person's, who gets them back with «Back to mine»; pressed again over Claude's words untouched, the hint shall still be the person's, and once changed they are the person's. Meanwhile the box shall take neither words nor presses, also for who left and came back. If it fails, then the box shall keep the person's words and the page shall say why. Nothing shall be sent to the forge.
+  Proof: src/renderer/phone/mrs.test.tsx Claude writes and the person sends
+- **PH32** Where an MR waits for the person's review, its head is known and they have not approved it, the page shall offer «Approve»; the press shall ask, saying that everybody in the MR will see it, and only «Yes, approve» shall do it, once, for the head that was read; with another head on screen it shall no longer be asked. Then «Approved» shall take its place, although the next listing no longer has the MR. If it is refused, as when it changed since, then the page shall say why in the Mac's words, or that it is not known whether it arrived, with «Check again».
+  Proof: src/renderer/phone/mrs.test.tsx approving takes two presses
+  Proof: src/renderer/phone/mrs.test.tsx approving one says nothing of another, nor takes the focus from where it is
+- **PH33** When a phone asks for `reply`, `suggest` or `approve`, the system shall run the window's handler with exactly the address, the thread, the words or the head it was given.
+  Proof: src/main/phone/ops.test.ts only what was on screen goes to the forge
+
+### Of `phone`

@@ -3080,3 +3080,8 @@ Class: nit · sometimes · sticks
 
 Reading a list again left what was open inside it as it was read the first time.
 Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
