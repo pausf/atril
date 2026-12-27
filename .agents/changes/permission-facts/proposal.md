@@ -123,7 +123,7 @@ Cold work-reviewer, 28 Dec 2026: every proof passed, one of them now and then re
 7. `nit · rare · sticks` `RM` was not `careful`, and the Mac's disk runs it. Fixed. Seen red.
 8. `nit · always · sticks` the fix of the phone's MR is not of this contract. It comes from the branch below, which lands first.
 
-Seen in the app after it: with one permission in the place of another, the card went on showing the first command, because the window is only told of a change of state. Fixed, seen red. And the `1` of «Allow» was white on white.
+Seen in the app after it: with one permission in the place of another, the card went on showing the first command, because the window is only told of a change of state. Fixed, seen red. The answer given to the one before was drawn on it too, seen red; at 700 px a long command pushed the buttons out of view; and the `1` of «Allow» was white on white.
 
 ## Checklist
 

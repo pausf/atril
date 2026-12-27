@@ -161,19 +161,19 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   useEffect(() => window.atril.activity.onChange((of) => of === workspaceId && setAnswers((n) => n + 1)), [workspaceId])
   // W1712: one may also take the place of another with no line of its own.
   useEffect(() => window.atril.status.onChange((of) => of === workspaceId && setAnswers((n) => n + 1)), [workspaceId])
-  const seen = useRef<{ at: number | undefined; next: number } | null>(null)
+  const seen = useRef<{ at: number | undefined; since: number | undefined; next: number } | null>(null)
   useEffect(() => {
     let live = true
     void window.atril.status.wait(workspaceId).then((w) => {
       if (!live) return
       setWait(w)
-      // «Enviado» stays until something new is asked: a new line, or the next question of the call.
+      // «Enviado» stays until something new is asked: a new line, another wait, or the next question of the call.
       // A failed answer moves nothing (W648), so it keeps the field and its text; a new question or the end of the wait closes it.
-      if (seen.current?.at !== activityAt || seen.current?.next !== w?.next) {
+      if (seen.current?.at !== activityAt || seen.current?.since !== w?.since || seen.current?.next !== w?.next) {
         setResult(null)
         setOther(null)
       }
-      seen.current = { at: activityAt, next: w?.next ?? 0 }
+      seen.current = { at: activityAt, since: w?.since, next: w?.next ?? 0 }
     })
     return () => {
       live = false
