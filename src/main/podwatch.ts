@@ -52,13 +52,12 @@ async function read(): Promise<Stored> {
   return { things: [], deaf: [] }
 }
 
-/** P28: undefined when it cannot be said yet, and it stays as it was. */
-export function downOf(of: string, pods: Pod[]): boolean | undefined {
+/** P28: the pod that is down, or false; undefined when it cannot be said yet, and it stays as it was. */
+export function fallOf(of: string, pods: Pod[]): Pod | false | undefined {
   const mine = pods.filter((p) => p.of === of)
   // The runs that failed are kept there: only the last one says how it is.
   const said = of.startsWith('CronJob/') ? mine.sort((a, b) => b.born.localeCompare(a.born)).slice(0, 1) : mine
-  if (said.some((p) => p.state === 'down')) return true
-  return said.some((p) => p.state === 'well' || p.state === 'finished') ? false : undefined
+  return said.find((p) => p.state === 'down') ?? (said.some((p) => p.state === 'well' || p.state === 'finished') ? false : undefined)
 }
 
 export function createPodWatch({ run, tell, over, changed, now = Date.now }: Deps) {
@@ -112,11 +111,12 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
 
   /** P19, P20. */
   async function judge(s: Stored, x: Kept, pods: Pod[]): Promise<void> {
-    const down = downOf(x.of, pods)
+    const fall = fallOf(x.of, pods)
+    const down = fall && true
     const was = x.down
     if (was === undefined) x.down = down === true
     else if (down !== undefined && down !== was) {
-      if (down) await tell({ ...bare(x), reason: pods.find((p) => p.of === x.of && p.state === 'down')!.reason })
+      if (fall) await tell({ ...bare(x), reason: fall.reason })
       else await over(bare(x))
       x.down = down
     } else return
