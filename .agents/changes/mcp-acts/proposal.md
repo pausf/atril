@@ -68,7 +68,7 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 ## Verification criteria
 
-- **MC8** (amended by mcp-acts) Every channel the window invokes shall be a tool that looks, a tool that acts, or be named among those left out with why; and the lists of works, projects, conversations, MRs, tasks, tests, notices, bots, automations, pods, skills and usage shall be tools that look. Ceiling: whether a channel only looks is judged by whoever lists it.
+- **MC8** (amended) Every channel the window invokes shall be a tool that looks, a tool that acts, or be named among those left out with why; and the lists of works, projects, conversations, MRs, tasks, tests, notices, bots, automations, pods, skills and usage shall be tools that look. Ceiling: whether a channel only looks is judged by whoever lists it.
   Proof: src/main/mcp/tools.test.ts nothing of Atril is forgotten
   Proof: src/main/mcp/tools.test.ts what can be looked at
 - **MC13** While «Dejarlas hacer cosas» is off, the server shall not list any tool that acts, and shall refuse its call by saying that the person has to turn it on; it shall be off until the person turns it on, and turning the door off shall turn it off too.
