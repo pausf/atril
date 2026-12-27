@@ -136,5 +136,7 @@ Cold review of the work, 27 Dec: 73 proofs, all passed. Fixed: reading the page 
 
 ## Checklist
 
-- [ ] a project or a repo is found and a task starts in it · Closes: PH42, PH43, PH44, PH5
-- [ ] a file is found and read · Closes: PH45, PH46, PH47
+- [x] a project or a repo is found and a task starts in it · Closes: PH42, PH43, PH44, PH5
+  Evidence: the functional and gates videos of the request · Mutation: tools.ts 100.0% (0/0), open-project.ts 100.0% (1/1), files.ts 100.0% (177/177), ops.ts 100.0% (17/17), Changes.tsx 100.0% (7/7), Mr.tsx 100.0% (1/1), Phone.tsx 100.0% (71/71), Search.tsx 98.2% (274/279), Phone.tsx 100.0% (1/1); survivors justified in the allowlist
+- [x] a file is found and read · Closes: PH45, PH46, PH47
+  Evidence: the functional and gates videos of the request · Mutation: tools.ts 100.0% (0/0), open-project.ts 100.0% (1/1), files.ts 100.0% (177/177), ops.ts 100.0% (17/17), Changes.tsx 100.0% (7/7), Mr.tsx 100.0% (1/1), Phone.tsx 100.0% (71/71), Search.tsx 98.2% (274/279), Phone.tsx 100.0% (1/1); survivors justified in the allowlist
