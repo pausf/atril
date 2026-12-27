@@ -6,7 +6,8 @@ import type { ChatMessage, ChatPage } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import type { T } from '../ui'
-import { Chat, didLabel, type Sent } from './Chat'
+import { Chat, type Sent } from './Chat'
+import { didLabel } from './did'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => <div data-testid="term" /> }))
 

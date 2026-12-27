@@ -74,7 +74,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 - **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock, or before the door last opened, it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; a body over 256 KB shall get 413 and any address but the page's and `/ask` 404.
   Proof: src/main/phone/server.test.ts "what is forged, old, repeated or too big runs nothing"
   Proof: src/main/phone/server.test.ts "what was recorded before it opened again runs nothing"
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id, name and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts "only what is on the list is run"
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts "a key is never told twice"
@@ -87,7 +87,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 - **PH10** The page shall be one document with its code and styles inside, sent with a policy that lets it run only its own code and talk only to where it came from, and never be kept by a cache nor framed by another page.
   Proof: src/main/phone/server.test.ts "the page only runs its own code"
 - **PH11** While Atril's own window asks (`atril:phone:get`, `turn`, `code`, `remove`), the system shall answer the state; none of these four shall be offered through MCP.
-  Proof: src/main/mcp/tools.test.ts "every channel is a tool or says why not"
+  Proof: src/main/mcp/tools.test.ts "nothing of Atril is forgotten"
 
 ### Settings
 

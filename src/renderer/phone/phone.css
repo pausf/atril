@@ -251,3 +251,206 @@ pre {
   outline: 2px solid var(--run);
   outline-offset: 2px;
 }
+button {
+  font: inherit;
+  color: inherit;
+}
+.ph-open {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ph-open::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.ph-talk {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.ph-talk .ph-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 6px) 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.ph-talk .ph-top div {
+  flex: 1;
+  min-width: 0;
+}
+.ph-talk h1 {
+  overflow: hidden;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-top p {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-talk main {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ph-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  touch-action: manipulation;
+}
+.ph-round.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-round:disabled {
+  opacity: 0.4;
+}
+.ph-me {
+  width: fit-content;
+  max-width: 84%;
+  margin: 14px 0 14px auto;
+  padding: 11px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--main);
+  color: var(--on-main);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-me small {
+  display: block;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ph-me.going {
+  opacity: 0.6;
+}
+.ph-did {
+  margin: 10px 4px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-why:not(:empty) {
+  padding: 10px 18px;
+  color: var(--bad);
+}
+.ph-box {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
+  border-top: 1px solid var(--line);
+}
+.ph-box textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 40dvh;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 22px;
+  field-sizing: content;
+}
+.md {
+  margin: 0 4px 12px;
+  overflow-wrap: anywhere;
+}
+.md > * {
+  margin: 0 0 10px;
+}
+.md :is(h2, h3, h4, h5, h6) {
+  font-size: 17px;
+}
+.md :is(ul, ol) {
+  padding-inline-start: 22px;
+}
+.md blockquote {
+  margin-inline: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--line);
+  color: var(--sub);
+}
+.md code {
+  font: 0.9em ui-monospace, Menlo, monospace;
+}
+.md pre {
+  margin: 0;
+  white-space: pre;
+}
+/* Without https a page may not copy; the phone's own menu does. */
+.md-code-h {
+  display: none;
+}
+.md-table {
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+}
+.md :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.md-a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  text-align: start;
+  text-decoration: underline;
+}
+.ph-new {
+  position: fixed;
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 20px 0 16px;
+  border-radius: 25px;
+}
+/* The last work can be brought out from under it. */
+main:has(+ .ph-new) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 90px);
+}
+.ph-f {
+  display: block;
+  margin-top: 16px;
+  font-weight: 600;
+}
+.ph-f :is(textarea, select) {
+  margin-top: 8px;
+  font-weight: 400;
+}
+select {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}

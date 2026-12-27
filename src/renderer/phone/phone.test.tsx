@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentWait } from '../../preload/api'
+import type { AgentWait, ChatMessage, ChatPage } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
 import { ask, type Key, type Said } from './ask'
 import { Phone } from './Phone'
@@ -172,7 +172,7 @@ const option = (label: string, over = {}) => ({ label, description: '', ...over 
 const asking = (options: ReturnType<typeof option>[], over = {}) => wait({ kind: 'question', since: ago(1), questions: [{ question: 'Tell by mail too?', header: '', options, multiSelect: false, ...over }] })
 const waiting = (w: AgentWait): { ok: PhoneNow } => now(work('a', { state: 'needs-you', wait: w }))
 const press = async (name: string): Promise<void> => (fireEvent.click(screen.getByRole('button', { name })), void (await later(0)))
-const buttons = (): (string | null)[] => screen.queryAllByRole('button').map((b) => b.textContent)
+const buttons = (): (string | null)[] => screen.queryAllByRole('button').map((b) => b.textContent).filter((b) => b !== 'Work a' && b !== 'Nueva tarea')
 const radios = (): [string | null, boolean][] => (screen.queryAllByRole('radio') as HTMLInputElement[]).map((r) => [r.closest('label')!.textContent, r.checked])
 
 it('a question is answered from the list', async () => {
@@ -308,4 +308,201 @@ it('an answer that does not land is said', async () => {
   mac['now'] = now(work('a', { line: 'Goes on' }))
   await act(async () => done({ ok: { ok: true } }))
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['En marcha'])
+})
+
+const said = (id: string, over: Partial<ChatMessage> = {}): ChatMessage => ({ id, at: '', kind: 'agent', text: `Text ${id}`, ...over }) as ChatMessage
+const pageOf = (messages: ChatMessage[], more = false, cursor = ''): { ok: ChatPage } => ({ ok: { messages, more, cursor } })
+const shown = (): string[] => [...document.querySelectorAll('.md, .ph-me, .ph-did')].map((e) => e.textContent!)
+const type = (text: string): void => void fireEvent.change(screen.getByRole('textbox', { name: 'Escribe al agente' }), { target: { value: text } })
+const goBack = async (press: () => void): Promise<void> => (press(), void (await later(50)))
+
+it('a conversation is read and written in', async () => {
+  mac['now'] = now(work('a', { line: 'Reads' }), work('b'))
+  const step = (name: string) => ({ name, arg: '', failed: false })
+  const first = [said('1', { kind: 'person', text: 'Do it\n\n- ./docs/plan.md', shots: ['x'] }), said('2', { kind: 'did', steps: [step('Edit'), step('Edit'), step('Bash')] }), said('3', { text: 'Done **well**, see https://a.test/x' })]
+  mac['page'] = (_id, cursor) => (cursor === 'c1' ? pageOf([said('0'), said('cut', { kind: 'cut' })]) : pageOf(first, true, 'c1'))
+  await boot()
+  await press('Work a')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Work a')
+  expect(screen.getByText('shop-web · trabajando')).toBeTruthy()
+  expect(calls('page')).toEqual([['a', '']])
+  expect(shown()).toEqual(['Do itplan.md1 imagen', '2 cambios · 1 comando', 'Done well, see https://a.test/x'])
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+  fireEvent.click(screen.getByRole('link'))
+  expect(opened.mock.calls).toEqual([['https://a.test/x', '_blank', 'noopener']])
+
+  await press('Mensajes anteriores')
+  expect(calls('page').at(-1)).toEqual(['a', 'c1'])
+  expect(shown().slice(0, 3)).toEqual(['Text 0', 'Aquí se resumió la conversación', 'Do itplan.md1 imagen'])
+  expect(screen.queryByRole('button', { name: 'Mensajes anteriores' })).toBeNull()
+  // What comes next goes under it, and what was read before stays.
+  mac['page'] = pageOf([first[1]!, said('3', { text: 'Done' }), said('4')], true, 'c2')
+  await later(3000)
+  expect(shown()).toEqual(['Text 0', 'Aquí se resumió la conversación', 'Do itplan.md1 imagen', '2 cambios · 1 comando', 'Done', 'Text 4'])
+
+  // It is written as what waits now, seen until the conversation has it, and not twice.
+  mac['write'] = { ok: { ok: true } }
+  const send = (): HTMLButtonElement => screen.getByRole('button', { name: 'Enviar' })
+  type('  ')
+  expect(send().disabled).toBe(true)
+  type(' In the cart too ')
+  await press('Enviar')
+  expect(calls('write')).toEqual([['a', null, 'In the cart too']])
+  expect(shown().at(-1)).toBe('In the cart too')
+  mac['page'] = pageOf([said('4'), said('5', { kind: 'person', text: 'In the  cart too' })])
+  await later(3000)
+  expect(shown().slice(-2)).toEqual(['Text 4', 'In the  cart too'])
+  // The same words again are another message.
+  type('In the cart too')
+  await press('Enviar')
+  expect(shown().slice(-2)).toEqual(['In the  cart too', 'In the cart too'])
+
+  mac['pause'] = { ok: { ok: true } }
+  await press('Pausar')
+  expect(calls('pause')).toEqual([['a']])
+  mac['now'] = now(work('a', { state: 'paused' }), work('b'))
+  mac['resume'] = { ok: { error: 'That agent is not paused.' } }
+  await later(3000)
+  await press('Reanudar')
+  expect(screen.getByRole('alert').textContent).toBe('That agent is not paused.')
+
+  // A question goes in its card, that takes the words; one that takes several leaves the box.
+  const q = asking([option('No'), option('Yes')])
+  mac['now'] = waiting(q)
+  await later(3000)
+  expect(screen.getByText('Tell by mail too?')).toBeTruthy()
+  expect([screen.queryByRole('textbox'), screen.queryByRole('button', { name: /Pausar|Reanudar/ })]).toEqual([null, null])
+  const several = asking([option('No')], { multiSelect: true })
+  mac['now'] = waiting(several)
+  await later(3000)
+  type('None')
+  await press('Enviar')
+  expect(calls('write').at(-1)).toEqual(['a', several, 'None'])
+
+  await goBack(() => fireEvent.click(screen.getByRole('button', { name: 'Volver' })))
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+  expect(location.hash).toBe(OWN)
+  const n = calls('page').length
+  await later(6000)
+  expect(calls('page')).toHaveLength(n)
+  // Another conversation, that starts empty or cannot be read; and one that is gone goes back to the works.
+  mac['now'] = now(work('b'))
+  mac['page'] = pageOf([])
+  await later(3000)
+  await press('Work b')
+  expect(screen.getByText('Aún no se ha dicho nada')).toBeTruthy()
+  mac['page'] = { ok: { unreadable: '/x' } }
+  await later(3000)
+  expect(screen.getByText('Esta conversación no se puede leer.')).toBeTruthy()
+  mac['now'] = { silent: true }
+  await later(3000)
+  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde\. Esto es de las/)
+  mac['now'] = now()
+  await later(3000)
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+})
+
+it('what was being written is still there', async () => {
+  mac['now'] = now(work('a'), work('b'))
+  mac['page'] = pageOf([])
+  const box = (): string => (screen.getByRole('textbox') as HTMLTextAreaElement).value
+  await boot()
+  await press('Work a')
+  type('Half a')
+  await goBack(() => history.back())
+  await press('Work b')
+  expect(box()).toBe('')
+  // Closed and opened again, in the same conversation.
+  cleanup()
+  history.replaceState({ work: 'a' }, '', `/${OWN}`)
+  render(<Phone />)
+  await later(0)
+  expect(box()).toBe('Half a')
+  // Not sent, it stays and why is said.
+  for (const [answer, why] of [
+    [{ ok: { error: 'Its agent is gone.' } }, /^Its agent is gone\.$/],
+    [{ ok: { changed: true } }, /^Ha cambiado mientras escribías/],
+    [{ silent: true }, /no sé si ha llegado/]
+  ] as const) {
+    mac['write'] = answer
+    await press('Enviar')
+    expect(screen.getByRole('alert').textContent).toMatch(why)
+    expect(box()).toBe('Half a')
+  }
+  mac['write'] = { ok: { ok: true } }
+  await press('Enviar')
+  expect([box(), screen.getByRole('alert').textContent, Object.keys(localStorage)]).toEqual(['', '', []])
+  cleanup()
+
+  // A phone that keeps nothing still writes.
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('refused')
+  })
+  render(<Phone />)
+  await later(0)
+  type('Go')
+  expect(box()).toBe('Go')
+})
+
+it('a task is started from the phone', async () => {
+  mac['now'] = now(work('a', { project: 'mail', at: ago(5) }), work('b', { project: 'shop' }))
+  mac['page'] = pageOf([])
+  mac['projects'] = { silent: true }
+  await boot()
+  await press('Nueva tarea')
+  const start = (): HTMLButtonElement => screen.getByRole('button', { name: 'Empezar' })
+  const what = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: '¿Qué hay que hacer?' })
+  const project = (): HTMLSelectElement => screen.getByRole('combobox', { name: 'Proyecto' })
+  const why = (): string => screen.getByRole('alert').textContent!
+  expect(why()).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.Volver a intentar')
+  mac['projects'] = { ok: { error: 'Damaged' } }
+  await press('Volver a intentar')
+  expect(why()).toMatch(/^Damaged/)
+  mac['projects'] = { ok: [{ id: 'mail', ok: true }, { id: 'old', ok: false }, { id: 'shop', ok: true }] }
+  await press('Volver a intentar')
+  expect(screen.queryByRole('alert')).toBeNull()
+  // That of the work that moved last, till another is used.
+  expect([project().value, [...project().options].map((o) => o.value)]).toEqual(['shop', ['mail', 'shop']])
+  expect(start().disabled).toBe(true)
+  fireEvent.change(what(), { target: { value: ' ' } })
+  expect(start().disabled).toBe(true)
+  fireEvent.change(what(), { target: { value: ' Say it in the cart ' } })
+  fireEvent.change(project(), { target: { value: 'mail' } })
+
+  mac['start'] = { ok: { error: 'Your copy has changes.', own: true } }
+  await press('Empezar')
+  expect(calls('start')).toEqual([[false, 'mail', 'Say it in the cart']])
+  expect(why()).toBe('Your copy has changes.En su propia carpeta')
+  // Closed and opened again: nothing of it is lost.
+  cleanup()
+  render(<Phone />)
+  await later(0)
+  expect([what().value, project().value]).toEqual([' Say it in the cart ', 'mail'])
+  mac['start'] = { silent: true }
+  await press('Empezar')
+  expect(why()).toBe('Tu Mac no ha respondido: mira los trabajos antes de empezarla otra vez.')
+  mac['start'] = { ok: { error: 'Your copy has changes.', own: true } }
+  await press('Empezar')
+  mac['start'] = { ok: { work: 'n' } }
+  mac['now'] = now(work('n', { project: 'mail' }), work('b', { project: 'shop', at: ago(0) }))
+  await press('En su propia carpeta')
+  expect(calls('start').at(-1)).toEqual([true, 'mail', 'Say it in the cart'])
+  await later(0)
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Work n')
+  // Back is the works, not the form.
+  await goBack(() => history.back())
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+  await press('Nueva tarea')
+  expect([what().value, project().value]).toEqual(['', 'mail'])
+  cleanup()
+  localStorage.clear()
+
+  // The only one is picked; one that is gone is not; and none is said.
+  for (const [ids, value, first] of [[['one'], 'one', 'one'], [['one', 'two'], '', 'Elige un proyecto'], [[], '', 'Elige un proyecto']] as const) {
+    mac['projects'] = { ok: ids.map((id) => ({ id, ok: true })) }
+    render(<Phone />)
+    await later(0)
+    expect([project().value, project().options[0]!.textContent, !!screen.queryByText(/^No hay proyectos/)]).toEqual([value, first, !ids.length])
+    cleanup()
+  }
 })

@@ -19,3 +19,10 @@ export interface PhoneNow {
 }
 /** PH9: `changed`: it waits for something else than what the phone had on screen, and nothing was given to it. */
 export type PhoneAnswer = QuickAnswer | { changed: true }
+export interface PhoneProject {
+  id: string
+  /** Whether Atril can open works in it. */
+  ok: boolean
+}
+/** PH20: `own`: a folder of its own gets past why it did not start. */
+export type PhoneStarted = { work: string } | { error: string; own: boolean }

@@ -51,3 +51,52 @@ it('an answer to something else is not given', async () => {
   expect(takes(['w1', {}, {}])).toBe(true)
   for (const no of [[], ['w1'], [1, {}, {}], ['w1', null, {}], ['w1', {}, null], ['w1', 'x', {}], ['w1', {}, 'x'], ['w1', {}, {}, 1]]) expect(takes(no), JSON.stringify(no)).toBe(false)
 })
+
+it('the conversation goes through the same handlers', async () => {
+  const asked = vi.fn(async (channel: string) => ({ channel }))
+  const run = (op: string, ...args: unknown[]) => OPS.get(op)!.run(asked as never, ...(args as never[]))
+  expect(await run('page', 'w1', 'c')).toEqual({ channel: 'chat:page' })
+  expect(await run('pause', 'w1')).toEqual({ channel: 'status:pause' })
+  expect(await run('resume', 'w1')).toEqual({ channel: 'status:resume' })
+  expect(asked.mock.calls).toEqual([['chat:page', 'w1', 'c'], ['status:pause', 'w1'], ['status:resume', 'w1']])
+
+  // PH9: over a question nobody saw, what is written would choose an answer of it.
+  const given = vi.fn().mockResolvedValue({ ok: true })
+  const write = (wait: unknown, on: unknown) => OPS.get('write')!.run(goes({ 'status:wait': wait, 'status:compose': given }), ...(['w1', on, 'Hi'] as never[]))
+  expect(await write(null, null)).toEqual({ ok: true })
+  expect(given.mock.calls).toEqual([['w1', 'Hi']])
+  expect(await write({ kind: 'question', since: 1 }, null)).toEqual({ changed: true })
+  expect(await write(null, { kind: 'question', since: 1 })).toEqual({ changed: true })
+  expect(given).toHaveBeenCalledTimes(1)
+
+  const good: [string, unknown[]][] = [['page', ['w', '']], ['pause', ['w']], ['resume', ['w']], ['write', ['w', null, 'x']], ['write', ['w', {}, 'x']]]
+  for (const [op, args] of good) expect(OPS.get(op)!.takes(args), op).toBe(true)
+  const bad: [string, unknown[]][] = [['page', ['w']], ['page', ['w', 1]], ['page', ['w', '', '']], ['pause', []], ['pause', [1]], ['resume', ['w', 'x']], ['write', [1, null, 'x']], ['write', ['w', 'q', 'x']], ['write', ['w', null, 1]], ['write', ['w', null, 'x', 1]]]
+  for (const [op, args] of bad) expect(OPS.get(op)!.takes(args), `${op} ${JSON.stringify(args)}`).toBe(false)
+})
+
+it('a task is started as New task does', async () => {
+  const opened = vi.fn().mockResolvedValue({ workspace: { id: 'w9', path: '/p' } })
+  const run = (own: boolean, text: string, ui = {}) => OPS.get('start')!.run(goes({ 'ui:get': ui, 'ws:open': opened }), ...([own, 'shop', text] as never[]))
+  expect(await run(false, 'Say it in the cart')).toEqual({ work: 'w9' })
+  expect(opened.mock.lastCall).toEqual(['shop', 'say-it-in-the-cart', 'claude', 'default', 'Say it in the cart', false, false, undefined])
+  await run(true, '🎉', { startWith: { model: 'opus', effort: 'high' } })
+  expect(opened.mock.lastCall).toEqual(['shop', 'task', 'claude', 'opus', '🎉', false, true, 'high'])
+  opened.mockResolvedValue({ error: 'Dirty', fix: 'worktree', detail: '/Users/x' })
+  expect(await run(false, 'x')).toEqual({ error: 'Dirty', own: true })
+  opened.mockResolvedValue({ error: 'Gone', fix: 'settings' })
+  expect(await run(false, 'x')).toEqual({ error: 'Gone', own: false })
+
+  const projects = (list: unknown) => OPS.get('projects')!.run(goes({ 'repos:list': list }))
+  expect(await projects([{ id: 'shop', path: '/p', health: 'ok' }, { id: 'old', path: '/q', health: 'missing' }])).toEqual([{ id: 'shop', ok: true }, { id: 'old', ok: false }])
+  expect(await projects({ problem: { error: 'Damaged' } })).toEqual({ error: 'Damaged' })
+  expect(OPS.get('start')!.takes([true, 'a', 'b'])).toBe(true)
+  for (const no of [[], ['a', 'b'], [1, 'a', 'b'], [true, 'a'], [true, 'a', 1], [true, 'a', 'b', 'c']]) expect(OPS.get('start')!.takes(no), JSON.stringify(no)).toBe(false)
+  expect([OPS.get('projects')!.takes([]), OPS.get('projects')!.takes([1])]).toEqual([true, false])
+})
+
+it('what was just answered waits no more', async () => {
+  const works = [{ id: 'w1', repoId: 'shop', branch: 'a', alive: true, createdAt: 1 }]
+  const r = (await OPS.get('now')!.run(goes({ 'ws:list': works, 'status:list': { w1: 'needs-you' }, 'status:wait': null, 'activity:latest': {}, 'ui:get': {} }))) as { works: object[] }
+  expect(r.works).toEqual([{ id: 'w1', project: 'shop', title: 'a', alive: true, state: 'working', at: 1 }])
+})

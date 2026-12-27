@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { resolveLang } from '../../preload/i18n'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
+import { Icon } from '../components/Icon'
 import { stateWords } from '../components/StateLabel'
 import { ago } from '../flow/ActivityFeed'
 import { useT, useUi, UiContext } from '../ui'
 import { Answer } from './Answer'
 import { ask, keyIn, type Key } from './ask'
 import { MacContext, type Mac } from './mac'
+import { NewTask } from './NewTask'
+import { useScreen } from './screen'
+import { Talk } from './Talk'
 
 /** PH15: how often the works are asked for while the page is looked at. */
 const EVERY = 3000
@@ -79,13 +83,25 @@ function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNo
 export function Phone() {
   const [key, link, setLink] = useKey()
   const [seen, look] = useNow(key, setLink)
-  const mac: Mac = { ask: (op, ...args) => ask(key!, op, args, 60_000), look }
+  const mac: Mac = useMemo(() => ({ ask: (op, ...args) => ask(key!, op, args, 60_000), look }), [key, look])
+  const [screen, go] = useScreen()
+  const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
   const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
   useEffect(() => void (document.documentElement.lang = lang), [lang])
   return (
     <UiContext.Provider value={{ ...none, ui: { tutorialSeen: true, theme: 'auto', folded: {}, lang } }}>
-      <MacContext.Provider value={mac}>{link === 'out' ? <Out /> : <Works works={seen?.now.works} link={link} at={seen?.at} />}</MacContext.Provider>
+      <MacContext.Provider value={mac}>
+        {link === 'out' ? (
+          <Out />
+        ) : open ? (
+          <Talk key={open.id} work={open} at={seen!.at} lost={<Lost link={link} at={seen!.at} />} />
+        ) : screen.fresh && seen ? (
+          <NewTask latest={byLatest(seen.now.works)[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
+        ) : (
+          <Works works={seen?.now.works} link={link} at={seen?.at} onOpen={(work) => go({ work })} onNew={() => go({ fresh: true })} />
+        )}
+      </MacContext.Provider>
     </UiContext.Provider>
   )
 }
@@ -100,12 +116,29 @@ function Out() {
   )
 }
 
+const byLatest = (works: PhoneWork[]): PhoneWork[] => works.toSorted((a, b) => b.at - a.at)
 const waits = (w: PhoneWork): boolean => w.state === 'needs-you'
 const since = (w: PhoneWork): number => w.wait?.since ?? w.at
 
-function Works({ works, link, at }: { works?: PhoneWork[]; link: Link; at?: number }) {
+/** PH21, PH22: that what is seen may be old, and why. */
+function Lost({ link, at }: { link: Link; at?: number | undefined }) {
   const t = useT()
-  const latest = (works ?? []).toSorted((a, b) => b.at - a.at)
+  return (
+    <p className="ph-lost" role="status">
+      {link === 'late'
+        ? t("This phone's clock and the Mac's do not agree. Set both to be on time by themselves.")
+        : link === 'lost'
+          ? at
+            ? t('Your Mac does not answer. This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+            : t('Your Mac does not answer. Is it awake, with Atril open and on this same Wi-Fi?')
+          : ''}
+    </p>
+  )
+}
+
+function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string) => void; onNew: () => void }) {
+  const t = useT()
+  const latest = byLatest(works ?? [])
   const groups: [string, PhoneWork[]][] = [
     [t('Waiting for you@@works'), latest.filter(waits).sort((a, b) => since(a) - since(b))],
     [t('Working@@works'), latest.filter((w) => w.state === 'working')],
@@ -117,15 +150,7 @@ function Works({ works, link, at }: { works?: PhoneWork[]; link: Link; at?: numb
         <h1>{t('Works')}</h1>
       </header>
       <main>
-        <p className="ph-lost" role="status">
-          {link === 'late'
-            ? t("This phone's clock and the Mac's do not agree. Set both to be on time by themselves.")
-            : link === 'lost'
-              ? at
-                ? t('Your Mac does not answer. This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
-                : t('Your Mac does not answer. Is it awake, with Atril open and on this same Wi-Fi?')
-              : ''}
-        </p>
+        <Lost link={link} at={at} />
         {!works && link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
         {works?.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
         {groups.map(
@@ -133,12 +158,18 @@ function Works({ works, link, at }: { works?: PhoneWork[]; link: Link; at?: numb
             those.length > 0 && (
               <Group key={name} name={name}>
                 {those.map((w) => (
-                  <Work key={w.id} work={w} />
+                  <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} />
                 ))}
               </Group>
             )
         )}
       </main>
+      {works && (
+        <button type="button" className="ph-b main ph-new" onClick={onNew}>
+          <Icon name="plus" size={20} />
+          {t('New task')}
+        </button>
+      )}
     </>
   )
 }
@@ -150,7 +181,7 @@ const Group = ({ name, children }: { name: string; children: ReactNode }) => (
   </section>
 )
 
-function Work({ work }: { work: PhoneWork }) {
+function Work({ work, onOpen }: { work: PhoneWork; onOpen: () => void }) {
   const t = useT()
   const { title, project, state, alive, line } = work
   const you = waits(work)
@@ -158,7 +189,9 @@ function Work({ work }: { work: PhoneWork }) {
     <article className={you ? 'ph-work you' : 'ph-work'}>
       <h3>
         <i className={`ph-dot ${alive ? (state ?? '') : 'stopped'}`} aria-hidden="true" />
-        <span>{title}</span>
+        <button type="button" className="ph-open" onClick={onOpen}>
+          {title}
+        </button>
         <small>{ago(t, you ? since(work) : work.at, Date.now())}</small>
       </h3>
       {you ? <Answer work={work} /> : line && <p>{line}</p>}
