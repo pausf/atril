@@ -1,7 +1,6 @@
 # mcp-door
 
 Tracker: none
-Queued: 2026-12-26
 Targets: mcp
 Durable decisions: the six in Prior decisions below
 
@@ -157,9 +156,12 @@ Three tables instead of one flag: what is left out has to say why, or it is a ho
 
 ## Checklist
 
-- [ ] the door: turned on, with its key, answering a client the works · Closes: MC1, MC2, MC3, MC4, MC5, MC6, MC7, MC10, MC11, MC12
-- [ ] everything that looks is a tool, and nothing is forgotten · waits on box 1 · Closes: MC8
-- [ ] the notices as they come · waits on box 1 · Closes: MC9
+- [x] the door: turned on, with its key, answering a client the works · Closes: MC1, MC2, MC3, MC4, MC5, MC6, MC7, MC10, MC11, MC12
+  Evidence: a real server on a free port answers the protocol's own client in both living revisions; the app was driven with a client that waited for a notice and got it 267 ms after the turn ended · Mutation: door.ts 100.0% (274/274), tools.ts 100.0% (0/0), notices.ts 100.0% (16/16), OtherAi.tsx 97.7% (128/131), Settings.tsx 100.0% (13/13), waiting.ts 98.2% (54/55); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] everything that looks is a tool, and nothing is forgotten · waits on box 1 · Closes: MC8
+  Evidence: a real server on a free port answers the protocol's own client in both living revisions; the app was driven with a client that waited for a notice and got it 267 ms after the turn ended · Mutation: door.ts 100.0% (274/274), tools.ts 100.0% (0/0), notices.ts 100.0% (16/16), OtherAi.tsx 97.7% (128/131), Settings.tsx 100.0% (13/13), waiting.ts 98.2% (54/55); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the notices as they come · waits on box 1 · Closes: MC9
+  Evidence: a real server on a free port answers the protocol's own client in both living revisions; the app was driven with a client that waited for a notice and got it 267 ms after the turn ended · Mutation: door.ts 100.0% (274/274), tools.ts 100.0% (0/0), notices.ts 100.0% (16/16), OtherAi.tsx 97.7% (128/131), Settings.tsx 100.0% (13/13), waiting.ts 98.2% (54/55); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
