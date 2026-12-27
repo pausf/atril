@@ -134,4 +134,5 @@ None.
 ## Checklist
 
 - [ ] what a pod uses is measured and kept, for what is watched and what is open, and other AIs can ask it · Closes: P1, P63, P64, P65, P66, P67, P73
+  Evidence: src/renderer, src/preload, the MCP's and the pods' tests, 997 green; driven in the real app with a stand-in for kubectl whose memory climbs to its limit, at 1240 and 900 wide, light and dark · Mutation: pending
 - [ ] memory and CPU beside the pod, with their limit · waits on box 1 · Closes: P68, P69, P70, P71, P72

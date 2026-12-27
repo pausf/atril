@@ -1989,6 +1989,14 @@ export type PodChange =
   | { alone: true }
   | { why: string }
   | null
+/** When (ms), the CPU in thousandths of a core and the memory in bytes. */
+export type PodMeasure = [at: number, cpu: number, memory: number]
+/** P66: of each container measured, its limits if it has them and what was seen of it, the earliest first. */
+export interface PodUsage {
+  containers: { name: string; cpu?: number; memory?: number; measures: PodMeasure[] }[]
+  /** P67: `none`, a cluster that does not measure. */
+  wrong?: { why: 'none' | 'not-allowed' | 'other'; detail: string }
+}
 /** P60: what to write in a new task. */
 export interface PodBrief {
   project?: string
@@ -2013,6 +2021,8 @@ export interface PodsApi {
   why(cluster: string, ns: string, name: string): Promise<PodWhy>
   /** P52: `of` as in `Pod`. */
   change(cluster: string, ns: string, of: string, pressed: boolean): Promise<PodChange>
+  /** P66: what a pod uses. */
+  usage(cluster: string, ns: string, name: string): Promise<PodUsage>
   /** P60: `said`, what Claude answered, if it did. */
   brief(cluster: string, ns: string, name: string, said?: string): Promise<PodBrief>
   /** The page that says how to install kubectl. */
