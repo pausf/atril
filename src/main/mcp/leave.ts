@@ -26,7 +26,7 @@ interface Request extends Ask {
 }
 
 const failure = (value: unknown): string | undefined => {
-  const why = typeof value === 'object' && value !== null && 'error' in value ? value.error : undefined
+  const why = (value as { error?: unknown } | null | undefined)?.error
   return why === undefined ? undefined : String(why)
 }
 
@@ -82,7 +82,7 @@ export function createLeave({ changed, tell }: { changed: (shown: Asked[]) => vo
       if (same) return same.asked.id
       if (waiting.size >= MOST) return undefined
       const id = ++last
-      const asked: Asked = { id, title: what.title, args: what.args, at: Date.now(), ...(what.seen !== undefined && { seen: what.seen }) }
+      const asked: Asked = { id, title: what.title, args: what.args, at: Date.now(), seen: what.seen }
       let settle!: Request['settle']
       keep(id, new Promise<Ended>((yes) => (settle = yes)))
       waiting.set(id, { ...what, asked, settle, timer: setTimeout(() => close(id, () => ({ refused: 'late' })), LASTS) })

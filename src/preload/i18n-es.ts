@@ -2525,7 +2525,6 @@ export const ES: Record<string, string> = {
   'Start a task of Jira': 'Empezar una tarea de Jira',
   'Install Node': 'Instalar Node',
   'Atril knows no more of it: look at its conversation before you answer.': 'Atril no sabe más de esto: mira su conversación antes de contestar.',
-  'and 1 more': 'y 1 más',
   'What it is about': 'De qué se trata',
   'What it would do': 'Lo que haría',
   'Let it': 'Dejar que lo haga',
