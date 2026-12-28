@@ -108,9 +108,9 @@ None.
 
 ## Checklist
 
-- [x] main gives the commands and their answers · Closes: W1463, W1709
-- [x] the console in the chat of the Mac · Closes: W1467, W1710
-- [x] the console on the phone · Closes: PH61
+- [ ] main gives the commands and their answers · Closes: W1463, W1709
+- [ ] the console in the chat of the Mac · Closes: W1467, W1710
+- [ ] the console on the phone · Closes: PH61
 
 ## Evidence
 

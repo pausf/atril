@@ -30,11 +30,10 @@ export function useDictate(work: string, takes: boolean, box: RefObject<HTMLText
   useEffect(() => drop, [])
 
   const instead = phase !== null && phase.is !== 'asking' && phase.is !== 'failed'
-  const opened = useRef(false)
+  const opened = useRef<boolean>(undefined)
   useEffect(() => {
     if (instead) opened.current = true
     else if (opened.current) {
-      opened.current = false
       const { value } = box.current!
       box.current!.setSelectionRange(value.length, value.length)
       // The button pressed is gone; whoever went elsewhere stays there.
@@ -68,7 +67,7 @@ export function useDictate(work: string, takes: boolean, box: RefObject<HTMLText
       mine.to = to
       setPhase({ is: 'listening', to })
     } catch (err) {
-      if (now.current === mine) setPhase({ is: 'failed', ...failure(err) })
+      setPhase({ is: 'failed', ...failure(err) })
     }
   }
   const done = async (to: Recording): Promise<void> => {
@@ -96,7 +95,7 @@ export function useDictate(work: string, takes: boolean, box: RefObject<HTMLText
       models && <Choose models={models} onClose={close} />
     ) : phase.is === 'listening' ? (
       <Listening to={phase.to} onDone={() => void done(phase.to)} onDiscard={close} />
-    ) : (
+    ) : phase.is === 'writing' && (
       <Panel key="writing" title={t('Writing it down…')} onEscape={close}>
         <div className="dict-act">
           <button type="button" className="btn" autoFocus onClick={close}>
@@ -175,7 +174,7 @@ function Listening({ to, onDone, onDiscard }: { to: Recording; onDone: () => voi
   const root = useRef<HTMLDivElement>(null)
   const [levels, setLevels] = useState<number[]>(() => Array<number>(BARS).fill(0))
   const [seconds, setSeconds] = useState(0)
-  const ends = useRef({ onDone, onDiscard })
+  const ends = useRef<{ onDone: () => void; onDiscard: () => void }>(null!)
   ends.current = { onDone, onDiscard }
   useEffect(() => {
     const began = Date.now()
