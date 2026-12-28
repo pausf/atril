@@ -82,7 +82,7 @@ function shown(s: Stored): PodWatch {
   return { things: s.things.map(bare), why: s.why === true }
 }
 
-export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run })) {
+export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why: ReturnType<typeof createPodWhy>) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
     (store ??= read().catch((e: unknown) => {

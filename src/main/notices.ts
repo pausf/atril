@@ -131,7 +131,7 @@ function ofPod(n: Notice, about: PodThing | { cluster: string }): boolean {
 }
 /** P40: why it fell stays to be read, and is no longer of the pod that is down now. */
 function pastFall(n: Notice, about: PodThing | { cluster: string }): Notice {
-  return (n.vars?.['pod'] && ofPod(n, about) ? { ...n, vars: { ...n.vars, pod: '' } } : n)
+  return (ofPod(n, about) && n.vars!['pod'] ? { ...n, vars: { ...n.vars, pod: '' } } : n)
 }
 /** The notices a person answers by answering the agent (V11, V18, V21). */
 const ANSWERED = new Set<NoticeKind>(['ask', 'done', 'idle', 'stuck', 'agent'])

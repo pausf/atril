@@ -179,7 +179,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: Pods
   const whyKey = (p: Pod): string => `${cluster} ${p.ns} ${p.name}`
   /** P40: what was asked here, or what came with the notice of its fall. */
   const whyOf = (p: Pod): PodWhy | 'asking' | undefined => {
-    const v = notices.find((n) => n.kind === 'pod' && n.vars?.['cluster'] === cluster && n.vars['ns'] === p.ns && n.vars['pod'] === p.name)?.vars
+    const v = notices.find((n) => n.vars?.['cluster'] === cluster && n.vars['ns'] === p.ns && n.vars['pod'] === p.name)?.vars
     const mine = answers[whyKey(p)]
     // One that could not be had does not hide the one that came by itself.
     return mine && (mine === 'asking' || 'looks' in mine) ? mine : v ? { looks: String(v['looks']), first: String(v['first']) } : mine

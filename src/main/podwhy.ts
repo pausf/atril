@@ -72,7 +72,7 @@ export function createPodWhy({ run }: { run: Runner }) {
       // Said below.
     }
     const [looks, first] = [said(answer?.structured_output?.looks), said(answer?.structured_output?.first)]
-    return looks && first && answer?.is_error !== true ? { looks, first } : fail(t('Claude did not say why.'), 'schema')
+    return looks && first && answer!.is_error !== true ? { looks, first } : fail(t('Claude did not say why.'), 'schema')
   }
 
   /** What Claude reads; empty when the pod has neither lines nor events, null when that is not known. */
@@ -97,7 +97,7 @@ export function createPodWhy({ run }: { run: Runner }) {
       const asked = out.get(key)
       if (asked) return asked
       const mine = queue
-        .then(() => (byHand.has(key) || still?.() ? look(cluster, ns, name) : fail(t('Claude did not say why.'), 'off')))
+        .then(() => (byHand.has(key) || still!() ? look(cluster, ns, name) : fail(t('Claude did not say why.'), 'off')))
         .catch(() => fail(t('The pod could not be read.'), 'error'))
         .finally(() => (out.delete(key), byHand.delete(key)))
       out.set(key, mine)

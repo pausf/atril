@@ -437,16 +437,19 @@ it('a fall is looked at once', async () => {
   await fall('shop/buy', WEB.of)
   expect([s.told.length, s.claude.length, s.explained.length]).toEqual([3, 2, 1])
   // Turned off while another is being asked, the one that waits does not go.
-  s.says(() => (void s.look(false), WHY))
+  s.says(() => WHY)
+  const letGo = s.holdClaude()
   s.pods['shop/pay'] = [one(API.of, 'well')]
   s.pods['shop/buy'] = [one(WEB.of, 'well')]
   await s.rounds()
   s.pods['shop/pay'] = [one(API.of, 'down')]
   s.pods['shop/buy'] = [one(WEB.of, 'down')]
   await s.rounds(2)
+  await s.look(false)
+  letGo()
+  await s.rounds()
   expect([s.told.length, s.claude.length, s.explained.length]).toEqual([5, 3, 2])
   // One that is well again before the answer comes keeps it as past.
-  s.says(() => WHY)
   await s.look()
   const go = s.holdClaude()
   const late = await fall('shop/pay', API.of)
@@ -459,4 +462,8 @@ it('a fall is looked at once', async () => {
   s.mute()
   await fall('shop/pay', API.of)
   expect([s.told.length, s.claude.length]).toEqual([7, 4])
+  // Asked by the person, the switch says nothing about it.
+  await s.look(false)
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', late)).toEqual(WHY)
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', '--all')).toMatchObject({ detail: 'argument' })
 })
