@@ -1,7 +1,6 @@
 # pods-watch
 
 Tracker: none
-Queued: 2026-12-27
 Targets: pods
 Durable decisions: the five in Prior decisions below
 
@@ -156,8 +155,10 @@ What is known of each thing is kept on disk, not in memory: without it, each ope
 
 ## Checklist
 
-- [ ] what is marked is kept, seen and unmarked, in the screen and from outside · Closes: P9, P16, P17, P23, P24, P25, P26, P31
-- [ ] what falls is told, and opens · waits on box 1 · Closes: P18, P19, P20, P21, P22, P27, P28, P29, P30
+- [x] what is marked is kept, seen and unmarked, in the screen and from outside · Closes: P9, P16, P17, P23, P24, P25, P26, P31
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), notify.ts 93.8% (15/16), ops.ts 100.0% (8/8), pods.ts 100.0% (45/45), podwatch.ts 100.0% (244/244), notice-words.ts 100.0% (7/7), pods-i18n.ts 100.0% (76/76), App.tsx 95.5% (21/22), Notices.tsx 100.0% (10/10), Looker.tsx 100.0% (5/5), Pods.tsx 97.9% (233/238), notifyTypes.ts 100.0% (15/15), notices.ts 96.6% (28/29), stop.ts 100.0% (17/17); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] what falls is told, and opens · waits on box 1 · Closes: P18, P19, P20, P21, P22, P27, P28, P29, P30
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), notify.ts 93.8% (15/16), ops.ts 100.0% (8/8), pods.ts 100.0% (45/45), podwatch.ts 100.0% (244/244), notice-words.ts 100.0% (7/7), pods-i18n.ts 100.0% (76/76), App.tsx 95.5% (21/22), Notices.tsx 100.0% (10/10), Looker.tsx 100.0% (5/5), Pods.tsx 97.9% (233/238), notifyTypes.ts 100.0% (15/15), notices.ts 96.6% (28/29), stop.ts 100.0% (17/17); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Contract review
 
