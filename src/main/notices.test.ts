@@ -424,6 +424,7 @@ describe('agent notices', () => {
     const [deaf] = await store.onPod({ cluster: 'shop', trouble: 'silent' })
     expect(deaf).toMatchObject({ title: 'shop', vars: { cluster: 'shop', trouble: 'silent' } })
     await store.onBot({ id: 'b', name: 'Ada' }, 'x')
+    await store.onQuota(undefined)
     // Being well again reads its own and no other.
     const read = async () => (await store.list()).filter((x) => x.read).map((x) => x.id)
     await store.podWell(api)

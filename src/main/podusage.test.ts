@@ -31,13 +31,19 @@ function boot({ user = {} }: { user?: object } = {}) {
 }
 
 it('what each container uses', async () => {
-  const written: [string, number][] = [['9559630n', 0.00955963], ['250u', 0.00025], ['120m', 0.12], ['2', 2], ['0.5', 0.5], ['.5', 0.5], ['3.', 3], ['3k', 3e3], ['3K', 3e3], ['129M', 129e6], ['2G', 2e9], ['1T', 1e12], ['22244Ki', 22244 * 1024], ['512Mi', 512 * 2 ** 20], ['1.5Gi', 1.5 * 2 ** 30], ['1Ti', 2 ** 40], ['129e6', 129e6], ['1E3', 1000], ['5e-1', 0.5], ['5e+1', 50]]
+  const written: [string, number][] = [['9559630n', 0.00955963], ['250u', 0.00025], ['120m', 0.12], ['2', 2], ['0.5', 0.5], ['.5', 0.5], ['.25', 0.25], ['22.5M', 22.5e6], ['1e12', 1e12], ['3.', 3], ['3k', 3e3], ['3K', 3e3], ['129M', 129e6], ['2G', 2e9], ['1T', 1e12], ['22244Ki', 22244 * 1024], ['512Mi', 512 * 2 ** 20], ['1.5Gi', 1.5 * 2 ** 30], ['1Ti', 2 ** 40], ['129e6', 129e6], ['1E3', 1000], ['5e-1', 0.5], ['5e+1', 50]]
   for (const [text, n] of written) expect(amount(text), text).toBeCloseTo(n, 9)
   for (const bad of ['', 'x', '-1', '5x', 'Mi', '1 Mi', '1Mix', 'x1', '1ni', undefined]) expect(amount(bad), String(bad)).toBeUndefined()
   const b = boot()
   b.s.items = [measured('api-1', NOW, { app: ['9559630n', '22244Ki'], half: [undefined, '1Mi'], other: ['1m', 'lots'], idle: ['0', '0'] }), measured('web-1', NOW, { app: ['1', '1'] })]
   expect((await b.see()).containers.map((c) => [c.name, c.measures])).toEqual([['app', [[NOW, 10, 22_777_856]]], ['idle', [[NOW, 0, 0]]]])
   expect(b.s.asked).toEqual(['get pods.metrics.k8s.io --namespace=pay -o json --context=shop --request-timeout=15s', 'get pods --namespace=pay --field-selector=metadata.name=api-1 -o json --context=shop --request-timeout=15s'])
+  // With nothing that can be read there is nothing to keep, nor limits to ask for.
+  b.s.items = [{ ...measured('api-1', NOW, {}), containers: [{ name: 'app' }] }]
+  const c = boot()
+  c.s.items = b.s.items
+  expect(await c.see()).toEqual({ containers: [] })
+  expect(c.s.asked).toHaveLength(1)
 })
 
 it('three hours are kept', async () => {
@@ -56,13 +62,22 @@ it('three hours are kept', async () => {
   // With nothing new to keep, the old goes as well.
   b.s.fails = no('forbidden')
   b.s.now = NOW + 362 * MIN
+  b.s.asked = []
   expect((await b.see()).containers).toEqual([])
+  expect(b.s.asked).toHaveLength(1)
   b.s.fails = undefined
+  // Nor are its limits kept: born again, it has none until they are read.
+  b.s.unread = no('i/o timeout')
+  b.s.now = NOW + 363 * MIN
+  b.s.items = [measured('api-1', b.s.now, { app: ['1m', '1'] })]
+  expect((await b.see()).containers).toEqual([{ name: 'app', measures: [[b.s.now, 1, 1]] }])
+  b.s.unread = undefined
+  b.s.now = NOW + 600 * MIN
   // A pod that is gone is forgotten; another cluster's of the same name was never this one.
   b.s.items = []
-  b.s.now = NOW + 400 * MIN
+  b.s.now = NOW + 601 * MIN
   expect(await b.see()).toEqual({ containers: [] })
-  await at(401, { app: ['1m', '1'] })
+  await at(602, { app: ['1m', '1'] })
   expect((await b.ask('other', 'pay', 'api-1')).containers[0]!.measures).toHaveLength(1)
   b.s.items = []
   expect((await b.ask('shop', 'buy', 'api-1')).containers).toEqual([])
@@ -83,6 +98,10 @@ it('the use of a pod', async () => {
   // Born again with another limit, it has its own; gone, or not read, it keeps the last it had.
   b.s.pod = spec({ app: { memory: '1Gi' } })
   expect((await b.see()).containers[0]).toMatchObject({ memory: 2 ** 30 })
+  b.s.pod = spec({ app: { cpu: '0', memory: '0' } })
+  expect((await b.see()).containers[0]).toEqual({ name: 'app', measures: [[NOW, 100, 2 ** 20]] })
+  b.s.pod = spec({ app: { memory: '1Gi' } })
+  await b.see()
   b.s.pod = null
   b.s.items = []
   expect(await b.see()).toMatchObject({ containers: [{ name: 'app', memory: 2 ** 30, measures: [[NOW, 100, 2 ** 20]] }, {}, {}, {}] })
@@ -132,6 +151,7 @@ it('a cluster that does not measure', async () => {
     await d.see()
     d.s.pod = null
     d.s.asked = []
+    if (stops) await d.see()
     await listPods('shop', d.run, NOW)
     expect(d.s.asked.length, said).toBe(stops ? 0 : 1)
   }
@@ -141,6 +161,7 @@ it('a cluster that does not measure', async () => {
   late.s.unread = no('Unauthorized')
   await late.see()
   late.s.asked = []
+  await late.see()
   await listPods('shop', late.run, NOW)
   expect(late.s.asked).toEqual([])
 })

@@ -235,7 +235,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
         <span className="quick-sent">{t('Sent')}</span>
       </div>
     )
-  let head = ''
+  let head: string | undefined
   let buttons: Button[] = []
   if (wait.kind === 'permission') {
     const careful = wait.judged?.verdict === 'careful'

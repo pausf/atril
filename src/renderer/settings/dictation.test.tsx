@@ -22,6 +22,8 @@ it('another model is used downloaded or deleted', async () => {
     'Whisper turboLa más precisa886 MBDescargar'
   ])
   expect(told.mock.calls).toEqual([['Parakeet v3']])
+  expect(screen.getAllByRole('listitem').map((li) => li.querySelectorAll('small').length)).toEqual([3, 2, 2])
+  expect([screen.queryByRole('status'), document.querySelector('.hint2')!.textContent]).toEqual([null, expect.stringMatching(/^Lo que dices al micrófono se transcribe en este Mac/)])
   await press('Whisper small', 'Usar')
   await press('Whisper turbo', 'Descargar')
   expect([dictation.use.mock.calls, dictation.download.mock.calls]).toEqual([[['whisper-small']], [['whisper-turbo', false]]])
@@ -35,6 +37,7 @@ it('another model is used downloaded or deleted', async () => {
   dictation.remove.mockResolvedValueOnce({ ...dictationState(), refused: 'using' })
   await press('Parakeet v3', 'Borrar')
   await press('Parakeet v3', 'Borrar')
+  expect(buttons('Parakeet v3')).toEqual(['Borrar'])
   expect([dictation.remove.mock.calls, screen.getByRole('status').textContent]).toEqual([[['parakeet']], 'Está transcribiendo lo que acabas de decir: bórralo dentro de un momento.'])
   await press('Parakeet v3', 'Borrar')
   await press('Parakeet v3', 'Borrar')

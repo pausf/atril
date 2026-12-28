@@ -23,7 +23,7 @@ const HERE: PodList = { pods: [{ ns: 'pay', name: 'api', of: 'Deployment/api', b
 async function boot(wrong: PodsProblem) {
   mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
   const { pods } = window.atril
-  vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
+  vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop', 'test'], current: 'shop' })
   vi.mocked(pods.list).mockResolvedValue(wrong)
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
@@ -36,13 +36,14 @@ async function boot(wrong: PodsProblem) {
 it('one press signs in and the pods come back', async () => {
   const { user, box, pods, buttons } = await boot({ ...ENDED, way: 'back' })
   expect([buttons(), box.querySelector('p')!.textContent]).toEqual([['Iniciar sesión', 'Volver a comprobar'], 'Entras desde la Terminal: Atril no ve tu contraseña.'])
+  expect(screen.queryByText('No se ha podido abrir el inicio de sesión.')).toBeNull()
   vi.mocked(pods.signIn).mockRejectedValueOnce(new Error("Error invoking remote method 'x': Error: no Terminal"))
   await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
   await screen.findByText('No se ha podido abrir el inicio de sesión.')
   expect(screen.getByText('no Terminal')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
   await screen.findByText('Termina en la Terminal: vuelve solo.')
-  expect(screen.queryByText('no Terminal')).toBeNull()
+  expect(screen.queryByText('No se ha podido abrir el inicio de sesión.')).toBeNull()
   expect(vi.mocked(pods.signIn).mock.calls).toEqual([['shop'], ['shop']])
   vi.mocked(pods.list).mockResolvedValue(HERE)
   await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
@@ -64,6 +65,21 @@ it('one that may open the browser is checked with a press', async () => {
   // Only the press is one.
   const pressed = vi.mocked(pods.list).mock.calls.map(([, p]) => p)
   expect([pressed.filter(Boolean).length, pressed.length > 1]).toEqual([1, true])
+})
+
+it('signing in to one is not signing in to another', async () => {
+  const { user, pods } = await boot({ ...ENDED, way: 'back' })
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+  await screen.findByText('Termina en la Terminal: vuelve solo.')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'test')
+  await screen.findByText('Tu sesión en test ha caducado.')
+  expect(screen.getByText('Entras desde la Terminal: Atril no ve tu contraseña.')).toBeTruthy()
+  // While a second try is on its way, what went wrong before is not said.
+  vi.mocked(pods.signIn).mockRejectedValueOnce(new Error('no Terminal')).mockReturnValueOnce(new Promise(() => undefined))
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+  await screen.findByText('no Terminal')
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+  expect(screen.queryByText('no Terminal')).toBeNull()
 })
 
 it('with no way in it says who gives it', async () => {

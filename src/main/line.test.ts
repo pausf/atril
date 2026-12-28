@@ -115,6 +115,7 @@ it('the line does not spend its tasks while Claude fails', async () => {
     [['login'], 1, 'Claude necesita que vuelvas a iniciar sesión'],
     [['limit'], 1, 'Has llegado al límite de tu plan'],
     [['failed', 'failed'], 2, 'Claude ha fallado dos veces seguidas'],
+    [['failed'], 1, undefined],
     [['failed', 'done', 'failed'], 3, undefined],
     [['failed', 'login'], 2, 'Claude necesita que vuelvas a iniciar sesión']
   ] as const) {

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Bot, Bots, NextBot } from '../../preload/api'
+import type { Bot, BotResult, Bots, NextBot } from '../../preload/api'
 import { CHARACTERS, FACE_COLOURS } from '../../preload/bot-faces'
 import type { BotLabel } from '../../preload/bot-labels'
 import { App } from '../App'
+import { useModalKeys } from '../flow/modalKeys'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import { NewBot } from './NewBot'
 
@@ -63,7 +64,7 @@ it('what the person chose is not gone over', async () => {
   expect(dialog().getByRole('button', { name: 'Elegir otra vez' })).toBeTruthy()
   await user.type(name(), 'Lince')
   await user.click(make())
-  expect(b.create.mock.calls[0]).toEqual([{ name: 'Lince', text: 'Los pagos raros de la noche', face: expect.any(Object), label: 'Zas', guess: { label: 'Cobros', icon: 'coins' } }])
+  expect(b.create.mock.calls[0]).toStrictEqual([{ name: 'Lince', text: 'Los pagos raros de la noche', face: expect.any(Object), label: 'Zas', guess: { label: 'Cobros', icon: 'coins' } }])
   cleanup()
 
   // Asked again when the person says so, and only the last answer counts.
@@ -100,6 +101,56 @@ it('what the person chose is not gone over', async () => {
   await four.user.type(wish(), 'Una cosa de pagos')
   await four.user.tab()
   expect([label().value, screen.queryByRole('alert'), hint()]).toEqual(['Pagos', null, 'Elegir otra vez'])
+})
+
+it('the form of a new bot says what it is for', async () => {
+  const { user, b, onClose } = await form()
+  expect(screen.getByRole('dialog').tabIndex).toBe(-1)
+  expect([name().placeholder, wish().placeholder]).toEqual(['Nombre', 'Avísame si falla un pago'])
+  b.create.mockResolvedValueOnce({ error: 'Falta el nombre' })
+  expect(fireEvent.submit(document.querySelector('form')!)).toBe(false)
+  expect((await screen.findByRole('alert')).textContent).toBe('Falta el nombre')
+  b.create.mockClear()
+  // Ten characters are enough to ask by.
+  await user.type(wish(), 'Mira pagos')
+  await user.tab()
+  expect(b.guess).toHaveBeenCalledTimes(1)
+  await user.type(name(), '  ')
+  expect(make().disabled).toBe(true)
+  await user.type(name(), 'Lince')
+  const [sent, answer] = later<BotResult>()
+  b.create.mockReturnValueOnce(sent)
+  await user.click(make())
+  // Nothing goes that the person did not choose, and not twice.
+  expect(b.create.mock.calls).toStrictEqual([[{ name: 'Lince', text: 'Mira pagos', face: expect.any(Object) }]])
+  expect(make().disabled).toBe(true)
+  await answer({ error: 'No' })
+  expect((await screen.findByRole('alert')).textContent).toBe('No')
+  await user.click(dialog().getByRole('button', { name: 'Cambiar el icono' }))
+  await user.click(dialog().getByRole('button', { name: 'Tienda' }))
+  await user.click(make())
+  expect(b.create.mock.lastCall).toStrictEqual([{ name: 'Lince', text: 'Mira pagos', face: expect.any(Object), icon: 'store' }])
+  expect(onClose).not.toHaveBeenCalled()
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  expect(onClose).toHaveBeenCalledTimes(1)
+  cleanup()
+
+  // One that was refused copied nothing: another that waits does not say so.
+  const two = await form()
+  two.b.create.mockResolvedValueOnce({ error: 'No' })
+  await two.user.type(name(), 'Lince')
+  await two.user.type(wish(), 'x')
+  await two.user.click(make())
+  two.to(LYNX)
+  expect(dialog().getByText('Pega sus instrucciones')).toBeTruthy()
+})
+
+it('a window looks after its focus only while it is there', () => {
+  const stop = vi.spyOn(MutationObserver.prototype, 'disconnect')
+  const { unmount } = renderHook(() => useModalKeys({ current: null }, () => undefined))
+  expect(stop).not.toHaveBeenCalled()
+  unmount()
+  expect(stop).toHaveBeenCalledTimes(1)
 })
 
 it('while claude is choosing it is not asked again', async () => {
@@ -224,6 +275,7 @@ it('a bot with another name is asked about', async () => {
   const { user, b, set } = await app({ state: 'ok', bots: [ada, { ...ada, ...is }], next: { ...LYNX, is } })
   await user.click(await plus())
   expect(dialog().getByText('¿Es Uno?')).toBeTruthy()
+  expect(['No', 'Sí'].map((n) => dialog().getByRole('button', { name: n }).className)).toEqual(['btn', 'btn p'])
   await user.click(dialog().getByRole('button', { name: 'No' }))
   b.isNew.mockResolvedValueOnce({ error: 'Eso ya no espera respuesta.' })
   await user.click(dialog().getByRole('button', { name: 'Sí' }))

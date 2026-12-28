@@ -13,26 +13,25 @@ function Halted({ work, e }: { work: string; e: ChatEvent }) {
   const locale = useLocale()
   const takes = useContext(BoxTakes)
   const { text, files } = useDraft(work)
-  const left = Date.parse(e.until ?? '') - Date.now()
+  const until = Date.parse(e.until!)
   const [, refilled] = useState(false)
   /** The Terminal did not open. */
   const [refused, setRefused] = useState<string>()
   useEffect(() => {
-    // Past 24 days a timer goes off at once.
-    if (!(left > 0 && left < 2 ** 31)) return
-    const timer = setTimeout(() => refilled(true), left)
+    // Past 24 days a timer goes off at once. With no time, or one gone by, there is nothing new to say then.
+    const timer = setTimeout(() => refilled(true), Math.min(until - Date.now(), 2 ** 31 - 1))
     return () => clearTimeout(timer)
-  }, [left])
+  }, [until])
   const waits = refills(e)
   const cant = haltWords(t, locale, e)
-  const goes = e.what !== 'login' && !waits && takes && !text.trim() && files.length === 0
+  const goes = !waits && takes && !text.trim() && files.length === 0
   return (
     <Problem
       quiet
       what={eventLabel(t, e)}
       cant={refused ?? cant}
       fix={e.what === 'login' ? t('Sign in') : goes ? t('Tell it to go on') : undefined}
-      onFix={() => (e.what === 'login' ? void window.atril.installTool('claude-login').then((r) => setRefused(r && 'error' in r ? r.error : undefined)) : writeInBox(work, t('Go on from where you left off')))}
+      onFix={() => (e.what === 'login' ? void window.atril.installTool('claude-login').then((r) => setRefused('error' in r ? r.error : undefined)) : writeInBox(work, t('Go on from where you left off')))}
       detail={e.text}
     />
   )

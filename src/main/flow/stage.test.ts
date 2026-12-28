@@ -16,11 +16,15 @@ function repo(): { path: string; base: string } {
   git(path, 'commit', '-q', '-m', 'init')
   return { path, base: git(path, 'rev-parse', 'HEAD').trim() }
 }
+let made = 0
+/** The folders of one test may be made in the same tick of the disk's clock, so each gets a time of its own, later than the last. */
 function change(path: string, name: string, files: Record<string, string>, mtime?: number): void {
   const dir = join(path, '.agents', 'changes', name)
   mkdirSync(dir, { recursive: true })
   for (const [f, c] of Object.entries(files)) writeFileSync(join(dir, f), c)
   if (mtime) for (const f of Object.keys(files)) utimesSync(join(dir, f), mtime, mtime)
+  made = Math.max(made + 0.01, Date.now() / 1000)
+  utimesSync(dir, made, made)
 }
 
 describe('stageOf', () => {

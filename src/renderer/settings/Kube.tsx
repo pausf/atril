@@ -35,17 +35,17 @@ export function Kube({ shown, onCount }: { /** It is the section on screen. */ s
   const list = names.join('\n')
   const [looked, setLooked] = useState('')
   useEffect(() => {
-    if (!shown || !list || looked === list) return
+    if (!shown || looked === list) return
     setLooked(list)
     for (const name of list.split('\n')) void check(name, false)
   }, [shown, list, looked, check])
 
   // P49.
   useEffect(() => {
-    const timer = shown && Object.keys(waiting).length > 0 && setInterval(() => {
+    const timer = shown && setInterval(() => {
       if (document.hidden) return
       for (const [name, at] of Object.entries(waiting)) {
-        if (at && Date.now() - at < MOST_MS) void check(name, false)
+        if (Date.now() - at < MOST_MS) void check(name, false)
         else if (at) stop(name)
       }
     }, AGAIN_MS)

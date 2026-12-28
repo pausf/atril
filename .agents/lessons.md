@@ -3473,3 +3473,27 @@ Class: nit · sometimes · self-heals
 
 What is sent and comes back as another kind of thing is never matched. Go through each kind of text that the box takes and how the conversation gives it back.
 Check: src/renderer/phone/phone.test.tsx «what happened in a conversation is said on the phone»
+
+## 2026-12-28 · ci-green · 6→7
+Class: should-fix · rare · sticks
+
+A rule that looks at the first of something is hidden by a harmless one before it. Go through all of them, and compare a rewrite with the old one over many random inputs.
+Check: src/main/permission.test.ts «a long command is judged at once»
+
+## 2026-12-28 · ci-green · 6→7
+Class: should-fix · rare · self-heals
+
+A limit of time is proved with the pieces together, not only each one repeated: two loops, one inside the other, only show with both long.
+Check: src/main/permission.test.ts «a long command is judged at once»
+
+## 2026-12-28 · ci-green · 6→7
+Class: nit · rare · sticks
+
+A criterion that lists three ways is proved by three calls, though one function serves them all.
+Check: src/main/tmux.test.ts «a Mac with no terminal free for a moment is asked again»
+
+## 2026-12-28 · ci-green · 6→7
+Class: should-fix · always · sticks
+
+Requests were merged for days without looking at GitHub's checks, which were red each time. Green here is not green there: whoever merges waits for both.
+Check: none — `main` is not protected; protecting it is a setting of the repo

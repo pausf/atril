@@ -51,7 +51,7 @@ export function typeGroups(t: T, m: number): TypeGroup[] {
 }
 
 const POD = { name: 'payments', vars: { cluster: 'shop', ns: 'pay', reason: 'CrashLoopBackOff' } }
-const podText = (t: T): string => {
+function podText(t: T): string {
   const { title, body } = podNews(t, POD.name, POD.vars)
   return `${title} · ${body}`
 }
