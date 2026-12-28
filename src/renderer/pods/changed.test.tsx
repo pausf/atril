@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Pod, PodBrief, PodChange } from '../../preload/api'
+import type { Pod, PodBrief, PodChange, PodWhy } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
@@ -139,16 +139,19 @@ it('from a fall to a task', async () => {
   await openPod(user, 'new-1')
   expect(screen.queryByRole('button', { name: /Crear tarea|Escribiéndola/ })).toBeNull()
   await openPod(user, 'api-1')
-  // What Claude could not look at says nothing in it.
-  vi.mocked(window.atril.pods.why).mockResolvedValueOnce({ error: 'Claude no ha podido.', detail: 'x' })
+  // While Claude looks, and when it could not, there is nothing of it to say.
+  let failed!: (w: PodWhy) => void
+  vi.mocked(window.atril.pods.why).mockImplementationOnce(() => new Promise((ok) => (failed = ok)))
   await user.click(screen.getByRole('button', { name: 'Que Claude mire por qué' }))
-  await screen.findByText('Claude no ha podido.')
   await user.click(await make())
-  await waitFor(() => expect(brief).toHaveBeenCalledTimes(4))
-  expect(brief.mock.calls.at(-1)).toEqual(['shop', 'pay', 'api-1', undefined])
+  expect(brief.mock.calls.slice(3)).toEqual([['shop', 'pay', 'api-1', undefined]])
+  await user.keyboard('{Escape}')
+  await act(async () => failed({ error: 'Claude no ha podido.', detail: 'x' }))
+  await user.click(await make())
+  expect(brief.mock.calls.slice(4)).toEqual([['shop', 'pay', 'api-1', undefined]])
   await user.keyboard('{Escape}')
   await user.click(screen.getByRole('button', { name: /Que Claude mire por qué|Volver a/ }))
   await screen.findByText('Falta DB_POOL_MAX.')
   await user.click(await make())
-  await waitFor(() => expect(brief.mock.calls.at(-1)).toEqual(['shop', 'pay', 'api-1', 'Falta DB_POOL_MAX.\nMira su configuración.']))
+  expect(brief.mock.calls.slice(5)).toEqual([['shop', 'pay', 'api-1', 'Falta DB_POOL_MAX.\nMira su configuración.']])
 })
