@@ -227,8 +227,8 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     /** P20, P21: it is well again, or read again. */
     podWell: (about: PodThing | { cluster: string }): Promise<Notice[]> =>
       change((s) => {
-        const { cluster, ns, of } = about as Partial<PodThing>
-        s.items = s.items.map((n) => (n.kind === 'pod' && !n.read && n.vars?.['cluster'] === cluster && n.vars?.['ns'] === ns && n.vars?.['of'] === of ? { ...n, read: true } : n))
+        const { cluster, ns, of } = about as PodThing
+        s.items = s.items.map((n) => (n.vars?.['cluster'] === cluster && n.vars['ns'] === ns && n.vars['of'] === of ? { ...n, read: true } : n))
         return s.items
       }),
     /** What no longer waits for the person has been seen. */

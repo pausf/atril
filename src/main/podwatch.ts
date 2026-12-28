@@ -45,18 +45,18 @@ function only(list: string[]): string[] {
 }
 
 function isThing(v: unknown): v is Kept {
-  return ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown> | null)?.[k] === 'string')
+  return ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown>)[k] === 'string')
 }
 
 /** Rejects when it cannot be read, so it is not written over; damaged, it is put aside. */
 async function read(): Promise<Stored> {
-  const raw = await readFile(file(), 'utf8').catch((e: NodeJS.ErrnoException) => {
+  const raw = await readFile(file()).then(String, (e: NodeJS.ErrnoException) => {
     if (e.code === 'ENOENT') return '{"things":[],"deaf":[]}'
     throw e
   })
   try {
-    const s = JSON.parse(raw) as Partial<Stored> | null
-    if (Array.isArray(s?.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf }
+    const s = JSON.parse(raw) as Partial<Stored>
+    if (Array.isArray(s.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf }
   } catch {
     // Put aside below.
   }
@@ -151,7 +151,7 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
         for (const x of s.things.filter((x) => x.cluster === cluster && x.ns === ns)) await judge(s, x, r)
       }
       // All of it unmarked meanwhile.
-      if (!watches(s, cluster) || !(heard || trouble)) continue
+      if (!watches(s, cluster)) continue
       if (!trouble || heard) {
         failed.delete(cluster)
         if (!s.deaf.includes(cluster)) continue

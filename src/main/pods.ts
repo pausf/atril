@@ -52,7 +52,7 @@ function ownerOf({ name, labels, ownerReferences }: Item['metadata']): string {
   if (!owner) return `Pod/${name}`
   const hash = `-${labels?.['pod-template-hash']}`
   if (owner.kind === 'ReplicaSet' && owner.name.endsWith(hash)) return `Deployment/${owner.name.slice(0, -hash.length)}`
-  const task = owner.kind === 'Job' && /^(.+)-\d{8,}$/.exec(owner.name)
+  const task = owner.kind === 'Job' && /(.+)-\d{8,}$/.exec(owner.name)
   return task ? `CronJob/${task[1]}` : `${owner.kind}/${owner.name}`
 }
 

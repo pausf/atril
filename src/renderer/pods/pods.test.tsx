@@ -445,7 +445,7 @@ it('what is watched and has no pods can be unmarked', async () => {
   await screen.findByRole('region', { name: 'idle' })
   expect(screen.getByRole('region', { name: 'idle' }).textContent).toBe('idle 0 podszeroSin pods')
   expect(names('pay')).toEqual(['zero', '1 bien'])
-  expect(screen.getByRole('region', { name: 'Clústeres que ya no están' }).textContent).toContain('oldpay · gone')
+  expect(screen.getByRole('region', { name: 'Clústeres que ya no están' }).textContent).toBe('Clústeres que ya no estánoldpay · gone')
   await userEvent.click(screen.getByRole('button', { name: 'Vigilar old' }))
   expect(window.atril.pods.watch).toHaveBeenLastCalledWith(gone, false)
   await waitFor(() => expect(screen.getByRole('button', { name: 'Vigilar old' }).getAttribute('aria-pressed')).toBe('false'))
@@ -464,6 +464,44 @@ it('what is watched and has no pods can be unmarked', async () => {
 
   await start(new Error(), [gone])
   await screen.findByRole('button', { name: 'Vigilar old' })
+  // With no kubectl nobody knows which are gone.
+  await start(listOf(pod('a')), [gone])
+  vi.mocked(window.atril.pods.clusters).mockResolvedValue({ trouble: 'no-kubectl', detail: '' })
+  await userEvent.click(screen.getByRole('button', { name: 'Trabajo' }))
+  await userEvent.click(screen.getByRole('button', { name: /^Pods/ }))
+  await screen.findByText(/kubectl/)
+  expect(screen.queryByRole('button', { name: 'Vigilar old' })).toBeNull()
+})
+
+it('what was unmarked stays once, and nothing is said before reading', async () => {
+  const said = vi.spyOn(console, 'error')
+  const { user, lists, clusters } = await boot()
+  const heard = vi.mocked(window.atril.pods.onWatched).mock.lastCall![0]
+  let on = [thing('one'), thing('two'), { ...thing('old'), cluster: 'gone' }]
+  act(() => heard(on))
+  vi.mocked(window.atril.pods.watch).mockImplementation(async (x, yes) => (on = yes ? [...on, x] : on.filter((o) => o.of !== x.of)))
+  const turn = async (name: string): Promise<void> => {
+    const was = screen.getByRole('button', { name: `Vigilar ${name}` }).getAttribute('aria-pressed')
+    await user.click(screen.getByRole('button', { name: `Vigilar ${name}` }))
+    await waitFor(() => expect(screen.getByRole('button', { name: `Vigilar ${name}` }).getAttribute('aria-pressed')).not.toBe(was))
+  }
+  await screen.findByRole('button', { name: 'Vigilar one' })
+  for (const name of ['one', 'two', 'one', 'one']) await turn(name)
+  expect(names('pay').sort()).toEqual(['one', 'two'])
+  expect(said.mock.calls.filter(([x]) => /same key/.test(String(x)))).toEqual([])
+
+  // Read again from nothing: neither what has no pods nor what is gone is known yet.
+  await user.click(screen.getByRole('button', { name: 'Trabajo' }))
+  on = [thing('one'), { ...thing('old'), cluster: 'gone' }]
+  vi.mocked(window.atril.pods.watched).mockResolvedValue(on)
+  let clustersCome!: (c: Clusters) => void
+  clusters.mockReturnValue(new Promise((r) => (clustersCome = r)))
+  lists.mockReturnValue(new Promise(() => undefined))
+  await user.click(screen.getByRole('button', { name: /^Pods/ }))
+  await act(async () => undefined)
+  expect(screen.queryAllByRole('button', { name: /^Vigilar/ })).toEqual([])
+  await act(async () => clustersCome({ names: ['shop'], current: 'shop' }))
+  expect(bots()).toEqual(['Vigilar old true'])
 })
 
 it('the palette takes there', async () => {

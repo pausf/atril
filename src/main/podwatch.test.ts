@@ -147,6 +147,7 @@ it('a damaged file is put aside and one that cannot be read is not written over'
     expect(aside.map((f) => readFileSync(join(home, f), 'utf8'))).toEqual([bad])
     rmSync(join(home, aside[0]!))
     expect(await s.watch(API)).toEqual([API])
+    expect(kept()).toEqual({ things: [API], deaf: [] })
     s.stop()
   }
   rmSync(at)
@@ -159,10 +160,12 @@ it('a damaged file is put aside and one that cannot be read is not written over'
 })
 
 it('what is of a cluster that is gone can be unmarked', async () => {
-  writeFileSync(join(home, 'pods-watch.json'), JSON.stringify({ things: [{ ...API, cluster: 'gone' }, API], deaf: ['gone'] }))
+  writeFileSync(join(home, 'pods-watch.json'), JSON.stringify({ things: [{ ...API, cluster: 'gone' }, API], deaf: ['gone', 'shop'] }))
   const s = set()
-  expect(await s.watch({ ...API, cluster: 'gone' }, false)).toEqual([API])
-  await vi.waitFor(() => expect([s.asked, kept()]).toEqual([[], { things: [API], deaf: [] }]))
+  // Marked again, it is as it was; and unmarking what is not there is nothing.
+  expect(await s.watch({ ...API, cluster: 'gone' })).toHaveLength(2)
+  for (let i = 0; i < 2; i++) expect(await s.watch({ ...API, cluster: 'gone' }, false)).toEqual([API])
+  await vi.waitFor(() => expect([s.asked, kept()]).toEqual([[], { things: [API], deaf: ['shop'] }]))
 })
 
 it('only the namespaces with something marked are asked', async () => {
@@ -210,6 +213,34 @@ it('a fall is told once until it is well again', async () => {
   expect(s.told).toEqual([fall, fall])
 })
 
+it('the same name somewhere else is another one', async () => {
+  const well = [one('Deployment/api', 'well')], bad = [one('Deployment/api', 'down')]
+  const s = set({ 'shop/pay': well, 'shop/buy': well, 'other/pay': well })
+  const [buy, other] = [{ ...API, ns: 'buy' }, { ...API, cluster: 'other' }]
+  for (const x of [API, buy, other]) await s.watch(x)
+  await s.rounds()
+  s.pods['shop/buy'] = bad
+  await s.rounds(3)
+  expect(s.told).toEqual([{ ...buy, reason: 'CrashLoopBackOff' }])
+  s.pods['shop/buy'] = well
+  s.pods['other/pay'] = bad
+  await s.rounds(3)
+  expect([s.told.slice(1), s.over]).toEqual([[{ ...other, reason: 'CrashLoopBackOff' }], [buy]])
+})
+
+it('each cluster is silent by itself', async () => {
+  const s = set({ 'shop/pay': 'Unauthorized', 'shop/buy': 'Unauthorized', 'other/pay': 'Unauthorized' })
+  for (const x of [API, WEB, { ...API, cluster: 'other' }]) await s.watch(x)
+  await s.rounds(9)
+  // One less in it is not a cluster less: it goes on counting.
+  await s.watch(WEB, false)
+  await s.rounds()
+  expect(s.told.map((x) => x.cluster)).toEqual(['shop', 'other'])
+  s.pods['shop/pay'] = []
+  await s.rounds()
+  expect([s.told.length, s.over, (kept() as { deaf: string[] }).deaf]).toEqual([2, [{ cluster: 'shop' }], ['other']])
+})
+
 it('what was down when marked is not told', async () => {
   const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
   await s.watch(API)
@@ -246,6 +277,7 @@ it('down well or as it was', async () => {
     return (kept() as { things: { down: boolean }[] }).things[0]!.down
   }
   expect(await after(one('Deployment/api', 'starting'))).toBe(false)
+  expect(await after(one('Deployment/api', 'well'), one('Deployment/z', 'down'))).toBe(false)
   expect(await after()).toBe(false)
   expect(await after(one('Deployment/api', 'well'), one('Deployment/api', 'down'))).toBe(true)
   expect(await after(one('Deployment/api', 'starting'))).toBe(true)
