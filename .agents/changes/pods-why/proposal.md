@@ -1,7 +1,6 @@
 # pods-why
 
 Tracker: none
-Queued: 2026-12-27
 Targets: pods
 Durable decisions: the four in Prior decisions below
 
@@ -137,8 +136,10 @@ None.
 
 ## Checklist
 
-- [ ] why a pod is down, by hand and from outside · Closes: P32, P33, P34, P35, P36, P37, P41
-- [ ] a fall that is watched is looked at by itself · waits on box 1 · Closes: P38, P39, P40, P42, PH69
+- [x] why a pod is down, by hand and from outside · Closes: P32, P33, P34, P35, P36, P37, P41
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: report.ts 100.0% (0/0), tools.ts 100.0% (5/5), notices.ts 100.0% (43/43), ops.ts 100.0% (5/5), podwatch.ts 100.0% (63/63), podwhy.ts 100.0% (151/151), App.tsx 85.7% (6/7), Pods.tsx 98.2% (108/110), Why.tsx 100.0% (22/22), Notices.tsx 100.0% (6/6); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a fall that is watched is looked at by itself · waits on box 1 · Closes: P38, P39, P40, P42, PH69
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: report.ts 100.0% (0/0), tools.ts 100.0% (5/5), notices.ts 100.0% (43/43), ops.ts 100.0% (5/5), podwatch.ts 100.0% (63/63), podwhy.ts 100.0% (151/151), App.tsx 85.7% (6/7), Pods.tsx 98.2% (108/110), Why.tsx 100.0% (22/22), Notices.tsx 100.0% (6/6); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Contract review
 
