@@ -117,6 +117,9 @@ Seen in the app: the box of a new task could not be told from the sheet; the pod
 
 ## Checklist
 
-- [ ] three places and the task as a sheet · Closes: PH20, PH24
-- [ ] «More» with how each thing is · Closes: PH5, PH64, PH65
-- [ ] the four lists · Closes: PH66
+- [x] three places and the task as a sheet · Closes: PH20, PH24
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), ops.ts 99.1% (222/224), columns.ts 100.0% (5/5), notice-words.ts 100.0% (111/111), pod-words.ts 100.0% (47/47), Notices.tsx 100.0% (1/1), Bar.tsx 100.0% (45/45), Lists.tsx 99.5% (220/221), More.tsx 99.5% (181/182), NewTask.tsx 98.8% (82/83), Phone.tsx 98.1% (106/108), Search.tsx 100.0% (6/6), Pods.tsx 100.0% (2/2), quota.ts 100.0% (34/34); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] «More» with how each thing is · Closes: PH5, PH64, PH65
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), ops.ts 99.1% (222/224), columns.ts 100.0% (5/5), notice-words.ts 100.0% (111/111), pod-words.ts 100.0% (47/47), Notices.tsx 100.0% (1/1), Bar.tsx 100.0% (45/45), Lists.tsx 99.5% (220/221), More.tsx 99.5% (181/182), NewTask.tsx 98.8% (82/83), Phone.tsx 98.1% (106/108), Search.tsx 100.0% (6/6), Pods.tsx 100.0% (2/2), quota.ts 100.0% (34/34); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the four lists · Closes: PH66
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), ops.ts 99.1% (222/224), columns.ts 100.0% (5/5), notice-words.ts 100.0% (111/111), pod-words.ts 100.0% (47/47), Notices.tsx 100.0% (1/1), Bar.tsx 100.0% (45/45), Lists.tsx 99.5% (220/221), More.tsx 99.5% (181/182), NewTask.tsx 98.8% (82/83), Phone.tsx 98.1% (106/108), Search.tsx 100.0% (6/6), Pods.tsx 100.0% (2/2), quota.ts 100.0% (34/34); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
