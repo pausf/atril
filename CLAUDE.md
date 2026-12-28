@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-rollout` (P74–P81): rollouts
+`pods-logs` (P82–P89): pods logs
 
 ## Next
 
