@@ -1,0 +1,27 @@
+import { expect, it, vi } from 'vitest'
+import * as allowed from './allowed'
+import { serveAnswers } from './answers'
+import * as status from './status'
+
+vi.mock('./allowed', () => ({ allowed: vi.fn(), askAgain: vi.fn() }))
+vi.mock('./status', () => ({ composeAgent: vi.fn(), answerLanded: vi.fn() }))
+
+it('the window reaches what answers an agent', () => {
+  const by = new Map<string, (...args: unknown[]) => unknown>()
+  const run = vi.fn()
+  serveAnswers({ handle: (channel, f) => void by.set(channel, f as never) }, run)
+  const call = (name: string, ...args: unknown[]): unknown => by.get(`atril:status:${name}`)!({}, ...args)
+  expect([...by.keys()]).toEqual(['compose', 'answer', 'allowed', 'askAgain'].map((n) => `atril:status:${n}`))
+  for (const [name, does, given, got] of [
+    ['compose', status.composeAgent, ['w1', 'go'], ['w1', 'go', run]],
+    // What is no text is nothing to say.
+    ['compose', status.composeAgent, [5, { a: 1 }], ['5', '', run]],
+    ['answer', status.answerLanded, ['w1', { allow: true }], ['w1', { allow: true }, run]],
+    ['allowed', allowed.allowed, ['w1'], ['w1']],
+    ['askAgain', allowed.askAgain, ['w1', 'pnpm test'], ['w1', 'pnpm test']]
+  ] as const) {
+    vi.mocked(does as () => unknown).mockReturnValueOnce('said')
+    expect(call(name, ...given), name).toBe('said')
+    expect(vi.mocked(does as () => unknown).mock.lastCall).toEqual(got)
+  }
+})

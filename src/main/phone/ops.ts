@@ -184,8 +184,7 @@ function drawn(m: ChatMessage, near: (text: string) => string): ChatMessage {
 async function page(go: Go, work: string, cursor: string): Promise<ChatPage> {
   const p = await go<ChatPage>('chat:page', work, cursor)
   if ('unreadable' in p) return { unreadable: '' }
-  const ran = p.messages.some((m) => m.kind === 'did' && m.steps.some((s) => s.command !== undefined))
-  const near = ran ? await nearTo(go, work) : (text: string): string => text
+  const near = await nearTo(go, work)
   return { ...p, messages: p.messages.map((m) => drawn(m, near)) }
 }
 

@@ -95,6 +95,21 @@ it('the steps leave out the folder of the work', async () => {
   await vi.waitFor(() => expect([...document.querySelectorAll('.ch-did li code, .con code')].map((c) => c.textContent)).toEqual(['src/a.ts', '. /wt/shopping/c', 'cd . && node ./b.mjs']))
 })
 
+it('only the last commands go on, and they are copied', async () => {
+  const ran = (command: string): ChatStep => ({ ...step('Bash'), command })
+  const { set } = await chat([did(at(10), ran('a')), me(at(10, 1)), did(at(10, 2), ran('b')), says(at(10, 3))], { state: 'working' })
+  const going = (): boolean[] => [...document.querySelectorAll('.con-one')].map((e) => e.querySelector('.con-going') !== null)
+  expect(going()).toEqual([false, true])
+  set({ state: 'done' })
+  expect(going()).toEqual([false, false])
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce().mockRejectedValueOnce(new Error('no'))
+  const copy = document.querySelector<HTMLElement>('.con-one button')!
+  await act(async () => fireEvent.click(copy))
+  expect([copy.textContent, write.mock.calls]).toEqual(['Copiado', [['a']]])
+  await act(async () => fireEvent.click(copy))
+  expect(copy.textContent).toBe('No se ha copiado')
+})
+
 it('a narrower window keeps the end in sight', async () => {
   let resized = (): void => undefined
   vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { resized = f } observe(): void {} disconnect(): void {} })
