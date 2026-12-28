@@ -89,3 +89,74 @@ it('a step names its file from the folder of the work, however long that is', as
   expect((await team())[0]!.steps.map((s) => s.arg)).toEqual([`${deep}cart.ts`, `cd x && ${'y'.repeat(72)}`, `/other${home}`.slice(0, 80)])
   expect(await createSubagents({ emit: () => undefined }).team('bbbbbbb2')).toEqual([])
 })
+
+it('a subagent tells the branch it made', async () => {
+  const bash = (id: string, command: unknown): object => use(id, 'Bash', { command })
+  const made = async (...lines: object[]): Promise<string | undefined> => {
+    seed({ one: lines })
+    return (await team())[0]!.branch
+  }
+  const says: [string, string | undefined][] = [
+    ['git worktree add ../mail -b feat/mail origin/main', 'feat/mail'],
+    ['cd /x && git checkout -q -b "feat/mail"', 'feat/mail'],
+    ['git -C "/a b" checkout -B feat/mail', 'feat/mail'],
+    ['git switch -c feat/a; git switch -C feat/b', 'feat/b'],
+    ['git switch --create feat/a', 'feat/a'],
+    ['git switch --force-create feat/a main', 'feat/a'],
+    ['git worktree add ../mail', undefined],
+    ['git switch feat/a', undefined],
+    ['git checkout -b $NAME', undefined],
+    ['git checkout -b', undefined],
+    ['git commit -c feat/a', undefined],
+    ['echo git checkout -b feat/a', undefined],
+    ['git checkout -bfeat/a', 'feat/a'],
+    ['git switch --create=feat/a', 'feat/a'],
+    ['git switch -cfeat/a', 'feat/a'],
+    ['git switch --created feat/a', undefined],
+    [`git checkout -b "feat/a" && git commit -m 'it'`, 'feat/a'],
+    // What only talks of git makes nothing.
+    ['git commit -m "docs: how to start\ngit checkout -b feat/a"', undefined],
+    ["git commit -m 'start\ngit checkout -b feat/a'", undefined],
+    ["cat > README.md <<'EOF'\ngit checkout -b feat/a\nEOF\ngit switch -c feat/b", 'feat/b'],
+    ["cat <<EOF\nEOF\ngit switch -c feat/b", 'feat/b'],
+    ['cat <<EOF\ngit switch -c feat/b', 'feat/b'],
+    ['rg "foo|git switch -c feat/a" .', undefined],
+    ['git checkout main # -b feat/a', undefined],
+    ["ls # don't; git checkout -b feat/a\ngit switch -c feat/b", 'feat/b'],
+    ['echo \\"; git switch -c feat/b; echo \\"', 'feat/b']
+  ]
+  for (const [command, branch] of says) expect(await made(agent('m', [bash('a', command)])), command).toBe(branch)
+  // The last one, whatever comes after it; one that failed made none, and only a command makes one.
+  expect(await made(agent('m', [bash('a', 'git checkout -b first'), bash('b', 'git checkout -b second'), bash('c', 'ls')]))).toBe('second')
+  expect(await made(agent('m', [bash('a', 'git checkout -b first'), bash('b', 'git checkout -b second')]), result('b', true))).toBe('first')
+  expect(await made(agent('m', [use('a', 'Task', { command: 'git checkout -b first' }), bash('b', 7)]))).toBeUndefined()
+  expect('branch' in (await team())[0]!).toBe(false)
+})
+
+it('the branch of the folder made for it', async () => {
+  const at = (cwd: unknown): object => ({ ...user('go'), cwd })
+  const tree = join(home, 'trees', 'agent-abcdef01')
+  const git = join(home, 'git-data')
+  const of = async (...lines: object[]): Promise<string | undefined> => {
+    seed({ abcdef0123: lines })
+    return (await team())[0]!.branch
+  }
+  mkdirSync(tree, { recursive: true })
+  mkdirSync(git)
+  writeFileSync(join(tree, '.git'), `gitdir: ${git}\n`)
+  writeFileSync(join(git, 'HEAD'), 'ref: refs/heads/worktree-agent/abc\n')
+  expect(await of(at(home), at(tree))).toBe('worktree-agent/abc')
+  // Git may say where from the folder itself.
+  writeFileSync(join(tree, '.git'), 'gitdir: ../../git-data\n')
+  expect(await of(at(tree), at(7))).toBe('worktree-agent/abc')
+  // What it asked for goes first.
+  expect(await of(at(tree), agent('m', [use('a', 'Bash', { command: 'git checkout -b mine' })]))).toBe('mine')
+  // On no branch, in a folder of another, and in one that is gone.
+  writeFileSync(join(git, 'HEAD'), `${'0123456789abcdef'.repeat(3)}\n`)
+  expect(await of(at(tree))).toBeUndefined()
+  writeFileSync(join(git, 'HEAD'), 'ref: refs/heads/other\n')
+  seed({ other: [at(tree)] })
+  expect((await team())[0]!.branch).toBeUndefined()
+  rmSync(tree, { recursive: true })
+  expect(await of(at(tree))).toBeUndefined()
+})

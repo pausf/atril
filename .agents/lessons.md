@@ -3164,6 +3164,18 @@ Class: should-fix · sometimes · sticks
 
 A thing with no end was taken as going on, and one that was cut off has no end either: its time went on for ever.
 Check: src/renderer/phone/team.test.tsx «each subagent says what it is at, and pressed, all it did»
+
+## 2026-12-27 · subagent-tags · 6→7
+Class: should-fix · sometimes · sticks
+
+A column of `fit-content()` does not cut its text while the grid inside it keeps `min-width: auto`: jsdom has no layout, so the tests were green with a row of nothing but branch.
+Check: none — jsdom has no layout; the drive of each window takes a name of 60 characters
+
+## 2026-12-27 · subagent-tags · 6→7
+Class: should-fix · sometimes · sticks
+
+A pattern taken from another criterion brought its ceiling along: there a wrong name was dropped by asking git, here nothing asked.
+Check: src/main/team.test.ts «a subagent tells the branch it made»
 ## 2026-12-27 · phone-mrs · 6
 Class: should-fix · sometimes · sticks
 

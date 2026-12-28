@@ -30,6 +30,19 @@ async function listed(repo: string, run: Runner): Promise<Listed[]> {
   })
 }
 
+/** W1707: the branch a folder is on, read without git; none when it is on none or is gone. */
+export async function branchIn(folder: string): Promise<string | undefined> {
+  try {
+    const at = (await readFile(join(folder, '.git'), 'utf8')).slice('gitdir: '.length).trim()
+    const head = (await readFile(resolve(folder, at, 'HEAD'), 'utf8')).trim()
+    const on = 'ref: refs/heads/'
+    if (head.startsWith(on)) return head.slice(on.length)
+  } catch {
+    // Gone, or no folder of git's: it is on none.
+  }
+  return
+}
+
 /** W1692: what its agent named, by the hook. */
 async function namedBy(session: string): Promise<Named[]> {
   const raw = await readFile(join(atrilHome(), 'worktrees', session), 'utf8').catch(() => '')
@@ -41,7 +54,7 @@ async function namedBy(session: string): Promise<Named[]> {
 
 /** Whether a folder is the one made for that subagent: it may carry only the start of its id. */
 const ofAgent = (folder: string): boolean => /^agent-[0-9a-f]{7,}$/.test(folder)
-const madeFor = (folder: string, id: string): boolean => ofAgent(folder) && `agent-${id}`.startsWith(folder)
+export const madeFor = (folder: string, id: string): boolean => ofAgent(folder) && `agent-${id}`.startsWith(folder)
 const isNamed = (tree: Listed, name: string): boolean => [basename(tree.path), tree.branch].some((n) => n?.normalize() === name) || madeFor(basename(tree.path), name.replace('agent-', ''))
 
 /** W1694: the change it works on by itself: the latest of those that are not as they were when it was cut. */

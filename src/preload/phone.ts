@@ -34,7 +34,7 @@ export interface PhoneBot {
   last?: { state: BotTurnState; words: string; at: number }
 }
 /** PH56: `ask`, what it was sent for; `prompt`, all it was told; `count`, how many steps were read. */
-export interface PhoneMember extends Pick<SubagentEntry, 'id' | 'type' | 'startedAt' | 'endedAt'>, Pick<TeamMember, 'steps' | 'said'> {
+export interface PhoneMember extends Pick<SubagentEntry, 'id' | 'type' | 'startedAt' | 'endedAt'>, Pick<TeamMember, 'steps' | 'said' | 'branch'> {
   ask: string
   prompt: string
   count: number
