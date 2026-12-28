@@ -48,8 +48,8 @@ export function memoryLeft(measures: PodMeasure[], limit: number, now: number): 
 }
 
 /** P92: when the certificate that a host shows ends, trusted or not; nothing is sent to it. */
-export const certEnds = (host: string, port = 443, ms = 5000): Promise<number | undefined> =>
-  new Promise((done) => {
+export function certEnds(host: string, port = 443, ms = 5000): Promise<number | undefined> {
+  return new Promise((done) => {
     const socket = connect({ host, port, servername: host, rejectUnauthorized: false })
     const end = (at?: number): void => {
       clearTimeout(timer)
@@ -60,6 +60,7 @@ export const certEnds = (host: string, port = 443, ms = 5000): Promise<number | 
     socket.once('secureConnect', () => end(Date.parse(socket.getPeerCertificate().valid_to)))
     socket.once('error', () => end())
   })
+}
 
 interface CronJob {
   metadata: { name: string; creationTimestamp: string }
@@ -78,11 +79,17 @@ interface Stats {
   pods?: { podRef: { name: string; namespace: string }; volume?: { name: string; availableBytes?: number; capacityBytes?: number }[] }[]
 }
 
-const sign = (of: string, news: AheadNews | undefined, id: string): Sign => ({ of, id, ...(news && { news }) })
+function sign(of: string, news: AheadNews | undefined, id: string): Sign {
+  return { of, id, ...(news && { news }) }
+}
 /** The claims of a pod, by the name its volume has inside. */
-const claimsOf = (p: Item): [volume: string, claim: string][] => (p.spec?.volumes ?? []).flatMap((v) => (v.persistentVolumeClaim ? [[v.name, v.persistentVolumeClaim.claimName] as [string, string]] : []))
+function claimsOf(p: Item): [volume: string, claim: string][] {
+  return (p.spec?.volumes ?? []).flatMap((v) => (v.persistentVolumeClaim ? [[v.name, v.persistentVolumeClaim.claimName] as [string, string]] : []))
+}
 /** Those told of a kind that nothing names any more are over; with no pods it is not known. */
-const gone = ({ of, pods, told }: Watched, kind: string, still: string[]): Sign[] => told.filter((id) => pods.length > 0 && id.startsWith(kind) && !still.includes(id.slice(kind.length))).map((id) => ({ of, id }))
+function gone({ of, pods, told }: Watched, kind: string, still: string[]): Sign[] {
+  return told.filter((id) => pods.length > 0 && id.startsWith(kind) && !still.includes(id.slice(kind.length))).map((id) => ({ of, id }))
+}
 
 export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: { run: Runner; seen: (cluster: string, ns: string, pod: string) => ReadonlyMap<string, PodMeasure[]>; now?: () => number; ends?: (host: string) => Promise<number | undefined> }) {
   /** When each question is asked again. */

@@ -150,7 +150,9 @@ async function itemsOf(cluster: string, ns: string, run: Runner): Promise<Item[]
 }
 
 /** P18, P90: as the cluster gives them, for who watches them. */
-export const itemsIn = (cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> => asked(cluster, run, false, () => itemsOf(cluster, ns, run))
+export function itemsIn(cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> {
+  return asked(cluster, run, false, () => itemsOf(cluster, ns, run))
+}
 
 /** Those of one namespace, for who is already in its turn to ask (P51). */
 export async function podsOf(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
