@@ -204,7 +204,7 @@ describe('chat', () => {
   it('only what is still without its command goes to the page before', async () => {
     // Cut between two words nothing is missing from the first.
     expect([tailOf('ab cd', 1, 3), tailOf('ab cd', 1, 4)]).toEqual([{ out: ' cd' }, { out: ' cd' }])
-    expect([further({ out: 'x', more: 2 }, 3), further({ out: 'x' }, 0)]).toStrictEqual([{ out: 'x', more: 5 }, { out: 'x' }])
+    expect([further({ out: 'x', more: 3 }, 3), further({ out: 'x' }, 0)]).toStrictEqual([{ out: 'x', more: 6 }, { out: 'x' }])
     const far = Array.from({ length: 600 }, (_, i) => `f${i}`)
     write(agent(...far.map((id) => bash(id))), ...Array.from({ length: 60 }, (_, i) => text(`t${i}`)), agent(bash('near')), gave('near', 'x'), ...far.map((id) => gave(id, id)))
     const { outs, ended } = JSON.parse(ok(await chatPage('w1')).cursor)
