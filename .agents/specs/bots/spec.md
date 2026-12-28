@@ -27,6 +27,10 @@ Somebody with no OpenBot sees, in «Bots», what to do next and one button for i
 
 The person opens «Editar», chooses «Dibújalo», writes «un búho con gafas», and in a while sees four; presses one and the bot wears it; or asks for another four. Or drops a picture on the dialog. Or takes a character, as today.
 
+### Bots you create (bot-new, 28 dic 2026)
+
+One writes «tell me if a payment fails», presses «Create bot», makes it in OpenBot with two presses, and finds it in Atril with its name, its instructions, its face, «Payments» and a card as icon.
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -48,6 +52,12 @@ In: the screen with no bots, and telling an OpenBot that is installed and never 
 In: the three ways, dropping a picture, the drawing.
 
 Out: realistic pictures; touching up a drawing; keeping the ones not chosen after the dialog closes; faces anywhere else than on bots; sending the face to OpenBot.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+In: `src/main/bots.ts`, `src/main/bots-label.ts`, `src/preload/{api,bot-labels,phone}.ts`, `src/renderer/bots/`, `src/renderer/phone/`, the phone's `ops.ts`, the MCP tools, their styles, `THIRD-PARTY.md`, the user map.
+Lands after `permission-facts`.
+Out: deleting or duplicating a bot; choosing its model; OpenBot's MCP server, that would need another key; labels for works.
 
 ## Constraints
 
@@ -75,6 +85,13 @@ Out: realistic pictures; touching up a drawing; keeping the ones not chosen afte
 - One-shot questions go through `oneShot` (W1691): no tools, no MCP, the phrase on stdin.
 - What is kept does not change: `{ character, colour, image? }`, the image as BT15 limits it.
 - No quota is spent but on a press.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- One question to Claude for each bot made or on pressing «Choose again», never on its own afterwards.
+- What the person wrote goes as data and not as orders, through `oneShot`.
+- The drawings are of Lucide (ISC): their notice goes beside them.
+- A label never leaves its row: it is cut with «…», its whole text in the title. No grey pills.
 
 ## Prior decisions
 
@@ -172,6 +189,24 @@ After the cold reading, all (assumed):
 - Q: «Volver a intentar» with the phrase changed since? → A: asks for what the box says now
 - Q: and closing the dialog meanwhile? → A: the question goes on and its answer is lost; one at a time for all of Atril, so another one asked before it ends is told that it is already drawing
 
+### Bots you create (bot-new, 28 dic 2026)
+
+- Label and icon are Atril's own, kept beside the face: OpenBot has nowhere to put them.
+- Only one new bot waits at a time: that is how Atril knows which one it is.
+
+#### Alternatives that lost
+
+- OpenBot's MCP server: its documents do say that one key may create agents, but not with which tool or fields, it is off by default, and the new bot would still not let Atril in.
+- Recognising the bot by its name alone: it is typed twice, by hand.
+
+#### Decision log, answers as given (2026-12-28)
+- Q: Who chooses label and icon? → A: Claude, with one cheap question about what was written; without it, words that match; the person changes both.
+- Q: How many? → A: 67 icons, and as many labels as one likes: five suggested in sight and «See the {n}».
+- Q: Can Atril create the bot by itself? → A: no: OpenBot documents no way for another program to do so. Atril copies what was written, opens OpenBot, says the two steps left there, and recognises the new bot when it lets Atril in (assumed).
+- Q: What if the person gave it other instructions in OpenBot? → A: they stay: Atril only writes where there is nothing (assumed).
+- Q: Spec reviewer, 27 Dec: the first bot, and an old one that lets Atril in just then → A: Atril keeps which bots it has ever met; one it has not, with the name it was given, is the one, and with another name Atril asks (assumed).
+- Q: Same: when is Claude asked → A: once, on leaving the field where one says what the bot is for, or with «Choose again» (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -204,7 +239,7 @@ After the cold reading, all (assumed):
   Proof: src/renderer/bots/bots.test.tsx it says why there are none
   Proof: src/main/bots.test.ts an openbot that was never opened is told from none
   Proof: src/main/paths.test.ts an app may be in either applications folder
-- **BT11** While there are bots, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with one row for each: its icon (BT12), its name and, in words, «Te necesita» or «Trabajando…» when so. A press shall open «Bots» on that bot, from any screen, and the row of the bot on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; with no bots it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen. The conversation shall be headed by the bot's icon, its name and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
+- **BT11** While there are bots, one waits to be made (BT25) or OpenBot is installed, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with «+» in its heading and one row for each bot: its icon (BT12), its name, under it what it takes care of with its icon (BT23) when it has any, and, in words, «Te necesita» or «Trabajando…» when so; and at the end the one that waits, with «Not in OpenBot yet», or «Is it this one?» when BT26 asks. A press shall open «Bots» on that bot, from any screen, or on what is left to do for the one that waits, and the row of the one on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; otherwise it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen, with «New bot». The conversation shall be headed by the bot's icon, its name, what it takes care of and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
   Proof: src/renderer/bots/rows.test.tsx the bots are in the sidebar
 - **BT12** «Editar» on a bot shall open a dialog with its face, large, and under it the three ways of BT19; in «Personajes», twelve characters and eight colours to choose from, each group a radio group, a button «Ponerle uno al azar» that chooses among them, and the face shall change as they are chosen. A bot with nothing kept shall wear a character and a colour worked out from its id, the same ones always, and twenty bots shall not all wear the same. What is kept is `{ character, colour, image? }` in `bots.json`: main shall take only one of the twelve with one of the eight, with or without the image of BT15, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as nothing kept. There is no way back to «nothing kept»: what is worked out is shown chosen, and saving without touching it keeps nothing. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/edit.test.tsx a bot gets its face
@@ -246,3 +281,17 @@ After the cold reading, all (assumed):
 - **BT22** While Claude draws, «Dibújalo» shall say so and its button shall be off, with the focus in the box of the phrase; then it shall show the faces painted by the window, each shape over the ones before, as pictures of 128 × 128, in a radio group, and choosing one shall make it the bot's face (BT15), the button saying «Otras cuatro» until the phrase changes. New ones shall take the place of those before, and the face chosen shall stay. If it fails, it shall say why, keeping what was drawn. Nothing shall be asked by opening the dialog, by changing the way or by writing. Ceiling: one test holds a case per clause; that the faces are good to look at is not checked.
   Proof: src/renderer/bots/edit.test.tsx Claude draws a face
   Proof: src/renderer/bots/crop.test.ts shapes are painted in order
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- **BT23** A bot shall have a label of 24 characters at most and one of 67 icons, kept by Atril; with nothing kept, both shall be worked out from its name by the words of each icon, and with no match there shall be neither. «Edit» shall show the label in a box with the icon beside it, five labels to press, those whose words match first and then in their order, «See the 67» for all of them, and the icon opens the 67 with a box that searches them by their words in both languages. Pressing a label shall change the icon too unless the person has picked one. Saving an empty label keeps that it has neither. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts what a bot takes care of is kept, and worked out when it is not
+  Proof: src/renderer/bots/label.test.tsx a label and an icon are chosen
+- **BT24** When the field that says what a new bot is for loses the focus with 10 characters or more, for the first time, or «Choose again» is pressed, main shall ask Claude once (Haiku, `oneShot`) for a label in the language of the text and one of the icons, and the window shall put them where the person has not chosen, saying «Chosen by Claude»; meanwhile, and if it fails or takes over 20 s, those of the words that match, without a word about it. The same text shall not be asked twice, and an answer with an unknown icon or an empty label shall count as none. One that comes after «Create bot» shall go to the bot that waits, where the person had not chosen.
+  Proof: src/main/bots-label.test.ts claude is asked once and only a known icon counts
+  Proof: src/renderer/bots/newbot.test.tsx what the person chose is not gone over
+- **BT25** «+» beside «Bots» of the sidebar, and «New bot» of the screen «Bots», shall open a dialog with a face, that a press changes for another, its name, what it is wanted to do, label and icon. «Create bot», off without a name or without what to do, shall make main keep it as the one that waits, copy what it has to do, open OpenBot and show what is left: «Create it in OpenBot with this name», with the name and «Copy», and «paste its instructions: they are copied», and «Let Atril in», with where, «Open OpenBot» and «Forget it». Without OpenBot installed, «New bot» shall not be there and the screen shall be BT9's. With one already waiting, «+» shall show that one.
+  Proof: src/renderer/bots/newbot.test.tsx a bot is asked for and what is left is said
+- **BT26** Main shall keep the id of every bot it has met. While one waits, when a look (BT4) finds one never met before with that name, whatever its capitals and spaces around, main shall give it the face, the label and the icon, write the instructions only if it has none, stop waiting, and leave one notice «{name} is ready»; what OpenBot refuses shall be said in it and the rest shall stay done, and the instructions shall be kept and tried again at each look until OpenBot has them, or some of its own. Never met but with another name, the one that waits shall ask «Is it {name}?», with «Yes», that does the same and sends its name, and «No», that is remembered for that bot. A bot already met shall never be touched. Looks shall be every 5 s while one waits, for an hour at most, then as usual. It shall survive closing Atril.
+  Proof: src/main/bots.test.ts the new bot is recognised and dressed, once
+  Proof: src/main/bots.test.ts what it already had is not gone over, nor a bot that was there

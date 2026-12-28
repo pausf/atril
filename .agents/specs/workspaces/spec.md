@@ -934,6 +934,18 @@ In the card of the subagents and in their tab, a subagent that works has a sign 
 - The line under the message box, outside its border, has the model and the effort at one end and a grey icon at the other.
 - Pressing the icon says how full the conversation is and lets the person compact it; the same on the phone.
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- The message box says all it holds, the microphone among it.
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+A command is read, copied and judged without leaving the chat: what was run, how it ended and, if it failed, why.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+One can decide on a permission without knowing the command, and is not asked ten times for the same harmless one.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1983,6 +1995,22 @@ Out: the sidebar, that already has the worktrees under their work (W1695); the b
 - In: the selected work's line on the Mac; the conversation of a work on the phone.
 - Out: the rows and the cards of «All», that say it from 70 % and 90 % (W914, W1167); changing the model from the phone; what to keep in mind while compacting.
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- In: W1485's list. Out: anything else of the box.
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+In: `src/main/chat.ts`, `src/main/phone/ops.ts`, `src/preload/api.ts`, `src/renderer/chat/`, `src/renderer/phone/Talk.tsx`, their styles, the user map, the description of the MCP tool that reads a conversation.
+Lands after `dictation`.
+Out: the commands of subagents, in their own tab; colours of the program's own (ANSI codes are dropped); running a command again from here; the terminal tab.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+In: `resources/{claude-hook,permission}.mjs`, `src/main/{agent,status}.ts`, `src/preload/{api,phone}.ts`, `src/renderer/components/AgentCard.tsx`, `src/renderer/phone/Answer.tsx`, the phone's `ops.ts`, the MCP tools, `closeWork`, their styles, the user map.
+Lands after `chat-console`.
+Out: the permissions of bots, that OpenBot asks in its own way; Claude Code's own rules and modes, that go on as they are; «always» for editing files or for other tools; a rule for a whole project.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2824,6 +2852,23 @@ its ceiling of lines.
 ### Compact from an icon (compact-icon, 28 dic 2026)
 
 - What «Compact» does and when it refuses is main's (W913). The MCP already has it (`compact_work`, `work_context`).
+
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- Nothing.
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+- A page of the conversation is of 60 messages and is read backwards in blocks: an answer may be in a later page than its command.
+- Only tokens of the theme; the console has its own four, the same in light and dark.
+- What the Mac copies is the command as it was run, line breaks included, never what is drawn. The phone never learns where the work is: it copies what it shows, which is the same seen from the work's folder.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- A rule is only applied by the hook when Claude Code was about to ask (`PermissionRequest`): the person's deny rules go first.
+- What asks before a push in automatic mode (W59) goes on asking.
+- The hook answers nothing when in doubt: the person is asked.
+- Atril's Electron runs the hook as Node: no dependencies.
 
 ## Prior decisions
 
@@ -6928,6 +6973,47 @@ After the cold reading, all (assumed):
 - Q: (spec-reviewer) what does the phone say with nothing chosen, or in a work that only reads? → A: what the Mac's chip shows: «Default» with nothing chosen, and nothing in a review, that has no chip. Not its «from its next turn» (assumed)
 - Q: (spec-reviewer) and when a question hides the phone's box? → A: the line goes with it (assumed)
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- What the microphone does is `dictation`'s.
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+- An answer is bounded in main, not in the window: the conversation goes over IPC, to the phone and to other AIs.
+- The line that counts the steps by kind stays (W1467): the console is added under it.
+
+#### Alternatives that lost
+
+- Asking for the answer only when it is opened: another channel, another op and another tool, to save some 3 KB per command.
+- Showing the terminal itself: it has everything mixed and no buttons (Pau does not write there).
+
+#### Decision log, answers as given (2026-12-28)
+- Q: Which design? → A: the small terminal, dark in both themes.
+- Q: And what is not a command? → A: files read, changes and the rest keep their icons with a number; only commands leave that line (assumed).
+- Q: How much of an answer? → A: main keeps the last 30 lines, of 3000 characters at most; two are seen, eight when it failed, and «See {n} more lines» opens the rest (assumed).
+- Q: A stretch with many commands? → A: the last three, and «See the {n} before» (assumed).
+- Q: A key in an answer? → A: it is what the terminal beside already shows; on its way to the phone it goes encrypted as the rest of the conversation. Nothing new is written on disk (assumed).
+- Q: Spec reviewer, 27 Dec, nine findings → A: the phone copies what it shows, by a hidden field; a command too long to come whole has no «Copy»; a finished command whose answer is not there says so to the window; the cursor carries five short answers; the phone gets less of each; failures out of sight are counted.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- The rules are Atril's own file per work and not `updatedPermissions` of Claude Code: with the destination `session` they are lost on reopening, and the others write in the project's folder or the person's.
+- «Always» is stored as a kind (`pnpm test`) and each new command is judged whole again before being let through: the kind alone would let `pnpm test; rm -rf .` through.
+
+#### Alternatives that lost
+
+- `PreToolUse` answering `allow`: it would speak before the person's own `ask` rules had their say, for every command and not only for those about to be asked.
+- Asking Claude whether it is safe: it costs, takes seconds with the agent stopped, and whoever wrote the command could convince it.
+
+#### Decision log, answers as given (2026-12-28)
+- Q: Which design? → A: «Looks safe», with what it does in a few lines, and «Allow always» beside; a red «Careful» without it when it cannot be undone.
+- Q: Who judges? → A: fixed rules of Atril, no question to Claude; what they do not know they say they do not know (assumed).
+- Q: What does «always» cover? → A: that kind of command, «pnpm test», only in that work and until it is closed or the person takes it back (drawn and approved).
+- Q: Do the lines promise? → A: no: a test may do anything, so «should not» and not «does not» (assumed; the drawing said «No cambia tu código»).
+- Q: Spec reviewer, 27 Dec: options that run another program, quotes, globs and `npx` got through → A: «safe» is a short list of what is known, options included, and not a list of what is forbidden; what only looks at files leaves it, since Claude Code already lets it through by itself (assumed).
+- Q: Same, several requests at once → A: when it is not known which is on screen, no command is shown rather than the wrong one (assumed).
+- Q: Same, «always» over the person's own rule of asking for that kind → A: it wins in that work: they said so after it (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7739,15 +7825,16 @@ After the cold reading, all (assumed):
   Proof: src/renderer/components/terminal.test.tsx typing in the terminal sends nothing
 - **W197** When the hook writes `needs-you`, it shall also write `kind`: `question` for a `PreToolUse` of `AskUserQuestion` or a `Stop` under W219, `permission` for a `Notification` with `notification_type` `permission_prompt` or a message starting «Claude needs your permission», and `turn-end` for a `Stop` under W218's fallback; a `Stop` otherwise follows W217 or W220; an idle reminder (`idle_prompt` or «waiting for your input») while the file says `needs-you` or `done` shall leave `kind` as it was and set `idle: true` (W195). Ceiling: one test walks every event kind, as before this change; the new `Stop` branches have their own proofs below.
   Proof: src/main/agent-hook-waits.test.ts the hook says what kind of wait it is
-- **W198** On every PreToolUse the hook shall remember, per session, the tool name and what it works on (the command for `Bash`, whole and with its line breaks; the path for `Edit`/`Write`/`MultiEdit`, else nothing); when it writes a `permission` wait it shall store that pair as `{ tool, summary }`, and the question shall show it with its line breaks.
+- **W198** On every PreToolUse the hook shall remember, per session, the tool name and what it works on (the command for `Bash`, whole and with its line breaks; the path for `Edit`/`Write`/`MultiEdit`, else nothing); when it writes a `permission` wait without W1712's it shall store that pair as `{ tool, summary }`, and the question shall show it with its line breaks.
   Proof: src/main/agent-hook-waits.test.ts a permission names the tool it waits for
 - **W199** While a session is in `needs-you` with `kind` `turn-end`, or in `done`, and its subagents file holds an entry without `endedAt`, Atril shall show it as `working` with the activity «Esperando a un subagente» and add no notice; on the first poll after the last entry ends, the state counts as entering `needs-you` or `done` (W15). Background shells: W229, W290.
   Proof: src/main/status-answers.test.ts a turn end with a subagent still running is working
   Proof: src/main/status-answers.test.ts a done agent waits for its subagents too
 - **W200** For a `question`, the card shall show the next unanswered question, its header and each option as a button with its number, label and description, the option whose label ends «(Recommended)» or «(Recomendado)» marked «Recomendada» without that suffix, and, in «Todos», a last entry «Otra…» as W644 says; for `multiSelect` it shows the options without buttons and «Contesta por escrito abajo». Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
-- **W201** For a `permission`, the card shall read «Quiere ejecutar {summary}» (or «Quiere usar {tool}», or «Quiere permiso para seguir» with no tool) with «Permitir», its key shown as `1`, and «Denegar», its key shown as `Esc`.
+- **W201** For a `permission`, the card shall have, in its title, «Looks safe» with a shield, «Careful» with a warning in the colour of what is wrong, or «Wants to run a command» («Wants to use {tool}», «Wants permission to go on» with no tool); the whole command with its line breaks and «Copy»; the facts of W1714, each with its sign, and «Atril does not know this command» for `unknown` without any; and «Deny», its key shown as `Esc`, and «Allow», shown as `1`. When `careful`, «Allow» shall say «Allow this time», not be the button in colour, and «This one is always asked.» be under it. Where W1715 allows it, «Always allow» between both, without a key, and under them «“Always” is for “{kind}” and only in this work.»
   Proof: src/renderer/components/agentcard.test.tsx a permission card allows or denies
+  Proof: src/renderer/components/agentcard.test.tsx a permission says what it does and how safe it looks
 - **W202** For a `turn-end` without a W293 reason, the card shall show «Ha terminado: {last text}» with «Sigue» (`{ continue: true }`) and focus the composer; while `idle` is true it adds «Lleva un rato esperándote».
   Proof: src/renderer/components/agentcard.test.tsx a turn end offers to continue
 - **W203** No row, card, notification or Avisos text shall contain the hook's English messages «Claude needs your permission» or «Claude is waiting for your input».
@@ -8779,7 +8866,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall go back at most 4 MB of file beside the lines that carry a picture, and 32 MB with them, and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
   Proof: src/main/chat.test.ts a conversation is read from its end
   Proof: src/main/media.test.ts pictures do not leave a page short
-- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
+- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters, whether its result was an error and, for a `Bash`, what W1709 says; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
   Proof: src/main/chat.test.ts only what was said and done becomes messages
 - **W1464** Where a person's text holds a `<command-name>` tag and starts with `<command-name>` or `<command-message>`, main shall give it as `person` with the command and its arguments as they were typed, as the exception to W1463's tags.
   Proof: src/main/chat.test.ts a command reads as it was typed
@@ -8787,7 +8874,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/chat.test.ts older pages join without gaps
 - **W1466** While a window follows a work, main shall send it the messages that its transcript gained, within 1 second of the write, reading only the new bytes, a growing `did` sent again under its id; following another work, or none, shall stop the previous one; and if the most recently written transcript is another file, or the same path is a new file or a shorter one, then main shall send that file's last page (W1462) in place of the conversation.
   Proof: src/main/chat.test.ts new lines arrive by themselves
-- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one line, closed except as W1489 says, that counts its steps by kind, each kind an icon with its number and its words («2 files read») as its title and for a screen reader, and says how many failed, and opens to the list, where each step says what it was used on without the work's folder; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
+- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one line, closed except as W1489 says, that counts its steps by kind, each kind an icon with its number and its words («2 files read») as its title and for a screen reader, and says how many failed, and opens to the list, where each step says what it was used on without the work's folder; the commands of a `did` shall be under that line in W1710's console and not in its count nor its list, and without other steps there shall be no line; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
   Proof: src/renderer/chat.test.ts the centre shows the conversation
   Proof: src/renderer/chat/seen.test.tsx the steps leave out the folder of the work
 - **W1468** While the end of the conversation is on screen, a new message shall keep the end on screen; while the person has scrolled up, the view shall not move and a button «New messages» shall appear, which goes to the end.
@@ -8824,7 +8911,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
 - **W1484** While the window is narrower than 1240 px, a screen other than Trabajo shall take the whole width beside the rail.
   Proof: src/renderer/look.test.ts a narrow window gives another screen all its width
-- **W1485** The message box shall hold, inside one border, the text field, what goes with the message, «Add files» and a round button named «Send», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). Under that border, one line shall hold the saved requests, «Turn into a task» in a conversation with the project, the model and the effort, and W1475's icon at its right end. One test holds every clause.
+- **W1485** The message box shall hold, inside one border, the text field, what goes with the message, «Add files», «Dictate» (DC5) and a round button named «Send», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). Under that border, one line shall hold the saved requests, «Turn into a task» in a conversation with the project, the model and the effort, and W1475's icon at its right end. One test holds every clause.
   Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
 - **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
@@ -9400,3 +9487,28 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1708** When that icon is pressed, one line shall open over it with «{n} % full» when there is a reading and «Compact», which does what W913 says: disabled while the agent works, with «when its turn ends» beside it, and while main answers, reading «Compacting…». The line shall close when main has done it, with Escape, that gives the focus back to the icon, on a press outside, and when the focus goes elsewhere; a refusal shall close it and show as W915 says.
   Proof: src/renderer/chat.test.ts compacting is always at hand
   Proof: src/renderer/components/CompactIcon.test.tsx the line opens over the icon and closes by itself
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+- **W1709** For each `Bash` of a `did`, main shall give `command`, as it was run, up to 20000 characters, and `cut` when it is longer; and, once its result is in the transcript, `out`, the last 30 lines of its text and of them the last 3000 characters, without ANSI codes nor other control characters but the line break and the tab, and with `\r` as a new line, and `more`, how many lines are left out, absent at none; an empty result gives an empty `out`, and one not there yet none. A word that the limit of characters cuts in two shall be left out, unless there is nothing else. When the result is in a later page than its command, it shall have the last 1000 characters if it is one of the first five of that page without their tool, whichever it is, and `lost`, with no `out`, otherwise. A tool that reads conversations from outside shall give the same and say so in its description. As news, a command that gets its answer shall come again under the same id. Ceiling: one test holds a case per clause.
+  Proof: src/main/chat.test.ts a command comes whole, with the end of what it answered
+  Proof: src/main/chat.test.ts an answer in a later page finds its command
+- **W1710** Where a `did` has commands, the chat shall show them in one console, a group named «Commands», dark in both themes: the latest three, and over them «See the {n} before», with how many of them failed, when there are more; each with a sign that is not read aloud, the command whole with its line breaks and without the work's folder, «Copy», which copies it as it was run and says «Copied», or without it and ending in «…» when it came `cut`, and under it the last two lines of its answer, or the last eight when it failed, with «See {n} more lines» for what main gave and is not seen, and «{n} lines more in the terminal» once open when main left some out. One that failed shall have its answer in the colour of what is wrong and say «failed» to a screen reader; one without an answer yet nor `lost`, in the last `did`, a sign that it runs while the agent works; one that answered nothing, only its command. What the person opened shall stay so while the messages change. A long line shall scroll within the console, not the page. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/Console.test.tsx a command is read, opened and copied
+  Proof: src/renderer/chat/Console.test.tsx only the latest three are in sight
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- **W1712** When Claude Code is about to ask for a permission (`PermissionRequest`), the hook shall write `needs-you` of kind `permission` with the tool and what it works on, as W198 has them, of that same request and not of the last tool used, whatever tools run beside it; while it waits, a `permission` Notification and what other tools do shall leave the state, and its time, as they are. When another, different one comes while the first still waits, the state shall say `several` and no tool. A request shall stop waiting when that same tool ends, well or badly, on that same thing; when the person writes; when Claude asks its own question; or at the end of the turn; and when others are left, those shall be the wait, with a time of its own. When a wait takes the place of another, the window shall be told, and its card shall show the new one. A request of `AskUserQuestion` or `ExitPlanMode` shall change nothing. Ceiling: one test holds a case per clause; two hooks in the same instant may leave the last one alone; of two requests that are the same, the end of one ends both; one that another program's hook denies waits until the turn ends.
+  Proof: src/main/agent-hook-waits.test.ts a permission names the one that is asked for, not the last tool
+  Proof: src/main/status.test.ts a wait that takes the place of another is told
+- **W1713** While a wait says `several`, the card shall read «Asks for several permissions at once: the terminal shows which one goes first», without facts nor «Always allow», with «Allow» and «Deny» for the one on screen; the phone shall show it as one whose command is not known (PH16).
+  Proof: src/renderer/components/agentcard.test.tsx several permissions at once do not show the wrong one
+- **W1714** Main shall judge a command by fixed rules into `safe`, `careful` or `unknown`, with up to three facts, each good, bad or neutral. `careful`: a push, and with force that it overwrites what is there; deleting files, with `rm`, `git clean` or `git reset --hard`; publishing a package; `sudo`; what is downloaded and given to a shell; `kubectl` other than looking; creating or merging an MR. `safe`: only a command of one line whose words, parted by single spaces, have nothing but letters, digits and `_@%+=:,./-`, and that starts exactly with one of: `npm`, `pnpm`, `yarn` or `bun`, with or without `run`, and `test`, `lint` or `typecheck`; `pnpm exec` or nothing, and `vitest`, `jest`, `eslint` or `pytest`; the same and `tsc` with `--noEmit` among its words; `go test`; `cargo test`; `git` and `status`, `log`, `diff` or `show`. Of the words that follow, one that starts with `-` shall be in the list of known ones (`--`, `--run`, `run`, `--coverage`, `--silent`, `--verbose`, `--ci`, `--bail`, `--watch=false`, `--noEmit`, `--stat`, `--oneline`, `--cached`, `--staged`, `--name-only`, `-v`, `-x`, `-q`), and none shall be `init`, start with `/` or `@`, have `..` or name `.env`, a key, a secret, a token or a credential. Everything else is `unknown`, and installing packages and `npx` say that they go to the internet; `--coverage` adds that it writes in the folder of the coverage. A dangerous part anywhere in a longer command makes it `careful`, whatever the quotes and comments before it, and in capitals too; the plain message of a commit or an MR is not one. An edit is `unknown` with «Changes {file}». Ceiling: rules over the text; what a script of the project does inside is not known, so its facts say «should not».
+  Proof: src/main/permission.test.ts each command is judged by what it says
+- **W1715** When «Always allow» is pressed, the window shall say with which command (`{ always: <command> }`); if that is the one that waits, it is of `Bash` and `safe`, main shall keep its kind in `allowed/<session>` of Atril's folder, and then allow it as W75; if it could not be kept, it shall allow nothing and say so; otherwise it shall do nothing and say that this one is always asked, or that it no longer waits. The kind is the words of W1714's list that it starts with, without `run`: `pnpm test`, `pnpm exec vitest`, `git diff`. When the hook gets a `PermissionRequest` of a `Bash` whose command is `safe` and whose kind is kept for that session, it shall allow it and leave the state as it was; on any error or doubt it shall answer nothing. Ceiling: one test holds a case per clause.
+  Proof: src/main/status-answers.test.ts always is kept for this work, and only for what looks safe
+  Proof: src/main/agent-hook-waits.test.ts what is always allowed is not asked again, and nothing else passes
+- **W1716** While a work has kinds kept, its «Activity» shall say over the list «Does not ask for» with each kind and «Ask again», which takes it out; closing the work shall delete them, and reopening it as a new one shall start with none.
+  Proof: src/renderer/activity.test.ts what is not asked is seen and taken back
+  Proof: src/main/close.test.ts closing a work forgets what it was always allowed

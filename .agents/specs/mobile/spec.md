@@ -42,6 +42,22 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 
 - A conversation can be compacted from the phone, with the same icon as on the Mac.
 
+### Commands as a console (chat-console, 28 dic 2026)
+
+- What the agent runs, and how it ended, is read and copied from the phone in the same console as on the Mac.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- A permission says on the phone what it does, and can be given for the whole work.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- A bot is asked for from the phone.
+
+### The phone's third place (phone-more, 28 dic 2026)
+
+From the sofa one sees whether something is down, whether the tests pass and how much of the plan is left, two presses away at most, and asks for a task without leaving where one was.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -92,6 +108,24 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### Compact from an icon (compact-icon, 28 dic 2026)
 
 - In: a work's conversation. Out: a bot's; changing the model or the effort.
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+- In: the commands of a work's conversation. Out: what the other tools were used on; the commands of subagents and bots.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- In: the card of a permission. Out: those of a bot.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- In: asking for one and seeing what is left. Out: its label once made, that is changed on the Mac.
+
+### The phone's third place (phone-more, 28 dic 2026)
+
+In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, its page's styles, the user map.
+Lands after `bot-new`.
+Out: the logs of a pod, launching tests, moving anything on the board, the security screen; automations.
 
 ## Constraints
 
@@ -152,6 +186,26 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### Compact from an icon (compact-icon, 28 dic 2026)
 
 - Nothing wider than 390 px; the icon takes a press of 44 px.
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+- The phone never learns where the work is, nor the person's home.
+- Each look brings the page again: of an answer goes only its end.
+- Nothing wider than 390 px; a press takes 44 px.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- Who asks from outside never decides what is safe: main judges again.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- What the person wrote does not leave the Mac but to their own phone, encrypted, and to who comes in by the door of the MCP.
+
+### The phone's third place (phone-more, 28 dic 2026)
+
+- What «More» shows is asked for only while it is on screen: `kubectl` runs in the Mac for the pods.
+- Nothing about where things are on the Mac (PH5).
+- Presses of 44 px, text of 16 px where one writes, 360 px of width.
 
 ## Prior decisions
 
@@ -309,6 +363,34 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 
 - The model and the effort are only read there: changing them stays on the Mac.
 
+### Commands as a console (chat-console, 28 dic 2026)
+
+- It is served over plain http, where the browser gives no clipboard.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- One file of rules for all.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- The one that waits is kept by main: whoever asks for it, there is one.
+
+### The phone's third place (phone-more, 28 dic 2026)
+
+- Each row says its summary: whether it is worth opening is seen before.
+- The board uses the same function as the Mac's to say in which column each work is.
+
+#### Alternatives that lost
+
+- Everything in `now`: it goes each 3 s, and `kubectl` with it.
+- The rows that unfold, as in the prototype: with 60 pods the plan ends up a metre below.
+
+#### Decision log, answers as given (2026-12-28)
+- Q: What was drawn? → A: a bar with «Home», «MR», «More» and a round «+» apart; the new task as a sheet with the projects as chips; «More» with three rows, the plan with two bars, and the Mac.
+- Q: And «Notices on this phone», with its switch, that was in the drawing? → A: it cannot be: a browser only gives notices to a page with a secure address, and Pau said no to HTTPS. In its place, the list of Atril's notices (assumed; it changes if he takes HTTPS up again).
+- Q: Can one act from there? → A: only read: marking the notices as read, and opening the work or the MR they are about (assumed).
+- Q: Spec reviewer, 27 Dec, nine findings → A: what PH20 and PH24 already promised stays; «It is done apart» is said by the project's own mode; three columns of the board, without reviews; tests count criteria; the cluster chosen in Atril; the plan is what Atril already read (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -326,8 +408,8 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find`, `read`, `bot-answer`, `bot-allow`, `team`, `bot`, `bot-say`, `context` or `compact`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
-  Proof: src/main/phone/ops.test.ts the conversation goes through the same handlers
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find`, `read`, `bot-answer`, `bot-allow`, `team`, `bot`, `bot-say`, `context`, `compact`, `bot-new`, `bot-forget`, `bot-guess`, `more`, `pods-count`, `notices`, `read-notices`, `pods` or `tests`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id, whether it can be used and whether it gives each work its own folder, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+  Proof: src/main/phone/ops.test.ts more answers part by part
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts a key is never told twice
 - **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again and when another phone came in meanwhile.
@@ -362,8 +444,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
   Proof: src/renderer/phone/phone.test.tsx a conversation is read and written in
 - **PH19** What is written and not sent, in a conversation or as the answer to a question, shall be there after leaving that screen or closing the page, and be gone once sent.
   Proof: src/renderer/phone/phone.test.tsx what was being written is still there
-- **PH20** «New task» shall ask what to do and in which project, the one used last picked beforehand, start it as «New task» does in Atril, and open its conversation unless the person left the form meanwhile; a refusal shall be told in Atril's words, with «In its own folder» when that gets past it, and lose nothing of what was written, that shall also be there after closing the page.
+- **PH20** «New task» shall open, over the screen that is on, a sheet from below with what needs doing, the projects as buttons to pick one, «Look for another repo», that opens the search (PH42) and comes back with the one opened picked, and «Start»; picked beforehand shall be the one the person last picked and did not start with, else that of the work that moved last, in sight. When the project picked gives each work its own folder, it shall say «It is done apart: it does not touch what you have half done.» It shall start as «New task» does in Atril and open its conversation unless the person closed the sheet meanwhile; a refusal shall be told in it in Atril's words, with «In its own folder» when that gets past it. Without the Mac it shall say what PH21 says. What is written shall be there after closing it by the background, by «Cancel», by Escape, by the back gesture or with the page. The focus shall stay inside while it is open and return to «New task».
+  Proof: src/renderer/phone/more.test.tsx a task is asked for over what was on screen
   Proof: src/renderer/phone/phone.test.tsx a task is started from the phone
+  Proof: src/renderer/phone/more.test.tsx the sheet says that it reads the projects, and is not there without a key
 - **PH21** If the Mac does not answer, or the phone says that it has no network, then every screen of the page shall say, in a line under its title that stays in sight however far one has scrolled, «Reconnecting with your Mac…» and from when what is seen is: the last look at the works, or in the MRs the last reading of theirs; when nothing was ever read, or the clocks do not agree, what PH22 and the pairing already say. It shall keep what is seen on screen, go on asking each 3 seconds and at once when the network is back, and take the line away when it answers. What is written meanwhile shall stay in its box.
   Proof: src/renderer/phone/phone.test.tsx a conversation without the Mac says that it is reconnecting
   Proof: src/renderer/phone/phone.test.tsx every screen says that it is reconnecting
@@ -383,8 +467,8 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 
 ### Merge requests on the phone (phone-mrs, 27 dic 2026)
 
-- **PH24** While the home or the MRs are shown, the page shall have at the bottom «Home», with how many wait for the person, works and bots, «New task» and «MRs», the place shown marked as current; from «MRs», «Home» and the phone's back gesture shall both go to the home. In a conversation, an MR, the changes of a work, the list of PH50 or a new task there shall be none.
-  Proof: src/renderer/phone/faces.test.tsx the bar counts the bots too
+- **PH24** While the home, the MRs or «More» are shown, the page shall have at the bottom a bar with «Home», with how many wait for the person, works and bots, «MR» and «More», the one on screen marked as current, and beside it, round and apart, «New task». The MRs and «More» shall be over the home in the phone's history, so that «Home» and the back gesture return to it, and going from one to the other adds no steps. In a conversation, an MR, a bot, the list of PH50, the search or a list of PH66 there shall be none.
+  Proof: src/renderer/phone/more.test.tsx three places and a new task
 - **PH25** When a phone asks for `mrs`, the system shall answer what the window's listing gives with the scores that are done of those in it, and score none; for one that is being scored again the page shall keep the score it already had.
   Proof: src/main/phone/ops.test.ts the merge requests, with the scores there are
 - **PH26** The MRs shall come in the groups of the window (M69), only those that have any and in its order, each with its title, project and when it moved, and, but in «Following» (M70), its criticality or that it has none, whether its checks fail, it clashes, and how many threads wait for the person. If a forge failed, then the page shall say it in the Mac's words above those of the other; without any forge connected it shall say to connect it on the Mac.
@@ -489,3 +573,34 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 
 - **PH60** While the conversation of a work whose agent is there is on screen, the page shall show under the box to write the words of the Mac's chip for its model and effort (W1528), or none in a review, that has no chip, and at its right end W1475's icon with W1708's line, asking for how full it is with each look at the works. The line shall go with the box, away while a question of one choice takes its place. A refusal, or the Mac not answering, shall be said over the box.
   Proof: src/renderer/phone/phone.test.tsx a conversation is compacted from the phone
+
+### Commands as a console (chat-console, 28 dic 2026)
+
+- **PH61** When the page of a conversation goes to a phone, each command of a `did` and its answer shall go, as an exception to PH5, with the work's folder left out and the home as `~` in both, the answer with its last 8 lines and 1000 characters and only for the latest three and those that failed, `lost` for the rest; the arguments of the other steps shall go empty as until now. The phone shall leave the commands out of the line of a stretch, with no line when there is nothing else, and show them in the same console, with presses of at least 44 px and a «Copy» that copies what is shown through a hidden field of the page, since the clipboard of the browser asks for a secure address.
+  Proof: src/main/phone/ops.test.ts the commands go to the phone without where the work is
+  Proof: src/renderer/phone/phone.test.tsx a command is read and copied from the phone
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- **PH62** When a phone looks at a work that asks for a permission, it shall get the verdict and facts of W1714 with it and show them as W201's card does, «Allow» wide and first and the other two under it, or, when `careful`, «Deny» and «Allow this time» side by side and neither in colour; «Always allow» shall go by the same `answer`, that main judges again.
+  Proof: src/renderer/phone/phone.test.tsx a permission says on the phone what it does
+  Proof: src/main/phone/ops.test.ts always goes through the same door
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- **PH63** While there are bots or OpenBot is installed on the Mac, the row of faces shall end in «New», alone when there is nobody else, that opens BT25's dialog as a sheet from below; once asked for, OpenBot shall open on the Mac and the sheet say what is left to do there, without saying that anything was copied on the phone, and «Forget it». A bot's label shall be under its name in its conversation. `now` shall say whether one can be asked for and which one waits.
+  Proof: src/renderer/phone/bot.test.tsx a bot is asked for from the phone
+  Proof: src/main/phone/ops.test.ts a new bot goes through the window's door
+
+### The phone's third place (phone-more, 28 dic 2026)
+
+- **PH64** While «More» or its board is on screen, the page shall ask for `more` on entering, on coming back to it and each 30 s, and, in «More», for `pods-count` too, and list «Notices» with how many are unread, «Pods» with how many are well and down, «Tests» with how many criteria pass and fail in the open works, and «Board» with how many works are in progress and in test, each with «Reading…» until it is known and, when it could not be, why in a line; «Your Claude plan» with a bar for now and one for the week, how much is left and when each fills up again, and from when it is if it is not of now; and «Your Mac», with whether it answers. Without a cluster or without tests the row shall say so and not open.
+  Proof: src/renderer/phone/more.test.tsx more says how each thing is
+  Proof: src/renderer/quota.test.ts when it fills up again is said as near as it is
+- **PH65** When a phone asks for `more` or `pods-count`, the system shall answer each part apart, so that one that fails or takes over 15 s leaves the rest: the notices unread; the tests of each work that has them; the column of each open work that is not a review, by the Mac's own function, «Tasks» left out; and the plan as Atril last read it, asking nobody; and in `pods-count`, so that a cluster that does not answer keeps nothing else waiting, the pods by state of the cluster chosen in Atril, else kubectl's current one, else that none is chosen. Two phones at once shall share one reading, and none of the pods shall begin while another goes on.
+  Proof: src/main/phone/ops.test.ts more answers part by part
+  Proof: src/main/phone/ops.test.ts two phones share one reading, and a cluster that is slow keeps nothing else waiting
+- **PH66** When one of the four rows is pressed, the page shall open its list over «More»: the notices, newest first, 50 at most, in the same words as the Mac, with their time, those unread marked, and those shown read on leaving, one that is about an open work, or an MR that is in the list of MRs, opening it, and the rest not pressable; the pods, those down first with their reason and how many times they started again, by namespace; the tests by work, those that fail first, with their words and on what they were tried; the board, «In progress», «Test» and «Completed», as the Mac calls them, one under another with their open works, that open them. Each with «Nothing here» when it is empty and what PH21 says without the Mac.
+  Proof: src/renderer/phone/more.test.tsx each list is read, and leads where it can
+  Proof: src/main/phone/ops.test.ts the lists go without where things are
+  Proof: src/renderer/phone/more.test.tsx a list with nothing says so, and one that could not be read, why
