@@ -45,4 +45,6 @@ export async function rolloutsIn(cluster: string, ns: string | null, run: Runner
   return got.items?.flatMap((i) => rolloutOf(i, now) ?? [])
 }
 
-export const rollouts = async (cluster: unknown, run: Runner, now = Date.now()): Promise<PodRollout[]> => (await rolloutsIn(await known(cluster, run), null, run, now)) ?? []
+export async function rollouts(cluster: unknown, run: Runner, now = Date.now()): Promise<PodRollout[]> {
+  return (await rolloutsIn(await known(cluster, run), null, run, now)) ?? []
+}
