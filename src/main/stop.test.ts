@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentWait, FlowStage, WaitQuestion, WorkspaceView } from '../preload/api'
+import type { AgentState, AgentWait, FlowStage, WaitQuestion, WorkspaceView } from '../preload/api'
 import { run } from './run'
 import { cleanTmp, git, tmp } from './test-helpers'
 import { stopOf } from './stop'
@@ -65,21 +65,25 @@ describe('stop', () => {
       mkdirSync(join(home, 'state'), { recursive: true })
       const questions = [{ question: '¿Seguimos?', header: 'Parada', multiSelect: false, options: STOP.map((label) => ({ label, description: '' })) }]
       writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'needs-you', at: 5, kind: 'question', questions }))
-      const { waitWithStop } = await import('./stop')
+      const { atStop, waitWithStop } = await import('./stop')
+      const at = async (state: AgentState, works = [ws]): Promise<string[]> => [...(await atStop([{ id: 'w0', state: 'working' }, { id: 'w1', state }], works, run))]
 
       // Before the checklist: a plain question.
       const dir = join(path, '.agents', 'changes', 'c')
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, 'proposal.md'), '## Verification criteria\n- X\n\n## Approach\nDo it\n')
       expect((await waitWithStop(ws, run))?.stop).toBeUndefined()
+      expect(await at('needs-you')).toEqual([])
 
       // The checklist written, no box closed: the stop.
       writeFileSync(join(dir, 'proposal.md'), '## Verification criteria\n- X\n\n## Approach\nDo it\n\n## Checklist\n- [ ] 1. One\n- [ ] 2. Two\n')
       expect((await waitWithStop(ws, run))?.stop).toEqual({ question: 0, approve: 0, halt: 2 })
+      expect([await at('needs-you'), await at('working'), await at('needs-you', [{ ...ws, id: 'w2' }])]).toEqual([['w1'], [], []])
 
       // Not waiting: nothing.
       writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'working', at: 6 }))
       expect(await waitWithStop(ws, run)).toBeNull()
+      expect(await at('needs-you')).toEqual([])
     })
   })
 })

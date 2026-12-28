@@ -11939,6 +11939,72 @@ p.ch-ev :is(span, code) {
   gap: 2px 12px;
   align-items: center;
 }
+.pod-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+}
+.pod-row > span.pod {
+  padding: 8px 12px;
+}
+.pods-in section .looker {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 8px;
+}
+.looker svg {
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.looker[aria-pressed='true'] svg {
+  stroke: none;
+}
+.looker[aria-pressed='true'] .looker-face {
+  fill: var(--text);
+}
+.looker-eyes {
+  fill: var(--on-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .looker-eyes {
+    animation: looker-look 7s infinite;
+  }
+  .looker-eyes rect {
+    animation: looker-blink 5s infinite;
+    transform-origin: 12px 12px;
+  }
+}
+@keyframes looker-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96.5% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes looker-look {
+  0%,
+  38%,
+  86%,
+  100% {
+    transform: translateX(0);
+  }
+  44%,
+  58% {
+    transform: translateX(1.5px);
+  }
+  64%,
+  80% {
+    transform: translateX(-1.5px);
+  }
+}
 .pod i {
   width: 8px;
   height: 8px;

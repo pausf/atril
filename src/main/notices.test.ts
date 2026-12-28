@@ -224,7 +224,7 @@ describe('notification settings', () => {
   const file = (): string => join(process.env['ATRIL_HOME']!, 'notifications.json')
   const write = (v: unknown): void => writeFileSync(file(), typeof v === 'string' ? v : JSON.stringify(v))
   const DEFAULTS = {
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac', leave: 'mac' },
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac', leave: 'mac', pod: 'mac' },
     idleMinutes: 15,
     focus: true,
     group: true,
@@ -411,6 +411,26 @@ describe('agent notices', () => {
     expect(example('leave')).toMatchObject({ kind: 'leave', title: 'Merge an MR' })
     await store.left([{ id: 5 }, { id: 6 }])
     expect((await store.list()).map((x) => [x.kind, x.vars?.['asked'], x.read])).toEqual([['bot', undefined, false], ['leave', 6, false], ['leave', 5, false], ['leave', 4, true]])
+  })
+
+  it('a fallen pod goes to the Mac by default', async () => {
+    const store = createNotices()
+    const api = { cluster: 'shop', ns: 'pay', of: 'Deployment/api' }
+    const [n] = await store.onPod({ ...api, reason: 'OOMKilled' })
+    expect(n).toMatchObject({ kind: 'pod', title: 'api', vars: { ...api, reason: 'OOMKilled' }, read: false })
+    expect([typeOf('pod'), NOTIFY_DEFAULTS.pod]).toEqual(['pod', 'mac'])
+    const others = [{ ...api, of: 'StatefulSet/api' }, { ...api, ns: 'buy' }, { ...api, cluster: 'other' }]
+    for (const o of others) await store.onPod({ ...o, reason: '' })
+    const [deaf] = await store.onPod({ cluster: 'shop', trouble: 'silent' })
+    expect(deaf).toMatchObject({ title: 'shop', vars: { cluster: 'shop', trouble: 'silent' } })
+    await store.onBot({ id: 'b', name: 'Ada' }, 'x')
+    await store.onQuota(undefined)
+    // Being well again reads its own and no other.
+    const read = async () => (await store.list()).filter((x) => x.read).map((x) => x.id)
+    await store.podWell(api)
+    expect(await read()).toEqual([n!.id])
+    await store.podWell({ cluster: 'shop' })
+    expect(await read()).toEqual([deaf!.id, n!.id])
   })
 
   it('a bot leaves its notice', async () => {

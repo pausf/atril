@@ -1,5 +1,6 @@
 import { claudeFailed, localiseActivity } from './activity-i18n'
 import type { Notice, NoticeKind } from './api'
+import { podNews } from './pods-i18n'
 
 type T = (text: string, vars?: Record<string, string | number>) => string
 
@@ -35,6 +36,8 @@ function lineOf(t: T, n: Notice): string {
       return t('Claude quota at 80 %')
     case 'leave':
       return t(n.title)
+    case 'pod':
+      return podNews(t, n.title, n.vars).title
     default:
       return n.title
   }
@@ -60,12 +63,14 @@ export const labels = (t: T): Record<NoticeKind, string> => ({
   radar: t('Clashes with another work'),
   qa: t('QA finished'),
   quota: t('Claude quota'),
+  pod: t('Pod down'),
   auto: t('Automation'),
   bot: t('Bot'),
   leave: t('Another AI asks for permission')
 })
 
-function detailOf(t: T, { kind, detail }: Notice): string | undefined {
+function detailOf(t: T, { kind, detail, title, vars }: Notice): string | undefined {
+  if (kind === 'pod') return podNews(t, title, vars).body
   if (!detail) return undefined
   if (kind === 'bot') return detail
   if (kind === 'auto') return detail.split('\n').join(' · ')

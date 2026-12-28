@@ -73,10 +73,23 @@ it('a pod is told by its state and nothing else of it', async () => {
   expect(await pods('shop', run, NOW)).toEqual({
     only: false,
     pods: [
-      { ns: 'pay', name: 'api-1', state: 'down', reason: 'CrashLoopBackOff', restarts: 6, since: ago(2), container: 'app', before: true },
-      { ns: 'pay', name: 'web-1', state: 'well', reason: '', restarts: 0, since: ago(60), container: 'app', before: false }
+      { ns: 'pay', name: 'api-1', of: 'Pod/api-1', born: ago(90), state: 'down', reason: 'CrashLoopBackOff', restarts: 6, since: ago(2), container: 'app', before: true },
+      { ns: 'pay', name: 'web-1', of: 'Pod/web-1', born: ago(90), state: 'well', reason: '', restarts: 0, since: ago(60), container: 'app', before: false }
     ]
   })
+})
+
+it('a pod says what it belongs to', () => {
+  const of = (name: string, owner?: { kind: string; name: string; controller?: boolean }, labels?: Record<string, string>) => podOf(item(name, {}, { ...(owner && { ownerReferences: [owner] }), ...(labels && { labels }) }), NOW).of
+  const set = { kind: 'ReplicaSet', name: 'pay-api-7f9c', controller: true }
+  expect(of('pay-api-7f9c-x2', set, { 'pod-template-hash': '7f9c' })).toBe('Deployment/pay-api')
+  expect(of('p', { ...set, kind: 'StatefulSet' }, { 'pod-template-hash': '7f9c' })).toBe('StatefulSet/pay-api-7f9c')
+  expect([of('p', set), of('p', set, { 'pod-template-hash': '9c' })]).toEqual(['ReplicaSet/pay-api-7f9c', 'ReplicaSet/pay-api-7f9c'])
+  const job = (name: string) => of('p', { kind: 'Job', name, controller: true })
+  expect([job('nightly-29384756'), job('nightly-2938475'), job('29384756'), job('nightly-x29384756'), job('nightly-29384756-x')]).toEqual(['CronJob/nightly', 'Job/nightly-2938475', 'Job/29384756', 'Job/nightly-x29384756', 'Job/nightly-29384756-x'])
+  expect(of('db-0', { kind: 'StatefulSet', name: 'db-29384756', controller: true })).toBe('StatefulSet/db-29384756')
+  expect([of('loose'), of('held', { kind: 'Node', name: 'n' })]).toEqual(['Pod/loose', 'Pod/held'])
+  expect(podOf(item('x'), NOW).born).toBe(ago(90))
 })
 
 it('what is down is told from what is starting', () => {

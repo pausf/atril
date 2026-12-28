@@ -9,7 +9,7 @@ import { standing } from '../../preload/standing'
 import { canMake, type BotLabel } from '../../preload/bot-labels'
 import { columnOf, stateOf, type Column } from '../../preload/columns'
 import { noticeWords } from '../../preload/notice-words'
-import { podText, troubleText } from '../../preload/pod-words'
+import { podState, podsTrouble } from '../../preload/pods-i18n'
 import { canAllow, type Part, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMore, type PhoneMr, type PhoneMrs, type PhoneNotice, type PhoneNow, type PhonePods, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk, type PhoneTests } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
@@ -259,15 +259,15 @@ function shared<R>(read: (go: Go) => Promise<R>): (go: Go) => Promise<R> {
 const pods = shared(async (go): Promise<PhonePods> => {
   const [all, { podsCluster }] = await Promise.all([go<Clusters>('pods:clusters'), go<UiState>('ui:get')])
   if ('trouble' in all) {
-    const words = troubleText(t, all.trouble, 'kubectl')
+    const words = podsTrouble(t, all.trouble, 'kubectl')
     if (all.trouble === 'no-kubectl' || all.trouble === 'no-cluster') return { none: words }
     throw new Error(words)
   }
   const cluster = all.names.find((n) => n === podsCluster) ?? all.current
   if (!cluster) return { none: t('No cluster is chosen: choose one in Atril, on your Mac.') }
   const got = await go<PodList>('pods:list', cluster)
-  if ('trouble' in got) throw new Error(troubleText(t, got.trouble, cluster))
-  return { cluster, pods: got.pods.map((p) => ({ ns: p.ns, name: p.name, state: p.state, words: podText(t, p), restarts: p.restarts })) }
+  if ('trouble' in got) throw new Error(podsTrouble(t, got.trouble, cluster))
+  return { cluster, pods: got.pods.map((p) => ({ ns: p.ns, name: p.name, state: p.state, words: podState(t, p), restarts: p.restarts })) }
 })
 
 /** The open works that are theirs, as the board has them: not the reviews. */

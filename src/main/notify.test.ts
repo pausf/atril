@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Notice, NotifySettings } from '../preload/api'
 import { NOTIFY_DEFAULTS } from './notices'
 import { setLang } from './lang'
-import { createNotifier, parseNcprefs, present, type NoticeLike, type NotifierDeps, type NotifyTarget, type Shown } from './notify'
+import { createNotifier, example, parseNcprefs, present, type NoticeLike, type NotifierDeps, type NotifyTarget, type Shown } from './notify'
 
 const settings = (o: Partial<NotifySettings> = {}): NotifySettings => ({
   types: { ...NOTIFY_DEFAULTS, review: 'mac', cipass: 'mac', merged: 'mac', following: 'mac', opened: 'mac', comment: 'mac', idle: 'mac', radar: 'mac' },
@@ -35,6 +35,7 @@ class Fake {
   }
 }
 
+const POD = { cluster: 'shop', ns: 'pay', of: 'Deployment/api', reason: 'CrashLoopBackOff' }
 function notifier(o: Partial<NotifierDeps> & { s?: NotifySettings } = {}) {
   const calls = { read: [] as string[][], front: [] as Array<NotifyTarget | null>, external: [] as string[], replies: [] as Array<[string, string]>, reopened: [] as string[] }
   const deps: NotifierDeps = {
@@ -89,7 +90,8 @@ describe('notify', () => {
       [mr('opened'), 'Has abierto una MR', 'Festivos por provincia'],
       [notice('quota', { title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(2026, 10, 12, 14, 0).toISOString() } }), 'Cuota de Claude al 80 %', '5 h al 82 % · se reinicia a las 14:00'],
       [notice('quota', { title: '', workspaceId: 'w1', vars: { work: 'WEB-1', share: 20 } }), 'WEB-1 ha gastado su parte de la semana', 'Ha usado el 20 % que le diste: sigue sin «Permanente».'],
-      [notice('leave', { title: 'Merge an MR' }), 'Otra IA pide permiso', 'Fusionar una MR']
+      [notice('leave', { title: 'Merge an MR' }), 'Otra IA pide permiso', 'Fusionar una MR'],
+      [notice('pod', { title: 'api', vars: POD }), 'api se ha caído', 'Se reinicia sin parar · pay · shop']
     ]
     // W177: a stuck agent's notice has no reply field.
     expect(present(notice('stuck', { ...work, detail: 'Atascado en pnpm test' })).hasReply).toBeFalsy()
@@ -253,6 +255,23 @@ describe('notify grouping', () => {
 })
 
 describe('notify permission and test', () => {
+  it('a fallen pod says what why and where', () => {
+    const says = (vars: Notice['vars'], title = 'api') => present(notice('pod', { title, ...(vars && { vars }) }))
+    expect(says({ ...POD, reason: '' })).toEqual({ title: 'api se ha caído', body: 'No llega a estar listo · pay · shop' })
+    expect(says({ ...POD, reason: 'Weird' }).body).toBe('Weird · pay · shop')
+    expect(says({ cluster: 'shop', trouble: 'silent' }, 'shop')).toEqual({ title: 'Nadie está vigilando shop', body: 'shop no responde.' })
+    expect(says({ cluster: 'shop', trouble: 'signed-out' }, 'shop').body).toBe('Tu sesión en shop ha caducado.')
+    expect(present(example('pod'))).toEqual({ title: 'payments se ha caído', body: 'Se reinicia sin parar · pay · shop' })
+  })
+
+  it("a click on a fallen pod's notice takes the window to it", async () => {
+    const { notifier: ntf, calls } = notifier({ s: settings({ group: false }) })
+    await ntf.notify([notice('pod', { title: 'api', vars: POD }), notice('pod', { title: 'shop', vars: { cluster: 'shop', trouble: 'silent' } })])
+    Fake.made[0]!.fire('click')
+    Fake.made[1]!.fire('click')
+    expect(calls.front).toEqual([{ kind: 'pod', cluster: 'shop', ns: 'pay', of: 'Deployment/api' }, { kind: 'pod', cluster: 'shop' }])
+  })
+
   it('several stops are one notice that opens them all', async () => {
     const { notifier: ntf, calls } = notifier({ s: settings({ group: false }) })
     const stops = [notice('stopped', { title: 'OPS-4131', workspaceId: 'c' }), notice('stopped', { title: 'PF-1', workspaceId: 'd' })]

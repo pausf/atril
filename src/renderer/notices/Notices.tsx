@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Notice, NoticeKind } from '../../preload/api'
+import type { Notice, NoticeKind, PodsAsked } from '../../preload/api'
 import { labels, noticeWords } from '../../preload/notice-words'
+import { podTarget } from '../../preload/pods-i18n'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
-const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot', 'leave']
+const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot', 'leave', 'pod']
 
 export interface NoticesState {
   items: Notice[]
@@ -41,12 +42,13 @@ export function useNotices(): NoticesState {
 }
 
 /** V6: where a notice leads; `forge` opens the MR in the browser, `close` the work's close confirmation (V15). */
-export type NoticeTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
+export type NoticeTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string } | ({ kind: 'pod' } & PodsAsked)
 
 export function noticeTarget(n: Notice): NoticeTarget | null {
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { kind: 'forge', url: n.url } : null
   if (n.kind === 'auto') return { kind: 'auto', id: String(n.vars!['run']) }
   if (n.kind === 'bot') return { kind: 'bot', id: String(n.vars!['bot']) }
+  if (n.kind === 'pod') return podTarget(n)
   if (n.url) return { kind: 'mr', url: n.url }
   if (!n.workspaceId) return null
   return n.kind === 'qa' ? { kind: 'qa', id: n.workspaceId } : { kind: 'workspace', id: n.workspaceId }
@@ -107,7 +109,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           {said}
         </p>
       )}
-      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
+      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.')}</div>}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
           const { tag, words, detail } = noticeWords(t, n)

@@ -32,6 +32,16 @@ const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_ta
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
   add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository set_notices disconnect_forge disconnect_jira`.split(/\s+/)
 
+it('another AI sees what is watched', () => {
+  expect(LOOKS.find((t) => t.name === 'list_watched_pods')).toMatchObject({ channel: 'atril:pods:watched', args: [] })
+})
+
+it('another AI marks what is watched', () => {
+  const t = tool('watch_pod')
+  expect([t.channel, t.leave, t.args.map(([name]) => name)]).toEqual(['atril:pods:watch', undefined, ['thing', 'on']])
+  expect(t.args[0]![1]).toMatchObject({ required: ['cluster', 'ns', 'of'], additionalProperties: false })
+})
+
 it('what asks for leave', () => {
   expect(ACTS.filter((t) => t.leave && !t.when).map((t) => t.name).sort()).toEqual([...LEAVE].sort())
   expect(ACTS.filter((t) => t.when).map((t) => t.name)).toEqual(['write_to_agent', 'answer_question', 'fix_target'])

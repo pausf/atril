@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Clusters, Pod, PodDetail, PodsProblem, PodState } from '../../preload/api'
-import { podText, troubleText } from '../../preload/pod-words'
+import type { Clusters, Pod, PodDetail, PodsAsked, PodsProblem, PodState, PodThing } from '../../preload/api'
+import { nameOf, podState, podsTrouble } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
+import { Looker } from './Looker'
 
 const AGAIN_MS = 10_000
 const idOf = (p: Pod): string => `${p.ns}/${p.name}`
+function same(a: PodThing, b: PodThing): boolean {
+  return a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+}
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 
@@ -25,7 +29,7 @@ function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; o
   const install = of.trouble === 'no-kubectl'
   return (
     <Problem
-      what={troubleText(t, of.trouble, cluster)}
+      what={podsTrouble(t, of.trouble, cluster)}
       cant={cant}
       fix={install ? t('How to install it') : t('Check again')}
       onFix={install ? () => void window.atril.pods.install() : onAgain}
@@ -43,7 +47,7 @@ function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
     <aside className="pod-detail" aria-label={pod.name}>
       <h2>{pod.name}</h2>
       <p className="m">
-        {[pod.ns, podText(t, pod), at(pod.since)].join(' · ')}
+        {[pod.ns, podState(t, pod), at(pod.since)].join(' · ')}
       </p>
       <h3>{t('Its last lines')}</h3>
       {!got ? (
@@ -75,7 +79,7 @@ function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
 }
 
 /** The pods of a cluster, only read (P1): what is down on top and already open, what is well folded. */
-export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void }) {
+export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | undefined; /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void }) {
   const t = useT()
   const [all, setAll] = useState<Clusters | null>(null)
   const [round, setRound] = useState(0)
@@ -85,6 +89,20 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
   const [first, setFirst] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [detail, setDetail] = useState<{ of: string; got: PodDetail } | null>(null)
+  const [watched, setWatched] = useState<PodThing[]>([])
+  /** What was unmarked in this visit: it does not go from under the pointer. */
+  const [stay, setStay] = useState<PodThing[]>([])
+  const [refused, setRefused] = useState('')
+  const [about, setAbout] = useState(asked)
+  useEffect(() => {
+    if (!asked) return
+    setAbout(asked)
+    setPicked('')
+  }, [asked])
+  useEffect(() => {
+    void window.atril.pods.watched().then(setWatched, () => undefined)
+    return window.atril.pods.onWatched(setWatched)
+  }, [])
   /** The pod whose detail is on its way: a slow one is waited for. */
   const asking = useRef('')
   const failed = (e: unknown): PodsProblem => ({ trouble: 'other', detail: rejection(e) })
@@ -138,7 +156,8 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
 
   const mine = seen?.of === cluster ? seen : null
   const pods = mine?.pods ?? []
-  const pod = pods.find((p) => idOf(p) === picked) ?? pods.find((p) => idOf(p) === first)
+  const told = about?.cluster === cluster ? pods.filter((p) => p.ns === about.ns && p.of === about.of) : []
+  const pod = pods.find((p) => idOf(p) === picked) ?? told.find((p) => p.state === 'down') ?? told[0] ?? pods.find((p) => idOf(p) === first)
   const key = pod && `${cluster} ${idOf(pod)}`
   useEffect(() => {
     if (!key || document.hidden || asking.current === key) return
@@ -155,18 +174,45 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
 
   const trouble = all && 'trouble' in all ? all : wrong?.of === cluster ? wrong : null
   const now = Date.now()
-  const spaces = [...new Set(pods.map((p) => p.ns))]
-    .map((ns) => ({ ns, pods: sorted(pods.filter((p) => p.ns === ns)), down: pods.filter((p) => p.ns === ns && p.state === 'down').length }))
+  const isOn = (x: PodThing): boolean => watched.some((w) => same(w, x))
+  const thing = ({ ns, of }: Pod): PodThing => ({ cluster, ns, of })
+  const turn = (x: PodThing): void => {
+    setRefused('')
+    void window.atril.pods.watch(x, !isOn(x)).then(
+      (now) => {
+        setWatched(now)
+        setStay((s) => [...s.filter((o) => !same(o, x)), x])
+      },
+      (e: unknown) => setRefused(rejection(e))
+    )
+  }
+  const inSight = [...watched, ...stay.filter((x) => !isOn(x))]
+  // P24: what has no pods, and what is of a cluster that kubectl no longer has.
+  const bare = mine || trouble ? inSight.filter((x) => x.cluster === cluster && !pods.some((p) => same(thing(p), x))) : []
+  const gone = all && ('names' in all || all.trouble === 'no-cluster') ? inSight.filter((x) => !names.includes(x.cluster)) : []
+  const spaces = [...new Set([...pods, ...bare].map((p) => p.ns))]
+    .map((ns) => ({ ns, bare: bare.filter((x) => x.ns === ns), pods: sorted(pods.filter((p) => p.ns === ns)), down: pods.filter((p) => p.ns === ns && p.state === 'down').length }))
     .sort((a, b) => Number(b.down > 0) - Number(a.down > 0) || a.ns.localeCompare(b.ns))
+  const empty = (x: PodThing, says: string) => (
+    <li key={`${x.cluster} ${x.ns} ${x.of}`} className="pod-row">
+      <span className="pod">
+        <i aria-hidden="true" />
+        <b>{nameOf(x.of)}</b>
+        <span>{says}</span>
+      </span>
+      <Looker name={nameOf(x.of)} on={isOn(x)} onTurn={() => turn(x)} />
+    </li>
+  )
   const row = (p: Pod) => (
-    <li key={p.name}>
+    <li key={p.name} className="pod-row">
       <button type="button" className={`pod ${p.state}`} aria-current={p === pod || undefined} onClick={() => setPicked(idOf(p))}>
         <i aria-hidden="true" />
         <b>{p.name}</b>
-        <span>{podText(t, p)}</span>
+        <span>{podState(t, p)}</span>
         <small>{p.restarts === 1 ? t('1 restart') : p.restarts > 1 ? t('{n} restarts', { n: p.restarts }) : ''}</small>
         <time>{ago(t, Date.parse(p.since) / 1000, now)}</time>
       </button>
+      <Looker name={nameOf(p.of)} on={isOn(thing(p))} onTurn={() => turn(thing(p))} />
     </li>
   )
   return (
@@ -182,42 +228,55 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
         )}
       </ScreenHeader>
       {trouble && <Trouble of={trouble} cluster={cluster} onAgain={again} />}
+      {refused && <Problem what={t('It could not be kept.')} detail={refused} />}
       {trouble && mine && <p className="m">{t('These are from {when}.', { when: new Date(mine.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })}</p>}
       {!trouble && !mine && <p className="m" role="status">{!all || cluster ? t('Reading…') : t('Choose above which cluster to look at.')}</p>}
       {mine?.only && <p className="m">{t('Your user only sees its own namespace.')}</p>}
       {mine && pods.length === 0 && <p className="m">{t('There are no pods here.')}</p>}
-      {pods.length > 0 && (
+      {(spaces.length > 0 || gone.length > 0) && (
         <div className="pods-in">
           <div>
-            {spaces.map(({ ns, pods: here, down }) => {
-              const rest = here.filter((p) => !SHOWN.includes(p.state))
+            {spaces.map(({ ns, pods: here, down, bare }) => {
+              const shown = here.filter((p) => SHOWN.includes(p.state) || (p.state === 'well' && inSight.some((x) => same(x, thing(p)))))
+              const rest = here.filter((p) => !shown.includes(p))
               const well = rest.filter((p) => p.state === 'well').length
               const finished = rest.length - well
               const unfolded = open.has(ns)
+              const unseen = !mine || (mine.only && here.length === 0)
               return (
                 <section key={ns} aria-label={ns}>
                   <h2>
-                    {ns} <small>{down === 1 ? t('1 down of {n}', { n: here.length }) : down > 0 ? t('{down} down of {n}', { down, n: here.length }) : here.length === 1 ? t('1 pod') : t('{n} pods', { n: here.length })}</small>
+                    {ns} <small>{unseen ? '' : down === 1 ? t('1 down of {n}', { n: here.length }) : down > 0 ? t('{down} down of {n}', { down, n: here.length }) : here.length === 1 ? t('1 pod') : t('{n} pods', { n: here.length })}</small>
                   </h2>
                   <ul>
-                    {here.filter((p) => SHOWN.includes(p.state)).map(row)}
-                    {rest.length > 0 && (
-                      <li>
-                        <button
-                          type="button"
-                          className="pods-rest"
-                          aria-expanded={unfolded}
-                          onClick={() => setOpen((o) => new Set(unfolded ? [...o].filter((x) => x !== ns) : [...o, ns]))}
-                        >
-                          {[well > 0 && t('{n} well', { n: well }), finished === 1 ? t('1 finished') : finished > 1 && t('{n} finished', { n: finished })].filter(Boolean).join(' · ')}
-                        </button>
-                      </li>
-                    )}
-                    {unfolded && rest.map(row)}
+                    {/* One list: a row that changes place keeps the focus. */}
+                    {[
+                      ...shown.map(row),
+                      ...bare.map((x) => empty(x, unseen ? t('It cannot be seen from here') : t('No pods'))),
+                      rest.length > 0 && (
+                        <li key=" rest">
+                          <button
+                            type="button"
+                            className="pods-rest"
+                            aria-expanded={unfolded}
+                            onClick={() => setOpen((o) => new Set(unfolded ? [...o].filter((x) => x !== ns) : [...o, ns]))}
+                          >
+                            {[well > 0 && t('{n} well', { n: well }), finished === 1 ? t('1 finished') : finished > 1 && t('{n} finished', { n: finished })].filter(Boolean).join(' · ')}
+                          </button>
+                        </li>
+                      ),
+                      ...(unfolded ? rest.map(row) : [])
+                    ]}
                   </ul>
                 </section>
               )
             })}
+            {gone.length > 0 && (
+              <section aria-label={t('Clusters that are gone')}>
+                <h2>{t('Clusters that are gone')}</h2>
+                <ul>{gone.map((x) => empty(x, `${x.ns} · ${x.cluster}`))}</ul>
+              </section>
+            )}
           </div>
           {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} />}
         </div>

@@ -1044,7 +1044,7 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type NoticeKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot' | 'leave'
+export type NoticeKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot' | 'leave' | 'pod'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
 export interface Notice {
@@ -1069,7 +1069,7 @@ export interface Notice {
 }
 
 /** The notice types of Settings → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
-export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot' | 'leave'
+export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot' | 'leave' | 'pod'
 /** Mac: Notices and the Mac; list: only Notices; mute: neither. */
 export type NotifyRoute = 'mac' | 'list' | 'mute'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
@@ -1092,7 +1092,7 @@ export interface NotifyPatch {
 }
 
 /** W194: what a Mac notification asks the window to open. */
-export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
+export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string } | ({ kind: 'pod' } & PodsAsked)
 export type NotifyPermission = 'allowed' | 'blocked' | 'unknown'
 export interface NotifyApi {
   /** V7. */
@@ -2002,6 +2002,9 @@ export type PodState = 'leaving' | 'finished' | 'down' | 'starting' | 'well'
 export interface Pod {
   ns: string
   name: string
+  /** P16: `<kind>/<name>` of what it belongs to, which is what is watched. */
+  of: string
+  born: string
   state: PodState
   /** kubectl's own word, e.g. `CrashLoopBackOff`; empty when all is well. */
   reason: string
@@ -2031,11 +2034,26 @@ export interface PodsProblem {
 export type Clusters = { names: string[]; current: string | null } | PodsProblem
 /** P5: `only` when they are those of one namespace, for want of leave to see the rest. */
 export type PodList = { pods: Pod[]; only: boolean } | PodsProblem
+/** P17: something whose pods are watched. */
+export interface PodThing {
+  cluster: string
+  ns: string
+  of: string
+}
+/** P29: what a notice opens «Pods» on; without `of`, its cluster. */
+export interface PodsAsked {
+  cluster: string
+  ns?: string
+  of?: string
+}
 /** The person's Kubernetes clusters, read with their own kubectl: it only asks (P1). */
 export interface PodsApi {
   clusters(): Promise<Clusters>
   list(cluster: string): Promise<PodList>
   detail(cluster: string, pod: PodAsk): Promise<PodDetail>
+  watched(): Promise<PodThing[]>
+  watch(thing: PodThing, on: boolean): Promise<PodThing[]>
+  onWatched(cb: (things: PodThing[]) => void): () => void
   /** The page that says how to install kubectl. */
   install(): Promise<void>
 }

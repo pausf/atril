@@ -113,6 +113,7 @@ export const LOOKS: Tool[] = [
   tool('bot_instructions', 'bots:instructions', 'The instructions of a bot.', { bot: BOT }),
   tool('list_clusters', 'pods:clusters', "The person's Kubernetes clusters."),
   tool('list_pods', 'pods:list', 'The pods of a cluster: which are down, why and since when.', { cluster: CLUSTER }),
+  tool('list_watched_pods', 'pods:watched', 'What is watched in the clusters: the person is told when it goes down.'),
   tool('read_pod', 'pods:detail', 'The last lines of a pod and what happened to it.', {
     cluster: CLUSTER,
     pod: {
@@ -353,6 +354,10 @@ export const ACTS: Tool[] = [
   ask('Download a project', 'clone_project', 'open:clone', 'Downloads a project of GitHub or GitLab and opens it.', { address: text('Its address'), folder: maybe(text('Where')) }),
   ask('Create a repository', 'create_repository', 'forge:create', 'Creates a repository in GitHub or GitLab.', { repository: shape('Which', { forge: oneOf('Where', 'github', 'gitlab'), name: text('Its name'), description: text('What it is'), public: bool('Whether all can see it'), confirmPublic: bool('true, if it is public') }, ['forge', 'name', 'description', 'public']), folder: maybe(text('Where to download it')) }),
 
+  act('watch_pod', 'pods:watch', 'Watches what a pod belongs to, or stops watching it: the person is told when it goes down.', {
+    thing: shape('What', { cluster: CLUSTER, ns: text('Its namespace'), of: text('Its `of` in list_pods') }, ['cluster', 'ns', 'of']),
+    on: bool('Whether to watch it')
+  }),
   act('mark_read', 'notices:markRead', 'Marks notices as read.', { notices: { type: 'array', items: { type: 'string' }, description: 'Their ids' } }),
   act('try_notice', 'notify:test', 'Shows a notice on the Mac, to try it.', { kind: maybe(text('Its kind, as notice_settings gives it')) }),
   ask('Change which notices reach the Mac', 'set_notices', 'notify:set', 'Changes which notices reach the Mac, and when.', { to: { type: 'object', description: 'What changes, as notice_settings gives it', properties: {}, additionalProperties: true } }),

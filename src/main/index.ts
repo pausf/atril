@@ -17,6 +17,7 @@ import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { servePods } from './pods'
+import { startPodWatch } from './podwatch'
 import { serveDictation } from './dictation/serve'
 import { heard, serveDoor } from './mcp/door'
 import { network } from './phone/network'
@@ -86,7 +87,7 @@ import { checkSpecs, revealablePath } from './speccheck'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
-import { waitWithStop } from './stop'
+import { atStop, waitWithStop } from './stop'
 import { createClosing } from './cleanup'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, codeOf, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { serveTrees } from './worktrees'
@@ -938,17 +939,7 @@ app.whenReady().then(async () => {
   pushNext = async (): Promise<void> => {
     const states = status.snapshot()
     const works = await listWorkspacesOrNone(run)
-    // W870: only the agents waiting can be at the stop; each reads its own change folder.
-    const stops = new Set<string>()
-    await Promise.all(
-      states
-        .filter((s) => s.state === 'needs-you')
-        .map(async (s) => {
-          const ws = works.find((w) => w.id === s.id)
-          if (ws && (await waitWithStop(ws, run).catch(() => null))?.stop) stops.add(s.id)
-        })
-    )
-    lastNext = nextUp(states, lastInbox, works, stops)
+    lastNext = nextUp(states, lastInbox, works, await atStop(states, works, run))
     BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:nextup:changed', lastNext))
   }
   ipcMain.handle('atril:nextup:get', () => pushNext().then(() => lastNext))
@@ -963,6 +954,7 @@ app.whenReady().then(async () => {
   })
   serveTune(ipcMain, run, usage.last)
   servePods(ipcMain, run, (url) => shell.openExternal(url))
+  startPodWatch(ipcMain, { run, tell: (news) => (tell(notices.onPod(news)), notices.list()), over: notices.podWell, changed: (things) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:pods:changed', things)) })
   // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
   const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())

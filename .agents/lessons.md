@@ -2903,6 +2903,36 @@ Class: should-fix · sometimes · sticks
 
 A state that used to hold a queue back stopped holding it. Who waits on «working» is looked for before a case leaves it.
 Check: src/main/line.test.ts «the line does not spend its tasks while Claude fails»
+
+## 2026-12-27 · pods-watch · 6→7
+Class: should-fix · always · sticks
+
+A button that moves its own row took the keyboard's place away: the row was in two lists, so it was made again. One list, and what is unmarked stays where it is until the next visit.
+Check: src/renderer/pods/pods.test.tsx «what is watched is always in sight»
+
+## 2026-12-27 · pods-watch · 6→7
+Class: should-fix · sometimes · sticks
+
+A list drawn only from a good answer hides what the person marked just when the answer is bad. What is the person's own is shown from what is kept.
+Check: src/renderer/pods/pods.test.tsx «what is watched and has no pods can be unmarked»
+
+## 2026-12-27 · pods-watch · 6→7
+Class: should-fix · rare · sticks
+
+What a loop decides after waiting was decided on what there was before: it told about a cluster with nothing marked any more, and went on counting from the last time.
+Check: src/main/podwatch.test.ts «a cluster with nothing marked any more is not told»
+
+## 2026-12-27 · pods-watch · 6→7
+Class: should-fix · rare · sticks
+
+Any error reading a file was taken as an empty one, and the next write lost what it had. Only a missing file is empty; `kept.ts` already did it so.
+Check: src/main/podwatch.test.ts «a damaged file is put aside and one that cannot be read is not written over»
+
+## 2026-12-27 · pods-watch · 6→7
+Class: nit · rare · sticks
+
+Going back after a failed write put the whole list back, with what another had just failed to add. Each undoes only its own.
+Check: src/main/podwatch.test.ts «two that cannot be written are both refused»
 ## 2026-12-27 · terminal-helper · 6→7
 Class: blocks · always · sticks
 

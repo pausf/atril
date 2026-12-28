@@ -1,5 +1,6 @@
-import type { Notice, NotifyPermission, NotifySettings, NotifyType } from '../preload/api'
+import type { Notice, NotifyPermission, NotifySettings, NotifyType, PodsAsked } from '../preload/api'
 import { claudeFailed, localiseActivity } from '../preload/activity-i18n'
+import { podNews, podTarget } from '../preload/pods-i18n'
 import { route, typeOf } from './notices'
 import { getLang, t } from './lang'
 import type { NoticeReply } from './status'
@@ -23,7 +24,7 @@ export interface NoticeLike {
 }
 
 /** W194: what the window opens when it comes to the front. */
-export type NotifyTarget = { kind: 'workspace'; id: string } | { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
+export type NotifyTarget = { kind: 'workspace'; id: string } | { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string } | ({ kind: 'pod' } & PodsAsked)
 
 const AGENT_KINDS = new Set(['ask', 'done', 'agent', 'idle'])
 /** W177: an MR notice is titled by what happened to it. */
@@ -105,6 +106,8 @@ export function present(n: Notice, extra: { options?: number; closeWork?: boolea
       return { title: n.title, body: str(n.detail) }
     case 'leave':
       return { title: t('Another AI asks for permission'), body: t(n.title) }
+    case 'pod':
+      return podNews(t, n.title, n.vars)
     case 'quota':
       if (v['share'] !== undefined) return { title: t('{work} has spent its share of the week', { work: str(v['work']) }), body: t('It has used the {n} % you gave it: it goes on without «Permanent».', { n: num(v['share']) }) }
       return { title: t('Claude quota at 80 %'), body: quotaBody(v) }
@@ -121,6 +124,7 @@ export function clickTarget(n: Notice): NotifyTarget | { external: string } | nu
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { external: n.url } : null
   if (n.kind === 'auto') return { kind: 'auto', id: str(n.vars?.['run']) }
   if (n.kind === 'bot') return { kind: 'bot', id: str(n.vars?.['bot']) }
+  if (n.kind === 'pod') return podTarget(n)
   if (n.url) return { kind: 'mr', url: n.url }
   if (n.workspaceId) return { kind: 'workspace', id: n.workspaceId }
   return null
@@ -315,6 +319,8 @@ export function example(type: NotifyType): Notice {
       return { ...base, kind: 'bot', title: 'Ada', detail: t('It asks for your permission: {what}', { what: 'pnpm install' }) }
     case 'leave':
       return { ...base, kind: 'leave', title: 'Merge an MR' }
+    case 'pod':
+      return { ...base, kind: 'pod', title: 'payments', vars: { cluster: 'shop', ns: 'pay', of: 'Deployment/payments', reason: 'CrashLoopBackOff' } }
     case 'quota':
       return { ...base, kind: 'quota', title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(new Date().setHours(14, 0, 0, 0)).toISOString() } }
     case 'review':
