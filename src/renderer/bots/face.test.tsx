@@ -57,7 +57,7 @@ it('nobody home sleeps', async () => {
     cleanup()
     mockApi()
     window.atril.bots.get = async () => data
-    render(<Bots shown={{}} listed={false} onShown={() => undefined} onTask={() => undefined} />)
+    render(<Bots shown={{}} listed={false} onShown={() => undefined} onNew={() => undefined} onTask={() => undefined} />)
     await screen.findByRole('button', { name: /OpenBot/ })
     const face = document.querySelector('.bot-face')!
     expect([face.className, face.querySelector('svg')!.getAttribute('class'), face.querySelector('path')!.getAttribute('d')]).toEqual(['bot-face asleep', 'face-asleep', shapes.shapes.cloud.d])

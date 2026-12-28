@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
-import type { Asked, DoorState, Clusters, PodBrief, PodChange, PodDetail, KubeState, PodList, PodThing, PodUsage, PodWatch, PodWhy, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { Asked, PodUsage, PodBrief, PodChange, KubeState, PodWatch, PodWhy, DictationAnswer, DictationId, DictationModel, DictationState, Heard, DoorState, Clusters, PhoneDoor, PodDetail, PodList, PodThing, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { DrawnFaces } from '../preload/bot-faces'
+import type { BotLabel } from '../preload/bot-labels'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -26,7 +28,18 @@ export const issue = (key: string, group: JiraIssue['group'], summary = `Resumen
   group
 })
 
+/** The three models of dictation, none here unless said. */
+export const dictationState = (chosen: DictationState['chosen'] = null, over: { [id in DictationId]?: Partial<DictationModel> } = {}): DictationState => ({
+  models: [
+    { id: 'parakeet', name: 'Parakeet v3', good: 'La más rápida', by: 'NVIDIA · CC BY 4.0', size: 739_508_576, state: 'missing', ...over.parakeet },
+    { id: 'whisper-small', name: 'Whisper small', good: 'La más ligera', size: 269_751_136, state: 'missing', ...over['whisper-small'] },
+    { id: 'whisper-turbo', name: 'Whisper turbo', good: 'La más precisa', size: 886_381_728, state: 'missing', ...over['whisper-turbo'] }
+  ],
+  chosen
+})
+
 interface Options {
+  dictation?: DictationState
   ui?: Partial<UiState>
   workspaces?: WorkspaceView[]
   states?: Record<string, AgentState>
@@ -218,6 +231,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const subagentListeners = new Set<(id: string, entries: SubagentEntry[]) => void>()
   const chatListeners = new Set<(id: string, news: ChatNews) => void>()
   const leaveListeners = new Set<(asked: Asked[]) => void>()
+  const dictationListeners = new Set<(state: DictationState) => void>()
+  const dictation = o.dictation ?? dictationState()
   const costListeners = new Set<(id: string, cost: WorkCost | null) => void>()
   const contextListeners = new Set<(id: string, reading: ContextReading | null) => void>()
   const historyListeners = new Set<(entries: HistoryEntry[]) => void>()
@@ -302,7 +317,9 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return r
       }),
       terminal: vi.fn(async () => ({ ok: true as const })),
-      cleanup: vi.fn(async (): Promise<void> => undefined)
+      cleanup: vi.fn(async (): Promise<void> => undefined),
+      trees: vi.fn(async (): Promise<Record<string, WorkTree[]>> => ({})),
+      revealTree: vi.fn(async () => true)
     },
     harness: {
       get: vi.fn(async (repoId: string): Promise<HarnessResult> =>
@@ -378,6 +395,12 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       turnRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       runRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       setFace: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      label: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      guess: vi.fn<(text: string) => Promise<BotLabel | null>>(async () => null),
+      create: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      forgetNew: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      isNew: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      draw: vi.fn<(phrase: string) => Promise<DrawnFaces>>(async () => ({ faces: [] })),
       profile: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       instructions: vi.fn(async (): Promise<{ text: string } | { error: string }> => ({ text: '' })),
       instruct: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
@@ -389,12 +412,29 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       answer: vi.fn(async () => undefined),
       onChange: vi.fn((cb: (asked: Asked[]) => void) => (leaveListeners.add(cb), () => void leaveListeners.delete(cb)))
     },
+    dictation: {
+      get: vi.fn(async (): Promise<DictationState> => dictation),
+      download: vi.fn(async (): Promise<DictationAnswer> => dictation),
+      cancel: vi.fn(async (): Promise<DictationAnswer> => dictation),
+      use: vi.fn(async (): Promise<DictationAnswer> => dictation),
+      remove: vi.fn(async (): Promise<DictationAnswer> => dictation),
+      hear: vi.fn(async (): Promise<Heard> => ({ text: '' })),
+      discard: vi.fn(async () => undefined),
+      openPrivacy: vi.fn(async () => undefined),
+      onChange: vi.fn((cb: (state: DictationState) => void) => (dictationListeners.add(cb), () => void dictationListeners.delete(cb)))
+    },
     mcp: {
       get: vi.fn(async (): Promise<DoorState> => ({ on: false, acts: false, address: 'http://127.0.0.1:47800/mcp' })),
       turn: vi.fn(async (on: boolean): Promise<DoorState> => ({ on, acts: false, address: 'http://127.0.0.1:47800/mcp' })),
       acts: vi.fn(async (acts: boolean): Promise<DoorState> => ({ on: true, acts, address: 'http://127.0.0.1:47800/mcp' })),
       renew: vi.fn(async (): Promise<DoorState> => ({ on: true, acts: false, address: 'http://127.0.0.1:47800/mcp' })),
       copy: vi.fn(async () => true)
+    },
+    phone: {
+      get: vi.fn(async (): Promise<PhoneDoor> => ({ on: false, phones: [] })),
+      turn: vi.fn(async (on: boolean): Promise<PhoneDoor> => ({ on, phones: [] })),
+      code: vi.fn(async (): Promise<PhoneDoor> => ({ on: true, phones: [] })),
+      remove: vi.fn(async (): Promise<PhoneDoor> => ({ on: true, phones: [] }))
     },
     pods: {
       clusters: vi.fn(async (): Promise<Clusters> => ({ trouble: 'no-kubectl', detail: '' })),
@@ -526,6 +566,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       wait: async (id: string) => o.waits?.[id] ?? null,
       compose: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       answer: vi.fn(async (): Promise<QuickAnswer> => o.answer ?? { ok: true }),
+      allowed: vi.fn(async (): Promise<string[]> => []),
+      askAgain: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       pause: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       compact: vi.fn(async (id: string): Promise<QuickAnswer> => (o.compact ? o.compact(id) : { ok: true })),
       resume: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
@@ -755,6 +797,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       notices = items
       noticeListeners.forEach((cb) => cb(items))
     }, menu: (a: MenuAction) => menu.forEach((cb) => cb(a)), clickNotification: (id: string) => notified?.(id),
+    pushDictation: (state: DictationState) => dictationListeners.forEach((cb) => cb(state)),
     pushLeave: (asked: Asked[]) => leaveListeners.forEach((cb) => cb(asked)),
     pushState: (id: string, state: AgentState) => stateListeners.forEach((cb) => cb(id, state)),
     pushChat: (id: string, news: ChatNews) => chatListeners.forEach((cb) => cb(id, news)),

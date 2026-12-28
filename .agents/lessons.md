@@ -3043,3 +3043,397 @@ Class: should-fix · rare · self-heals
 
 What expires was only thrown away when something new arrived, so it lived for as long as nothing did. Expiry goes with the reading, not with the writing.
 Check: src/main/podusage.test.ts «three hours are kept»
+## 2026-12-27 · worktree-rows · 6→7
+Class: should-fix · rare · sticks
+
+A command was cut at `;` and `|` before its quotes were read, so what was inside a quoted value came out as words of its own and was written to disk. Whatever keeps a part of a command reads it word by word first.
+Check: src/main/worktrees.test.ts «the hook keeps only the names»
+
+## 2026-12-27 · worktree-rows · 6→7
+Class: should-fix · sometimes · sticks
+
+«Its own» was told by comparing with a folder that also moves, so the answer changed when the other caught up. Compare with the point it left from, that does not move.
+Check: src/main/worktrees.test.ts «how far each one is»
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+«Recorded before it opened» was decided by comparing the phone's clock with the Mac's. Two clocks never say which came first: what each opening gives and the other has to repeat does.
+Check: src/main/phone/server.test.ts «what was recorded before it opened again runs nothing»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · sometimes · sticks
+
+What the phone saw and what the Mac compared it with were taken under different conditions, so a paused agent always looked changed. Both sides of a comparison come from the same reading.
+Check: src/main/phone/ops.test.ts «what the phone sees of each work»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+«On its way» lived in the component, and a screen that can be left loses it: the same thing could be sent twice. What is in flight belongs to the page, by name, not to who draws it.
+Check: src/renderer/phone/phone.test.tsx «who leaves while it is on its way finds it so»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+A list that is read every few seconds moves under the finger, and the press lands on another card with all its checks right.
+Check: src/renderer/phone/phone.test.tsx «a press just after something moved counts for nothing»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · sticks
+
+Closing something moved the focus as if it had been the one in sight, so whoever was writing lost their box. Where the focus goes depends on where it was, not only on what is closed.
+Check: src/renderer/tabs.test.tsx «closing another one leaves the focus where it was»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · sticks
+
+«Go to it when it is open» replaced what was open with an empty order, and the file chosen was lost. An order that says nothing changes nothing.
+Check: src/renderer/tabs.test.tsx «a file named in the chat opens beside it»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · self-heals
+
+A second place that asks every second was given `true` where the first one asked whether it was in sight. What polls takes that answer from the same place.
+Check: src/renderer/tabs.test.tsx «a device that nobody sees is not asked for»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: should-fix · sometimes · self-heals
+
+A thing covered by two others was asked for, and only the top one knew: when it went, the other was still over it. Uncovering asks what covers it, not what is seen now.
+Check: src/renderer/tabs.test.tsx «the code of a box takes the place of the tabs»
+
+## 2026-12-27 · center-tabs · 6→7
+Class: nit · sometimes · sticks
+
+What was in front of the window went with the conversation because it lived in the same box: clashes and a stuck agent stopped being said. A warning is not part of what it is about.
+Check: src/renderer/tabs.test.tsx «what the work has to say stays over what is open»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: should-fix · sometimes · sticks
+
+A dialog that takes files cancelled every drop, and dragging text into its own boxes stopped working. Who listens on a whole area takes only what is its own.
+Check: src/renderer/bots/edit.test.tsx «an image is dropped on the dialog»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: should-fix · rare · sticks
+
+The drawer was tested alone and the window with a double: taking the line that joins them left every test green. A new channel is called once through what registers it.
+Check: src/main/bots.test.ts «Atril looks by itself while it is open, except for a photograph»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: nit · rare · sticks
+
+What takes time to read arrived after another choice and replaced it. An answer that comes late looks at whether it is still the last thing asked.
+Check: src/renderer/bots/edit.test.tsx «the last thing chosen is what is worn»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: nit · sometimes · sticks
+
+A radio marked under something else that is worn cannot be pressed: it gives no change. Only what is in force is marked.
+Check: src/renderer/bots/edit.test.tsx «the last thing chosen is what is worn»
+
+## 2026-12-27 · bot-drawn · 6→7
+Class: nit · sometimes · sticks
+
+A button that goes off when pressed drops the focus on the page, and a dialog's Escape hangs from the focus. Before turning it off, the focus goes somewhere that stays.
+Check: src/renderer/bots/edit.test.tsx «Claude draws a face»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: blocks · always · sticks
+
+The phone asked Claude for a comment on no thread by the name the comment is sent to, and the Mac knows that one by another: it always answered that the thread was not there. Two screens over the same handlers use the same names: read what the first one sends.
+
+Check: src/renderer/phone/mrs.test.tsx «Claude writes and the person sends»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: blocks · sometimes · sticks
+
+Words the person wrote over Claude's were taken for Claude's, and pressing again threw them away. What is kept to go back to has to be told apart from what was written since.
+
+Check: src/renderer/phone/mrs.test.tsx «Claude writes and the person sends»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: blocks · sometimes · sticks
+
+A question that was open went on being asked while what it was about changed under it, and the yes went out for a commit nobody had read. A confirmation belongs to the thing it was asked for, and goes with it.
+
+Check: src/renderer/phone/mrs.test.tsx «approving takes two presses»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: should-fix · sometimes · sticks
+
+A reading that failed took away what had been read, and with it the box that said why something was not sent. An error is added to what is on screen; it does not replace it.
+
+Check: src/renderer/phone/mrs.test.tsx «a thread is answered»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: should-fix · sometimes · sticks
+
+Why something failed was kept in the screen that sent it, so who had left never knew. What is kept outside of the screen while it is on its way is kept outside when it ends too.
+
+Check: src/renderer/phone/mrs.test.tsx «a thread is answered»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: should-fix · sometimes · self-heals
+
+A new place was only read while the link was good, and with the link lost it was blank. Every place says what it is waiting for, or why it has nothing.
+
+Check: src/renderer/phone/mrs.test.tsx «the forge is not asked on a clock»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: nit · always · sticks
+
+The button that was pressed went with its press and the focus fell to the page. Where a question takes the place of its button, the focus goes to it, and back.
+
+Check: src/renderer/phone/mrs.test.tsx «approving takes two presses»
+## 2026-12-27 · phone-install · 6→7
+Class: should-fix · always · sticks
+
+A new address was allowed by a new criterion while the old one still said that every other address answers 404. Before writing a criterion that opens something, look for the one that says it is shut, and amend it.
+
+Check: none — two criteria that contradict each other are only seen by reading them
+
+## 2026-12-27 · phone-install · 6→7
+Class: should-fix · always · sticks
+
+A hint that goes away by itself where the system can tell came back for ever where it cannot. What cannot be known is asked of the person with a word that serves for both.
+
+Check: src/renderer/phone/phone.test.tsx «it says how to have it as an app»
+
+## 2026-12-27 · phone-home · 6→7
+Class: should-fix · rare · sticks
+
+A criterion amended to reach one more screen kept the proofs of the others: they passed with the guard of the new screen taken out. An amended criterion needs a proof on what it adds.
+Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»
+
+## 2026-12-27 · phone-home · 6→7
+Class: nit · sometimes · self-heals
+
+A button moved to a bar that is always there kept the condition of the place it came from: pressed before the works were read, it did nothing until they came.
+Check: src/renderer/phone/phone.test.tsx «the first line says how everything is»
+
+## 2026-12-27 · phone-home · 6→7
+Class: nit · sometimes · sticks
+
+Reading a list again left what was open inside it as it was read the first time.
+Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»
+
+## 2026-12-27 · phone-find · 6→7
+Class: blocks · sometimes · sticks
+
+A hook that watches an element was called in a component that sometimes draws another thing: opened there, the element was not yet, and the page broke; gone and back, it watched the one before. What watches an element lives in the component that always draws it.
+Check: src/renderer/phone/search.test.tsx «a file is read on the phone»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · sometimes · sticks
+
+The names that say «private» were tried only as one would write them well: `\b` takes `_` as part of a word, so `claves_banco.txt` was shown. A list that leaves things out is tried with separators, copies and capitals.
+Check: src/main/phone/files.test.ts «files are found by name, never the private ones»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · sometimes · sticks
+
+Again, what came of something long was kept in the screen that asked for it, and lost with it.
+Check: src/renderer/phone/search.test.tsx «a repo is downloaded and a task starts in it»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · always · sticks
+
+The reach of a small button came from a pseudo-element around it, and `overflow: hidden` for its ellipsis cut it: 14 px to press. What clips its text grows with padding. The check that measured buttons left out that class by name.
+Check: none — jsdom lays nothing out; the drive of the real app now measures the balloon's title too
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · always · sticks
+
+A finished subagent lost what it was asked, and the test had been written from the code: it held the defect in place. The expected text is written from the criterion.
+Check: src/renderer/phone/faces.test.tsx «a work lists its subagents»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · sometimes · sticks
+
+What the person had pressed kept a mark of how it was then, and nobody took it back when that changed. What is derived from the data is derived again, not kept with the press.
+Check: src/renderer/phone/faces.test.tsx «a bot that waited while it was in sight gives its place once answered»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · rare · sticks
+
+The guard against a press on what has just moved lets the person's own through; a second tap answered the next question, unread. What one press brings under the finger is a surprise too.
+Check: src/renderer/phone/faces.test.tsx «a second tap does not answer the next question, and the first answers are kept»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · rare · sticks
+
+What was in sight was remembered with nothing waiting, and came back before the one that waited longest.
+Check: src/renderer/phone/faces.test.tsx «a bot that waited while it was in sight gives its place once answered»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · sometimes · sticks
+
+Again, what the person had done was kept in the piece of screen where they did it, and lost with it: the first answers to a bot.
+Check: src/renderer/phone/faces.test.tsx «a second tap does not answer the next question, and the first answers are kept»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · rare · self-heals
+
+Whether a bot works was read from its latest message alone, and the Mac reads it from any that goes on.
+Check: src/main/phone/ops.test.ts «now has the bots, and the works come without them»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · sometimes · sticks
+
+A name for screen readers took the place of the words on the button, so who speaks to the phone could not press it by what it says.
+Check: src/renderer/phone/faces.test.tsx «all that waits, in one list over the home»
+
+## 2026-12-27 · phone-team · 6→7
+Class: should-fix · sometimes · sticks
+
+What moves a list may be outside it: a line that comes over it pushes every button under the finger. What is watched for moving is all that can move it.
+Check: src/renderer/phone/team.test.tsx «a press just after the Mac is back counts for nothing»
+
+## 2026-12-27 · phone-team · 6→7
+Class: should-fix · sometimes · sticks
+
+The words that did not land outlived the screen and the reason did not: who came back found them in the box with nothing said. Both are kept under the same name.
+Check: src/renderer/phone/team.test.tsx «why it did not land is there for who looked away meanwhile»
+
+## 2026-12-27 · phone-team · 6→7
+Class: should-fix · sometimes · sticks
+
+A thing with no end was taken as going on, and one that was cut off has no end either: its time went on for ever.
+Check: src/renderer/phone/team.test.tsx «each subagent says what it is at, and pressed, all it did»
+
+## 2026-12-27 · subagent-tags · 6→7
+Class: should-fix · sometimes · sticks
+
+A column of `fit-content()` does not cut its text while the grid inside it keeps `min-width: auto`: jsdom has no layout, so the tests were green with a row of nothing but branch.
+Check: none — jsdom has no layout; the drive of each window takes a name of 60 characters
+
+## 2026-12-27 · subagent-tags · 6→7
+Class: should-fix · sometimes · sticks
+
+A pattern taken from another criterion brought its ceiling along: there a wrong name was dropped by asking git, here nothing asked.
+Check: src/main/team.test.ts «a subagent tells the branch it made»
+
+## 2026-12-27 · compact-icon · 6→7
+Class: nit · always · sticks
+
+Moving something on screen left two sentences of the spec saying where it was before: only the criteria with its name had been looked for, not those that name its neighbours.
+Check: none — it is prose about a place; before moving a thing, search the spec for each word that stands beside it
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
+
+## 2026-12-27 · dictation · 6→7
+Class: should-fix · sometimes · self-heals
+
+A panel that hears Escape stopped hearing it when something in it that takes no focus was pressed: the focus went to the page. What hears the keyboard can hold the focus itself.
+Check: src/renderer/dictation/Dictate.test.tsx «what is said ends in the box and is not sent»
+
+## 2026-12-27 · dictation · 6→7
+Class: should-fix · always · sticks
+
+A delta carried two criteria of the capability copied as they were, unmarked: landing stops halfway on an id that already exists.
+Check: scripts/land.py
+
+## 2026-12-27 · chat-console · 6→7
+Class: should-fix · rare · sticks
+
+Something private was taken out by looking for it whole, after another part had cut the text by length: half of it was not recognised and went on. Take it out before cutting, or drop the piece the cut leaves.
+Check: src/main/chat.test.ts «an answer in a later page finds its command»
+
+## 2026-12-27 · chat-console · 6→7
+Class: nit · rare · sticks
+
+A command made shorter to be read was also the one copied, and it no longer ran. What is copied is checked by running it, not by reading it.
+Check: src/preload/words.test.ts «a command reads from the folder of its work»
+
+## 2026-12-28 · permission-facts · 6→7
+Class: blocks · sometimes · sticks
+
+A state that waits for one thing was erased by events of other things that run beside it. What waits is kept by what it is, and only its own end takes it away.
+Check: src/main/agent-hook-waits.test.ts «a permission names the one that is asked for, not the last tool»
+
+## 2026-12-28 · permission-facts · 6→7
+Class: should-fix · rare · sticks
+
+A pattern that takes quoted text out of a command began in the middle of another quote. Text with quotes is read from its first character, and what is not understood is left in. The same test holds the options that bring others (`@file`), a writing subcommand and capitals.
+Check: src/main/permission.test.ts «each command is judged by what it says»
+
+## 2026-12-28 · permission-facts · 6→7
+Class: should-fix · sometimes · self-heals
+
+A test waited for something to be gone that had never come yet, so it went on at once and then saw the late call. It waits for the call first.
+Check: src/renderer/activity.test.ts «what is not asked is seen and taken back»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · rare · sticks
+
+A screen that is kept to come back to was only tried by going to it: opened first, without the list that is read on the way, it broke whole. Each screen that is kept is tried also as the first one.
+Check: src/renderer/phone/mrs.test.tsx «an MR is still there after the page is read again»
+## 2026-12-27 · delivery · 6→7
+Class: blocks · always · sticks
+
+Tests that had only run on the machine they were written on leaned on what it has: ripgrep, a terminal type, an output without colours. A clean machine is the only one that tells.
+Check: scripts/delivery.test.ts «GitHub runs the same gates as the Mac»
+
+## 2026-12-27 · delivery · 6→7
+Class: should-fix · rare · sticks
+
+A job that builds a release took the commit that started its run, and a waiting run is replaced by a later one: what is built is named by its tag.
+Check: scripts/delivery.test.ts «a release is not seen before its files»
+
+## 2026-12-27 · delivery · 6→7
+Class: should-fix · always · sticks
+
+The licences were counted from `package.json`, and a compiled command brings its own dependencies inside.
+Check: none — nothing in the repo knows what is inside a binary built elsewhere; when Libretto's version moves, make `resources/libretto-modules.LICENSE` again
+
+## 2026-12-27 · delivery · 8
+Class: blocks · sometimes · sticks
+
+A test ended while work it had started was still going, and what that work did next failed the whole run on a slower Mac. A test waits for what it starts.
+Check: none — Vitest already fails the run on an unhandled rejection; which test left it is read in its trace
+
+## 2026-12-28 · permission-facts · 6→7
+Class: blocks · sometimes · sticks
+
+The window is told of a change of state and not of what waits, so a second permission straight after the first left the first command on its card. Driving the app with one wait after another shows it; the time of the wait is what tells one from the next.
+Check: src/main/status.test.ts «a wait that takes the place of another is told»
+
+## 2026-12-28 · bot-new · 6→7
+Class: blocks · rare · sticks
+
+What the person wrote was taken off the disk before the other program had it, so a failure in between lost it. It leaves the disk when the other side has answered.
+Check: src/main/bots.test.ts «what a new bot has to do is kept until openbot has it»
+
+## 2026-12-28 · bot-new · 6→7
+Class: should-fix · always · sticks
+
+A button that goes when it is pressed takes the focus with it, and the window no longer hears Escape. Drive each dialog by keyboard to its end.
+Check: src/renderer/bots/newbot.test.tsx «the focus stays in the window when what had it goes»
+
+## 2026-12-28 · bot-new · 6→7
+Class: should-fix · rare · sticks
+
+One that was asked about for a request was still new for the next. What decides «new» is fixed when the request is made.
+Check: src/main/bots.test.ts «a bot asked about for one is not taken for the next»
+
+## 2026-12-28 · phone-more · 6→7
+Class: blocks · always · sticks
+
+An effect written as an arrow with no braces gives React whatever the call returns as its clean-up. Chrome's `scrollIntoView` returns a promise though its type says nothing, and the page went blank. What stands in for the browser in a test returns what the browser returns.
+Check: src/renderer/phone/more.test.tsx «the project picked is in sight»
+
+## 2026-12-28 · phone-more · 6→7
+Class: should-fix · always · sticks
+
+A proof that passes in its file and not alone leans on what the others left. A test that goes back in the history first puts something to go back to.
+Check: src/renderer/phone/more.test.tsx «more says how each thing is»
+
+## 2026-12-28 · phone-more · 6→7
+Class: should-fix · often · sticks
+
+One answer with everything arrives as late as its slowest part, however well each part is held apart in it. What depends on another machine is asked for by itself.
+Check: src/main/phone/ops.test.ts «two phones share one reading, and a cluster that is slow keeps nothing else waiting»

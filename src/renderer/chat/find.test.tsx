@@ -57,7 +57,7 @@ it('a word is found in the conversation', async () => {
   const { chat, user, id, open, api } = await boot()
   const find = vi.mocked(chat.find)
   // From its terminal too.
-  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await user.click(screen.getByRole('tab', { name: 'Terminal' }))
   expect(screen.queryByRole('region', { name: 'Conversación' })).toBeNull()
   // With the sidebar away it stays away.
   const side = (): HTMLElement | null => screen.queryByRole('button', { name: /^PF-2/ })

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { AgentState, StageName } from '../../preload/api'
+import type { AgentState, StageName } from './api'
 import { columnOf, type Where } from './columns'
 
 const at = (more: Partial<Where>): string => columnOf({ merged: false, state: 'stopped', stage: undefined, live: false, tested: false, ...more })

@@ -1,4 +1,5 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
+import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
 import { CONTROL } from '../tmux'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
@@ -38,8 +39,10 @@ export const LOOKS: Tool[] = [
   tool('list_states', 'status:list', 'What each agent is doing, by the id of its work: working, done, needs-you…'),
   tool('what_next', 'nextup:get', 'What is up to the person now, in order: agents that wait and tasks.'),
   tool('list_closed_works', 'history:list', 'The works already closed.'),
+  tool('list_worktrees', 'ws:trees', 'The worktrees each work has made for itself, by its id: how far each one is and when it last moved.'),
   tool('list_clashes', 'radar:get', 'The works that change the same files.'),
-  tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing.", { work: WORK }),
+  tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing. Of a permission, `judged` says whether it looks safe and what it does.", { work: WORK }),
+  tool('list_allowed', 'status:allowed', 'The kinds of command a work no longer asks for, since the person said “Always allow”.', { work: WORK }),
   tool('work_request', 'open:request', 'What a work was asked to do.', { work: WORK }),
   tool('work_activity', 'activity:get', "A work's latest steps, the newest first.", { work: WORK }),
   tool('last_activity', 'activity:latest', 'The latest step of every work.'),
@@ -50,7 +53,7 @@ export const LOOKS: Tool[] = [
   tool('work_context', 'cost:context', "How full the agent's context is.", { work: WORK }),
   tool('spend', 'cost:spend', 'The tokens used today and in the last 7 days, by work.'),
   tool('plan_usage', 'usage:get', "How much of the Claude plan is used, and when it comes back."),
-  tool('read_conversation', 'chat:page', "A page of a work's conversation, the latest unless `cursor` asks for the one before. It has what was said, the steps, and what happened: an `event` may hold what a command the person ran printed.", { work: WORK, cursor: { ...text('What the page before gave as `cursor`'), or: '' } }),
+  tool('read_conversation', 'chat:page', "A page of a work's conversation, the latest unless `cursor` asks for the one before. It has what was said, the steps, and what happened: an `event` may hold what a command the person ran printed. Of each command of the agent, `command` as it was run (`cut` when longer) and `out`, the end of what it answered, with `more` lines before it; `lost`, it ended and its answer is not known.", { work: WORK, cursor: { ...text('What the page before gave as `cursor`'), or: '' } }),
   tool('find_in_conversation', 'chat:find', "Words said in a work's conversation.", { work: WORK, words: text('What to look for') }),
   tool('find_everywhere', 'chat:find-all', 'Words said in the conversation of any open work.', { words: text('What to look for, three letters or more') }),
   tool('kept_messages', 'chat:kept', 'The messages of a work the person kept.', { work: WORK }),
@@ -105,7 +108,7 @@ export const LOOKS: Tool[] = [
   tool('list_plugins', 'skills:catalog', 'The plugins installed and those to be had.', { project: { ...REPO, or: undefined } }),
   tool('list_automations', 'auto:get', 'The automations, with what each did last.'),
   tool('list_line', 'line:get', 'The tasks lined up to be done one after another.'),
-  tool('list_bots', 'bots:get', "The bots, their messages and what they wait for."),
+  tool('list_bots', 'bots:get', "The bots, their messages, what they wait for, and the label and icon that say what each takes care of; `next`, the one that waits to be made in OpenBot."),
   tool('bot_routines', 'bots:routines', 'The routines of a bot.', { bot: BOT }),
   tool('bot_instructions', 'bots:instructions', 'The instructions of a bot.', { bot: BOT }),
   tool('list_clusters', 'pods:clusters', "The person's Kubernetes clusters."),
@@ -130,6 +133,7 @@ export const LOOKS: Tool[] = [
   tool('jira_connection', 'settings:jira:status', 'Whether Jira is connected, never its token.'),
   tool('find_boards', 'settings:jira:searchBoards', 'The Jira boards that can be chosen.', { name: text('Part of the name') }),
   tool('forge_connection', 'settings:forge:status', 'Whether a forge is connected, never its token.', { forge: { type: 'string', enum: ['github', 'gitlab'], description: 'Which one' } }),
+  tool('list_dictation_models', 'dictation:get', 'The models that turn the voice into words: what each is good for, its size, whether it is here and which is used.'),
   tool('atril_settings', 'ui:get', "Atril's own choices: theme, language and the like.")
 ]
 
@@ -188,6 +192,9 @@ const DRAFT = text('Id of the draft, as mr_drafts gives it')
 const TASK = shape('The task, as list_tasks gives it', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' } })
 const SKILL = shape('Which one', { path: text('Its `path` in list_skills'), repoId: REPO }, ['path'])
 const AUTOMATION = text('Id of the automation, as list_automations gives it')
+const DICTATION = oneOf('Which, as list_dictation_models gives it', 'parakeet', 'whisper-small', 'whisper-turbo')
+const LABEL = text(`What it takes care of, in ${LABEL_MOST} characters at most`)
+const ICON = oneOf('Its icon; without it, the one its words say', ...ICONS.map((i) => i.id))
 const LINED = text('Id of the task, as list_line gives it')
 const CHANGE = text('Name of the change, as project_libretto gives it')
 
@@ -206,8 +213,9 @@ export const ACTS: Tool[] = [
       ]
     }
   }), (args, work) => typeof obj(args['answer'])['other'] === 'string' && obj(work)['auto'] === true),
-  theWork(seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes to what an agent asks permission for; work_question tells what.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? { ...some(obj(w), 'permission'), since: new Date(Number(obj(w)['since']) * 1000).toLocaleTimeString() } : undefined))),
+  theWork(seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes once to what an agent asks permission for; work_question tells what. “Always” is left out: it is for the person to stop being asked.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? { ...some(obj(w), 'permission'), since: new Date(Number(obj(w)['since']) * 1000).toLocaleTimeString() } : undefined))),
   act('refuse_agent', 'status:answer', 'Says no to what an agent asks permission for.', { work: WORK, answer: always({ deny: true }) }),
+  act('ask_again', 'status:askAgain', 'Makes a work ask again for a kind of command it no longer asked for.', { work: WORK, kind: text('The kind, as list_allowed gives it') }),
   act('pause_work', 'status:pause', "Stops a work's agent where it is.", { work: WORK }),
   act('resume_work', 'status:resume', 'Lets a paused agent go on.', { work: WORK }),
   act('compact_work', 'status:compact', "Shortens what a work's agent remembers.", { work: WORK }),
@@ -317,6 +325,9 @@ export const ACTS: Tool[] = [
   theRequest(ask('Let a bot do what it asks', 'allow_bot', 'bots:allow', 'Says yes or no to what a bot asks permission for.', { bot: BOT, request: text('Id of what it asks'), yes: bool('Whether it may') })),
   theBot(ask('Change what a bot is told', 'instruct_bot', 'bots:instruct', 'Changes the instructions of a bot.', { bot: BOT, text: text('What it is told now'), before: text('What bot_instructions gave') })),
   act('name_bot', 'bots:profile', 'Changes the name, title or description of a bot.', { bot: BOT, to: shape('Which', { name: text('Its name'), title: text('Its title'), description: text('What it does') }, []) }),
+  act('label_bot', 'bots:label', 'Changes what a bot is said to take care of; an empty label takes it off.', { bot: BOT, to: shape('Which', { label: LABEL, icon: ICON }, ['label']) }),
+  ask('Ask for a new bot', 'new_bot', 'bots:new', "Keeps a bot as the one that waits to be made, copies its instructions in the person's clipboard and opens OpenBot, where the person makes it; one at a time.", { bot: shape('Which', { name: text('Its name'), text: text('What it has to do: its instructions'), label: LABEL, icon: ICON }, ['name', 'text']) }),
+  seeing(ask('Forget the new bot', 'forget_new_bot', 'bots:forget-new', 'Forgets the bot that waits to be made; one that is already there stays.'), 'bots:get', [], (b) => some(obj(b)['next'] as Row | undefined, 'name', 'text')),
   act('dress_bot', 'bots:face', 'Changes the face of a bot.', { bot: BOT, face: { type: 'object', description: 'As list_bots gives it', properties: {}, additionalProperties: true } }),
   theBot(ask('Give a bot a routine', 'add_routine', 'bots:add-routine', 'Has a bot do something every so often.', { bot: BOT, routine: { type: 'object', description: 'Its name, instruction and schedule', properties: { name: text('Its name'), instruction: text('What to do'), schedule: { type: 'object', description: 'As bot_routines gives it' } }, required: ['name', 'instruction', 'schedule'], additionalProperties: false } })),
   theBot(theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } }))),
@@ -359,6 +370,10 @@ export const ACTS: Tool[] = [
   ask('Disconnect GitHub or GitLab', 'disconnect_forge', 'settings:forge:delete', 'Deletes the token of GitHub or GitLab.', { forge: oneOf('Which', 'github', 'gitlab') }),
   ask('Disconnect Jira', 'disconnect_jira', 'settings:jira:delete', 'Deletes the token of Jira.'),
   act('pick_board', 'settings:jira:pickBoard', 'Chooses the Jira board.', { board: { ...shape('As find_boards gives it; without it, none', { id: num('Its id'), name: text('Its name') }), or: null } }),
+  act('download_dictation_model', 'dictation:download', 'Downloads a model of dictation; it answers at once, and list_dictation_models tells how it goes.', { model: DICTATION, use: { ...bool('Whether it is the one to use once here'), or: false } }),
+  act('cancel_dictation_model', 'dictation:cancel', 'Stops the model of dictation that is coming.'),
+  act('use_dictation_model', 'dictation:use', 'Chooses the model that turns the voice into words, among those here.', { model: DICTATION }),
+  act('delete_dictation_model', 'dictation:remove', 'Deletes a model of dictation; it can be downloaded again.', { model: DICTATION }),
   act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system') }, []) })
 ]
 
@@ -367,17 +382,28 @@ const CHOOSER = 'it opens a chooser in front of the person; its sibling takes a 
 const CLIPBOARD = "it writes in the person's clipboard; other tools tell the same"
 const BY_HAND = "a token goes in only by the person's own hand"
 const DOOR = 'nobody opens the door they came in by, copies its key or gives leave to themselves'
+const MICROPHONE = "it takes what the person says to the window's microphone; another AI has none here"
 const PHOTOS = 'it is only for taking photos of Atril'
 
 /** What stays out, and why: without a reason it is a hole. */
+const BY_ITSELF = "whoever uses the MCP finds and reads the Mac's files by itself"
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
+  'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
+  'atril:bots:guess': "it spends the person's plan on something the other AI already knows: new_bot takes its label",
+  'atril:bots:is-new': 'which of the bots is the one that was asked for is known only by the person who made it',
   'atril:bots:open': IN_FRONT,
   'atril:chat:open': IN_FRONT,
   'atril:code:edit': IN_FRONT,
+  // What a search shows a phone may read: only a phone's own searches count.
+  'atril:files:find': BY_ITSELF,
+  'atril:files:read': BY_ITSELF,
   'atril:crash:openLast': "it opens a window on the Mac",
   'atril:chat:give': 'it takes the bytes of a file; a path in the message tells the agent the same',
   'atril:diagnostics:copy': CLIPBOARD,
+  'atril:dictation:discard': MICROPHONE,
+  'atril:dictation:hear': MICROPHONE,
+  'atril:dictation:privacy': IN_FRONT,
   'atril:doctor:install': IN_FRONT,
   'atril:flow:get': "it also chooses which work the window watches; `flow:boxes` and `flow:review` tell the same",
   'atril:flow:report': CLIPBOARD,
@@ -401,6 +427,10 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:open:address': "it only tidies what is typed in a box",
   'atril:out:picture': IN_FRONT,
   'atril:out:share': IN_FRONT,
+  'atril:phone:code': DOOR,
+  'atril:phone:get': DOOR,
+  'atril:phone:remove': DOOR,
+  'atril:phone:turn': DOOR,
   'atril:pods:check': 'list_pods says how a cluster is',
   'atril:pods:install': IN_FRONT,
   'atril:qa:simulator': IN_FRONT,
@@ -418,5 +448,7 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:state:reveal': IN_FRONT,
   'atril:term:attach': "the terminal is drawn, not read; the conversation says what is in it",
   'atril:usage:fix': IN_FRONT,
-  'atril:ws:terminal': IN_FRONT
+  'atril:usage:last': 'the same as plan_usage, as it was last read: it is for the phone, that looks each little while',
+  'atril:ws:terminal': IN_FRONT,
+  'atril:ws:tree-reveal': IN_FRONT
 }

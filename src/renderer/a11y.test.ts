@@ -59,7 +59,9 @@ describe('keyboard and labels', () => {
     expect(document.querySelectorAll('[role="button"], [role="link"], [onclick]')).toHaveLength(0)
     const controls = Array.from(document.querySelectorAll<HTMLElement>('button, input, select, a[href]'))
     expect(controls.length).toBeGreaterThan(10)
-    for (const c of controls) expect(c.tabIndex).toBeGreaterThanOrEqual(0)
+    // A list of tabs is one stop, and its arrows go through the rest.
+    for (const l of screen.getAllByRole('tablist')) expect(within(l).getAllByRole('tab').some((x) => x.tabIndex === 0)).toBe(true)
+    for (const c of controls.filter((x) => !x.matches('[role="tab"]'))) expect(c.tabIndex).toBeGreaterThanOrEqual(0)
     const buttons = screen.getAllByRole('button')
     expect(screen.getAllByRole('button', { name: /\S/ })).toHaveLength(buttons.length)
 
