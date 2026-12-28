@@ -38,6 +38,8 @@ it('the clusters and how each one is', async () => {
   const { check, user, rerender, pods } = boot({ names, current: 'shop' }, { test: ended('back'), old: ended(), far: 'unasked' })
   await screen.findByText('shop')
   expect([count.mock.lastCall, check.mock.calls]).toEqual([[4], []])
+  expect(screen.getByText('Los clústeres de tu kubectl. Entras desde la Terminal: Atril no guarda ninguna contraseña.')).toBeTruthy()
+  expect(screen.queryByText('No se ha podido abrir el inicio de sesión.')).toBeNull()
   rerender(section(true))
   await waitFor(() =>
     expect(rows()).toEqual([
@@ -59,14 +61,16 @@ it('the clusters and how each one is', async () => {
   vi.mocked(pods.signIn).mockRejectedValue(new Error("Error invoking remote method 'x': Error: no Terminal"))
   await user.click(screen.getByRole('button', { name: 'Iniciar sesión en test' }))
   await screen.findByText('no Terminal')
+  expect(screen.getByText('No se ha podido abrir el inicio de sesión.')).toBeTruthy()
   // Tried again, it is no more said.
   vi.mocked(pods.signIn).mockReturnValue(new Promise(() => undefined))
   await user.click(screen.getByRole('button', { name: 'Iniciar sesión en test' }))
-  expect(screen.queryByText('no Terminal')).toBeNull()
+  expect(screen.queryByText('No se ha podido abrir el inicio de sesión.')).toBeNull()
   let fail!: (e: Error) => void
   check.mockReturnValue(new Promise((_, no) => (fail = no)))
   await user.click(screen.getByRole('button', { name: 'Comprobar old' }))
   // Meanwhile it says so, and there is nothing to press but where to see it.
+  expect(rows()[0]![1]).toBe('Conectado')
   expect([rows()[2], screen.getAllByRole('listitem')[2]!.className]).toEqual([['old', 'Comprobando…', 'Ver en Pods'], 'asking'])
   await act(async () => fail(new Error('odd')))
   await screen.findByText('No he podido leer old.')
@@ -103,8 +107,10 @@ it('one that may open the browser waits for a press', async () => {
 })
 
 it('with nothing to list it says what to do', async () => {
-  const { pods, user } = boot({ trouble: 'no-cluster', detail: '' })
+  const { pods, user, check, rerender } = boot({ trouble: 'no-cluster', detail: '' })
+  rerender(section(true))
   await screen.findByText('kubectl todavía no tiene ningún clúster.')
+  expect([screen.queryAllByRole('listitem'), check.mock.calls]).toEqual([[], []])
   expect(count.mock.lastCall).toEqual([0])
   vi.mocked(pods.clusters).mockResolvedValue({ trouble: 'no-kubectl', detail: 'ENOENT' })
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))

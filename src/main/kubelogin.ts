@@ -31,11 +31,11 @@ function flagOf({ args, env }: Program, flags: string[], variable: string): stri
 
 function programOf(json: string): Program | undefined {
   try {
-    const { users } = JSON.parse(json) as { users?: { user?: { exec?: Program } }[] | null }
-    return users?.[0]?.user?.exec
+    return (JSON.parse(json) as { users: { user: { exec?: Program } }[] }).users[0]!.user.exec
   } catch {
-    return undefined
+    // What cannot be read has none.
   }
+  return undefined
 }
 
 /** P43: of the kubeconfig, only the program that a cluster goes in with. */

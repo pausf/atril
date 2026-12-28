@@ -43,13 +43,19 @@ it('each program has its way in', async () => {
   expect(await way({ ...AWS, env })).toEqual(["aws sso login --profile='team'", true])
   expect(await way({ command: 'aws', args: ['--profile', 'mine', 'eks'], env })).toEqual(["aws sso login --profile='mine'", true])
   expect(await way({ command: 'aws', args: ['eks', '--profile=a=b'] })).toEqual(["aws sso login --profile='a=b'", true])
+  expect(await way({ ...AWS, env: env.slice(0, 1) })).toEqual(['aws sso login', true])
   expect(await way({ command: 'aws', args: null, env: null })).toEqual(['aws sso login', true])
   expect(await way({ command: 'aws', args: ['--profile', "x'; id"] })).toEqual([null, true])
   const az = (over: Partial<Exec>): Exec => ({ command: 'kubelogin', args: ['get-token'], ...over })
   for (const over of [{ args: ['--login', 'azurecli'] }, { args: ['-l', 'azurecli'] }, { args: ['--login=azurecli'] }, { env: [{ name: 'AAD_LOGIN_METHOD', value: 'azurecli' }] }]) expect(await way(az(over))).toEqual(['az login', true])
   const itself = ["kubectl get pods --context='shop'", false]
   expect([await way(az({})), await way(az({ args: ['--login', 'devicecode'] })), await way(LOUD)]).toEqual([itself, itself, itself])
+  expect(await way({ command: 'other', args: ['--login', 'azurecli'] })).toEqual(itself)
   expect(await way(LOUD, "a'b")).toEqual([null, false])
+  // The kubeconfig is never written down anywhere.
+  const { run } = mac(AWS)
+  await wayIn('shop', run)
+  expect(run.mock.calls).toEqual([['kubectl', ['config', 'view', '--minify', '--context=shop', '-o', 'json'], { timeoutMs: 20_000, secret: true }]])
   // A token, no user, or what cannot be read.
   expect(await way()).toEqual([null, true])
   for (const view of [ok('{"users":null}'), ok('{"users":[{}]}'), no('broken'), ok('odd')]) {
@@ -117,6 +123,14 @@ it('one that may open the browser is not asked twice', async () => {
   two.is.pods = no('Unauthorized')
   const both = await Promise.all([pods('shop', two.run), podDetail('shop', { ns: 'pay', name: 'api', container: 'app' }, two.run), podsIn('shop', 'pay', two.run, 0)])
   expect([both[0], both[2], two.questions()]).toEqual([{ trouble: 'signed-out', detail: 'Unauthorized', way: 'press' }, both[0], 1])
+  // Nor is one that does not answer asked for the lines too; one that did, and grumbles, is.
+  const api = { ns: 'pay', name: 'api', container: 'app' }
+  const mute = mac(AWS)
+  mute.is.pods = no('connection refused')
+  expect(await podDetail('shop', api, mute.run)).toEqual({ lines: why, events: why })
+  expect(mute.questions()).toBe(1)
+  mute.is.pods = { ...ok('{"items":[]}'), stderr: 'W: the certificate has expired' }
+  expect(await podDetail('shop', api, mute.run)).toEqual({ lines: ['{"items":[]}'], events: [] })
   // One that breaks does not hold the next.
   await expect(asked('shop', two.run, true, () => Promise.reject(new Error('odd')))).rejects.toThrow('odd')
   expect(await asked('shop', two.run, true, async () => ({ fine: true }))).toEqual({ fine: true })

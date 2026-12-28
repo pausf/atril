@@ -363,6 +363,24 @@ it('the cluster chosen is kept', async () => {
   await screen.findByRole('region', { name: 'pay' })
 })
 
+it('how many are down is of the cluster that is shown', async () => {
+  const { user, lists } = await boot(listOf(down('a'), down('b')), { names: ['shop', 'test'] })
+  const rail = () => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /^Pods/ }).textContent
+  await waitFor(() => expect(rail()).toContain('2'))
+  lists.mockReturnValue(new Promise(() => undefined))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'test')
+  await waitFor(() => expect(rail()).not.toContain('2'))
+  // Changed in Settings, with the pods out of sight, too.
+  lists.mockResolvedValue(listOf(down('a'), down('b')))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'shop')
+  await waitFor(() => expect(rail()).toContain('2'))
+  await user.click(screen.getByRole('button', { name: 'Ajustes' }))
+  await user.click(await screen.findByRole('button', { name: /^Kubernetes/ }))
+  expect(rail()).toContain('2')
+  await user.click(await screen.findByRole('button', { name: 'Ver test en Pods' }))
+  await waitFor(() => expect(rail()).not.toContain('2'))
+})
+
 it('the pods are one press away', async () => {
   await boot(listOf(down('a'), down('b'), pod('c')))
   await screen.findByRole('region', { name: 'pay' })
