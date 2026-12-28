@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`kube-connect` (P43–P51): cluster
+`pods-changed` (P52–P62): pods changed
 
 ## Next
 
