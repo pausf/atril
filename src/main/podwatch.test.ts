@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PodThing } from '../preload/api'
-import { startPodWatch, type PodNews } from './podwatch'
+import { createPodWatch, startPodWatch, type PodNews } from './podwatch'
 import type { Runner, RunResult } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -48,6 +48,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   /** What the cluster says when it is asked what its pods use. */
   let measures = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   const measured: string[] = []
+  const tasked: string[] = []
   /** The tasks of the cluster. */
   let cronjobs = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   /** How each Deployment goes, by `cluster/ns/name`; a text is why they cannot be read. */
@@ -68,7 +69,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
       return { code: 0, stdout: JSON.stringify({ items }), stderr: '' }
     }
     if (args[1] === 'pods.metrics.k8s.io') return measured.push(line), measures()
-    if (args[1] === 'cronjobs') return cronjobs()
+    if (args[1] === 'cronjobs') return tasked.push(line), cronjobs()
     if (args[1] === 'ingresses') return { code: 1, stdout: '', stderr: 'forbidden' }
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
@@ -103,6 +104,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     deploys: deploys as Record<string, string>,
     followed,
     measured,
+    tasked,
     measures: (f: typeof measures) => void (measures = f),
     cronjobs: (f: typeof cronjobs) => void (cronjobs = f),
     told,
@@ -530,6 +532,46 @@ it('what is watched is measured too', async () => {
   expect(s.measured).toHaveLength(2)
   go()
   s.stop()
+})
+
+it('only what is watched in a namespace is looked ahead there', async () => {
+  const s = set()
+  for (const x of [{ ...API, of: 'CronJob/night' }, { ...API, ns: 'buy' }, { ...API, cluster: 'other' }]) await s.watch(x)
+  // The looking ahead goes apart from the rounds: by the third, the first is over in every namespace.
+  await s.rounds(3)
+  expect(s.tasked).toEqual(['get cronjobs --namespace=pay -o json --context=shop --request-timeout=15s'])
+})
+
+it('each thing ahead by its own id', async () => {
+  vi.setSystemTime(Date.parse('2026-12-26T10:00:30Z'))
+  const WEB_HERE = { ...API, of: 'StatefulSet/web' }
+  const run: Runner = async (_cmd, args) => ({ code: 0, stderr: '', stdout: args[0] === 'config' ? (args[1] === 'view' ? '{}' : 'shop\n') : JSON.stringify({ items: [one(WEB_HERE.of, 'down')] }) })
+  const cert = (host: string) => ({ of: WEB_HERE.of, id: `cert ${host}`, news: { ahead: `cert ${host}` as const, days: 3 } })
+  let signs: object[] = [
+    { ...cert('gone.example.com'), of: 'StatefulSet/gone' },
+    { of: WEB_HERE.of, id: 'memory', news: { ahead: 'memory', minutes: 5 } },
+    { of: WEB_HERE.of, id: 'disk data', news: { ahead: 'disk data', full: 95 } },
+    cert('memory.example.com'),
+    cert('disk.example.com')
+  ]
+  const told: PodNews[] = []
+  const over: object[] = []
+  const watch = createPodWatch(
+    { run, tell: async (n) => (told.push(n), []), explain: async () => undefined, over: async (o) => over.push(o), changed: () => undefined },
+    {} as never,
+    { measure: async () => undefined } as never,
+    { look: async () => signs } as never
+  )
+  await watch.set(WEB_HERE, true)
+  watch.start()
+  await vi.advanceTimersByTimeAsync(30_000)
+  // What is down says memory and disk already, and a host may be called like them.
+  await vi.waitFor(() => expect(told).toEqual([expect.objectContaining({ ahead: 'cert memory.example.com' }), expect.objectContaining({ ahead: 'cert disk.example.com' })]))
+  signs = [{ of: WEB_HERE.of, id: 'cert memory.example.com' }]
+  await vi.advanceTimersByTimeAsync(30_000)
+  await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...WEB_HERE, down: true, ahead: ['cert disk.example.com'] }], deaf: [] }))
+  expect(over).toEqual([{ ...WEB_HERE, ahead: 'cert memory.example.com' }])
+  watch.stop()
 })
 
 const STUCK = { ...API, stuck: 1 }

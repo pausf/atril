@@ -192,8 +192,9 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     for (const { of, id, news } of await ahead.look(cluster, ns, things.map((x) => ({ of: x.of, pods: items.get(x.of) ?? [], told: x.ahead ?? [] })))) {
       // Read again: it may have been unmarked meanwhile.
       const x = s.things.find((y) => same(y, { cluster, ns, of }))
-      const told = x?.ahead ?? []
-      if (!x || told.includes(id) === (news !== undefined)) continue
+      if (!x) continue
+      const told = x.ahead ?? []
+      if (told.includes(id) === (news !== undefined)) continue
       if (news) {
         // A fall already says it, and louder.
         if (x.down && /^(memory|disk)/.test(id)) continue

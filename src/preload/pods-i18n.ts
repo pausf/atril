@@ -34,7 +34,7 @@ export function podsTrouble(t: T, trouble: PodsTrouble, cluster: string): string
 
 /** P94: what is ahead of what is watched, by what its notice keeps. */
 function aheadNews(t: T, name: string, vars: Record<string, string | number | null>, lang: string): [title: string, how: string] {
-  const [what, which = ''] = String(vars['ahead']).split(' ')
+  const [what, which] = String(vars['ahead']).split(' ') as [string, string]
   if (what === 'memory') return [t('{name} will run out of memory', { name }), t('In about {n} min', { n: Number(vars['minutes']) })]
   if (what === 'late') return [t('{name} has not run', { name }), t('It was due on {when}', { when: new Date(String(vars['due'])).toLocaleString(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) })]
   if (what === 'disk') return [t('The disk of {name} is almost full', { name }), t('{which} at {n} %', { which, n: Number(vars['full']) })]

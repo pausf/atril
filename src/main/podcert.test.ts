@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createServer, type AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { createServer as createTls } from 'node:tls'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { certEnds } from './podahead'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -33,7 +33,15 @@ it('the date is read off what the host shows', async () => {
   expect(Math.round((ends - Date.now()) / 3_600_000)).toBe(72)
   expect([names, heard]).toEqual([['localhost'], []])
   // One that says nothing, one that is not there, one that does not speak it.
-  const mute = await listen(createServer((s) => void s.on('error', () => undefined)))
+  let hung: Promise<unknown> | undefined
+  const mute = await listen(createServer((s) => void ((hung = new Promise((closed) => s.once('close', closed))), s.on('error', () => undefined).resume())))
   const plain = await listen(createServer((s) => void s.on('error', () => undefined).end('hello\n')))
-  expect(await Promise.all([certEnds('localhost', mute, 50), certEnds('localhost', 1), certEnds('localhost', plain)])).toEqual([undefined, undefined, undefined])
+  expect(await Promise.all([certEnds('localhost', mute, 50), certEnds('localhost', 1, 600_000), certEnds('localhost', plain, 600_000)])).toEqual([undefined, undefined, undefined])
+  // The one that was waited for is hung up on.
+  await hung
+  // Nothing is left waiting for one that has answered.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await certEnds('localhost', port, 600_000)
+  expect(vi.getTimerCount()).toBe(0)
+  vi.useRealTimers()
 })

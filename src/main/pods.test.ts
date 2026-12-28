@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { clusters, podDetail, podOf, pods, servePods, troubleOf } from './pods'
+import { clusters, itemsIn, podDetail, podOf, pods, servePods, troubleOf } from './pods'
 import { createPodAhead } from './podahead'
 import { createPodChange } from './podchange'
 import { rollouts } from './podrollout'
@@ -258,4 +258,10 @@ it('the window asks for the pods', async () => {
   expect(await call('detail', 'shop', ASK)).toEqual({ lines: ['hi'], events: [] })
   await call('install')
   expect(browse).toHaveBeenCalledWith('https://kubernetes.io/docs/tasks/tools/')
+})
+
+it('one that may open the browser is not asked again for its pods after a failure', async () => {
+  const run = kube({ 'config view': ok(JSON.stringify({ users: [{ user: { exec: { command: 'sign-me-in' } } }] })), 'get pods': no('Unauthorized') })
+  for (let i = 0; i < 2; i++) expect(await itemsIn('shop', 'pay', run)).toMatchObject({ trouble: 'signed-out' })
+  expect(run.mock.calls.filter(([, args]) => args[0] === 'get')).toHaveLength(1)
 })

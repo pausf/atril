@@ -29,8 +29,8 @@ export interface Watched {
 /** P90: in how many minutes its memory gets to the limit; false when it does not, undefined when it cannot be said. */
 export function memoryLeft(measures: PodMeasure[], limit: number, now: number): number | false | undefined {
   const all = measures.filter(([at]) => at >= now - HOUR).map(([at, , memory]) => [at, memory] as const)
-  const [first, last] = [all[0], all.at(-1)]
-  if (!first || !last || now - first[0] < 30 * MIN || now - last[0] > 5 * MIN) return undefined
+  const [first, last] = [all[0], all.at(-1)!]
+  if (!first || now - first[0] < 30 * MIN || now - last[0] > 5 * MIN) return undefined
   const mean = (of: number[]): number => of.reduce((a, b) => a + b, 0) / of.length
   const part = (last[0] - first[0]) / PARTS
   const [a, b, c] = Array.from({ length: PARTS }, (_, n) => mean(all.filter(([at]) => Math.min(PARTS - 1, Math.floor((at - first[0]) / part)) === n).map(([, m]) => m))) as [number, number, number]
@@ -170,7 +170,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
     const services = secure.length > 0 ? await list<Service>(cluster, ns, 'services') : []
     if (!services) return undefined
     const leads = (i: Ingress, pods: Item[]): boolean => {
-      const names = (i.spec?.rules ?? []).flatMap((r) => (r.http?.paths ?? []).map((p) => p.backend.service?.name))
+      const names = (i.spec!.rules ?? []).flatMap((r) => (r.http?.paths ?? []).map((p) => p.backend.service?.name))
       return services.some(({ metadata, spec }) => {
         const wants = Object.entries(spec?.selector ?? {})
         return names.includes(metadata.name) && wants.length > 0 && pods.some((p) => wants.every(([k, v]) => p.metadata.labels?.[k] === v))
@@ -193,7 +193,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
 
   /** P93. */
   async function disks(cluster: string, ns: string, things: Watched[]): Promise<Got> {
-    const nodes = new Set(things.flatMap((x) => x.pods).flatMap((p) => (claimsOf(p).length > 0 && NAME.test(p.spec?.nodeName ?? '') ? [p.spec!.nodeName!] : [])))
+    const nodes = new Set(things.flatMap((x) => x.pods).flatMap((p) => (claimsOf(p).length > 0 && NAME.test(p.spec!.nodeName ?? '') ? [p.spec!.nodeName!] : [])))
     const full = new Map<string, number>()
     for (const node of nodes) {
       if (closed.has(cluster)) break

@@ -59,8 +59,8 @@ export function lastDue(schedule: string, zone: string, after: number, upTo: num
     const d = new Date(day)
     const [byDate, byDay] = [dates.has.has(d.getUTCDate()), days.has.has(d.getUTCDay())]
     if (!months.has.has(d.getUTCMonth() + 1) || !(dates.any || days.any ? byDate && byDay : byDate || byDay)) continue
-    // The day the clock changes has two; the greater gives the first of an hour that comes twice.
-    const offsets = [...new Set([clock(day - DAY), clock(day + 2 * DAY)])].sort((a, b) => b - a)
+    // The day the clock changes has two. An hour comes twice when the clock goes back, so the one before gives the first.
+    const offsets = [clock(day - DAY), clock(day + 2 * DAY)]
     for (const time of times) {
       const at = offsets.map((o) => [day + time - o, o] as const).find(([t, o]) => clock(t) === o)?.[0]
       if (at === undefined || at > upTo) continue
