@@ -9,7 +9,6 @@ import { atrilHome } from './paths'
 
 export const DEFAULT_UI: UiState = { tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' }
 const THEMES: readonly Theme[] = ['light', 'dark', 'auto']
-const DICTATION: readonly DictationId[] = ['parakeet', 'whisper-small', 'whisper-turbo']
 
 const file = (): string => join(atrilHome(), 'ui.json')
 
@@ -42,6 +41,10 @@ function seenOf(v: unknown): UiState['seen'] {
   return orNone(Object.fromEntries(mrs.filter(([, files]) => orNone(files)).slice(-SEEN_MRS)))
 }
 
+function dictationOf(raw: unknown): DictationId | undefined {
+  return (['parakeet', 'whisper-small', 'whisper-turbo'] as const).find((id) => id === raw)
+}
+
 function clean(raw: unknown): UiState {
   const r = (raw ?? {}) as Record<string, unknown>
   const folded = entries(r['folded'], (v): v is boolean => typeof v === 'boolean')
@@ -49,6 +52,7 @@ function clean(raw: unknown): UiState {
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const asks = orNone(entries(r['asks'], isAsk))
+  const dictation = dictationOf(r['dictation'])
   const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
@@ -71,7 +75,7 @@ function clean(raw: unknown): UiState {
     ...(start && { startWith: start }),
     ...(asks && { asks }),
     ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] }),
-    ...(DICTATION.includes(r['dictation'] as DictationId) && { dictation: r['dictation'] as DictationId })
+    ...(dictation && { dictation })
   }
 }
 

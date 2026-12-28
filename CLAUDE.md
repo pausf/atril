@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`subagent-tags` (W1707): tags
+`compact-icon` (W1708, PH60): compact
 
 ## Next
 
