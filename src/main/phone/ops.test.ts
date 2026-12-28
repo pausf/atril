@@ -248,12 +248,16 @@ it('what happened goes to the phone without where the work is', async () => {
   const home = userHome()
   const messages = [
     { id: '1', at: '', kind: 'event', what: 'background', text: `Tests in ${home}/wt/a and ${home}/b`, bad: true },
-    { id: '2', at: '', kind: 'event', what: 'ran', command: `ls ${home}/wt/src`, text: '' }
+    { id: '2', at: '', kind: 'event', what: 'ran', command: `ls ${home}/wt/src`, text: '' },
+    // Cut in main halfway through the home; what only looks like its start stays.
+    ...[home.slice(0, -1), '/Users/'].map((end, i) => ({ id: `c${i}`, at: '', kind: 'event', what: 'background', text: `In ${end}` }))
   ]
   expect(await OPS.get('page')!.run(goes({ 'ws:list': [{ id: 'w1', path: `${home}/wt` }], 'chat:page': { messages, more: false, cursor: '' } }), ...(['w1', ''] as never[]))).toStrictEqual({
     messages: [
       { id: '1', at: '', kind: 'event', what: 'background', text: 'Tests in ./a and ~/b', bad: true },
-      { id: '2', at: '', kind: 'event', what: 'ran', command: 'ls ./src', text: '' }
+      { id: '2', at: '', kind: 'event', what: 'ran', command: 'ls ./src', text: '' },
+      { id: 'c0', at: '', kind: 'event', what: 'background', text: 'In ~' },
+      { id: 'c1', at: '', kind: 'event', what: 'background', text: 'In /Users/' }
     ],
     more: false,
     cursor: ''
@@ -554,6 +558,7 @@ it('the lists go without where things are', async () => {
   const sent = (await run('notices', {
     'ws:list': works.toReversed(),
     'notices:list': [
+      notice('4', { kind: 'pod', title: 'payments', vars: { cluster: 'shop', ns: 'pay', of: 'Deployment/payments', reason: 'OOMKilled', looks: 'The cart keeps every order' } }),
       notice('1', { kind: 'review', title: 'Sizes', url: 'https://github.com/acme/shop/pull/1', project: 'acme/shop' }),
       notice('3', { read: false, workspaceId: 'a', detail: `Claude dice: See ${home}/wt/a/x.ts and ${home}/y.ts` }),
       notice('2', { kind: 'ask', detail: 'Te pregunta: Claude needs your permission to use Bash' }),
@@ -561,6 +566,7 @@ it('the lists go without where things are', async () => {
     ]
   })) as object[]
   expect(sent).toStrictEqual([
+    { id: '4', at: 4, read: true, tag: 'Pod caído', words: 'payments se ha caído', detail: 'Se quedó sin memoria · pay · shop. The cart keeps every order' },
     { id: '3', at: 3, read: false, tag: 'Ha terminado su turno', words: 'SHOP-1 ha terminado su turno', detail: 'Claude dice: See ./x.ts and ~/y.ts', work: 'a' },
     { id: '2', at: 2, read: true, tag: 'Te pide permiso', words: 'SHOP-1 te pregunta', detail: 'Te pregunta: ¿Puede usar Bash?' },
     { id: '1', at: 1, read: true, tag: 'Te piden revisión', words: 'Sizes', mr: 'https://github.com/acme/shop/pull/1' },

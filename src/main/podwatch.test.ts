@@ -125,11 +125,11 @@ it('what is marked is kept once', async () => {
   expect(s.changed).toHaveBeenLastCalledWith({ things: [API, ...others], why: false })
   s.again()
   expect(await s.handlers['atril:pods:watched']!(null)).toEqual({ things: [API, ...others], why: false })
-  expect(kept()).toEqual({ things: [API, ...others], deaf: [] })
+  await vi.waitFor(() => expect(kept()).toEqual({ things: [API, ...others], deaf: [] }))
   // Two at once are both kept.
   await Promise.all([s.watch(WEB), s.watch(API, false)])
   expect(await s.list()).toEqual([...others, WEB])
-  expect((kept() as { things: unknown[] }).things).toEqual([...others, WEB])
+  await vi.waitFor(() => expect((kept() as { things: unknown[] }).things).toEqual([...others, WEB]))
 })
 
 it('a name that is not one is refused', async () => {
@@ -188,7 +188,7 @@ it('what is of a cluster that is gone can be unmarked', async () => {
   writeFileSync(join(home, 'pods-watch.json'), JSON.stringify({ things: [{ ...API, cluster: 'gone' }, API], deaf: ['gone'] }))
   const s = set()
   expect(await s.watch({ ...API, cluster: 'gone' }, false)).toEqual([API])
-  expect([s.asked, kept()]).toEqual([[], { things: [API], deaf: [] }])
+  await vi.waitFor(() => expect([s.asked, kept()]).toEqual([[], { things: [API], deaf: [] }]))
 })
 
 it('only the namespaces with something marked are asked', async () => {
@@ -240,7 +240,7 @@ it('what was down when marked is not told', async () => {
   const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
   await s.watch(API)
   await s.rounds(2)
-  expect([s.told, kept()]).toEqual([[], { things: [{ ...API, down: true }], deaf: [] }])
+  await vi.waitFor(() => expect([s.told, kept()]).toEqual([[], { things: [{ ...API, down: true }], deaf: [] }]))
   // One that had nothing yet to say, and falls, is.
   s.pods['shop/buy'] = [one('StatefulSet/web', 'starting')]
   await s.watch(WEB)
@@ -328,7 +328,7 @@ it('a cluster with nothing marked any more is not told', async () => {
   await s.watch(API, false)
   go()
   await s.rounds()
-  expect([s.told, kept()]).toEqual([[], { things: [], deaf: [] }])
+  await vi.waitFor(() => expect([s.told, kept()]).toEqual([[], { things: [], deaf: [] }]))
   // Marked again, it counts from the start.
   await s.watch(API)
   await s.rounds(9)
