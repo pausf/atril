@@ -100,5 +100,5 @@ The proofs above, red first; the app driven light and dark, narrow, and the phon
 
 ## Checklist
 
-- [x] The icon on the Mac · Closes: W1475, W1485, W1604, W1708
-- [x] The icon on the phone, and the user map · waits on box 1 · Closes: PH5, PH8, PH60
+- [ ] The icon on the Mac · Closes: W1475, W1485, W1604, W1708
+- [ ] The icon on the phone, and the user map · waits on box 1 · Closes: PH5, PH8, PH60
