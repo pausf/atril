@@ -1,9 +1,10 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
 import { userHome } from '../paths'
-import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, CloneAnswer, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, ChatStep, CloneAnswer, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
-import { filesIn } from '../../preload/words'
+import { filesIn, nearer } from '../../preload/words'
+import { further, tailOf } from '../chat'
 import { standing } from '../../preload/standing'
 import { canAllow, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMr, type PhoneMrs, type PhoneNow, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk } from '../../preload/phone'
 
@@ -45,12 +46,17 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
   }
 }
 
+/** A text without where the work is on the Mac. */
+async function nearTo(go: Go, work: string): Promise<(text: string) => string> {
+  const works = await go<Listed<WorkspaceView>>('ws:list')
+  const path = Array.isArray(works) && works.find((w) => w.id === work)?.path
+  return (text) => (path ? nearer(text, path) : text).replaceAll(userHome(), '~')
+}
+
 const STEPS = 40
 /** PH56. */
 async function team(go: Go, work: string): Promise<PhoneMember[]> {
-  const [entries, members, works] = await Promise.all([go<SubagentEntry[]>('subagents:get', work), go<TeamMember[]>('subagents:team', work), go<Listed<WorkspaceView>>('ws:list')])
-  const path = Array.isArray(works) && works.find((w) => w.id === work)?.path
-  const near = (text: string): string => (path ? text.replaceAll(`${path}/`, '') : text).replaceAll(userHome(), '~')
+  const [entries, members, near] = await Promise.all([go<SubagentEntry[]>('subagents:get', work), go<TeamMember[]>('subagents:team', work), nearTo(go, work)])
   const all = entries.map(({ id, type, startedAt, endedAt, description }): PhoneMember => {
     const m = members.find((x) => x.id === id)
     const steps = (m?.steps ?? []).map((s) => ({ ...s, arg: near(s.arg) }))
@@ -147,17 +153,34 @@ async function start(go: Go, project: string, text: string, own: boolean): Promi
   return 'error' in r ? { error: r.error, own: r.fix === 'worktree' } : { work: r.workspace.id }
 }
 
+const OUTS = 3
+const OUT_LINES = 8
+const MAX_OUT = 1000
+/** PH61: each look brings them all again, so of what a command answered only the end, and of a few. */
+function commands(steps: ChatStep[], near: (text: string) => string): ChatStep[] {
+  const latest = new Set(steps.filter((s) => s.command !== undefined).slice(-OUTS))
+  return steps.map((one) => {
+    const { command, out, more = 0, ...s } = one
+    const bare = { ...s, arg: '' }
+    if (command === undefined) return bare
+    const run = { ...bare, command: near(command) }
+    if (out === undefined) return run
+    return latest.has(one) || one.failed ? { ...run, ...further(tailOf(near(out), OUT_LINES, MAX_OUT), more) } : { ...run, lost: true }
+  })
+}
 /** PH5: what the phone draws of a message, without where its files and pictures are on the Mac. */
-function drawn(m: ChatMessage): ChatMessage {
+function drawn(m: ChatMessage, near: (text: string) => string): ChatMessage {
   if (m.kind === 'agent' || m.kind === 'cut') return m
   const shots = m.shots && { shots: m.shots.map(() => '') }
-  if (m.kind === 'did') return { ...m, steps: m.steps.map((s) => ({ ...s, arg: '' })), ...shots }
+  if (m.kind === 'did') return { ...m, steps: commands(m.steps, near), ...shots }
   const { words, paths } = filesIn(m.text)
   return { ...m, text: paths.length ? `${words}\n\n${paths.map((p) => `- ./${p.split('/').at(-1)}`).join('\n')}` : words, ...shots }
 }
 async function page(go: Go, work: string, cursor: string): Promise<ChatPage> {
   const p = await go<ChatPage>('chat:page', work, cursor)
-  return 'unreadable' in p ? { unreadable: '' } : { ...p, messages: p.messages.map(drawn) }
+  if ('unreadable' in p) return { unreadable: '' }
+  const near = await nearTo(go, work)
+  return { ...p, messages: p.messages.map((m) => drawn(m, near)) }
 }
 
 /** PH25. */

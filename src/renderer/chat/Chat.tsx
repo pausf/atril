@@ -1,6 +1,6 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AgentState, ChatMessage, ChatPage, KeptMessage, OutPlaces } from '../../preload/api'
-import { filesIn } from '../../preload/words'
+import { filesIn, nearer } from '../../preload/words'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT } from '../ui'
@@ -16,7 +16,8 @@ import { useReports, type Pending } from '../qa/useReports'
 import { backTo, GoBack, Moved, useBack } from './GoBack'
 import { GivenFiles, Named, Shots } from './Shots'
 import { Again, BoxTakes } from './Again'
-import { countOf, didLabel } from './did'
+import { Console } from './Console'
+import { apart, countOf, didLabel } from './did'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
 import { daysOf, turnsOf } from './turns'
@@ -39,7 +40,9 @@ const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() ==
 
 const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight}`
 
-const Message = memo(function Message({ of, folder, m, live }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
+const copied = (text: string): Promise<boolean> => navigator.clipboard.writeText(text).then(() => true, () => false)
+
+const Message = memo(function Message({ of, folder, m, live, runs }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** Its commands without an answer go on. */ runs: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -69,38 +72,42 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <Again work={of} id={m.id} at={m.at} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )
-  const failed = m.steps.filter((s) => s.failed).length
+  const { ran, rest } = apart(m.steps)
+  const failed = rest.filter((s) => s.failed).length
   const open = chosen ?? live
   return (
     <>
-    <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
-      <summary
-        onClick={(e) => {
-          e.preventDefault()
-          setChosen(!open)
-        }}
-      >
-        <span className="ch-kinds" aria-hidden="true">
-          {countOf(t, m.steps).map((c) => (
-            <span key={c.icon} title={c.words}>
-              <Icon name={c.icon} size={16} />
-              {c.n}
+      {rest.length > 0 && (
+        <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
+          <summary
+            onClick={(e) => {
+              e.preventDefault()
+              setChosen(!open)
+            }}
+          >
+            <span className="ch-kinds" aria-hidden="true">
+              {countOf(t, rest).map((c) => (
+                <span key={c.icon} title={c.words}>
+                  <Icon name={c.icon} size={16} />
+                  {c.n}
+                </span>
+              ))}
             </span>
-          ))}
-        </span>
-        <span className="sr-only">{didLabel(t, m.steps)}</span>
-        {failed > 0 && <span className="bad">{failed === 1 ? t('1 failed') : t('{n} failed', { n: failed })}</span>}
-      </summary>
-      <ul ref={steps}>
-        {m.steps.map((s, i) => (
-          <li key={i} className={s.failed ? 'bad' : undefined}>
-            <b>{s.name}</b> <code>{folder ? s.arg.replaceAll(`${folder}/`, '') : s.arg}</code>
-            {s.failed && <span className="sr-only">{t('failed@@step')}</span>}
-          </li>
-        ))}
-      </ul>
-    </details>
-    {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
+            <span className="sr-only">{didLabel(t, rest)}</span>
+            {failed > 0 && <span className="bad">{failed === 1 ? t('1 failed') : t('{n} failed', { n: failed })}</span>}
+          </summary>
+          <ul ref={steps}>
+            {rest.map((s, i) => (
+              <li key={i} className={s.failed ? 'bad' : undefined}>
+                <b>{s.name}</b> <code>{folder ? nearer(s.arg, folder) : s.arg}</code>
+                {s.failed && <span className="sr-only">{t('failed@@step')}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <Console steps={ran} folder={folder} runs={runs} copy={copied} />
+      {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
     </>
   )
 })
@@ -260,6 +267,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   // W1489: the stretch of tools under way is open; it folds only with the end on screen, so nobody reading further up is moved.
   const last = messages?.at(-1)
   const growing = doing !== null && last?.kind === 'did' && grew.current.has(last.id) ? last.id : null
+  const lastDid = messages?.findLast((m) => m.kind === 'did')?.id
   const [openDid, setOpenDid] = useState<string | null>(null)
   const under = useRef(growing)
   under.current = growing
@@ -428,7 +436,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
         {dayAfter(i) && <Day day={days.get(i)!} />}
         {/* W1648: to find it by, whatever it is drawn as. */}
         <span hidden data-message={m.id} />
-        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} />
+        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} runs={state === 'working' && m.id === lastDid} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
       </Fragment>

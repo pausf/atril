@@ -47,5 +47,5 @@ export const PAIRS: ReadonlyArray<[string, string]> = [
   ['bad-text', 'card'], ['bad-text', 'win'], ['bad-text', 'bad-bg'],
   ['mode-text', 'mode-bg'], ['ip-text', 'ip-bg'],
   ['on-text', 'text'], ['on-jira', 'jira'],
-  ['term-fg', 'term-bg'], ['term-sub', 'term-bg']
+  ['term-fg', 'term-bg'], ['term-sub', 'term-bg'], ['con-text', 'con-bg'], ['con-sub', 'con-bg'], ['con-bad', 'con-bg']
 ]

@@ -1832,6 +1832,13 @@ export interface ChatStep {
   name: string
   arg: string
   failed: boolean
+  /** W1709: of a `Bash`, as it was run; `cut`, longer than what comes. */
+  command?: string
+  cut?: true
+  /** The end of what it answered, none until it does, and how many lines are before; `lost`, it ended and that is all that is known. */
+  out?: string
+  more?: number
+  lost?: true
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 export type ChatMessage = { id: string; at: string } & (

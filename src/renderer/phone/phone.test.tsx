@@ -722,6 +722,47 @@ it('a conversation is read and written in', async () => {
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
 })
 
+it('a command is read and copied from the phone', async () => {
+  const ran = (command: string, over = {}) => ({ name: 'Bash', arg: '', failed: false, command, ...over })
+  const did = (id: string, ...steps: object[]): ChatMessage => ({ id, at: '', kind: 'did', steps: steps as never })
+  mac['now'] = now(work('a'))
+  mac['page'] = pageOf([did('1', ran('pnpm lint')), did('2', { name: 'Read', arg: '', failed: false }, ran('pnpm test', { out: 'a\nb\nc' }), ran('sleep 9')), { id: '3', at: '', kind: 'agent', text: 'Voy' }])
+  await boot()
+  await press('Work a')
+  const consoles = screen.getAllByRole('group', { name: 'Comandos' })
+  // Nothing else done, no line; and what goes on is only in the last stretch.
+  expect([...document.querySelectorAll('.ph-did')].map((e) => e.textContent)).toEqual(['1 archivo leído'])
+  expect(consoles.map((c) => [...c.querySelectorAll('.con-one')].map((e) => e.textContent!.includes('trabajando')))).toEqual([[false], [false, true]])
+
+  // Over plain http there is no clipboard: a field that nobody sees is copied, and goes.
+  let copied: unknown
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+  const exec = vi.fn(() => {
+    const { value, readOnly, className, selectionStart, selectionEnd } = document.activeElement as HTMLTextAreaElement
+    // No keyboard comes up, nothing is seen and the page does not move.
+    copied = [value.slice(selectionStart, selectionEnd), readOnly, className, focus.mock.lastCall]
+    return true
+  })
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: exec })
+  const button = within(consoles[1]!).getAllByRole('button', { name: 'Copiar' })[0]!
+  button.focus()
+  await later(400)
+  await act(async () => fireEvent.click(button))
+  expect([copied, exec.mock.lastCall as unknown, button.textContent, document.querySelectorAll('body > textarea').length]).toEqual([['pnpm test', true, 'ph-only', [{ preventScroll: true }]], ['copy'], 'Copiado', 0])
+  expect(document.activeElement).toBe(button)
+  exec.mockImplementation(() => {
+    throw new Error('no')
+  })
+  await act(async () => fireEvent.click(button))
+  expect([button.textContent, document.querySelectorAll('body > textarea').length]).toEqual(['No se ha copiado', 0])
+
+  mac['now'] = now(work('a', { state: 'done' }))
+  await later(3000)
+  expect(consoles[1]!.textContent).not.toContain('trabajando')
+  const css = readFileSync(join(__dirname, 'page.css'), 'utf8')
+  expect(css).toMatch(/\n\.con button \{[^}]*min-height: 44px/)
+})
+
 it('a conversation is compacted from the phone', async () => {
   const at = (over: Partial<PhoneWork>) => (mac['now'] = now(work('a', over)))
   const under = (): HTMLElement | null => document.querySelector('.ph-under')
