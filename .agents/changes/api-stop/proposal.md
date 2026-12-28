@@ -2,7 +2,6 @@
 
 Tracker: none
 Targets: workspaces
-Queued: 2026-12-27
 Durable decisions: the two in Prior decisions below
 
 ## The ask, verbatim
@@ -109,4 +108,5 @@ A cold reviewer ran the proofs, all green, and found six things; opening the app
 
 ## Checklist
 
-- [ ] the hook tells it and the window says it · Closes: W1684, W1685, W1686, W1687, W1688, AU20, V3, PH68
+- [x] the hook tells it and the window says it · Closes: W1684, W1685, W1686, W1687, W1688, AU20, V3, PH68
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (5/5), line.ts 100.0% (39/39), notices.ts 100.0% (6/6), notify.ts 100.0% (5/5), status.ts 96.7% (59/61), activity-i18n.ts 100.0% (29/29), notice-words.ts 100.0% (7/7), AgentCard.tsx 100.0% (58/58), AgentsOverview.tsx 100.0% (6/6), Workspace.tsx 100.0% (1/1), turnWords.ts 100.0% (17/17), Back.tsx 100.0% (13/13), Answer.tsx 100.0% (9/9); survivors justified in the allowlist
