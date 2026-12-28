@@ -66,7 +66,7 @@ describe('stop', () => {
       const questions = [{ question: '¿Seguimos?', header: 'Parada', multiSelect: false, options: STOP.map((label) => ({ label, description: '' })) }]
       writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'needs-you', at: 5, kind: 'question', questions }))
       const { atStop, waitWithStop } = await import('./stop')
-      const at = async (state: AgentState, works = [ws]): Promise<string[]> => [...(await atStop([{ id: 'w1', state }], works, run))]
+      const at = async (state: AgentState, works = [ws]): Promise<string[]> => [...(await atStop([{ id: 'w0', state: 'working' }, { id: 'w1', state }], works, run))]
 
       // Before the checklist: a plain question.
       const dir = join(path, '.agents', 'changes', 'c')
@@ -83,6 +83,7 @@ describe('stop', () => {
       // Not waiting: nothing.
       writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'working', at: 6 }))
       expect(await waitWithStop(ws, run)).toBeNull()
+      expect(await at('needs-you')).toEqual([])
     })
   })
 })

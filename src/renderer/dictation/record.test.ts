@@ -5,6 +5,7 @@ const track = { stop: vi.fn() }
 let recorder: { state: string; ondataavailable?: (e: { data: Blob }) => void; onstop?: () => void; start: () => void; stop: Mock<() => void> }
 let closed: ReturnType<typeof vi.fn>
 let rates: unknown[]
+const joined = vi.fn()
 let decoded: Float32Array
 beforeEach(() => {
   track.stop.mockClear()
@@ -17,7 +18,7 @@ beforeEach(() => {
       rates.push(o)
     }
     createAnalyser = () => ({ fftSize: 4, getFloatTimeDomainData: (to: Float32Array) => to.fill(0.1) })
-    createMediaStreamSource = () => ({ connect: () => undefined })
+    createMediaStreamSource = () => ({ connect: joined })
     decodeAudioData = async (bytes: ArrayBuffer) => (bytes.byteLength === 4 ? { getChannelData: (i: number) => (i === 0 ? decoded : null) } : Promise.reject(new Error('cannot be read')))
     close = closed
   })
@@ -42,6 +43,7 @@ afterEach(() => vi.unstubAllGlobals())
 it('a recording is one piece of sound and leaves the microphone off', async () => {
   const to = await record()
   expect([vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls, rates, recorder.state]).toEqual([[[{ audio: true }]], [{ sampleRate: 16_000 }], 'recording'])
+  expect(joined).toHaveBeenCalledWith(expect.objectContaining({ fftSize: 4 }))
   expect(to.level()).toBeCloseTo(0.6)
   expect(await to.stop()).toEqual(decoded)
   expect([track.stop.mock.calls.length > 0, closed.mock.calls.length]).toEqual([true, 1])

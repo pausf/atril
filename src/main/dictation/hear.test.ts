@@ -34,13 +34,16 @@ it('a recording becomes words and nothing stays running', async () => {
   one!.emit('message', { text: 'Crea un worktree.' })
   expect([await said, one!.kill.mock.calls.length, hear.using()]).toEqual([{ text: 'Crea un worktree.' }, 1, null])
 
-  // It says it failed, or ends without a word.
+  // It says it failed, or ends without a word; nothing goes on counting.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   for (const [event, what, why] of [['message', { error: 'no memory' }, 'no memory'], ['exit', 9, 'exit 9']] as const) {
     const bad = hear.hear(sound)
     await turn()
     started.at(-1)!.emit(event, what)
-    expect([await bad, started.at(-1)!.kill.mock.calls.length]).toEqual([{ failed: `Error: ${why}` }, 1])
+    expect([await bad, started.at(-1)!.kill.mock.calls.length, vi.getTimerCount()]).toEqual([{ failed: `Error: ${why}` }, 1, 0])
   }
+
+  vi.useRealTimers()
 
   // The person gives it up, or Atril closes.
   for (const end of [hear.discard, hear.stopAll]) {
@@ -69,6 +72,7 @@ it('a recording becomes words and nothing stays running', async () => {
 it('a model is loaded once with silence', async () => {
   const { started, hear } = make()
   const ready = hear.prepare('/m/two.gguf')
+  expect(started[0]!.asked[0]!.vocabulary).toEqual([])
   expect([started[0]!.asked[0]!.file, started[0]!.asked[0]!.sound.length, started[0]!.asked[0]!.sound.some((x) => x !== 0), hear.using()]).toEqual(['/m/two.gguf', 16_000, false, null])
   hear.stopAll()
   await expect(ready).rejects.toThrow('cancelled')

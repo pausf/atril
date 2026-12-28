@@ -26,7 +26,7 @@ export function createLabeller({ run }: { run: Runner }): (text: unknown) => Pro
 
   async function work(text: string): Promise<BotLabel | null> {
     const r = await run('claude', oneShot('haiku', schema(), instruction()), { input: text, timeoutMs: CLAUDE_MS, secret: true })
-    if (r.code !== 0) throw new Error(`exit ${r.code}`)
+    if (r.code !== 0) throw new Error()
     const { is_error, structured_output: out } = Object(JSON.parse(r.stdout)) as { is_error?: unknown; structured_output?: { icon?: unknown } | null }
     const said = is_error !== true && out?.icon !== undefined && toLabel(out)
     return said && said.label ? said : null

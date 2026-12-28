@@ -115,7 +115,8 @@ function toWanted(raw: unknown, at: number): Wanted | undefined {
   return { name, text, face: toFace(r['face']) ?? faceOf(name), ...(words && { label: words.label }), ...(icon !== undefined && { icon: drawn.icon }), ...(guess && { guess }), at }
 }
 const labelled = (n: Wanted): BotLabel => filled(t, n, n.guess, n.text)
-const alike = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** `wanted` comes trimmed. */
+const alike = (there: string, wanted: string): boolean => there.trim().toLowerCase() === wanted.toLowerCase()
 
 interface Deps {
   /** Where an app may be installed. */
