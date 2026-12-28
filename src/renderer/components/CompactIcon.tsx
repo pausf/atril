@@ -15,14 +15,13 @@ export function CompactIcon({ reading, working, busy, onCompact }: { reading: Co
     if (!busy) setOpen(false)
   }, [busy])
   useEffect(() => {
-    if (!open) return
     // Not `mousedown`: a finger on what is no button gives none on an iPhone.
     const onDown = (e: PointerEvent): void => {
       if (!root.current!.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onDown)
     return () => document.removeEventListener('pointerdown', onDown)
-  }, [open])
+  }, [])
 
   return (
     <div

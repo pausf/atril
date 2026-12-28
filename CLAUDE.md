@@ -3,12 +3,12 @@
 Mac app (Electron + TypeScript + React 19, pnpm) that takes each Jira task through the Libretto flow
 with Claude Code agents in tmux, and manages GitHub/GitLab MRs. Remote `github.com/pausf/atril`
 (public, MIT; git identity `pausf`, noreply email). History lives in `git log` and
-`.agents/specs/`, not here. `bocetos/` (design sketches) is local-only and gitignored: the references to it
-below point at files on Pau's disk, not in the repo.
+`.agents/specs/`, not here. `bocetos/` (design sketches) is local-only and gitignored: its files named
+below are on Pau's disk only.
 
 ## Last landed
 
-`subagent-tags` (W1707): tags
+`chat-events` (W1674–W1680, W1683, PH67): chat events
 
 ## Next
 

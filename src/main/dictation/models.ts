@@ -106,8 +106,7 @@ export function createModels({ fetch, prepare, using, changed, known = MODELS }:
           yield piece
         }
       },
-      part.createWriteStream(),
-      { signal }
+      part.createWriteStream()
     )
     const sha = hash.digest('hex')
     if (sha !== m.sha) throw new Wrong(`SHA-256 ${sha}`)
@@ -150,8 +149,8 @@ export function createModels({ fetch, prepare, using, changed, known = MODELS }:
       return tell()
     },
     async cancel(): Promise<DictationAnswer> {
-      if (!coming) failed = null
-      else if (!coming.ready) coming.stop.abort()
+      if (coming) coming.stop.abort()
+      else failed = null
       return tell()
     },
     async use(id: unknown): Promise<DictationAnswer> {
