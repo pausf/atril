@@ -925,6 +925,10 @@ The person presses a picture and it opens as wide as the chat, with a tab; press
 
 The name of the file a subagent reads or edits is seen, however deep the folder of its work is.
 
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+In the card of the subagents and in their tab, a subagent that works has a sign that turns, and one that ended a green tick. At the right of its row, how long; under it, in blue, the branch it made. On the phone, the same in «Team». Another AI gets the branch by `work_team` as well.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1963,6 +1967,12 @@ Out: a browser with an address bar; QA's own screens and its comparisons, that k
 
 - Out: the steps of the conversation itself, that the window already takes the folder from.
 
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+In: `resources/trees.mjs`, `src/main/team.ts`, `src/main/subagents.ts`, `src/main/phone/ops.ts`, `src/preload/{api,phone}.ts`, `src/renderer/chat/Team.tsx`, `src/renderer/phone/Team.tsx`, their styles, the user map.
+Lands after `phone-team`, whose W1522, PH55 and PH56 it amends again.
+Out: the sidebar, that already has the worktrees under their work (W1695); the branches of F27; opening the branch from here; whether it was merged or deleted since.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2793,6 +2803,13 @@ its ceiling of lines.
 ### The team of a work on the phone (phone-team, 28 dic 2026)
 
 - 80 characters, as W69.
+
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+- Nothing but a branch name leaves a command: it may hold a key (W1692).
+- No process is started for this: the team is asked every 2 seconds.
+- No new colour; the animation stays in the block that «reduce motion» turns off.
+- Colour is never alone: the state and the branch have words for a screen reader.
 
 ## Prior decisions
 
@@ -6869,6 +6886,19 @@ After the cold reading, all (assumed):
 
 - The folder is taken out where the transcript is read, not in each window: the phone and the MCP get it as well (assumed).
 
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+- The branch is read from what the subagent asked git for, in its transcript, not from `gitBranch`, that says the one of the work whatever it does.
+- A subagent wears no face and no letter: only bots have a face.
+
+#### Decision log, answers as given (2026-12-28)
+- Q: Which design? → A: the last of the drawings: no pills; the time at the right, bold, and the branch under it in blue with its symbol. On the phone, the time beside the name and the branch under the text.
+- Q: What is at the left of a subagent? → A: only its state, turning while it works and a tick when it is done; never a face, that is for bots.
+- Q: The word «new» beside the branch? → A: no: a branch is only shown when it is the subagent's own (assumed).
+- Q: Its tokens in the row? → A: the row no longer has them; the title keeps the total and the tab those of each one (assumed: the drawing has none, and three figures at the right are too many).
+- Q: And the one of a folder that Claude Code made for it alone? → A: it is its own as well, whichever that folder is on (assumed).
+- Q: Which one, when it made several? → A: the last (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8873,17 +8903,20 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Who works for the agent (see-subagents, 25 dic 2026)
 
-- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, with a file of the work named from its folder, and cut after that) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; and `model`, the last one named; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens` and a null `model`. One test holds a case per field.
+- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, with a file of the work named from its folder, and cut after that) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; `model`, the last one named; and `branch` (W1707) when it made one; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens`, a null `model` and no `branch`. One test holds a case per field.
   Proof: src/main/team.test.ts a subagent tells what it was asked, did, said and used
   Proof: src/main/team.test.ts a step names its file from the folder of the work, however long that is
 - **W1523** While the selected work has listed subagents and its conversation is shown, the conversation shall show one card after the last message whose time is not later than the second the first of them started, by W1513's rule (before all of them when there is none, and not at all while that message is in an earlier page not yet asked for); its title shall be «{n} subagentes a la vez» («1 subagente trabajando») while any runs, «Los subagentes han terminado» («El subagente ha terminado») when none does, and «Subagentes cortados» while the work is stopped and any had not ended, with the total of tokens beside it when it is above 0. One test holds a case per title and place.
   Proof: src/renderer/chat/team.test.ts the card sits where they started and says how many work
-- **W1524** Each row of the card shall show its description (or its type), its type when the description is shown, its time as F27 writes it («cortado» instead when it was cut), its tokens when above 0, and one line: while it runs, its last step's name and argument, or «Pensando…» before the first; once it ended, the first non-empty line of what it said without the marks of a heading, a list, a quote, bold or code, or «Ha terminado» when it said nothing; and «cortado» when the work is stopped and it had not ended. One test holds a case per line.
+- **W1524** Each row of the card shall show at its left only the state, a sign that turns while it runs, a tick in `--ok` once it ended and a still one in `--sub` when it was cut, without a letter or a face; its description (or its type), its type when the description is shown; at the right its time as F27 writes it («cortado» instead when it was cut) and, under it, its own branch (W1707) with its symbol in `--run-text`, in one line and whole as its title; the state and what the branch is, in words for a screen reader; and one line: while it runs, its last step's name and argument, or «Pensando…» before the first; once it ended, the first non-empty line of what it said without the marks of a heading, a list, a quote, bold or code, or «Ha terminado» when it said nothing; and «cortado» when the work is stopped and it had not ended. The row shall not show its tokens. One test holds a case per line; the colours and what fits are seen in the real app.
   Proof: src/renderer/chat/team.test.ts each row says what it does now, and then what it answered
+  Proof: src/renderer/chat/team.test.ts each row has its state, its time and its branch
 - **W1525** While the card or the subagents' tab can be seen (the work's screen in front and, for the tab, the panel neither folded nor a closed drawer), the window shall ask for the team when it appears and each time a subagent starts, ends or leaves the list, so once more after the last one ends, and every 2 s while any runs and the work is not stopped, and an answer for another work shall be ignored; one that cannot be seen shall not ask. One test counts the calls in each case.
   Proof: src/renderer/chat/team.test.ts the team is asked only while somebody looks
-- **W1526** While the selected work has listed subagents, the right panel shall have a fourth tab, «Subagentes», with a button per subagent (the pressed one marked) and, for the chosen one, «Le ha pedido» with its `ask`, «Lo que hace» or, once ended or cut, «Lo que ha hecho» with its steps, failed ones said as such, «Le ha contestado» with what it said once it ended, and its model, time and tokens, each part left out when empty, and «Aún no ha hecho nada» or, once ended or cut, «Sin registro de este subagente» when its ask, steps and answer all are; with none chosen, the one that was the newest running, or the newest, when the tab opened, kept while it is listed. When the list becomes empty the tab shall go and, if it was the one in sight, the panel shall show «Libretto». One test holds a case per part.
+- **W1526** While the selected work has listed subagents, the right panel shall have a fourth tab, «Subagentes», with a button per subagent (the pressed one marked, each with its state as in W1524) and, for the chosen one, «Le ha pedido» with its `ask`, «Lo que hace» or, once ended or cut, «Lo que ha hecho» with its steps, failed ones said as such, «Le ha contestado» with what it said once it ended, and its model, time, tokens and branch, each part left out when empty, and «Aún no ha hecho nada» or, once ended or cut, «Sin registro de este subagente» when its ask, steps and answer all are; with none chosen, the one that was the newest running, or the newest, when the tab opened, kept while it is listed. When the list becomes empty the tab shall go and, if it was the one in sight, the panel shall show «Libretto». One test holds a case per part.
   Proof: src/renderer/chat/team.test.ts the tab tells one subagent whole
+
+And in `spec-mobile.md`: PH55 and PH56 (amended).
 - **W1527** When a row of the card or a branch (F27) is pressed, the right panel shall open (also when it was hidden) on the subagents' tab with that subagent chosen and the focus on its button. One test presses both, one of them with the panel hidden.
   Proof: src/renderer/chat/team.test.ts a row and a branch open the same place
 
@@ -9326,3 +9359,9 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/tabs.test.tsx the chat and what is open, side by side
 - **W1706** At the end of the tabs, a button «+» shall open a menu with «Code», when the work has changed something, and «Live», when main, asked as it opens, says that there is a test; with neither, it shall say that there is nothing to open yet.
   Proof: src/renderer/tabs.test.tsx the plus opens what there is
+
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+- **W1707** When main tells a subagent of a team (W1522), it shall give as `branch`, its own one, the last that a Bash step of its transcript asked git to make, from when it asks and unless that step fails, with `-b` or `-B` of `git worktree add` or `git checkout`, or with `-c`, `-C`, `--create` or `--force-create` of `git switch`, glued to its name or after it, where a command starts (W1692) and not in a heredoc, a comment or between quotes, when W1692 would keep such a name; without one, the branch that the `HEAD` of the folder it runs in names, when that folder is the one Claude Code made for it (its last part is `agent-` and the start of its id, W1694) and is still there; and none otherwise. Ceiling: one test holds a case per clause; a name held by a variable, or that git takes from the folder when no option gives it, is not known, and one made in another repo counts as well.
+  Proof: src/main/team.test.ts a subagent tells the branch it made
+  Proof: src/main/team.test.ts the branch of the folder made for it

@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`phone-team` (PH54–PH59): team
+`subagent-tags` (W1707): tags
 
 ## Next
 

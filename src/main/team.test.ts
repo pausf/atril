@@ -152,7 +152,7 @@ it('the branch of the folder made for it', async () => {
   // What it asked for goes first.
   expect(await of(at(tree), agent('m', [use('a', 'Bash', { command: 'git checkout -b mine' })]))).toBe('mine')
   // On no branch, in a folder of another, and in one that is gone.
-  writeFileSync(join(git, 'HEAD'), '0123456789abcdef\n')
+  writeFileSync(join(git, 'HEAD'), `${'0123456789abcdef'.repeat(3)}\n`)
   expect(await of(at(tree))).toBeUndefined()
   writeFileSync(join(git, 'HEAD'), 'ref: refs/heads/other\n')
   seed({ other: [at(tree)] })
