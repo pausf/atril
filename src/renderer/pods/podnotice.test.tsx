@@ -10,7 +10,9 @@ beforeEach(() => mockSystemTheme(false, true))
 afterEach(cleanup)
 
 const pod = (name: string, of: string, state: Pod['state'], ns = 'pay'): Pod => ({ ns, name, of, born: '', state, reason: state === 'down' ? 'OOMKilled' : '', restarts: 0, since: new Date().toISOString(), container: 'app', before: false })
-const fall = (id: string, vars: Notice['vars'], title = 'api'): Notice => ({ id, kind: 'pod', at: Date.now(), read: false, title, ...(vars && { vars }) })
+/** The same for all: a millisecond between two would change their order. */
+const NOW = Date.now()
+const fall = (id: string, vars: Notice['vars'], title = 'api'): Notice => ({ id, kind: 'pod', at: NOW, read: false, title, ...(vars && { vars }) })
 const API = { cluster: 'two', ns: 'pay', of: 'Deployment/api' }
 
 function boot(notices: Notice[]) {
