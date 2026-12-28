@@ -161,10 +161,12 @@ it('how much has come is told at every MB', async () => {
   await m.download('parakeet', true)
   const after: number[] = []
   let have = 0
-  for (const n of [999_999, 1, 999_999, 1]) {
+  for (const [n, want] of [[999_999, 1], [1, 2], [999_999, 2], [1, 3]] as const) {
     s.give(Buffer.alloc(n))
     have += n
     await until(async () => stateOf(await m.state(), 'parakeet').have, (x) => x === have)
+    // It is told a little after it has come; then a turn, for one too many.
+    await until(() => told.length, (x) => x >= want)
     await turn()
     after.push(told.length)
   }
