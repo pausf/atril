@@ -1,7 +1,6 @@
 # pods-charts
 
 Tracker: none
-Queued: 2026-12-27
 Targets: pods
 Durable decisions: the four in Prior decisions below
 
@@ -133,9 +132,11 @@ None.
 
 ## Checklist
 
-- [ ] what a pod uses is measured and kept, for what is watched and what is open, and other AIs can ask it · Closes: P1, P63, P64, P65, P66, P67, P73
+- [x] what a pod uses is measured and kept, for what is watched and what is open, and other AIs can ask it · Closes: P1, P63, P64, P65, P66, P67, P73
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), podusage.ts 98.2% (223/227), podwatch.ts 94.4% (17/18), Pods.tsx 100.0% (27/27), Usage.tsx 98.9% (277/280); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
   Evidence: src/renderer, src/preload, the MCP's and the pods' tests, 997 green; driven in the real app with a stand-in for kubectl whose memory climbs to its limit, at 1240 and 900 wide, light and dark · Mutation: pending
-- [ ] memory and CPU beside the pod, with their limit · waits on box 1 · Closes: P68, P69, P70, P71, P72
+- [x] memory and CPU beside the pod, with their limit · waits on box 1 · Closes: P68, P69, P70, P71, P72
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), podusage.ts 98.2% (223/227), podwatch.ts 94.4% (17/18), Pods.tsx 100.0% (27/27), Usage.tsx 98.9% (277/280); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
