@@ -248,12 +248,16 @@ it('what happened goes to the phone without where the work is', async () => {
   const home = userHome()
   const messages = [
     { id: '1', at: '', kind: 'event', what: 'background', text: `Tests in ${home}/wt/a and ${home}/b`, bad: true },
-    { id: '2', at: '', kind: 'event', what: 'ran', command: `ls ${home}/wt/src`, text: '' }
+    { id: '2', at: '', kind: 'event', what: 'ran', command: `ls ${home}/wt/src`, text: '' },
+    // Cut in main halfway through the home; what only looks like its start stays.
+    ...[home.slice(0, -1), '/Users/'].map((end, i) => ({ id: `c${i}`, at: '', kind: 'event', what: 'background', text: `In ${end}` }))
   ]
   expect(await OPS.get('page')!.run(goes({ 'ws:list': [{ id: 'w1', path: `${home}/wt` }], 'chat:page': { messages, more: false, cursor: '' } }), ...(['w1', ''] as never[]))).toStrictEqual({
     messages: [
       { id: '1', at: '', kind: 'event', what: 'background', text: 'Tests in ./a and ~/b', bad: true },
-      { id: '2', at: '', kind: 'event', what: 'ran', command: 'ls ./src', text: '' }
+      { id: '2', at: '', kind: 'event', what: 'ran', command: 'ls ./src', text: '' },
+      { id: 'c0', at: '', kind: 'event', what: 'background', text: 'In ~' },
+      { id: 'c1', at: '', kind: 'event', what: 'background', text: 'In /Users/' }
     ],
     more: false,
     cursor: ''

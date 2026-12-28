@@ -52,7 +52,13 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
 
 /** A text without where a work's folder is on the Mac. */
 function nearOf(path: string | undefined): (text: string) => string {
-  return (text) => (path ? nearer(text, path) : text).replaceAll(userHome(), '~')
+  const home = userHome()
+  return (text) => {
+    const said = (path ? nearer(text, path) : text).replaceAll(home, '~')
+    // A long text is cut in main, maybe halfway through where the home is.
+    const cut = [...home].findIndex((_, n) => n < home.length - '/Users/'.length && said.endsWith(home.slice(0, home.length - n)))
+    return cut < 0 ? said : `${said.slice(0, cut - home.length)}~`
+  }
 }
 async function nearTo(go: Go, work: string): Promise<(text: string) => string> {
   const works = await go<Listed<WorkspaceView>>('ws:list')
