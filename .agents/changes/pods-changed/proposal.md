@@ -1,7 +1,6 @@
 # pods-changed
 
 Tracker: none
-Queued: 2026-12-27
 Targets: pods
 Durable decisions: the four in Prior decisions below
 
@@ -138,7 +137,10 @@ A cold reviewer ran every proof (pass) and found six, all fixed: a name like `ke
 
 ## Checklist
 
-- [ ] what the last deployment changed is beside the pod · Closes: P1, P52, P53, P54, P58, P59
+- [x] what the last deployment changed is beside the pod · Closes: P1, P52, P53, P54, P58, P59
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: branches.ts 97.6% (40/41), newmr.ts 100.0% (10/10), tools.ts 100.0% (0/0), podchange.ts 98.0% (437/446), pods.ts 100.0% (9/9), App.tsx 90.9% (10/11), Changed.tsx 100.0% (96/96), Pods.tsx 96.8% (61/63); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
   Evidence: podchange.test.ts over real git with a stand-in for kubectl, changed.test.tsx in the whole window · Mutation: pending
-- [ ] the changes between the two versions, each with its MR, under them · waits on box 1 · Closes: P55, P56, P57, P62
-- [ ] a task from what fell, and both for other AIs · waits on box 2 · Closes: P60, P61
+- [x] the changes between the two versions, each with its MR, under them · waits on box 1 · Closes: P55, P56, P57, P62
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: branches.ts 97.6% (40/41), newmr.ts 100.0% (10/10), tools.ts 100.0% (0/0), podchange.ts 98.0% (437/446), pods.ts 100.0% (9/9), App.tsx 90.9% (10/11), Changed.tsx 100.0% (96/96), Pods.tsx 96.8% (61/63); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a task from what fell, and both for other AIs · waits on box 2 · Closes: P60, P61
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: branches.ts 97.6% (40/41), newmr.ts 100.0% (10/10), tools.ts 100.0% (0/0), podchange.ts 98.0% (437/446), pods.ts 100.0% (9/9), App.tsx 90.9% (10/11), Changed.tsx 100.0% (96/96), Pods.tsx 96.8% (61/63); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
