@@ -3455,3 +3455,21 @@ Class: should-fix · often · sticks
 
 One answer with everything arrives as late as its slowest part, however well each part is held apart in it. What depends on another machine is asked for by itself.
 Check: src/main/phone/ops.test.ts «two phones share one reading, and a cluster that is slow keeps nothing else waiting»
+
+## 2026-12-28 · chat-events · 6→7
+Class: should-fix · sometimes · sticks
+
+A state has more shapes than the one the test gives. A wait that asks nothing, the reminder, hid the only button of the card. List every way a value can be there before writing «if it is there».
+Check: src/renderer/phone/phone.test.tsx «what happened in a conversation is said on the phone»
+
+## 2026-12-28 · chat-events · 6→7
+Class: should-fix · rare · sticks
+
+What hides a private path runs before what cuts the text, or looks at the end of it too: half a path is still a path, and no longer matches.
+Check: src/main/phone/ops.test.ts «what happened goes to the phone without where the work is»
+
+## 2026-12-28 · chat-events · 6→7
+Class: nit · sometimes · self-heals
+
+What is sent and comes back as another kind of thing is never matched. Go through each kind of text that the box takes and how the conversation gives it back.
+Check: src/renderer/phone/phone.test.tsx «what happened in a conversation is said on the phone»
