@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FlowStage } from '../../preload/api'
@@ -14,7 +14,7 @@ async function boot(flow?: FlowStage) {
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
-  return screen.getByRole('tabpanel')
+  return within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel')
 }
 
 beforeEach(() => mockSystemTheme(false))
@@ -39,7 +39,7 @@ describe('libretto panel when there is nothing to list', () => {
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
-    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).toContain('Este trabajo no sigue el flujo de Libretto.'))
+    await vi.waitFor(() => expect(within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel').textContent).toContain('Este trabajo no sigue el flujo de Libretto.'))
     cleanup()
     const fresh = await boot({ stage: 'intake', others: [] })
     await vi.waitFor(() => expect(fresh.textContent).toContain('Este trabajo aún no tiene cambio de Libretto: lo crea el primer paso.'))
@@ -59,14 +59,14 @@ describe('libretto panel when there is nothing to list', () => {
     mockApi({ workspaces: [] })
     render(createElement(App))
     const line = 'Aquí verás los pasos, las casillas y el código del trabajo que elijas.'
-    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).toBe(line))
+    await vi.waitFor(() => expect(within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel').textContent).toBe(line))
     // A listed work that is not chosen yet reads the same; choosing it takes the line away.
     cleanup()
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'needs-you' } })
     const user = userEvent.setup()
     render(createElement(App))
-    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).toBe(line))
+    await vi.waitFor(() => expect(within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel').textContent).toBe(line))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
-    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).not.toContain(line))
+    await vi.waitFor(() => expect(within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel').textContent).not.toContain(line))
   })
 })

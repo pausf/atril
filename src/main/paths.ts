@@ -21,6 +21,8 @@ export const givenDir = (): string => join(atrilHome(), 'given')
 export function automationDir(): string {
   return envPath('OPENBOT_AUTOMATION_DIR', () => join(homedir(), 'Library/Application Support/OpenBot/automation'))
 }
+/** DC2: what turns the voice into words. */
+export const modelsDir = (): string => join(atrilHome(), 'models')
 /** Claude Code's own folder (skills, commands, plugins, settings); Atril only reads it. */
 export const claudeDir = (): string => envPath('ATRIL_CLAUDE_DIR', () => join(homedir(), '.claude'))
 

@@ -1,0 +1,1783 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f4f7;
+  --card: #ffffff;
+  --line: #e2e2e8;
+  --text: #1b1b1e;
+  --sub: #62626a;
+  --run: #0a62d0;
+  --you: #ee9000;
+  --you-text: #8a5200;
+  --ok: #2a9f4a;
+  --bad: #c62f2f;
+  --fill: #ececf1;
+  --main: #2558b8;
+  --scrim: rgba(20, 20, 25, 0.45);
+  --on-main: #ffffff;
+  --con-bg: #16161a;
+  --con-text: #d1d1d6;
+  --con-sub: #9a9aa0;
+  --con-bad: #e59b94;
+  --face-blue: #3b82e0;
+  --face-orange: #d9741a;
+  --face-green: #1f9d63;
+  --face-pink: #d646a5;
+  --face-violet: #8b5cf6;
+  --face-red: #e0483f;
+  --face-teal: #16958a;
+  --face-brown: #8b5e3c;
+  --face-eye: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111113;
+    --card: #1f1f22;
+    --line: #343438;
+    --text: #f4f4f6;
+    --sub: #a3a3ab;
+    --run: #58a6ff;
+    --you-text: #ffb84d;
+    --ok: #35d05d;
+    --bad: #ff7b72;
+    --fill: #2c2c30;
+  }
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.42 -apple-system, BlinkMacSystemFont, 'SF Pro Text', Roboto, sans-serif;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+}
+#root {
+  max-width: 560px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ph-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 14px) 10px 4px 18px;
+}
+.ph-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 10px;
+}
+.ph-top h1 {
+  font-size: 27px;
+  letter-spacing: -0.02em;
+}
+main {
+  padding: 0 calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);
+}
+section h2 {
+  margin: 18px 4px 8px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.ph-work {
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-work.you {
+  box-shadow: 0 0 0 1.5px var(--you);
+}
+.ph-work h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+}
+.ph-work h3 span {
+  flex: 1;
+  min-width: 0;
+}
+.ph-work small {
+  flex: none;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 400;
+}
+.ph-work p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.ph-work .ph-asks {
+  margin: 8px 0;
+  font-size: 17px;
+}
+.ph-work .ph-of {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-top b {
+  color: var(--you-text);
+}
+.ph-work.you > h3 {
+  margin-bottom: 6px;
+}
+/* As the Mac's: closed as far as its parts are. */
+.ph-ring {
+  --c: var(--sub);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--card) 82%, transparent 84%), conic-gradient(var(--c) var(--p), var(--line) 0);
+  font-size: 13px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+/* What is said of a work goes under its name, beside its mark. */
+.ph-work.marked {
+  position: relative;
+  min-height: 68px;
+  padding-inline-start: 68px;
+}
+.marked > h3 > i {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 14px;
+}
+.marked .ph-dot {
+  margin: 15px;
+}
+.ph-tick {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ok) 18%, var(--card));
+  color: var(--ok);
+}
+.ph-ring.working {
+  --c: var(--run);
+}
+.ph-ring.done {
+  --c: var(--ok);
+}
+.ph-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sub);
+}
+.ph-dot.working {
+  background: var(--run);
+}
+.ph-dot.needs-you {
+  background: var(--you);
+}
+.ph-dot.done {
+  background: var(--ok);
+}
+.ph-lost:not(:empty) {
+  margin: 10px 0 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.ph-lost[role='status']:not(:empty) {
+  position: sticky;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 8px);
+  flex: none;
+  margin: 8px 14px;
+  font-size: 14px;
+  box-shadow: 0 0 0 1px var(--you);
+}
+.ph-none {
+  margin: 24px 4px;
+  color: var(--sub);
+}
+.ph-out {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 24px 28px;
+}
+.ph-out h1 {
+  font-size: 24px;
+}
+.ph-changed:not(:empty) {
+  color: var(--sub);
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+.ph-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+button.ph-opt {
+  width: 100%;
+  border: 0;
+  text-align: start;
+  touch-action: manipulation;
+}
+button.ph-opt.best {
+  background: color-mix(in srgb, var(--run) 14%, var(--card));
+}
+fieldset:disabled .ph-opt {
+  opacity: 0.5;
+}
+.ph-opt:has(:checked) {
+  box-shadow: 0 0 0 2px var(--run);
+}
+.ph-opt input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--run);
+}
+.ph-opt span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ph-opt em {
+  margin-left: 8px;
+  color: var(--run);
+  font-size: 13px;
+  font-style: normal;
+}
+.ph-work .ph-opt small {
+  display: block;
+  font-size: 14px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+pre {
+  max-height: 50dvh;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fill);
+  font: 14px/1.5 ui-monospace, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-opt pre {
+  background: var(--card);
+  white-space: pre;
+}
+.ph-b {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.ph-b.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-b:disabled {
+  opacity: 0.5;
+}
+.ph-b.small {
+  width: auto;
+  min-height: 44px;
+  border-radius: 22px;
+  padding: 6px 18px;
+}
+.ph-two {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.ph-failed {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--bad);
+}
+:focus-visible {
+  outline: 2px solid var(--run);
+  outline-offset: 2px;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.ph-open {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ph-open::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.ph-talk {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.ph-talk .ph-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 6px) 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.ph-talk .ph-top div {
+  flex: 1;
+  min-width: 0;
+}
+.ph-talk h1 {
+  overflow: hidden;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-top p {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-talk main {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ph-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  touch-action: manipulation;
+}
+.ph-round.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-round:disabled {
+  opacity: 0.4;
+}
+.ph-me {
+  width: fit-content;
+  max-width: 84%;
+  margin: 14px 0 14px auto;
+  padding: 11px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--main);
+  color: var(--on-main);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-me small {
+  display: block;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ph-me.going {
+  opacity: 0.6;
+}
+.ph-did {
+  margin: 10px 4px;
+  color: var(--sub);
+  font-size: 14px;
+}
+/* PH67: what happened, in the words of the Mac's chat. */
+.ch-ev {
+  margin: 10px 4px;
+  color: var(--sub);
+  font-size: 14px;
+}
+p.ch-ev,
+.ch-ev summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ch-ev summary,
+.ph-work summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.ph-work summary {
+  align-content: center;
+}
+.ch-ev svg {
+  flex: none;
+}
+.ch-ev.bad svg {
+  color: var(--bad);
+}
+.ch-ev :is(span, code, p, pre),
+.ph-work details p,
+.ch-recap p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-ev summary::after {
+  content: '›';
+  margin-left: auto;
+  font-size: 18px;
+}
+.ch-ev[open] summary::after {
+  rotate: 90deg;
+}
+.ch-ev > :is(p, pre) {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 40vh;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.ch-ev pre {
+  font: 13px/1.5 ui-monospace, Menlo, monospace;
+}
+.ch-recap {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.ch-recap b {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ch-recap p {
+  margin: 2px 0 0;
+}
+/* PH61: the commands of a stretch, as in a terminal: dark in both themes. */
+.con {
+  margin: 10px 0;
+  padding: 6px 0;
+  border-radius: 14px;
+  background: var(--con-bg);
+  color: var(--con-text);
+  font: 13px/1.6 ui-monospace, Menlo, monospace;
+}
+.con pre {
+  min-width: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  overflow-x: auto;
+  white-space: pre;
+  font: inherit;
+}
+.con code {
+  font: inherit;
+}
+.con-one {
+  padding: 5px 12px;
+}
+.con-run {
+  display: flex;
+  align-items: first baseline;
+  gap: 8px;
+}
+.con-run pre {
+  flex: 1;
+}
+.con-sign,
+.con-more,
+.con-out,
+.con button {
+  color: var(--con-sub);
+}
+.con-more {
+  display: block;
+  margin: 0;
+}
+.con button {
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+}
+.con > .con-more {
+  margin-left: 12px;
+}
+.con button:hover {
+  color: var(--con-text);
+}
+.con .con-out {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.con-bad,
+.con-failed :is(.con-sign, .con-out) {
+  color: var(--con-bad);
+}
+.con :focus-visible {
+  outline-color: var(--con-text);
+}
+.con-going {
+  flex: none;
+}
+.con-going svg {
+  animation: ph-turn 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .con-going svg {
+    animation: none;
+  }
+}
+.ph-why:not(:empty) {
+  padding: 10px 18px;
+  color: var(--bad);
+}
+.ph-box {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
+  border-top: 1px solid var(--line);
+}
+.ph-box:has(+ .ph-under) {
+  padding-bottom: 0;
+}
+/* PH60: under the box, what the work runs with and compacting. */
+.ph-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px env(safe-area-inset-bottom) 24px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ctx-ask {
+  position: relative;
+}
+.ctx-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+}
+.ctx-icon.near {
+  color: var(--you-text);
+}
+.ctx-tip {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  white-space: nowrap;
+}
+.ctx-tip button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  font: inherit;
+  font-weight: 600;
+}
+.ctx-tip button:disabled {
+  color: var(--sub);
+}
+.ctx-tip small {
+  color: var(--sub);
+}
+.ph-box textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 40dvh;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 22px;
+  field-sizing: content;
+}
+.md {
+  margin: 0 4px 12px;
+  overflow-wrap: anywhere;
+}
+.md > * {
+  margin: 0 0 10px;
+}
+.md :is(h2, h3, h4, h5, h6) {
+  font-size: 17px;
+}
+.md :is(ul, ol) {
+  padding-inline-start: 22px;
+}
+.md blockquote {
+  margin-inline: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--line);
+  color: var(--sub);
+}
+.md code {
+  font: 0.9em ui-monospace, Menlo, monospace;
+}
+.md pre {
+  margin: 0;
+  white-space: pre;
+}
+/* Without https a page may not copy; the phone's own menu does. */
+.md-code-h {
+  display: none;
+}
+.md-table {
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+}
+.md :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.md-a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  text-align: start;
+  text-decoration: underline;
+}
+/* The last one can be brought out from under them. */
+main:has(~ .ph-bar) {
+  padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px);
+}
+.ph-bar {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  display: flex;
+  gap: 10px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 14px max(16px, env(safe-area-inset-bottom));
+  /* Between the two, what is under them can be pressed. */
+  pointer-events: none;
+}
+.ph-bar > * {
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 22px color-mix(in srgb, var(--scrim) 30%, transparent);
+  pointer-events: auto;
+}
+.ph-bar > div {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 32px;
+  background: var(--card);
+}
+.ph-bar > div button {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: none;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.ph-bar button[aria-current] {
+  background: color-mix(in srgb, var(--run) 12%, var(--card));
+  color: var(--run);
+}
+.ph-new {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--main);
+  color: var(--on-main);
+  touch-action: manipulation;
+}
+.ph-bar b {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--you);
+  color: #1b1b1e;
+  font-size: 13px;
+  line-height: 20px;
+}
+.ph-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ph-about {
+  margin: 14px 0;
+}
+.ph-talk main > .ph-b {
+  margin-bottom: 14px;
+}
+.ph-talk main > .ph-list,
+.ph-talk main > .ph-file:first-of-type {
+  margin-top: 14px;
+}
+.ph-search {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  margin-right: 6px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--card);
+  /* Smaller, an iPhone zooms the page to write in it. */
+  font-size: 16px;
+}
+.ph-text {
+  margin: 14px 0 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-pic {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border-radius: 12px;
+}
+.ph-file .ph-open small {
+  display: block;
+}
+.ph-code {
+  max-height: none;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.ph-code > span,
+.ph-code > button {
+  display: block;
+  padding: 0 12px;
+}
+.ph-code .added {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+.ph-code .removed {
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+.ph-code .gap {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--sub);
+}
+pre.ph-code:not(:has(span, button)) {
+  padding: 8px 12px;
+}
+.ph-reply .ph-b {
+  padding-inline: 6px;
+}
+.ph-said {
+  margin-top: 12px;
+}
+.ph-said .md {
+  margin: 4px 0 0;
+}
+.ph-foot {
+  padding: 4px 14px calc(env(safe-area-inset-bottom) + 10px);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.ph-foot p {
+  margin-top: 8px;
+  text-align: center;
+}
+/* PH48: who waits, and every bot, in one row. */
+.ph-faces {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.ph-faces > div {
+  display: flex;
+}
+.ph-faces > div:not(.ph-bots) {
+  flex: none;
+}
+.ph-faces > div + .ph-bots {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--line);
+}
+.ph-bots {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ph-bots:first-child {
+  justify-content: space-around;
+}
+.ph-face {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 68px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  touch-action: manipulation;
+}
+.ph-face :is(b, small) {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-face small {
+  color: var(--sub);
+  font-weight: 400;
+}
+.ph-face.you small {
+  color: var(--you-text);
+  font-weight: 600;
+}
+.ph-face .ph-ring {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  background: radial-gradient(closest-side, var(--bg) 86%, transparent 88%), conic-gradient(var(--c) var(--p), var(--line) 0);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ph-face.you .ph-ring {
+  --c: var(--you);
+  color: var(--you-text);
+}
+.ph-face.busy .ph-ring {
+  --c: var(--run);
+}
+.ph-face[aria-pressed='true'] b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bot-face :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bot-face img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.bot-face path {
+  fill: var(--face);
+  stroke: var(--face);
+  stroke-linejoin: round;
+}
+.bot-face .eye {
+  fill: var(--face-eye);
+}
+.face-blue {
+  --face: var(--face-blue);
+}
+.face-orange {
+  --face: var(--face-orange);
+}
+.face-green {
+  --face: var(--face-green);
+}
+.face-pink {
+  --face: var(--face-pink);
+}
+.face-violet {
+  --face: var(--face-violet);
+}
+.face-red {
+  --face: var(--face-red);
+}
+.face-teal {
+  --face: var(--face-teal);
+}
+.face-brown {
+  --face: var(--face-brown);
+}
+/* PH49: one that waits, and the edges of the others behind it. */
+.ph-balloon {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-balloon[data-behind='1'] {
+  margin-bottom: 24px;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 0 -4px var(--card), 0 8px 0 -3px var(--line);
+}
+.ph-balloon[data-behind='2'] {
+  margin-bottom: 32px;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 0 -4px var(--card), 0 8px 0 -3px var(--line), 0 16px 0 -8px var(--card), 0 16px 0 -7px var(--line);
+}
+.ph-balloon h3 {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--you-text);
+  font-size: 14px;
+}
+.ph-balloon h3 .ph-open {
+  margin: -13px 0;
+  padding: 13px 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-balloon h3 small {
+  flex: none;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 400;
+}
+.ph-asks {
+  margin: 4px 0 8px;
+  font-weight: 620;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+/* PH62: what a permission is for, what it does and how safe it looks. */
+.perm-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font-weight: 620;
+  line-height: 1.3;
+}
+.perm-title svg,
+.perm-facts svg,
+.perm-cmd button {
+  flex: none;
+}
+.perm-title.safe,
+.perm-facts .good svg {
+  color: color-mix(in srgb, var(--ok) 65%, var(--text));
+}
+.perm-title.careful {
+  color: var(--bad);
+}
+.perm-cmd {
+  display: flex;
+  align-items: first baseline;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.perm-cmd pre {
+  flex: 1;
+  min-width: 0;
+  max-height: 24dvh;
+  margin: 0;
+  padding: 10px 0;
+  background: none;
+}
+.perm-cmd button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--run);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.perm-facts {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0;
+}
+.perm-facts li {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 3px 0;
+  line-height: 1.35;
+}
+.perm-facts svg {
+  margin-top: 2px;
+  color: var(--you-text);
+}
+.perm-unknown,
+.perm-note {
+  margin: 8px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-b.also {
+  color: var(--run);
+}
+.ph-balloon fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ph-balloon fieldset > :is(legend, textarea, label, .main) {
+  flex: 1 0 100%;
+}
+.ph-balloon button.ph-opt {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 17px;
+  border-radius: 22px;
+  font-weight: 600;
+}
+.ph-balloon button.ph-opt.best {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-balloon button.ph-opt em {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.ph-balloon .ph-opt small {
+  display: none;
+}
+.ph-balloon.more button.ph-opt {
+  width: 100%;
+}
+.ph-balloon.more .ph-opt small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.ph-balloon pre {
+  max-height: 24dvh;
+  margin: 0;
+  padding: 8px 12px;
+}
+.ph-balloon :is(.ph-two, .ph-two + .ph-b) {
+  margin-top: 8px;
+}
+.ph-balloon .ph-b {
+  min-height: 44px;
+  margin-top: 0;
+  border-radius: 22px;
+}
+.ph-more {
+  min-height: 44px;
+  margin-bottom: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  font-size: 14px;
+}
+.ph-says {
+  margin-top: 4px;
+}
+.ph-balloon.calm h3 {
+  color: var(--text);
+}
+/* PH15: the works in one card. */
+.ph-list {
+  overflow: clip;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-list .ph-work {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ph-list .ph-work + .ph-work {
+  border-top: 1px solid var(--line);
+}
+.ph-subs {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.ph-subs li {
+  overflow: hidden;
+  padding: 2px 0 2px 16px;
+  background: radial-gradient(circle 4px at 5px 50%, var(--run) 92%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-subs li.done {
+  background: radial-gradient(circle 4px at 5px 50%, var(--ok) 92%, transparent);
+}
+.ph-subs li.rest {
+  background: none;
+  color: var(--sub);
+}
+.ph-subs b {
+  font-weight: 600;
+}
+.ph-subs i {
+  font-style: normal;
+}
+.ph-subs span {
+  color: var(--sub);
+}
+/* PH54: the three sides of a work. */
+.ph-sides {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: 8px 14px 4px;
+  padding: 3px;
+  border-radius: 22px;
+  background: var(--fill);
+}
+.ph-sides button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  font-weight: 600;
+}
+.ph-sides [aria-current] {
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-dot.stopped {
+  background: var(--bad);
+}
+.ph-sign {
+  flex: none;
+  align-self: center;
+  display: grid;
+  color: var(--sub);
+}
+.ph-sign.working {
+  color: var(--run);
+}
+.ph-sign.done {
+  color: var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ph-sign.working {
+    animation: ph-turn 1.6s linear infinite;
+  }
+}
+@keyframes ph-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.ph-branch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--run);
+}
+.ph-branch > svg {
+  flex: none;
+}
+.ph-all {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ph-prompt {
+  white-space: pre-wrap;
+}
+.ph-all ol {
+  margin: 10px 0;
+  padding: 0;
+  color: var(--sub);
+  font-size: 14px;
+  list-style: none;
+}
+.ph-all li {
+  padding: 3px 0;
+}
+/* PH57: a line is as tall as a finger can tell from the next; pressing one sends nothing. */
+.ph-code > button {
+  width: 100%;
+  min-height: 26px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  white-space: inherit;
+}
+.ph-code > [aria-expanded='true'] {
+  box-shadow: inset 3px 0 0 var(--run);
+}
+.ph-note {
+  display: grid;
+  gap: 8px;
+  margin: 8px 12px;
+  font-size: 16px;
+}
+.ph-note textarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  field-sizing: content;
+}
+.ph-note [role='alert'] {
+  color: var(--bad);
+}
+.ph-note .ph-b {
+  justify-self: end;
+}
+.ph-face.new i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border: 1.5px dashed var(--sub);
+  border-radius: 50%;
+  color: var(--sub);
+}
+/* PH63: a new bot, from below, over the works. The pieces are the Mac's, with the size of a finger. */
+.ph-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: var(--scrim);
+}
+.ph-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  padding: 20px 18px calc(env(safe-area-inset-bottom) + 18px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  background: var(--card);
+  outline: none;
+}
+.ph-sheet h2 {
+  margin: 0 0 14px;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+.ph-sheet .btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--fill);
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.ph-sheet .btn.p {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-sheet .btn:disabled {
+  opacity: 0.5;
+}
+.ph-sheet .acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ph-sheet .ph-why {
+  margin: 0;
+  padding-inline: 0;
+}
+.ph-sheet input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  /* Smaller, an iPhone zooms the page to write in it. */
+  font-size: 16px;
+}
+.bot-new,
+.bot-label {
+  display: grid;
+  gap: 10px;
+}
+.bot-new {
+  gap: 16px;
+}
+.bot-new > label,
+.bot-label-name label {
+  font-weight: 600;
+}
+.bot-new textarea {
+  font-weight: 400;
+}
+.bot-new-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bot-new-who button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  touch-action: manipulation;
+}
+.bot-new-who small {
+  font-size: 13px;
+}
+.bot-label-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bot-label-name small {
+  color: var(--run);
+  font-size: 14px;
+}
+.bot-label-name button {
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.bot-label-box {
+  display: flex;
+  gap: 8px;
+}
+.bot-label-box button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
+  touch-action: manipulation;
+}
+.bot-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bot-labels.all {
+  max-height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bot-labels button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: none;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+.bot-labels button.more {
+  border-color: transparent;
+  color: var(--run);
+}
+.bot-labels button[aria-pressed='true'],
+.bot-icons button[aria-pressed='true'] {
+  border-color: var(--main);
+}
+.bot-icons {
+  display: grid;
+  gap: 8px;
+}
+.bot-icons > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+  height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+.bot-icons > div > p {
+  grid-column: 1 / -1;
+}
+.bot-icons button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  touch-action: manipulation;
+}
+.bot-left {
+  margin: 0;
+  padding-left: 22px;
+}
+.bot-left li {
+  margin-bottom: 14px;
+}
+.bot-left :is(code, q) {
+  overflow-wrap: anywhere;
+}
+.bot-cares {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.bot-cares .bot-icon {
+  flex: none;
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
+}
+.bot-cares span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* PH20: the sheet of a new task. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+}
+.ph-over {
+  width: 100%;
+  max-width: 560px;
+  max-height: none;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.ph-over::backdrop {
+  background: var(--scrim);
+}
+.ph-over textarea {
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 17px;
+}
+.ph-over h2 {
+  margin-bottom: 8px;
+}
+.ph-over h3 {
+  margin: 14px 0 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-over .ph-sheet > p {
+  margin-top: 12px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-over .ph-b.main {
+  margin-top: 16px;
+}
+.ph-b.plain {
+  min-height: 44px;
+  background: none;
+}
+.ph-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 200px;
+  /* Room for the ring of the one with the focus. */
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ph-chips button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.ph-chips button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.ph-chips button:disabled {
+  opacity: 0.5;
+}
+/* PH64: the rows of «More». */
+.ph-rows,
+.ph-plan ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-rows,
+.ph-plan {
+  margin: 8px 0 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 68px;
+  padding: 12px 14px;
+}
+.ph-rows li + li {
+  border-top: 1px solid var(--line);
+}
+.ph-rows li > i {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.ph-rows h3 {
+  grid-column: 2;
+  font-size: 16px;
+}
+.ph-rows p {
+  grid-column: 2;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-rows p + p {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  font-weight: 600;
+}
+.ph-rows .ph-bad {
+  color: var(--bad);
+}
+/* The whole row is pressed. */
+.ph-rows .ph-open {
+  position: static;
+}
+.ph-rows .ph-open::after {
+  inset: 0;
+}
+.ph-plan {
+  padding: 14px;
+}
+.ph-plan h3 {
+  font-size: 16px;
+}
+.ph-plan li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-bottom: 12px;
+}
+.ph-plan li::after,
+.ph-plan li i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+}
+.ph-plan li::after {
+  content: '';
+  width: 100%;
+  background: var(--fill);
+}
+.ph-plan li i {
+  z-index: 1;
+  max-width: 100%;
+  background: var(--run);
+}
+.ph-plan small,
+.ph-plan p {
+  width: 100%;
+  margin-bottom: 2px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-plan p {
+  margin-top: 10px;
+}
+/* PH66 */
+.ph-lists > .ph-work:first-child {
+  margin-top: 14px;
+}
+.ph-work.new {
+  box-shadow: 0 0 0 1.5px var(--run);
+}
+.ph-work:is(.bad, .fail) {
+  box-shadow: 0 0 0 1.5px var(--bad);
+}
+.ph-work.fail > b {
+  color: var(--bad);
+}
+.ph-work.pass > b {
+  color: var(--ok);
+}
+.ph-lists section > .ph-of {
+  margin: -4px 4px 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+/* What is well is only named: it is not what one comes for. */
+.ph-tight .ph-work {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 11px 14px;
+}
+.ph-tight .ph-work :is(h3, p) {
+  margin: 0;
+  font-size: 14px;
+}

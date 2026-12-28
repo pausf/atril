@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { AgentState, QuickAnswer, WorkspaceView } from '../../preload/api'
-import { contextLevel, useContextReadings } from '../context'
+import { useContextReadings } from '../context'
 import { useT } from '../ui'
+import { CompactIcon } from './CompactIcon'
 import { Problem, ReplyProblem } from './Problem'
 
 type Refusal = Exclude<QuickAnswer, { ok: true }>
@@ -53,30 +54,15 @@ export function CompactButton({ branch, title, className, busy, onPress }: { bra
   )
 }
 
-/** W1475: how full the work's conversation is, and «Compactar» always at hand under the message box. */
+/** W1475: compacting, at the end of the line under the message box. */
 export function ContextLine({ ws, state }: { ws: WorkspaceView; state: AgentState }) {
-  const t = useT()
   const reading = useContextReadings([ws.id])[ws.id]
   const compacts = useCompact()
   const refused = compacts.refusal(ws.id)
-  const busy = state === 'working'
   return (
     <div className="ctx-line">
       {refused && <CompactRefusal workspaceId={ws.id} refusal={refused} onRetry={() => compacts.compact(ws.id)} onClose={() => compacts.forget(ws.id)} />}
-      <div className={`ctx-row ${contextLevel(reading) ?? ''}`}>
-        {reading && (
-          <>
-            <span className="ctx-bar" aria-hidden="true">
-              <i style={{ width: `${reading.percent}%` }} />
-            </span>
-            <span>{t('Context {n} %', { n: reading.percent })}</span>
-          </>
-        )}
-        <button type="button" className="btn" title={t('Summarises the conversation so it goes on with room to spare')} disabled={busy || compacts.busy(ws.id)} onClick={() => compacts.compact(ws.id)}>
-          {compacts.busy(ws.id) ? t('Compacting…') : t('Compact')}
-        </button>
-        {busy && <span>{t('when its turn ends')}</span>}
-      </div>
+      <CompactIcon reading={reading} working={state === 'working'} busy={compacts.busy(ws.id)} onCompact={() => compacts.compact(ws.id)} />
     </div>
   )
 }

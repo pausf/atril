@@ -6,7 +6,8 @@ import type { ChatMessage, ChatPage } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import type { T } from '../ui'
-import { Chat, didLabel, type Sent } from './Chat'
+import { Chat, type Sent } from './Chat'
+import { didLabel } from './did'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => <div data-testid="term" /> }))
 
@@ -264,7 +265,7 @@ describe('the chat in its work', () => {
     expect(pane()).toEqual(['pane talk', undefined])
     // Only opening a work's code and closing it moves the focus.
     expect(document.activeElement).not.toBe(box())
-    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+    await user.click(screen.getByRole('tab', { name: 'Terminal' }))
     expect(pane()).toEqual(['pane', `terminaltmux · ${works[0]!.session}`])
   })
 

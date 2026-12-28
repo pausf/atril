@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
+import type { CrashLast, DictationId, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
 import { PALETTES } from '../preload/themes'
@@ -9,6 +9,7 @@ import { atrilHome } from './paths'
 
 export const DEFAULT_UI: UiState = { tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' }
 const THEMES: readonly Theme[] = ['light', 'dark', 'auto']
+const DICTATION: readonly DictationId[] = ['parakeet', 'whisper-small', 'whisper-turbo']
 
 const file = (): string => join(atrilHome(), 'ui.json')
 
@@ -69,7 +70,8 @@ function clean(raw: unknown): UiState {
     ...(last ? { crashLast: last } : {}),
     ...(start && { startWith: start }),
     ...(asks && { asks }),
-    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] })
+    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] }),
+    ...(DICTATION.includes(r['dictation'] as DictationId) && { dictation: r['dictation'] as DictationId })
   }
 }
 
