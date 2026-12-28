@@ -167,6 +167,14 @@ A cold reviewer ran the proofs, all green, and found ten things. All fixed.
 - nit: «Sign in» said nothing when the Terminal did not open → it says it.
 - The tool that gives a conversation to another AI says now that it holds what the person's commands printed.
 
+A second cold reader looked at the phone's part; both proofs green, five findings, all fixed:
+
+- should-fix · sometimes · sticks: the reminder that nobody has written took «Tell it to go on» away and drew a second card → only a question or a permission asks something.
+- should-fix · rare · sticks: a text cut halfway through the home sent that half to the phone → the end is looked at too.
+- nit · sometimes · self-heals: a command sent with «!» stayed as on its way, and hid the card → what it ran counts as arrived.
+- nit · sometimes · sticks: Claude's words lost their line breaks in the card → they keep them.
+- nit · rare · sticks: the proof did not look that the words are folded → it does.
+
 ## Checklist
 
 - [ ] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1463, W1522, W1674, W1675, W1676, W1677, W1678, W1679, W1680, W1683
