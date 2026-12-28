@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists, MrPageFile, MrScore, MrThread, MrThreads } from '../../preload/api'
 import type { PhoneMr, PhoneMrs, PhoneWork } from '../../preload/phone'
 import { ask, type Key, type Said } from './ask'
-import { closesDialogs } from './dialogs.test-helpers'
+import { closesDialogs } from './test-helpers'
 import { Phone } from './Phone'
 
 vi.mock('./ask', async (real) => ({ ...(await real<typeof import('./ask')>()), ask: vi.fn() }))

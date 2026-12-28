@@ -7,7 +7,7 @@ import type { AgentWait, ChatMessage, ChatPage } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
 import { judge } from '../../../resources/permission.mjs'
 import { ask, type Key, type Said } from './ask'
-import { closesDialogs } from './dialogs.test-helpers'
+import { closesDialogs } from './test-helpers'
 import { Phone } from './Phone'
 
 vi.mock('./ask', async (real) => ({ ...(await real<typeof import('./ask')>()), ask: vi.fn() }))
