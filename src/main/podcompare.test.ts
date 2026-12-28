@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import type { PodCompare } from '../preload/api'
 import { compareSides } from './podcompare'
+import { startPodWatch } from './podwatch'
 import type { Runner, RunResult } from './run'
 
 const ok = (stdout: string): RunResult => ({ code: 0, stdout, stderr: '' })
@@ -110,6 +111,12 @@ it('what counts as the same version', async () => {
   expect(await pair('api:1 api:2', 'api:2')).toEqual([false, 'api 1, 2>2', undefined])
   expect(await pair('api:1', 'api:1 api:2')).toEqual([false, 'api 1>1, 2', undefined])
   expect(await pair(`api:1${c} api:1${c}`, `api:1${c}`)).toEqual([true, 'api 1>1', undefined])
+  // With two digests their tags still say which is which, when they are not the same tag.
+  expect(await pair(`api:1${a}`, `api:2${b}`)).toEqual([false, 'api 1>2', ['api:1' + a, 'api:2' + b]])
+  // One of them in common is not enough, and only one against one is asked for.
+  expect(await pair('api:1 api:2', 'api:1 api:3')).toEqual([false, 'api 1, 2>1, 3', undefined])
+  expect(await pair('api:3', 'api:1 api:2')).toEqual([false, 'api 3>1, 2', undefined])
+  expect(await pair('api:1', `api${a}`)).toEqual([false, `api 1>${'a'.repeat(12)}`, undefined])
 })
 
 it('a side that cannot be read is said', async () => {
@@ -124,4 +131,36 @@ it('a side that cannot be read is said', async () => {
   const own = { run: kube({ live: shut }) }
   own.run.run.mockImplementation(async (_c, args) => (args[1] === 'get-contexts' ? ok('live') : args[0] === 'config' ? ok('{}') : shut))
   expect(await compareSides({ cluster: 'live', ns: 'a' }, { cluster: 'live', ns: 'b' }, true, own.run.run)).toEqual({ trouble: 'not-allowed', detail: 'forbidden', side: 0 })
+})
+
+it('rows go by name, then by the namespace of each side', async () => {
+  const order = async (test: Record<string, string>, live: Record<string, string>, from = 'test', to = 'live') => rows((await compare({ test, live }, from, to)).got as PodCompare) as unknown[][]
+  const places = (all: unknown[][]) => all.map(([ns, name]) => `${ns} ${name}`)
+  // The namespace of the side that has it, whichever it is.
+  expect(places(await order({ 'b/api': 'api:1' }, { 'a/api': 'api:1' }))).toEqual(['>a api', 'b> api'])
+  expect(places(await order({ 'a/api': 'api:1' }, { 'b/api': 'api:1' }))).toEqual(['a> api', '>b api'])
+  // The name ends where it ends.
+  expect(places(await order({ 'z/a': 'a:1', 'c/ab': 'ab:1' }, {}))).toEqual(['z> a', 'c> ab'])
+  expect(places(await order({ 'x/api': 'api:1' }, { 'b/api': 'api:1', 'a/api': 'api:1' }, 'test:x'))).toEqual(['x>a api', 'x>b api'])
+})
+
+it('the window compares, and only a press asks again who may open the browser', async () => {
+  let up = false
+  const asked: string[] = []
+  const run: Runner = async (_cmd, args) => {
+    if (args[1] === 'get-contexts') return ok('test\nlive')
+    if (args[0] === 'config') return ok(JSON.stringify({ users: [{ user: { exec: { command: 'tsh' } } }] }))
+    asked.push(args.join(' '))
+    return up ? ok(JSON.stringify({ items: [deployment('pay/api', 'api:1')] })) : no('error: You must be logged in to the server (Unauthorized)')
+  }
+  const on = new Map<string, (...a: unknown[]) => Promise<unknown>>()
+  startPodWatch({ handle: (c: string, f: never) => void on.set(c, f) } as never, { run } as never).stop()
+  const call = (pressed: unknown) => on.get('atril:pods:compare')!(null, { cluster: 'test' }, { cluster: 'live', ns: 'pay' }, pressed)
+  const out = { trouble: 'signed-out', way: 'press', side: 0 }
+  expect(await call(true)).toMatchObject(out)
+  up = true
+  asked.length = 0
+  expect(await call('yes')).toMatchObject(out)
+  expect(asked).toEqual([])
+  expect(await call(true)).toMatchObject({ rows: [{ name: 'api', ns: ['pay', 'pay'] }] })
 })

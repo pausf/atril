@@ -195,6 +195,32 @@ it('what is only in one of two versions', async () => {
   git(path, 'tag', '1.2')
   expect(await left('store:1.2', 'store:1.1')).toMatchObject({ ahead: { commits: { length: 20 }, more: true } })
   for (const [from, to] of [['store:1.1', 'store:9'], ['store:-x', 'store:1.1'], [7, 'store:1.1'], ['store:1.1', undefined]]) expect(await left(from, to)).toBe('nowhere')
+  // The window's two, in their order.
+  const on = new Map<string, (...a: unknown[]) => unknown>()
+  servePodChange({ handle: (c: string, f: never) => void on.set(c, f) } as never, boot([]).run, async () => undefined)
+  expect(await on.get('atril:pods:left')!({}, 'store:1.1', 'store:1.0')).toEqual({ project: 'store', ahead, behind })
+  // A version is a whole tag, of 128 characters at most: git has these, and they are not asked for.
+  const long = 'a'.repeat(128)
+  git(path, 'tag', long, '1.1')
+  git(path, 'tag', `${long}a`, '1.1')
+  git(path, 'tag', '1.1+b', '1.1')
+  git(path, 'update-ref', 'refs/tags/-1', '1.1')
+  expect(await left(`store:${long}`, 'store:1.0')).toEqual({ project: 'store', ahead, behind })
+  for (const bad of [`${long}a`, '1.1+b', '-1']) for (const [from, to] of [[bad, '1.0'], ['1.0', bad]]) expect(await left(`store:${from}`, `store:${to}`)).toBe('nowhere')
+  // With either way unread, nothing is said of the other.
+  for (const ways of [0, 1]) {
+    let logs = 0
+    const inner = boot([]).run
+    const broken: Runner = async (cmd, args, o) => (args.includes('log') && logs++ === ways ? { code: 1, stdout: '', stderr: 'bad' } : inner(cmd, args, o))
+    expect(await createPodChange({ run: broken, gitlab: async () => undefined }).left('store:1.1', 'store:1.0')).toBe('nowhere')
+  }
+  // Two projects with both versions, and it is not known which.
+  project('copy', 'https://github.com/acme/store.git', ['base'])
+  const copy = projects.at(-1)!.path
+  git(copy, 'tag', '1.0')
+  git(copy, 'tag', '1.1')
+  git(copy, 'remote', 'set-url', 'origin', 'https://github.com/acme/store.git')
+  expect(await left('store:1.1', 'store:1.0')).toBe('nowhere')
 })
 
 it('each change with its MR', async () => {

@@ -63,10 +63,10 @@ function imagesOf(of: Deployment | undefined): Map<string, Image[]> {
   return all
 }
 function alike(a: Image, b: Image): boolean {
-  return (a.digest && b.digest ? a.digest === b.digest : a.tag !== '' && a.tag === b.tag)
+  return a.digest && b.digest ? a.digest === b.digest : a.tag === b.tag
 }
 function say(these: Image[], those: Image[]): string {
-  return these.map((i) => (i.tag && !those.some((o) => o.tag === i.tag && !alike(o, i)) ? i.tag : i.digest || i.tag)).join(', ')
+  return these.map((i) => (i.tag && !those.some((o) => o.tag === i.tag && !alike(o, i)) ? i.tag : i.digest)).join(', ')
 }
 
 function rowOf(from: Deployment | undefined, to: Deployment | undefined): PodVersions {

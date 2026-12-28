@@ -39,7 +39,9 @@ async function boot(compare: (from: PodSide, to: PodSide) => Promise<PodCompare>
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /^Pods/ }))
   const button = () => screen.getByRole('button', { name: 'Comparar' })
-  await screen.findByRole('region', { name: 'pay' })
+  // With no cluster chosen there is no list, only the button.
+  if (clusters.current) await screen.findByRole('region', { name: 'pay' })
+  else await screen.findByRole('button', { name: 'Comparar' })
   await user.click(button())
   const side = (name: 'De' | 'A') => {
     const all = within(screen.getByRole('group', { name })).getAllByRole<HTMLSelectElement>('combobox')
@@ -95,6 +97,14 @@ it('a late answer is not of what is chosen now', async () => {
   expect(screen.queryByRole('table')).toBeNull()
   await act(async () => answers[1]!(answer([row('new', '1', '2')])))
   expect(cells(screen.getByRole('table'))[1]![0]).toContain('new')
+  // What was read is not shown under another choice while that one is read.
+  await user.selectOptions(side('De').ns, 'pay')
+  expect([screen.queryByRole('table'), screen.getByText('Leyendo…').textContent]).toEqual([null, 'Leyendo…'])
+  // One that comes after the answer that is wanted changes nothing.
+  await user.click(screen.getByRole('button', { name: 'Intercambiar' }))
+  await act(async () => answers[3]!(answer([row('last', '1', '2')])))
+  await act(async () => answers[2]!(answer([row('late', '1', '2')])))
+  expect(cells(screen.getByRole('table'))[1]![0]).toContain('last')
 })
 
 it('it is left with the focus in its place', async () => {
@@ -239,4 +249,168 @@ it('what is left to go up', async () => {
   await user.click(screen.getByRole('button', { name: 'Volver a intentar' }))
   expect(document.activeElement).toBe(api)
   expect(await screen.findByText('No hay un proyecto de este Mac, y solo uno, con las dos versiones.')).toBeDefined()
+})
+
+const texts = (select: HTMLSelectElement): string[] => [...select.options].map((o) => o.textContent!)
+const look = () => screen.getByRole('button', { name: 'Volver a mirar' })
+
+it('the screen says what it is', async () => {
+  const { side, asked } = await boot(undefined, {}, { names: ['test', 'live'], current: null })
+  const screenOf = document.querySelector('.tasks-screen.pods')!
+  expect(within(screenOf as HTMLElement).getByRole('heading', { name: 'Comparar entornos' })).toBeDefined()
+  expect(screen.getByText('Atril solo mira: no cambia nada en tu clúster.')).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Volver' }).className).toBe('linklike')
+  const swap = screen.getByRole('button', { name: 'Intercambiar' })
+  expect([swap.title, swap.textContent, swap.className]).toEqual(['Intercambiar', '⇄', 'ibtn'])
+  expect(swap.parentElement!.className).toBe('pods-sides')
+  expect(swap.closest('.pods-compare')).not.toBeNull()
+  for (const name of ['De', 'A'] as const) {
+    const group = screen.getByRole('group', { name })
+    expect([group.querySelector('span')!.textContent, group.querySelector('span')!.getAttribute('aria-hidden')]).toEqual([name, 'true'])
+    expect(within(group).getAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Clúster', 'Espacio'])
+    expect([texts(side(name).cluster)[0], side(name).ns.disabled]).toEqual(['Elige un clúster', true])
+  }
+  expect(screen.getByText('Elige los dos entornos.').className).toBe('m')
+  expect(screen.queryByRole('button', { name: 'Volver a mirar' })).toBeNull()
+  // One side is not enough, whichever it is.
+  await userEvent.selectOptions(side('A').cluster, 'live')
+  expect([asked.mock.calls, side('A').ns.disabled, side('De').ns.disabled, texts(side('A').cluster)]).toEqual([[], false, true, ['test', 'live']])
+  await userEvent.click(screen.getByRole('button', { name: 'Intercambiar' }))
+  expect([asked.mock.calls, screen.queryByRole('button', { name: 'Volver a mirar' })]).toEqual([[], null])
+  await userEvent.selectOptions(side('A').cluster, 'test')
+  expect(await screen.findByRole('table')).toBeDefined()
+  expect(look().className).toBe('btn')
+})
+
+it('with no cluster there is nothing to compare', async () => {
+  mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
+  vi.mocked(window.atril.pods.clusters).mockResolvedValue({ trouble: 'no-cluster', detail: '' })
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: /^Pods/ }))
+  await screen.findByRole('alert')
+  expect(screen.queryByRole('button', { name: 'Comparar' })).toBeNull()
+})
+
+it('while it reads it cannot be asked again, and only Escape leaves', async () => {
+  const answers: ((c: PodCompare) => void)[] = []
+  const { user, asked, side } = await boot(() => new Promise((yes) => answers.push(yes)))
+  await user.selectOptions(side('A').cluster, 'live')
+  const status = screen.getByText('Leyendo…')
+  expect([status.getAttribute('role'), status.className]).toEqual(['status', 'm'])
+  expect(look().getAttribute('aria-disabled')).toBe('true')
+  await user.click(look())
+  expect(asked).toHaveBeenCalledTimes(1)
+  side('De').cluster.focus()
+  await act(async () => answers[0]!(answer(ROWS)))
+  // The focus was somewhere: it is left there.
+  expect(document.activeElement).toBe(side('De').cluster)
+  expect(look().getAttribute('aria-disabled')).toBe('false')
+  await user.keyboard('a')
+  expect(screen.getByRole('group', { name: 'De' })).toBeDefined()
+  // A new answer replaces the one before.
+  await user.click(look())
+  await act(async () => answers[1]!(answer([row('other', '1', '2')])))
+  expect(cells(screen.getByRole('table')).map((r) => r[0])).toEqual(['Servicio', 'otherpay'])
+})
+
+it('the namespaces of each cluster are kept, sorted and said once', async () => {
+  const answers: ((c: PodCompare) => void)[] = []
+  const podsCompare = { from: { cluster: 'test', ns: 'zoo' }, to: { cluster: 'live', ns: 'aaa' } }
+  const { user, side } = await boot(() => new Promise((yes) => answers.push(yes)), { podsCompare }, { names: ['test', 'live', 'dev'], current: 'test' })
+  // What was chosen is there before anything is read.
+  expect([texts(side('De').ns), side('De').ns.value]).toEqual([['Todos', 'zoo'], 'zoo'])
+  await act(async () => answers[0]!(answer([], { spaces: [['mail', 'zoo'], ['pay']] })))
+  expect([texts(side('De').ns), texts(side('A').ns)]).toEqual([['Todos', 'mail', 'zoo'], ['Todos', 'aaa', 'pay']])
+  await user.selectOptions(side('De').cluster, 'dev')
+  await act(async () => answers[1]!(answer([], { spaces: [['d'], ['pay']] })))
+  // Those of the one that is no longer chosen are still known.
+  await user.selectOptions(side('De').cluster, 'test')
+  expect(texts(side('De').ns)).toEqual(['Todos', 'mail', 'zoo'])
+})
+
+it('each side says what it has and what it does not', async () => {
+  const rows = [
+    row('one', '1', '2', { images: [{ name: 'app', from: '1', to: '2' }], ask: undefined as never }),
+    row('api', '1', '2', { ns: ['pay', 'pay'] }),
+    row('api', '3', '4', { ns: ['mail', 'mail'] }),
+    row('gone', '1', '', { ns: ['pay', ''], ask: undefined as never }),
+    row('same', '1', '1')
+  ]
+  const { user, into, side, pods } = await boot(async () => answer(rows, { only: [true, false] }))
+  vi.mocked(pods.left).mockImplementation(() => Promise.reject(new Error('odd')))
+  const table = await into()
+  expect(screen.getByText('En test tu usuario solo ve su espacio.').className).toBe('m')
+  expect(screen.queryByText('En live tu usuario solo ve su espacio.')).toBeNull()
+  expect(screen.queryByText('Todos los servicios llevan la misma versión.')).toBeNull()
+  expect(cells(table).slice(1, 5)).toEqual([['onepay', 'app 1', 'app 2'], ['apipay', '1', '2'], ['apimail', '3', '4'], ['gonepay', '1', 'No está']])
+  expect([...table.querySelectorAll('thead th')].map((h) => h.getAttribute('scope'))).toEqual(['col', 'col', 'col'])
+  expect([...table.querySelectorAll('tbody th')].map((h) => h.getAttribute('scope'))).toEqual(['row', 'row', 'row', 'row'])
+  expect([...within(table).getAllByRole('row')[4]!.querySelectorAll('td')].map((d) => d.className)).toEqual(['', 'm'])
+  expect(within(table).getByRole('button', { name: '1 servicio con la misma versión' }).className).toBe('m')
+  // Of two with one name, only the one that is pressed opens, and it keeps the focus.
+  const [first, second] = within(table).getAllByRole('button', { name: 'api' })
+  await user.click(first!)
+  expect([first!.getAttribute('aria-expanded'), second!.getAttribute('aria-expanded')]).toEqual(['true', 'false'])
+  const retry = await screen.findByRole('button', { name: 'Volver a intentar' })
+  expect(retry.closest('td')!.className).toBe('pod-change')
+  await user.click(retry)
+  expect(document.activeElement).toBe(first)
+  // Another choice closes what was open.
+  await user.click(screen.getByRole('button', { name: 'Intercambiar' }))
+  const again = await screen.findByRole('table')
+  expect(within(again).getAllByRole('button', { name: 'api' }).map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
+  // With one namespace chosen, each row still says its own.
+  await user.selectOptions(side('De').ns, 'pay')
+  await waitFor(() => expect(cells(screen.getByRole('table'))[1]![0]).toBe('onepay'))
+})
+
+it('what is left is of the versions that are there now', async () => {
+  let rows = [row('api', '2', '1')]
+  const answers: ((l: PodLeft) => void)[] = []
+  const { user, into, pods } = await boot(async () => answer(rows))
+  vi.mocked(pods.left).mockImplementation(() => new Promise((yes) => answers.push(yes)))
+  await user.click(within(await into()).getByRole('button', { name: 'api' }))
+  expect(screen.getByText('Leyendo…').className).toBe('m')
+  const of = (title: string, side: 'ahead' | 'behind'): PodLeft => ({ project: 'store', ahead: { commits: [], more: false }, behind: { commits: [], more: false }, [side]: { commits: [{ title }], more: false } })
+  await act(async () => answers[0]!(of('first', 'ahead')))
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Falta por subir a live'])
+  rows = [row('api', '3', '1')]
+  await user.click(look())
+  await waitFor(() => expect(answers).toHaveLength(2))
+  expect([screen.getByText('Leyendo…').className, screen.queryByText('first')]).toEqual(['m', null])
+  rows = [row('api', '4', '1')]
+  await user.click(look())
+  await waitFor(() => expect(answers).toHaveLength(3))
+  await act(async () => answers[2]!(of('third', 'behind')))
+  // The late one is of two versions that are gone.
+  await act(async () => answers[1]!(of('second', 'behind')))
+  expect([screen.queryByText('second'), screen.getByText('third').textContent]).toEqual([null, 'third'])
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Solo está en live'])
+})
+
+it('a trouble with no way in offers none', async () => {
+  let got: PodCompare = { trouble: 'signed-out', detail: '', side: 0 }
+  const { user, side } = await boot(async () => got)
+  await user.selectOptions(side('A').cluster, 'live')
+  expect(await screen.findByText('Tu sesión en test ha caducado.', { exact: false })).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Iniciar sesión' })).toBeNull()
+  got = answer(ROWS)
+  await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  expect(await screen.findByRole('table')).toBeDefined()
+  // What was pressed went with what it answered.
+  expect(document.activeElement).toBe(side('A').cluster)
+})
+
+it('what could not be compared is said', async () => {
+  let fail = true
+  const { user, side } = await boot(async () => {
+    if (fail) throw new Error('odd')
+    return answer(ROWS)
+  })
+  await user.selectOptions(side('A').cluster, 'live')
+  expect(await screen.findByText('No he podido compararlos.')).toBeDefined()
+  expect(screen.getByText('odd')).toBeDefined()
+  fail = false
+  await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  expect(await screen.findByRole('table')).toBeDefined()
 })
