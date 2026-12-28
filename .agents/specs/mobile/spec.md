@@ -50,6 +50,10 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 
 - A permission says on the phone what it does, and can be given for the whole work.
 
+### Bots you create (bot-new, 28 dic 2026)
+
+- A bot is asked for from the phone.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -108,6 +112,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### What a permission does (permission-facts, 28 dic 2026)
 
 - In: the card of a permission. Out: those of a bot.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- In: asking for one and seeing what is left. Out: its label once made, that is changed on the Mac.
 
 ## Constraints
 
@@ -178,6 +186,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### What a permission does (permission-facts, 28 dic 2026)
 
 - Who asks from outside never decides what is safe: main judges again.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- What the person wrote does not leave the Mac but to their own phone, encrypted, and to who comes in by the door of the MCP.
 
 ## Prior decisions
 
@@ -342,6 +354,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### What a permission does (permission-facts, 28 dic 2026)
 
 - One file of rules for all.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- The one that waits is kept by main: whoever asks for it, there is one.
 
 ## Task breakdown
 
@@ -535,3 +551,9 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 - **PH62** When a phone looks at a work that asks for a permission, it shall get the verdict and facts of W1714 with it and show them as W201's card does, «Allow» wide and first and the other two under it, or, when `careful`, «Deny» and «Allow this time» side by side and neither in colour; «Always allow» shall go by the same `answer`, that main judges again.
   Proof: src/renderer/phone/phone.test.tsx a permission says on the phone what it does
   Proof: src/main/phone/ops.test.ts always goes through the same door
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- **PH63** While there are bots or OpenBot is installed on the Mac, the row of faces shall end in «New», alone when there is nobody else, that opens BT25's dialog as a sheet from below; once asked for, OpenBot shall open on the Mac and the sheet say what is left to do there, without saying that anything was copied on the phone, and «Forget it». A bot's label shall be under its name in its conversation. `now` shall say whether one can be asked for and which one waits.
+  Proof: src/renderer/phone/bot.test.tsx a bot is asked for from the phone
+  Proof: src/main/phone/ops.test.ts a new bot goes through the window's door

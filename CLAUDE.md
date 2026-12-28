@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`permission-facts` (W1712–W1716, PH62): permissions
+`bot-new` (BT23–BT26, PH63): new bots
 
 ## Next
 
