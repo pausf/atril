@@ -117,6 +117,9 @@ Seen in the app: a rule for the words of a row also took the faces, and moved th
 
 ## Checklist
 
-- [ ] a bot says what it takes care of · Closes: BT23
-- [ ] a new bot, until it is there · Closes: BT11, BT24, BT25, BT26
-- [ ] from the phone and from outside · Closes: PH63, MC14, MC25
+- [x] a bot says what it takes care of · Closes: BT23
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: bots-label.ts 100.0% (60/60), bots.ts 99.4% (335/337), tools.ts 100.0% (2/2), ops.ts 100.0% (56/56), bot-labels.ts 100.0% (179/179), App.tsx 90.9% (30/33), BotRows.tsx 100.0% (18/18), Bots.tsx 100.0% (6/6), EditBot.tsx 100.0% (23/23), Label.tsx 100.0% (77/77), NewBot.tsx 100.0% (175/175), modalKeys.ts 100.0% (13/13), Bot.tsx 100.0% (3/3), Home.tsx 93.5% (29/31), NewBot.tsx 100.0% (41/41), Phone.tsx 100.0% (27/27); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a new bot, until it is there · Closes: BT11, BT24, BT25, BT26
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: bots-label.ts 100.0% (60/60), bots.ts 99.4% (335/337), tools.ts 100.0% (2/2), ops.ts 100.0% (56/56), bot-labels.ts 100.0% (179/179), App.tsx 90.9% (30/33), BotRows.tsx 100.0% (18/18), Bots.tsx 100.0% (6/6), EditBot.tsx 100.0% (23/23), Label.tsx 100.0% (77/77), NewBot.tsx 100.0% (175/175), modalKeys.ts 100.0% (13/13), Bot.tsx 100.0% (3/3), Home.tsx 93.5% (29/31), NewBot.tsx 100.0% (41/41), Phone.tsx 100.0% (27/27); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] from the phone and from outside · Closes: PH63, MC14, MC25
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: bots-label.ts 100.0% (60/60), bots.ts 99.4% (335/337), tools.ts 100.0% (2/2), ops.ts 100.0% (56/56), bot-labels.ts 100.0% (179/179), App.tsx 90.9% (30/33), BotRows.tsx 100.0% (18/18), Bots.tsx 100.0% (6/6), EditBot.tsx 100.0% (23/23), Label.tsx 100.0% (77/77), NewBot.tsx 100.0% (175/175), modalKeys.ts 100.0% (13/13), Bot.tsx 100.0% (3/3), Home.tsx 93.5% (29/31), NewBot.tsx 100.0% (41/41), Phone.tsx 100.0% (27/27); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
