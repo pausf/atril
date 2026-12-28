@@ -36,6 +36,7 @@ export function podsTrouble(t: T, trouble: PodsTrouble, cluster: string): string
 export function podNews(t: T, name: string, vars: Record<string, string | number | null> = {}): { title: string; body: string } {
   const [cluster, ns, reason] = [vars['cluster'], vars['ns'], vars['reason']].map((v) => String(v ?? '')) as [string, string, string]
   if (vars['trouble']) return { title: t('{cluster} is not being watched', { cluster }), body: podsTrouble(t, vars['trouble'] as PodsTrouble, cluster) }
+  if (vars['stuck']) return { title: t('{name} does not finish deploying', { name }), body: `${ns} · ${cluster}` }
   return { title: t('{name} is down', { name }), body: [podState(t, { state: 'down', reason }), ns, cluster].join(' · ') }
 }
 

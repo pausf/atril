@@ -2086,6 +2086,18 @@ export interface PodUsage {
   /** P67: `none`, a cluster that does not measure. */
   wrong?: { why: 'none' | 'not-allowed' | 'other'; detail: string }
 }
+/** P74, P75: a Deployment that is changing its pods, or has just done it. */
+export interface PodRollout {
+  ns: string
+  name: string
+  state: 'going' | 'stuck' | 'paused' | 'done'
+  /** How many pods it wants, how many have the new version and how many do not answer yet. */
+  total: number
+  updated: number
+  silent: number
+  /** Its last progress; empty when the cluster has not said. */
+  since: string
+}
 /** P60: what to write in a new task. */
 export interface PodBrief {
   project?: string
@@ -2112,6 +2124,8 @@ export interface PodsApi {
   change(cluster: string, ns: string, of: string, pressed: boolean): Promise<PodChange>
   /** P66: what a pod uses. */
   usage(cluster: string, ns: string, name: string): Promise<PodUsage>
+  /** P75: none when they cannot be read. */
+  rollouts(cluster: string): Promise<PodRollout[]>
   /** P60: `said`, what Claude answered, if it did. */
   brief(cluster: string, ns: string, name: string, said?: string): Promise<PodBrief>
   /** The page that says how to install kubectl. */

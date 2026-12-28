@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Clusters, Notice, Pod, PodBrief, PodDetail, PodState, PodThing, PodWatch, PodWhy, PodsAsked, PodsProblem } from '../../preload/api'
+import type { Clusters, Notice, Pod, PodBrief, PodDetail, PodRollout, PodState, PodThing, PodWatch, PodWhy, PodsAsked, PodsProblem } from '../../preload/api'
 import { nameOf, podState } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -7,6 +7,7 @@ import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Changed } from './Changed'
 import { Looker } from './Looker'
+import { Rollouts } from './Rollouts'
 import { Usage } from './Usage'
 import { Trouble } from './Trouble'
 import { Why } from './Why'
@@ -99,6 +100,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   const [round, setRound] = useState(0)
   const [seen, setSeen] = useState<{ of: string; at: number; pods: Pod[]; only: boolean } | null>(null)
   const [wrong, setWrong] = useState<(PodsProblem & { of: string }) | null>(null)
+  const [rolling, setRolling] = useState<{ of: string; list: PodRollout[] }>()
   const [picked, setPicked] = useState('')
   const [first, setFirst] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
@@ -195,6 +197,30 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
       })
   }, [key, mine?.at])
 
+  /** The question about the deployments that is on its way: a slow one is waited for. */
+  const following = useRef<{ of: string }>(null)
+  useEffect(() => {
+    if (!mine || document.hidden || following.current?.of === cluster) return
+    const asked = { of: cluster }
+    following.current = asked
+    void window.atril.pods
+      .rollouts(cluster)
+      .catch(() => [])
+      .then((list) => {
+        if (following.current !== asked) return
+        following.current = null
+        setRolling({ of: cluster, list })
+      })
+  }, [cluster, mine?.at])
+  // P76: with the cluster silent, how they went is no longer known.
+  const deploying = mine && wrong?.of !== cluster && rolling?.of === cluster ? rolling.list : []
+  /** P78. */
+  const opener = (r: PodRollout): (() => void) | undefined => {
+    const its = pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`).sort((a, b) => b.born.localeCompare(a.born))
+    const p = its.find((p) => p.state === 'down') ?? its[0]
+    return p && (() => setPicked(idOf(p)))
+  }
+
   const whyKey = (p: Pod): string => `${cluster} ${p.ns} ${p.name}`
   /** P40: what was asked here, or what came with the notice of its fall. */
   const whyOf = (p: Pod): PodWhy | 'asking' | undefined => {
@@ -235,8 +261,8 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   // P24: what has no pods, and what is of a cluster that kubectl no longer has.
   const bare = mine || trouble ? inSight.filter((x) => x.cluster === cluster && !pods.some((p) => same(thing(p), x))) : []
   const gone = all && ('names' in all || all.trouble === 'no-cluster') ? inSight.filter((x) => !names.includes(x.cluster)) : []
-  const spaces = [...new Set([...pods, ...bare].map((p) => p.ns))]
-    .map((ns) => ({ ns, bare: bare.filter((x) => x.ns === ns), pods: sorted(pods.filter((p) => p.ns === ns)), down: pods.filter((p) => p.ns === ns && p.state === 'down').length }))
+  const spaces = [...new Set([...pods, ...bare, ...deploying].map((p) => p.ns))]
+    .map((ns) => ({ ns, deploying: deploying.filter((r) => r.ns === ns), bare: bare.filter((x) => x.ns === ns), pods: sorted(pods.filter((p) => p.ns === ns)), down: pods.filter((p) => p.ns === ns && p.state === 'down').length }))
     .sort((a, b) => Number(b.down > 0) - Number(a.down > 0) || a.ns.localeCompare(b.ns))
   const empty = (x: PodThing, says: string) => (
     <li key={`${x.cluster} ${x.ns} ${x.of}`} className="pod-row">
@@ -290,7 +316,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
       {(spaces.length > 0 || gone.length > 0) && (
         <div className="pods-in">
           <div>
-            {spaces.map(({ ns, pods: here, down, bare }) => {
+            {spaces.map(({ ns, pods: here, down, bare, deploying }) => {
               const shown = here.filter((p) => SHOWN.includes(p.state) || (p.state === 'well' && inSight.some((x) => same(x, thing(p)))))
               const rest = here.filter((p) => !shown.includes(p))
               const well = rest.filter((p) => p.state === 'well').length
@@ -302,6 +328,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
                   <h2>
                     {ns} <small>{unseen ? '' : down === 1 ? t('1 down of {n}', { n: here.length }) : down > 0 ? t('{down} down of {n}', { down, n: here.length }) : here.length === 1 ? t('1 pod') : t('{n} pods', { n: here.length })}</small>
                   </h2>
+                  {deploying.length > 0 && <Rollouts of={deploying} onOpen={opener} />}
                   <ul>
                     {/* One list: a row that changes place keeps the focus. */}
                     {[

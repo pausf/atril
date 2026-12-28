@@ -41,6 +41,12 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - Beside a pod I see its memory and its CPU over the last hours, with its limit drawn, and how near it is.
 - Of what I watch, the line is already there when I open it.
 
+### Rollouts as they go (pods-rollout, 28 dic 2026)
+
+- While something is being deployed, I see it in its namespace with how many pods have the new version already, and it moves by itself.
+- If it gets stuck, the line says so in red and since when; if I watch it, Atril tells me on the Mac.
+- When it ends, the line says it for a while and goes.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -78,6 +84,12 @@ Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only tha
 In: memory and CPU of each container, now and in what Atril has seen; its limits; the two charts; the MCP tool.
 
 Out: latency, errors and requests (the cluster does not measure them); the machines; history from before Atril looked; notices when it nears the limit (that is `pods-ahead`); keeping it on disk.
+
+### Rollouts as they go (pods-rollout, 28 dic 2026)
+
+In: Deployments; going, stuck, paused and just ended; the line in the «Pods» screen; the notice of a stuck one that is watched; an MCP tool.
+
+Out: StatefulSets and DaemonSets, which have no such condition; pausing, resuming or going back; a history of deployments; which version each pod has; Argo Rollouts and other kinds of their own; how long is left.
 
 ## Constraints
 
@@ -123,6 +135,13 @@ Out: latency, errors and requests (the cluster does not measure them); the machi
 - One more question to kubectl, `get pods.metrics.k8s.io`, of one namespace, with the limits of the others.
 - No library of charts: two lines and a dash are an SVG.
 - What is seen is never only colour: the numbers are written.
+
+### Rollouts as they go (pods-rollout, 28 dic 2026)
+
+- One more question to kubectl, `get deployments`, with the limits of the others.
+- Of a Deployment only its name, its namespace, its numbers and that condition leave main; never its template, which can hold keys, nor the condition's message.
+- It is asked only while the screen is looked at, or for a namespace with a watched Deployment.
+- No Claude call.
 
 ## Prior decisions
 
@@ -282,13 +301,37 @@ Out: latency, errors and requests (the cluster does not measure them); the machi
 - Q: does a cluster that does not measure count as one that fails? → A: no: it would stop the list and the watching (assumed, after the cold review)
 - Q: and with a failure and something kept? → A: both are shown, and an old measure says how old it is (assumed, after the cold review)
 
+### Rollouts as they go (pods-rollout, 28 dic 2026)
+
+- Kubernetes says whether a Deployment is moving, stuck or done; Atril does not work it out from the pods (assumed, 2026-12-27). Ceiling: a Deployment with its limit of time turned off never has that condition; then the numbers alone say whether it is going, and it is never stuck.
+- What gets stuck while it is down has only the notice of its fall; what falls while it is stuck has both (assumed, 2026-12-27).
+- Not being able to read the deployments is silent: the pods are still there, and their own failure is already said (assumed, 2026-12-27).
+- All the cluster's Deployments are asked each 10 s while the screen is open (assumed, 2026-12-27). Ceiling: thousands of them; then, only the namespaces unfolded.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `kubectl rollout status --watch` | a process for each one, and it only knows one Deployment |
+| counting the pods by their hash | it does not know how many are wanted, nor sees one that creates none |
+| a percentage | «3 de 5» says it better |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: how does Atril know that something is being deployed? → A: Kubernetes says it itself, in the `Progressing` condition of each Deployment; Atril neither counts pods nor guesses (assumed)
+- Q: which deployments are followed? → A: on the screen, all of the cluster being looked at; with a notice, only what is watched (assumed)
+- Q: when is one stuck? → A: when Kubernetes says so: past the time that the Deployment itself gives (10 minutes unless it says another), or when it cannot create the set of new pods. One refused for lack of quota is stuck once that time passes (assumed, after the cold review)
+- Q: is there a notice when one ends well? → A: no: the screen says it for 5 minutes; a notice is for what needs you (assumed)
+- Q: and if the new pods are down? → A: the notice of the fall was already sent, and being stuck adds none, not even if it is well again and still stuck; one that falls after being stuck has the notice of its fall too, which says why (assumed, after the cold review)
+- Q: is the new version named? → A: not in the line: «Qué cambió», one press away, already says it (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get pods.metrics.k8s.io` or `logs`, each of the last five with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get deployments`, `get pods.metrics.k8s.io` or `logs`, each of the last six with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -343,8 +386,9 @@ Out: latency, errors and requests (the cluster does not measure them); the machi
   Proof: src/main/podwatch.test.ts being well again reads its notice
 - **P21** If no namespace of a cluster with something watched has been read in ten rounds in a row, then main shall file one notice, `pod`, that says it is not being watched and which of P7 it is, never kubectl's words; it shall file no other of that cluster, not even after Atril opens again, until one is read, and then mark it as read.
   Proof: src/main/podwatch.test.ts a cluster that cannot be read is told once
-- **P22** The notice shall say in the person's language what fell, why in the words of the «Pods» screen, and where; or that a cluster is not being watched and why.
+- **P22** The notice shall say in the person's language what fell, why in the words of the «Pods» screen, and where; or what does not finish deploying, and where; or that a cluster is not being watched and why.
   Proof: src/main/notify.test.ts a fallen pod says what why and where
+  Proof: src/main/notify.test.ts a stuck deployment says what and where
 - **P29** When a notice of these is pressed, in Notices or on the Mac, «Pods» shall open on its cluster, which stays as the one chosen (P13), with the first pod of it that is down open, or its first pod when none is.
   Proof: src/renderer/pods/podnotice.test.tsx a fallen pod's notice opens it
   Proof: src/main/notify.test.ts a click on a fallen pod's notice takes the window to it
@@ -462,3 +506,30 @@ Out: latency, errors and requests (the cluster does not measure them); the machi
   Proof: src/renderer/pods/usage.test.tsx a cluster that does not measure says so
 - **P73** The MCP shall have `pod_usage`, of the ones that only look, with the answer of P66 and P67.
   Proof: src/main/mcp/tools.test.ts another AI asks what a pod uses
+
+### Rollouts as they go (pods-rollout, 28 dic 2026)
+
+- **P74** Main shall take a Deployment as stuck when its `Progressing` condition is `False`; as paused when that condition's reason is `DeploymentPaused`; as done when it is `NewReplicaSetAvailable`; and with any other reason as going. Where there is no such condition, it shall take it as going while it has fewer pods with the new version than it wants, or some with an old one, and otherwise as nothing.
+  Proof: src/main/podrollout.test.ts how a deployment goes
+- **P75** Main shall answer the Deployments of a cluster that are going, stuck or paused, and those done in the last 5 minutes, each with its namespace, its name, how many pods it wants, how many have the new version, how many do not answer yet, and since when it is so, by the last change of that condition; and nothing else of them. Whoever may not see them all shall get those of their own namespace.
+  Proof: src/main/podrollout.test.ts what is being deployed
+- **P76** If the Deployments cannot be read, whichever the reason, then the window and MCP shall get an empty list, so that the lines go, with the pods still read as before; only a session that has ended or a cluster that does not answer shall count as a failure of the cluster (P51).
+  Proof: src/main/podrollout.test.ts deployments that cannot be read are none
+- **P77** The «Pods» screen shall show each of them in its namespace, over its pods, with its name, «{n} de {total} con la versión nueva», how many do not answer yet if any, and a bar with that part; a stuck one shall say «Atascado», in words as well as in red, and since when; a paused one «En pausa»; one done, «Desplegado» and how long ago, with no bar. It shall be asked for again each time the pods are, and one that comes late from another cluster shall not be shown.
+  Proof: src/renderer/pods/rollout.test.tsx a deployment is followed in its namespace
+  Proof: src/renderer/pods/rollout.test.tsx one that is stuck paused or done says so
+  Proof: src/renderer/pods/rollout.test.tsx another cluster's are not shown
+  Proof: src/renderer/pods/rollout.test.tsx the lines go when the cluster does not answer
+  Proof: src/renderer/pods/rollout.test.tsx only the last answer counts, and only while it is looked at
+- **P78** When a line of these is pressed, the screen shall open a pod of that Deployment: the first that is down, else the one born last; one with no pods shall not be a button.
+  Proof: src/renderer/pods/rollout.test.tsx a press opens one of its pods
+- **P79** When a watched Deployment that was not stuck becomes stuck and is not down, main shall file one notice, `pod`, «{name} no termina de desplegarse», with its namespace and its cluster, and none more until it is no longer stuck, not even after Atril opens again; then it shall mark it as read, unless it is down: the notice of a fall is read only when it is well (P20), and with it any other of the same thing. What its first round finds stuck, or gets stuck while down, shall be kept with no notice, then or later, and what cannot be read shall leave it as it was. It has the row of Settings and the filter of a fall (P30), and in the list of notices it says «Atascado».
+  Proof: src/main/podwatch.test.ts a deployment that gets stuck is told once
+  Proof: src/main/podwatch.test.ts stuck while down is one notice
+  Proof: src/main/podwatch.test.ts a fall is not read for being unstuck
+  Proof: src/renderer/pods/podnotice.test.tsx a stuck deployment is said in the feed
+  Proof: src/main/notify.test.ts a stuck deployment says what and where
+- **P80** Each round shall ask for the Deployments of a namespace only where one is watched.
+  Proof: src/main/podwatch.test.ts deployments are only asked where one is watched
+- **P81** Through MCP, `list_rollouts` shall answer the same, as the tools that look.
+  Proof: src/main/mcp/tools.test.ts another AI follows a deployment

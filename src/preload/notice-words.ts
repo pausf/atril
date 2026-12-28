@@ -78,5 +78,6 @@ function detailOf(t: T, { kind, detail, title, vars }: Notice): string | undefin
 }
 /** What a notice says, on the Mac and on a phone. */
 export function noticeWords(t: T, n: Notice): { tag: string; words: string; detail: string | undefined } {
-  return { tag: isPermission(n) ? t('Asks for permission') : labels(t)[claudeFailed(n.detail) ? 'stopped' : n.kind], words: lineOf(t, n), detail: detailOf(t, n) }
+  const kind = claudeFailed(n.detail) ? 'stopped' : n.vars?.['stuck'] ? 'stuck' : n.kind
+  return { tag: isPermission(n) ? t('Asks for permission') : labels(t)[kind], words: lineOf(t, n), detail: detailOf(t, n) }
 }

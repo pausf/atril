@@ -11901,6 +11901,52 @@ p.ch-ev :is(span, code) {
   text-align: left;
   cursor: pointer;
 }
+.pods-in .rollouts {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.pods-in section .rollout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.pods-in .rollout > b {
+  overflow-wrap: anywhere;
+}
+.pods-in .rollout > span {
+  color: var(--sub);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pods-in .rollout.stuck > span {
+  color: var(--bad-text);
+}
+.rollout .rollout-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.rollout-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--run);
+  transition: width 0.3s;
+}
+.rollout.stuck .rollout-bar i {
+  background: var(--bad);
+}
+.rollout.paused .rollout-bar i {
+  background: var(--sub);
+}
 .pods-in section button:hover {
   background: var(--hover);
 }

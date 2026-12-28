@@ -126,6 +126,7 @@ export const LOOKS: Tool[] = [
   }),
   tool('pod_change', 'pods:change', 'What the last deployment of a pod changed: its versions and, when a project here has them, the commits between with their MRs.', { cluster: CLUSTER, ns: text('Its namespace'), of: text('Its `of` in list_pods') }),
   tool('pod_usage', 'pods:usage', 'What the containers of a pod use now and in what Atril has seen, up to three hours: `measures` are [time in ms, thousandths of a core, bytes], beside their limits.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name') }),
+  tool('list_rollouts', 'pods:rollouts', 'The Deployments of a cluster that are changing their pods, stuck or paused, or ended in the last five minutes: how many pods each wants, how many have the new version and how many do not answer yet. None also when they cannot be read.', { cluster: CLUSTER }),
   tool('pod_brief', 'pods:brief', 'A pod that is down told in a text for a new task, without what looks like a key.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name'), said: { type: 'string', description: 'What is known already of why it fell', or: undefined } }),
   tool('list_notices', 'notices:list', 'The notices, the newest first.'),
   tool('notice_settings', 'notify:get', 'Which notices reach the Mac, and when.'),

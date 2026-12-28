@@ -48,8 +48,23 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   /** What the cluster says when it is asked what its pods use. */
   let measures = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   const measured: string[] = []
+  /** How each Deployment goes, by `cluster/ns/name`; a text is why they cannot be read. */
+  const deploys: Record<string, 'stuck' | 'going' | 'done'> | { fails: string } = {}
+  const followed: string[] = []
+  let follow: Promise<void> | undefined
   const run: Runner = async (cmd, args, opts): Promise<RunResult> => {
     const line = args.join(' ')
+    if (args[1] === 'deployments') {
+      followed.push(line)
+      await follow
+      if ('fails' in deploys) return { code: 1, stdout: '', stderr: deploys['fails'] }
+      const from = `${/--context=(\S+)/.exec(line)![1]}/${/--namespace=(\S+)/.exec(line)![1]}/`
+      const items = Object.entries(deploys).filter(([k]) => k.startsWith(from)).map(([k, how]) => ({
+        metadata: { name: k.slice(from.length), namespace: from.split('/')[1] },
+        status: { conditions: [{ type: 'Progressing', status: how === 'stuck' ? 'False' : 'True', reason: { stuck: 'ProgressDeadlineExceeded', going: 'ReplicaSetUpdated', done: 'NewReplicaSetAvailable' }[how], lastUpdateTime: '2026-12-26T10:00:00Z' }] }
+      }))
+      return { code: 0, stdout: JSON.stringify({ items }), stderr: '' }
+    }
     if (args[1] === 'pods.metrics.k8s.io') return measured.push(line), measures()
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
@@ -81,6 +96,8 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   return {
     pods,
     asked,
+    deploys: deploys as Record<string, string>,
+    followed,
     measured,
     measures: (f: typeof measures) => void (measures = f),
     told,
@@ -105,6 +122,12 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
         await vi.advanceTimersByTimeAsync(30_000)
         await watch.idle()
       }
+    },
+    /** The answer about the deployments is on its way. */
+    holdFollow: () => {
+      let go = (): void => undefined
+      follow = new Promise((r) => (go = r))
+      return () => ((follow = undefined), go())
     },
     hold: () => {
       let go = (): void => undefined
@@ -277,7 +300,7 @@ it('what was down when marked is not told', async () => {
   const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
   await s.watch(API)
   await s.rounds(2)
-  await vi.waitFor(() => expect([s.told, kept()]).toEqual([[], { things: [{ ...API, down: true }], deaf: [] }]))
+  await vi.waitFor(() => expect([s.told, kept()]).toEqual([[], { things: [{ ...API, down: true, stuck: false }], deaf: [] }]))
   // One that had nothing yet to say, and falls, is.
   s.pods['shop/buy'] = [one('StatefulSet/web', 'starting')]
   await s.watch(WEB)
@@ -501,4 +524,133 @@ it('what is watched is measured too', async () => {
   expect(s.measured).toHaveLength(2)
   go()
   s.stop()
+})
+
+const STUCK = { ...API, stuck: 1 }
+const AT = 'shop/pay/api'
+
+it('a deployment that gets stuck is told once', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'well')] })
+  await s.watch(API)
+  s.deploys[AT] = 'going'
+  await s.rounds(2)
+  expect([s.told, s.over]).toEqual([[], []])
+  s.deploys[AT] = 'stuck'
+  await s.rounds(3)
+  // Nor when Atril opens again.
+  s.again()
+  await s.rounds(2)
+  await vi.waitFor(() => expect([s.told, s.over, kept()]).toEqual([[STUCK], [], { things: [{ ...API, down: false, stuck: true }], deaf: [] }]))
+  // What cannot be read leaves it as it was.
+  delete s.deploys[AT]
+  s.deploys['fails'] = 'Forbidden'
+  await s.rounds(2)
+  expect([s.told.length, s.over]).toEqual([1, []])
+  // And holds nothing of the rest of the round.
+  s.pods['shop/buy'] = [one('StatefulSet/web', 'well')]
+  await s.watch(WEB)
+  await s.rounds()
+  s.pods['shop/buy'] = [one('StatefulSet/web', 'down')]
+  await s.rounds()
+  expect(s.told.pop()).toMatchObject(WEB)
+  await s.watch(WEB, false)
+  expect(await s.handlers['atril:pods:rollouts']!(null, 'shop')).toEqual([])
+  delete s.deploys['fails']
+  s.deploys[AT] = 'going'
+  await s.rounds(2)
+  expect([s.told.length, s.over]).toEqual([1, [API]])
+  // Stuck again is something new; one that is no longer listed is not stuck.
+  s.deploys[AT] = 'stuck'
+  await s.rounds()
+  delete s.deploys[AT]
+  await s.rounds(2)
+  expect([s.told, s.over]).toEqual([[STUCK, STUCK], [API, API]])
+  // Nobody asks Claude about it.
+  expect(s.claude).toEqual([])
+  await s.watch(API, false)
+  s.stop()
+
+  // What its first round finds is known already, then and later.
+  const late = set({ 'shop/pay': [one('Deployment/api', 'well')] })
+  late.deploys[AT] = 'stuck'
+  // The same name elsewhere, or of another kind, is another thing.
+  late.deploys['shop/pay/apis'] = 'going'
+  await late.watch(API)
+  await late.rounds(3)
+  expect(late.told).toEqual([])
+  late.deploys['shop/pay/apis'] = 'stuck'
+  await late.watch({ ...API, of: 'StatefulSet/apis' })
+  await late.rounds(2)
+  expect([late.told, late.over]).toEqual([[], []])
+})
+
+it('stuck while down is one notice', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'well')] })
+  await s.watch(API)
+  s.deploys[AT] = 'going'
+  await s.rounds()
+  s.pods['shop/pay'] = [one('Deployment/api', 'down')]
+  await s.rounds()
+  s.deploys[AT] = 'stuck'
+  await s.rounds(2)
+  const fall = { ...API, reason: 'CrashLoopBackOff' }
+  expect(s.told).toEqual([fall])
+  // Well again and still stuck: nothing new.
+  s.pods['shop/pay'] = [one('Deployment/api', 'well')]
+  await s.rounds(3)
+  expect([s.told, s.over]).toEqual([[fall], [API]])
+  // Both in one round: the fall says why.
+  s.deploys[AT] = 'going'
+  await s.rounds()
+  s.pods['shop/pay'] = [one('Deployment/api', 'down')]
+  s.deploys[AT] = 'stuck'
+  await s.rounds(2)
+  expect(s.told).toEqual([fall, fall])
+})
+
+it('a fall is not read for being unstuck', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'well')] })
+  await s.watch(API)
+  s.deploys[AT] = 'going'
+  await s.rounds()
+  s.deploys[AT] = 'stuck'
+  await s.rounds()
+  s.pods['shop/pay'] = [one('Deployment/api', 'down')]
+  await s.rounds()
+  // The fall is told too: it says why.
+  expect(s.told).toEqual([STUCK, { ...API, reason: 'CrashLoopBackOff' }])
+  s.deploys[AT] = 'going'
+  await s.rounds(2)
+  expect(s.over).toEqual([])
+  s.pods['shop/pay'] = [one('Deployment/api', 'well')]
+  await s.rounds()
+  expect(s.over).toEqual([API])
+})
+
+it('deployments are only asked where one is watched', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'well')] })
+  await s.watch(WEB)
+  await s.rounds(2)
+  expect(s.followed).toEqual([])
+  await s.watch(API)
+  await s.watch({ ...API, of: 'Deployment/other' })
+  await s.rounds()
+  expect(s.followed).toEqual([expect.stringContaining('--namespace=pay')])
+  // Not where the pods could not be read.
+  s.pods['shop/pay'] = 'Forbidden'
+  await s.rounds()
+  expect(s.followed).toHaveLength(1)
+  // Unmarked while they are asked.
+  s.pods['shop/pay'] = []
+  s.deploys[AT] = 'going'
+  await s.rounds()
+  s.deploys[AT] = 'stuck'
+  const go = s.holdFollow()
+  const before = s.followed.length
+  const round = s.rounds()
+  await vi.waitFor(() => expect(s.followed).toHaveLength(before + 1))
+  await s.watch(API, false)
+  go()
+  await round
+  expect(s.told).toEqual([])
 })
