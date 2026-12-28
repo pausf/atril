@@ -323,7 +323,9 @@ async function notices(go: Go): Promise<PhoneNotice[]> {
     .toSorted((a, b) => b.at - a.at)
     .slice(0, NOTICES)
     .map((n) => {
-      const { tag, words, detail } = noticeWords(t, n)
+      const { tag, words, detail: how } = noticeWords(t, n)
+      // P38: with why it fell, once Claude has looked.
+      const detail = [how, n.vars?.['looks']].filter(Boolean).join('. ')
       const path = open.find((w) => w.id === n.workspaceId)?.path
       // Of a work that is closed it is not known where it was: only the names of its files.
       const near = (text: string): string => (path ? nearOf(path)(text) : nearOf(path)(text).replace(/~\/(?:[^\s/]+\/)+/g, '…/'))
