@@ -24,6 +24,8 @@ describe('i18n catalog', () => {
       // What a tool asks leave for is said by the window, which gets it by its key.
       if (file.endsWith('mcp/tools.ts')) for (const m of text.matchAll(/\bask\('([^']+)'/g)) used.add(m[1]!)
     }
+    // W1714: what a command does is said by the window too, by its key.
+    for (const m of readFileSync('resources/permission.mjs', 'utf8').matchAll(/(?:say: |&& )'([A-Z][^']+)'/g)) used.add(m[1]!)
     const holes = (s: string): string => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
     expect(templated, 'a template literal as a t() key').toEqual([])
     expect([...used].filter((k) => !(k in ES)), 'texts with no Spanish entry').toEqual([])

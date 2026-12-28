@@ -23,6 +23,10 @@ Each bot in Atril is somebody: a character with a colour, in the sidebar, in the
 
 Somebody with no OpenBot sees, in «Bots», what to do next and one button for it, and ends on their first bot without pressing «refresh».
 
+### Bot faces drawn by Claude (bot-drawn, 27 dic 2026)
+
+The person opens «Editar», chooses «Dibújalo», writes «un búho con gafas», and in a while sees four; presses one and the bot wears it; or asks for another four. Or drops a picture on the dialog. Or takes a character, as today.
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -38,6 +42,12 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
 ### Getting OpenBot (get-openbot, 26 dic 2026)
 
 In: the screen with no bots, and telling an OpenBot that is installed and never opened from one that is not there. Out: downloading or installing it, updates, licences, its settings.
+
+### Bot faces drawn by Claude (bot-drawn, 27 dic 2026)
+
+In: the three ways, dropping a picture, the drawing.
+
+Out: realistic pictures; touching up a drawing; keeping the ones not chosen after the dialog closes; faces anywhere else than on bots; sending the face to OpenBot.
 
 ## Constraints
 
@@ -59,6 +69,12 @@ In: the screen with no bots, and telling an OpenBot that is installed and never 
 
 - Nothing about OpenBot is said to anybody: the button opens a fixed address, with this Mac's chip and nothing else.
 - Without OpenBot nothing else in Atril changes or insists.
+
+### Bot faces drawn by Claude (bot-drawn, 27 dic 2026)
+
+- One-shot questions go through `oneShot` (W1691): no tools, no MCP, the phrase on stdin.
+- What is kept does not change: `{ character, colour, image? }`, the image as BT15 limits it.
+- No quota is spent but on a press.
 
 ## Prior decisions
 
@@ -136,6 +152,26 @@ In: the screen with no bots, and telling an OpenBot that is installed and never 
 - Q: when is a step ticked? → A: only when Atril can see it. Between the second and the third it cannot (OpenBot closed and no bot letting Atril in look the same), so both stay open and share the button (assumed)
 - Q: in the first steps of Atril too? → A: no: bots are optional and that list is what Atril needs (assumed)
 
+### Bot faces drawn by Claude (bot-drawn, 27 dic 2026)
+
+- Claude draws with shapes and never with a document (SVG, HTML): there is nothing to clean, since nothing that could run can be said (27 Dec 2026).
+
+- «Drawing one's own character», out of scope in bot-faces, comes in as what Claude draws; there is still no editor (27 Dec 2026).
+- With bots, looking spends nothing: only a message sent and a drawing asked for do (27 Dec 2026).
+
+#### Decision log, answers as given (2026-12-27)
+- Q: who generates the picture? → A: Claude, that the person already has, drawing flat shapes; no image service, no other account, no photographs (assumed; shown in the sketch)
+- Q: how does a drawing by an AI get in without bringing code? → A: Claude answers a list of shapes, not a document: ellipses and paths, each with its colour. The window paints them on a canvas and keeps a small picture, as with one's own (assumed)
+- Q: which model? → A: Sonnet, only when the button is pressed, four faces in one question (assumed)
+- Q: where is a picture dropped? → A: anywhere on the dialog (assumed)
+- Q: can another AI ask for drawings through MCP? → A: no: what comes back is for the window to paint, and `dress_bot` already takes any picture (assumed)
+
+After the cold reading, all (assumed):
+- Q: which canvas? → A: 100 by 100, `0,0` at the top left; an ellipse by its centre; each shape over the ones before
+- Q: a shape with both a path and numbers? → A: the path counts and the numbers are left behind
+- Q: «Volver a intentar» with the phrase changed since? → A: asks for what the box says now
+- Q: and closing the dialog meanwhile? → A: the question goes on and its answer is lost; one at a time for all of Atril, so another one asked before it ends is told that it is already drawing
+
 ## Task breakdown
 
 ## Verification criteria
@@ -170,7 +206,7 @@ In: the screen with no bots, and telling an OpenBot that is installed and never 
   Proof: src/main/paths.test.ts an app may be in either applications folder
 - **BT11** While there are bots, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with one row for each: its icon (BT12), its name and, in words, «Te necesita» or «Trabajando…» when so. A press shall open «Bots» on that bot, from any screen, and the row of the bot on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; with no bots it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen. The conversation shall be headed by the bot's icon, its name and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
   Proof: src/renderer/bots/rows.test.tsx the bots are in the sidebar
-- **BT12** «Editar» on a bot shall open a dialog with its face, large, and under it twelve characters and eight colours to choose from, each group a radio group, a button «Ponerle uno al azar» that chooses among them, and the face shall change as they are chosen. A bot with nothing kept shall wear a character and a colour worked out from its id, the same ones always, and twenty bots shall not all wear the same. What is kept is `{ character, colour, image? }` in `bots.json`: main shall take only one of the twelve with one of the eight, with or without the image of BT15, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as nothing kept. There is no way back to «nothing kept»: what is worked out is shown chosen, and saving without touching it keeps nothing. Ceiling: one test holds a case per clause.
+- **BT12** «Editar» on a bot shall open a dialog with its face, large, and under it the three ways of BT19; in «Personajes», twelve characters and eight colours to choose from, each group a radio group, a button «Ponerle uno al azar» that chooses among them, and the face shall change as they are chosen. A bot with nothing kept shall wear a character and a colour worked out from its id, the same ones always, and twenty bots shall not all wear the same. What is kept is `{ character, colour, image? }` in `bots.json`: main shall take only one of the twelve with one of the eight, with or without the image of BT15, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as nothing kept. There is no way back to «nothing kept»: what is worked out is shown chosen, and saving without touching it keeps nothing. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/edit.test.tsx a bot gets its face
   Proof: src/main/bots.test.ts the face of a bot is kept
 - **BT13** The dialog shall have its name, already written, and its title and description, empty and saying that OpenBot does not tell what they hold and that empty leaves them as they are. On «Guardar», main shall send `POST …/profile` with only what is written and is not the name it had, and with nothing to send it shall not call. With the name empty «Guardar» shall be off. Main shall refuse a name that is empty or passes 80 characters, a title of more than 80 and a description of more than 2,000. The new name shall be read back in the list at once. Ceiling: one test holds a case per clause.
@@ -182,8 +218,10 @@ In: the screen with no bots, and telling an OpenBot that is installed and never 
 
 ### Faces for the bots (bot-faces, 26 dic 2026)
 
-- **BT15** When the person picks an image file in that dialog, the window shall crop it to a centred square of 128 × 128 and show it as the bot's face, over the character and colour, that stay kept; «Quitar la imagen» shall bring them back, and so shall choosing a character or a colour. «Guardar» shall send it as a `data:` address. If the file cannot be read as an image, then the dialog shall say so and keep the face it had. Main shall take only `image/png` or `image/webp` in base64, 100,000 characters at most. Ceiling: one test holds a case per clause.
+- **BT15** When the person picks an image file in «Tu imagen», or drops one anywhere on the dialog (text dropped on a box goes to it, as ever), the window shall crop it to a centred square of 128 × 128 and show it as the bot's face, over the character and colour, that stay kept; one dropped shall bring «Tu imagen» to the front. «Quitar la imagen», there in the three ways while the face is a picture, shall bring them back, and so shall choosing a character or a colour, none of which is marked meanwhile. A picture read after something else was chosen shall change nothing. «Guardar» shall send it as a `data:` address. If the file cannot be read as an image, then the dialog shall say so and keep the face it had. Main shall take only `image/png` or `image/webp` in base64, 100,000 characters at most. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/edit.test.tsx a bot wears an image of its own
+  Proof: src/renderer/bots/edit.test.tsx an image is dropped on the dialog
+  Proof: src/renderer/bots/edit.test.tsx the last thing chosen is what is worn
   Proof: src/main/bots.test.ts the face of a bot is kept
 - **BT16** The face shall show how the bot is: `waits` when something waits for the person, else `busy` while a turn is queued or running, else `awake`, with its own eyes in each and its own movement: a blink while `awake`, eyes that look around while `busy`, a hop of the whole face while `waits`. An image shall hop as a face does and show nothing else. It shall be hidden from a screen reader, since the words beside it say the same. Where OpenBot is missing, off or does not answer, a cloud in grey shall sleep over the explanation. While reduced motion is asked for, nothing of it shall move. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/face.test.tsx a face says how its bot is
@@ -195,3 +233,16 @@ In: the screen with no bots, and telling an OpenBot that is installed and never 
 
 - **BT18** «Descargar OpenBot» shall open in the browser `https://openbot.run/download/macos/latest`, with `?arch=x64` when Atril runs on an Intel Mac, and open no app; «Abrir OpenBot», wherever it is, shall open the app, and if it does not open, its page and never the download.
   Proof: src/main/bots.test.ts openbot is opened, or its download
+
+### Bot faces drawn by Claude (bot-drawn, 27 dic 2026)
+
+- **BT19** Under the large face, the dialog shall have three ways, one at a time: «Personajes», «Tu imagen» and «Dibújalo». It shall open on «Tu imagen» when the bot wears a picture, else on «Personajes»; going from one to another shall change neither the face nor what was written or drawn in them. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/edit.test.tsx three ways to a face
+- **BT20** With nothing but spaces in the box of the phrase, «Dibujar» shall be off and Enter shall do nothing, nor save the dialog. When the person presses it with a phrase written, or Enter in its box, main shall ask Claude once (Sonnet, W1691), the phrase on its standard input and never among its arguments, for four faces, each a list of shapes on a canvas of 100 by 100 with `0,0` at the top left: an ellipse (`x`, `y` of its centre, `rx`, `ry`) or a path (`d`), with a `fill`. Main shall refuse a phrase that is empty once trimmed, passes 200 characters or carries a NUL, and a second question while one is under way, from any bot, also when its dialog was closed. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots-draw.test.ts Claude is asked for four faces
+- **BT21** Main shall let through only the faces whose every shape has a colour `#rrggbb` and either four finite numbers between −100 and 200, the two radii over 0, or a path of 2,000 characters at most made of path letters and numbers, that counts alone when both come; with 1 to 60 shapes; and nothing else of what came, four at most. If none is left, or Claude fails, does not answer in 120 s or is not on this Mac, then the answer shall be an error in words; with it, and with a refusal of BT20, «Volver a intentar» shall ask for the phrase that is in the box. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots-draw.test.ts only shapes come through
+  Proof: src/main/bots-draw.test.ts a drawing that fails says why
+- **BT22** While Claude draws, «Dibújalo» shall say so and its button shall be off, with the focus in the box of the phrase; then it shall show the faces painted by the window, each shape over the ones before, as pictures of 128 × 128, in a radio group, and choosing one shall make it the bot's face (BT15), the button saying «Otras cuatro» until the phrase changes. New ones shall take the place of those before, and the face chosen shall stay. If it fails, it shall say why, keeping what was drawn. Nothing shall be asked by opening the dialog, by changing the way or by writing. Ceiling: one test holds a case per clause; that the faces are good to look at is not checked.
+  Proof: src/renderer/bots/edit.test.tsx Claude draws a face
+  Proof: src/renderer/bots/crop.test.ts shapes are painted in order

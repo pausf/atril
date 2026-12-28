@@ -290,9 +290,15 @@ describe('the code of a work', () => {
     }
     const { user, changed } = await boot({ said: 'He tocado `session.ts:2`, **`docs/README.md`** y `otro.ts`. Más en [`session.ts`](https://example.com) y `session.ts:999`.' })
     expect((await screen.findByRole('button', { name: 'session.ts:2' })).title).toBe('Ver su código')
-    await user.click(press('session.ts:2'))
-    expect(tab().getAttribute('aria-selected')).toBe('true')
-    expect(document.activeElement).toBe(tab())
+    /** From the conversation, that the tab in front has hidden. */
+    const name = async (code: string): Promise<void> => {
+      await user.click(screen.getByRole('tab', { name: 'Chat' }))
+      await user.click(press(code))
+    }
+    await name('session.ts:2')
+    expect(screen.getByRole('tab', { name: 'session.ts' }).getAttribute('aria-selected')).toBe('true')
+    // The panel stays as it was.
+    expect(tab().getAttribute('aria-selected')).toBe('false')
     await waitFor(() => expect(scrolled).toEqual(['2']))
     expect(press('Archivo entero').getAttribute('aria-pressed')).toBe('true')
     expect(document.querySelector('.code-l.here')?.textContent).toContain('igual 2')
@@ -300,16 +306,16 @@ describe('the code of a work', () => {
     changed['aaaaaaa1'] = [change('auth/session.ts', 60, 1, 1), ...files.slice(1)]
     await later()
     expect(scrolled).toEqual(['2'])
-    await user.click(press('docs/README.md'))
+    await name('docs/README.md')
     expect(path()).toBe('docs/README.md')
     // With the tab open too, and a line that is not there moves nothing.
     await user.click(press('Cambios'))
-    await user.click(press('session.ts:999'))
+    await name('session.ts:999')
     expect(press('Archivo entero').getAttribute('aria-pressed')).toBe('true')
     await screen.findByText('sameSite: "lax"')
     expect(scrolled).toEqual(['2'])
     // The file goes: its line is not another file's.
-    await user.click(press('session.ts:2'))
+    await name('session.ts:2')
     await waitFor(() => expect(document.querySelectorAll('.code-l.here')).toHaveLength(1))
     changed['aaaaaaa1'] = files.slice(1)
     await later()
@@ -332,7 +338,7 @@ describe('the code of a work', () => {
   it('the code is one key away', async () => {
     const { api, user } = await boot()
     const key = (): void => act(() => api.menu({ kind: 'code' }))
-    const seen = (): string | null => screen.getByRole('tab', { selected: true }).textContent
+    const seen = (): string | null => within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tab', { selected: true }).textContent
     await waitFor(() => expect(tab().textContent).toBe('Código 3'))
     key()
     expect(seen()).toBe('Código 3')

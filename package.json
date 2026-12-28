@@ -14,17 +14,20 @@
     "check:fast": "node scripts/check.mjs --fast",
     "lint": "eslint .",
     "mutate": "node scripts/mutate.mjs",
-    "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac",
+    "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac --config electron-builder.config.cjs",
     "rebuild": "install-electron && electron-rebuild -f -w node-pty",
     "prepare": "git config core.hooksPath .githooks && (chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper 2>/dev/null || true)"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
+    "@noble/ciphers": "2.5.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "node-pty": "^1.1.0",
+    "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "transcribe-cpp": "0.6.0"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",

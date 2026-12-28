@@ -11,7 +11,7 @@ import type { InboxState } from '../inbox/Inbox'
 import { nameOf } from '../projects'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
-import { columnOf, type Column } from './columns'
+import { columnOf, type Column } from '../../preload/columns'
 import { useTests } from './useTests'
 
 const CLOSED = 10

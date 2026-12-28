@@ -1,13 +1,17 @@
-import { cloneElement, Fragment, isValidElement, memo, useContext, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, createContext, Fragment, isValidElement, memo, useContext, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { CodeLinks, named, NO_LINKS } from '../code/useCode'
 import { useT } from '../ui'
 
 /** W1472: only a web address is a link; main checks it again. */
 const isWeb = (url: string): boolean => URL.canParse(url) && ['http:', 'https:'].includes(new URL(url).protocol)
 
+/** PH18: how a web address is opened, where the page is not Atril's window. */
+export const OpenWeb = createContext((url: string): void => void window.atril.chat.open(url))
+
 function Link({ url, children }: { url: string; children: ReactNode }) {
+  const open = useContext(OpenWeb)
   return (
-    <button type="button" className="md-a" role="link" title={url} onClick={() => void window.atril.chat.open(url)}>
+    <button type="button" className="md-a" role="link" title={url} onClick={() => open(url)}>
       <CodeLinks.Provider value={NO_LINKS}>{children}</CodeLinks.Provider>
     </button>
   )
