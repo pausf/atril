@@ -1,7 +1,6 @@
 # pods-rollout
 
 Tracker: none
-Queued: 2026-12-27
 Targets: pods
 Durable decisions: the four in Prior decisions below
 
@@ -138,8 +137,10 @@ None.
 
 ## Checklist
 
-- [ ] what is being deployed is read and shown in its namespace, and other AIs can ask it · Closes: P1, P74, P75, P76, P77, P78, P81
-- [ ] a watched one that gets stuck is told once · waits on box 1 · Closes: P22, P79, P80
+- [x] what is being deployed is read and shown in its namespace, and other AIs can ask it · Closes: P1, P74, P75, P76, P77, P78, P81
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), podrollout.ts 100.0% (61/61), podwatch.ts 100.0% (45/45), notice-words.ts 100.0% (6/6), pods-i18n.ts 100.0% (7/7), Pods.tsx 100.0% (91/91), Rollouts.tsx 98.1% (52/53); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a watched one that gets stuck is told once · waits on box 1 · Closes: P22, P79, P80
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), podrollout.ts 100.0% (61/61), podwatch.ts 100.0% (45/45), notice-words.ts 100.0% (6/6), pods-i18n.ts 100.0% (7/7), Pods.tsx 100.0% (91/91), Rollouts.tsx 98.1% (52/53); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
