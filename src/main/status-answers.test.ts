@@ -432,8 +432,8 @@ describe('answers', () => {
     for (const at of [20, 21]) {
       wait(ws.session, { at, kind: 'turn-end', text: 'Se ha parado: has llegado al límite de Claude', why: 'limit' })
       await status.refresh()
+      expect(notify.mock.calls.map((c) => c.slice(1))).toEqual([['ask', 'Se ha parado por un error'], ['ask', 'Se ha parado: has llegado al límite de Claude']])
     }
-    expect(notify.mock.calls.map((c) => c.slice(1))).toEqual([['ask', 'Se ha parado por un error'], ['ask', 'Se ha parado: has llegado al límite de Claude']])
   }, 30_000)
 
   it('a done agent waits for its subagents too', async () => {
