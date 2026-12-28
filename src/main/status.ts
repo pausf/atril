@@ -111,7 +111,9 @@ const isAnswered = (session: string, file: HookFile): boolean => {
 /** W1685: Claude ended the turn, and nothing goes on by itself. */
 const failureOf = (file: HookFile): ClaudeFailure | undefined => (['limit', 'login', 'failed'] as const).find((w) => w === file.why)
 
-export const failedBy = async (session: string): Promise<ClaudeFailure | undefined> => failureOf(await hookFile(session))
+export async function failedBy(session: string): Promise<ClaudeFailure | undefined> {
+  return failureOf(await hookFile(session))
+}
 
 /** W199: an end of turn, or done, while one of its subagents still runs is not a wait yet. */
 async function behindSubagent(session: string, file: HookFile): Promise<boolean> {
