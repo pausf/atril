@@ -934,6 +934,10 @@ In the card of the subagents and in their tab, a subagent that works has a sign 
 - The line under the message box, outside its border, has the model and the effort at one end and a grey icon at the other.
 - Pressing the icon says how full the conversation is and lets the person compact it; the same on the phone.
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- The message box says all it holds, the microphone among it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1983,6 +1987,10 @@ Out: the sidebar, that already has the worktrees under their work (W1695); the b
 - In: the selected work's line on the Mac; the conversation of a work on the phone.
 - Out: the rows and the cards of «All», that say it from 70 % and 90 % (W914, W1167); changing the model from the phone; what to keep in mind while compacting.
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- In: W1485's list. Out: anything else of the box.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2824,6 +2832,10 @@ its ceiling of lines.
 ### Compact from an icon (compact-icon, 28 dic 2026)
 
 - What «Compact» does and when it refuses is main's (W913). The MCP already has it (`compact_work`, `work_context`).
+
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- Nothing.
 
 ## Prior decisions
 
@@ -6928,6 +6940,10 @@ After the cold reading, all (assumed):
 - Q: (spec-reviewer) what does the phone say with nothing chosen, or in a work that only reads? → A: what the Mac's chip shows: «Default» with nothing chosen, and nothing in a review, that has no chip. Not its «from its next turn» (assumed)
 - Q: (spec-reviewer) and when a question hides the phone's box? → A: the line goes with it (assumed)
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- What the microphone does is `dictation`'s.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8824,7 +8840,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
 - **W1484** While the window is narrower than 1240 px, a screen other than Trabajo shall take the whole width beside the rail.
   Proof: src/renderer/look.test.ts a narrow window gives another screen all its width
-- **W1485** The message box shall hold, inside one border, the text field, what goes with the message, «Add files» and a round button named «Send», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). Under that border, one line shall hold the saved requests, «Turn into a task» in a conversation with the project, the model and the effort, and W1475's icon at its right end. One test holds every clause.
+- **W1485** The message box shall hold, inside one border, the text field, what goes with the message, «Add files», «Dictate» (DC5) and a round button named «Send», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). Under that border, one line shall hold the saved requests, «Turn into a task» in a conversation with the project, the model and the effort, and W1475's icon at its right end. One test holds every clause.
   Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
 - **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
   Proof: src/renderer/radar.test.ts clashes are told in the work header

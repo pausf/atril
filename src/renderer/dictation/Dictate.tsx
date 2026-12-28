@@ -95,7 +95,7 @@ export function useDictate(work: string, takes: boolean, box: RefObject<HTMLText
       models && <Choose models={models} onClose={close} />
     ) : phase.is === 'listening' ? (
       <Listening to={phase.to} onDone={() => void done(phase.to)} onDiscard={close} />
-    ) : phase.is === 'writing' && (
+    ) : (
       <Panel key="writing" title={t('Writing it down…')} onEscape={close}>
         <div className="dict-act">
           <button type="button" className="btn" autoFocus onClick={close}>
