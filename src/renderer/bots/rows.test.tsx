@@ -86,9 +86,10 @@ it('the one that waits to be made is at the end', async () => {
   const { user, set } = await open({ state: 'ok', bots: [bot('Ada')], next })
   await waitFor(() => expect(side()).not.toBeNull())
   expect(within(side()!).getAllByRole('button').map((e) => e.textContent)).toEqual(['', 'Ada', 'LinceAún no está en OpenBot'])
+  expect([within(side()!).getByRole('button', { name: 'Nuevo bot' }).title, row('Lince').querySelector('small')!.className]).toEqual(['Nuevo bot', ''])
   expect(row('Lince').querySelector('.bot-face svg')!.getAttribute('class')).toBe('face-violet')
   await set({ state: 'ok', bots: [bot('Ada'), bot('Uno')], next: { ...next, is: { id: 'uno', name: 'Uno' } } })
-  expect(row('Lince').textContent).toBe('Lince¿Es este?')
+  expect([row('Lince').textContent, row('Lince').querySelector('small')!.className]).toEqual(['Lince¿Es este?', 'waits'])
   // To «Bots», on what is left to do for it.
   await user.click(row('Lince'))
   expect(screen.getByRole('dialog', { name: 'Lo que falta para Lince' })).toBeTruthy()

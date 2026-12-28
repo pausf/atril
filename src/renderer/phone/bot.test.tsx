@@ -150,12 +150,14 @@ it('a bot is asked for from the phone', async () => {
   expect(faces()).toEqual([expect.stringContaining('Ada'), 'Nuevo bot'])
   await press('Nuevo bot')
   const sheet = (): HTMLElement => screen.getByRole('dialog')
+  expect([sheet().tabIndex, document.activeElement]).toEqual([-1, sheet()])
   expect(sheet().getAttribute('aria-labelledby') && within(sheet()).getByRole('heading').textContent).toBe('Nuevo bot')
   // What is behind stays there.
   expect(title()).toBe('Todo al día')
   mac['bot-guess'] = { ok: { label: 'Cobros', icon: 'coins' } }
   type('Nombre', 'Lince')
   type('Qué quieres que haga', LYNX.text)
+  expect(['draft new bot name', 'draft new bot'].map((k) => localStorage.getItem(k))).toEqual(['Lince', LYNX.text])
   await act(async () => void fireEvent.blur(screen.getByLabelText('Qué quieres que haga')))
   expect([calls('bot-guess'), screen.getByLabelText<HTMLInputElement>('De qué se encarga').value]).toEqual([[[LYNX.text]], 'Cobros'])
   // What was written is there after going back, by the phone's own gesture or beside the sheet.
@@ -173,9 +175,14 @@ it('a bot is asked for from the phone', async () => {
   mac['bot-new'] = { ok: { error: 'OpenBot no está en este Mac: instálalo primero.' } }
   await press('Crear bot')
   expect([alerts(), calls('bot-new')]).toEqual([['OpenBot no está en este Mac: instálalo primero.'], [[{ name: 'Lince', text: LYNX.text, face: expect.any(Object) }]]])
-  mac['bot-new'] = { ok: { ok: true } }
-  mac['now'] = now({ bots: [ada], asks: true, next: LYNX })
+  // While it is on its way, nothing is said of the one before.
+  let done: (s: Said<unknown>) => void = () => undefined
+  mac['bot-new'] = () => new Promise((r) => (done = r))
   await press('Crear bot')
+  expect(document.querySelector('.ph-why')!.textContent).toBe('')
+  mac['now'] = now({ bots: [ada], asks: true, next: LYNX })
+  done({ ok: { ok: true } })
+  await settled()
   // At once, without waiting for the next look.
   expect(within(sheet()).getByRole('heading').textContent).toBe('Lo que falta para Lince')
   expect([...sheet().querySelectorAll('li > b')].map((b) => b.textContent)).toEqual(['Créalo en OpenBot con este nombre', 'Pega sus instrucciones: están copiadas en tu Mac', 'Deja entrar a Atril'])
@@ -197,6 +204,14 @@ it('a bot is asked for from the phone', async () => {
   mac['now'] = now({ bots: [ada], asks: true })
   await press('Olvidarlo')
   expect([calls('bot-forget').length, screen.queryByRole('dialog'), title()]).toEqual([2, null, 'Todo al día'])
+})
+
+it('the sheet of a new bot is there before the Mac answers', async () => {
+  history.replaceState({ newBot: true }, '')
+  mac = { now: { silent: true } }
+  render(<Phone />)
+  await settled()
+  expect(within(screen.getByRole('dialog')).getByRole('heading').textContent).toBe('Nuevo bot')
 })
 
 it('a new bot is offered alone, or not at all', async () => {
