@@ -40,14 +40,15 @@ interface Pair {
 }
 type Compared = { at: string; back: boolean; other: boolean; pairs: Pair[]; images: { name: string; from: string; to: string }[] }
 
-const imageOf = (image: string): Image => {
+function imageOf(image: string): Image {
   const [, path = '', tag = '', digest = ''] = /^([^@]*?)(?::([^:/@]+))?(?:@(?:\w+:)?(\w+))?$/.exec(image) ?? []
   return { name: path.slice(path.lastIndexOf('/') + 1), tag, digest: digest.slice(0, 12) }
 }
 
 /** The same whatever the order of its keys. */
-const canon = (v: unknown): string =>
-  JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x))
+function canon(v: unknown): string {
+  return JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x))
+}
 
 /** What is left of a template without its images, and without what no person changed. */
 function rest({ metadata, spec }: Template): string {
@@ -82,7 +83,7 @@ export function compare(items: ReplicaSet[], deployment: string): Compared | nul
 }
 
 /** P55: the commit that a tag ends in, if it does. */
-const commitIn = (tag: string): string | undefined => {
+function commitIn(tag: string): string | undefined {
   const hex = /(?:^|[-._])([0-9a-f]{7,40})$/.exec(tag)?.[1]
   return hex && /\d/.test(hex) && /[a-f]/.test(hex) ? hex : undefined
 }
