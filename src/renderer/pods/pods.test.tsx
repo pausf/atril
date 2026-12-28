@@ -409,12 +409,12 @@ it('what is watched is always in sight', async () => {
   expect(names('pay')).toEqual(['d', '2 bien · 1 terminado'])
   // Marked from outside, the window knows.
   const heard = vi.mocked(window.atril.pods.onWatched).mock.lastCall![0]
-  act(() => heard([thing('b'), thing('c'), { ...thing('a'), cluster: 'other' }]))
+  act(() => heard({ things: [thing('b'), thing('c'), { ...thing('a'), cluster: 'other' }], why: false }))
   expect([names('pay'), names('buy')]).toEqual([['d', 'b', '1 bien · 1 terminado'], ['1 bien']])
   await user.click(screen.getByRole('button', { name: '1 bien · 1 terminado' }))
   expect(names('pay')).toEqual(['d', 'b', '1 bien · 1 terminado', 'a', 'c'])
   // One marked with the keyboard changes place, and the keyboard goes with it.
-  vi.mocked(window.atril.pods.watch).mockImplementation(async (x, on) => (on ? [thing('b'), x] : [thing('b')]))
+  vi.mocked(window.atril.pods.watch).mockImplementation(async (x, on) => ({ things: on ? [thing('b'), x] : [thing('b')], why: false }))
   const bot = within(screen.getByRole('region', { name: 'pay' })).getByRole('button', { name: 'Vigilar a' })
   act(() => bot.focus())
   await user.keyboard('{Enter}')
@@ -436,7 +436,7 @@ it('what is watched and has no pods can be unmarked', async () => {
     vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
     if (list instanceof Error) vi.mocked(pods.clusters).mockResolvedValue({ trouble: 'no-cluster', detail: '' })
     else vi.mocked(pods.list).mockResolvedValue(list)
-    vi.mocked(pods.watched).mockResolvedValue(watched)
+    vi.mocked(pods.watched).mockResolvedValue({ things: watched, why: false })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: /^Pods/ }))
   }
@@ -478,8 +478,8 @@ it('what was unmarked stays once, and nothing is said before reading', async () 
   const { user, lists, clusters } = await boot()
   const heard = vi.mocked(window.atril.pods.onWatched).mock.lastCall![0]
   let on = [thing('one'), thing('two'), { ...thing('old'), cluster: 'gone' }]
-  act(() => heard(on))
-  vi.mocked(window.atril.pods.watch).mockImplementation(async (x, yes) => (on = yes ? [...on, x] : on.filter((o) => o.of !== x.of)))
+  act(() => heard({ things: on, why: false }))
+  vi.mocked(window.atril.pods.watch).mockImplementation(async (x, yes) => ({ things: (on = yes ? [...on, x] : on.filter((o) => o.of !== x.of)), why: false }))
   const turn = async (name: string): Promise<void> => {
     const was = screen.getByRole('button', { name: `Vigilar ${name}` }).getAttribute('aria-pressed')
     await user.click(screen.getByRole('button', { name: `Vigilar ${name}` }))
@@ -493,7 +493,7 @@ it('what was unmarked stays once, and nothing is said before reading', async () 
   // Read again from nothing: neither what has no pods nor what is gone is known yet.
   await user.click(screen.getByRole('button', { name: 'Trabajo' }))
   on = [thing('one'), { ...thing('old'), cluster: 'gone' }]
-  vi.mocked(window.atril.pods.watched).mockResolvedValue(on)
+  vi.mocked(window.atril.pods.watched).mockResolvedValue({ things: on, why: false })
   let clustersCome!: (c: Clusters) => void
   clusters.mockReturnValue(new Promise((r) => (clustersCome = r)))
   lists.mockReturnValue(new Promise(() => undefined))

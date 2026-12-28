@@ -20,6 +20,12 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - What I watch is always in sight in the list, well or not.
 - Another AI can see what is watched, and mark or unmark it.
 
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- With a pod down in front of me, one press tells me what it looks like and where to look first, in my language.
+- With the switch on, the notice of a fall gets that by itself a little later, and I read it without opening anything.
+- If Claude cannot be asked or does not know, it says so and the last lines are still there.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -33,6 +39,12 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
 In: marking and unmarking; looking with another screen in view; the notice of a fall and that of not being able to look; its row in Settings; MCP.
 
 Out: Claude or a bot looking into why, latency and charts (next changes); watching with Atril closed, which closing its window does; telling that one namespace of a cluster cannot be read while another can, for the screen says it on opening it; telling that something has no pods, for somebody may have put it to 0 on purpose; how notices are grouped; a whole namespace at one press.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+In: one pod at a time; by hand and by itself for what is watched; through MCP too.
+
+Out: any change to a cluster, also proposed as a button; asking Claude about a pod that is well; following it with more questions (a conversation is a work); looking by itself at what is not watched; charts and what is normal (next change); another model.
 
 ## Constraints
 
@@ -51,6 +63,13 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
 - What the window or MCP sends is checked before it is used (P2).
 - To disk go, in place of what pods-see forbade, the names of the cluster, the namespace and what is marked, and in a notice those and the reason by its name; never kubectl's words, a line of a log or an address.
 - No Claude call.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- No tool goes with the question: `--tools ''` for those of Claude Code and `--strict-mcp-config` for the servers the person has, which the first does not take away.
+- What a pod says is somebody else's text and may try to give orders: the answer is shown as plain text and nothing is done with it.
+- No line of a log goes to a file of Atril's, nor to its diagnostics. The answer does, in the notice, blanked as the question: it amends the constraint of pods-watch, for it may quote a line.
+- One question at a time; each with a limit of 60 s.
 
 ## Prior decisions
 
@@ -108,6 +127,32 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
 - Q: and what has no pods? → A: it has its row all the same, with the bot, so that it can be unmarked; it is not a fall (assumed)
 - Q: two falls within two minutes? → A: they are grouped as every notice, and that press opens Notices (W189 stands) (assumed)
 - Q: does it need permission through MCP? → A: no: it changes nothing in the cluster and is undone the same way (assumed)
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- Claude reads what Atril gives it and has no tool: read only by construction and not by asking it to (the person, 2026-12-25: «que no haga nada solo lectura»).
+- It is the one automatic call to Claude of Atril's. It looks by itself only at a fall of something watched, once, with the switch on; there is no cap a day (the person, 2026-12-25 and 26).
+- The switch comes off: what a pod says leaves the Mac only when somebody has said so (assumed, 2026-12-27).
+- Blanking is by shape and will miss a secret with the shape of a word. Ceiling: a team that cannot send its logs keeps the switch off (assumed, 2026-12-27).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Claude Code with `kubectl` allowed for reading only | a list of allowed commands is a promise; no tool is a fact. And it would spend many turns |
+| holding the notice until the answer comes | being told matters more than being told why: it may take a minute |
+| an OpenBot routine | it needs OpenBot installed, and a model of its own |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: how is it made sure that it changes nothing? → A: it is given no tool: Atril reads, with the closed list of pods-see, and Claude gets the text and answers with text (assumed)
+- Q: which model? → A: Haiku, as «Que Claude me pregunte» does (assumed)
+- Q: when does it look by itself? → A: when something watched falls, once per fall, and only with the switch «Claude mira por qué» on; it comes off, for what a pod says leaves the Mac, and somebody has to say yes to that once (assumed)
+- Q: is there a cap a day? → A: no (the person, 2026-12-25)
+- Q: and what a log carries that should not leave? → A: what looks like a key, a password, a token, an email or a person's folder is blanked before; the button says that the lines are sent to Claude (assumed)
+- Q: and when another AI asks? → A: the band asks the person each time, saying that the lines go to Claude; turning the switch on asks too, turning it off does not (assumed)
+- Q: and the rule «no automatic Claude calls» of this repository? → A: this is its exception, written in the decisions of `pods` and not in `CLAUDE.md`, which is the person's to change: what the person turns on (assumed)
+- Q: is it kept? → A: on the notice, for a fall that was told; one asked by hand, while the screen is open (assumed)
 
 ## Task breakdown
 
@@ -187,3 +232,31 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
   Proof: src/main/mcp/tools.test.ts another AI sees what is watched
 - **P31** Through MCP, `watch_pod` shall mark or unmark, as the tools that act without the band that asks: only where the person lets other AIs do things (MC13).
   Proof: src/main/mcp/tools.test.ts another AI marks what is watched
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- **P32** When asked why a pod is down, main shall read that pod again by its namespace and name, then its detail (P6), and ask Haiku, with no tool, none of the person's MCP servers and no session kept, with its state, its reason, its restarts, its events and its last lines, and answer `{ looks, first }`: what it looks like and what to look at first, in the person's language, each made one line and cut to 300 characters.
+  Proof: src/main/podwhy.test.ts Claude is asked with what the pod said and no tool
+- **P33** Before it goes, main shall blank in the lines, the events and the answer: the tokens known by their first letters or by the word before them, as a crash report does, the value of whatever is named as a key, token, password, secret or authorization, the password of an address, the emails and the person's folder; and shall leave the other addresses, paths and quotes, which say why. Of the lines it shall send the last 8,000 characters and of the events the last 4,000.
+  Proof: src/main/podwhy.test.ts what looks like a secret does not leave
+- **P34** If the pod is gone or no longer down, has neither lines nor events, or neither could be read, then main shall not ask Claude and shall say which.
+  Proof: src/main/podwhy.test.ts with nothing to read Claude is not asked
+- **P35** If Claude fails, takes over 60 s or answers without the two sentences, then main shall answer with a fixed sentence and a code, never with its output.
+  Proof: src/main/podwhy.test.ts a Claude that fails says so
+- **P36** While one question is out, main shall make the next wait for it, and give the same pod asked meanwhile the one answer; once answered, asking again shall ask again.
+  Proof: src/main/podwhy.test.ts one question at a time
+- **P37** Where a pod is down, its detail shall have a button, «Que Claude mire por qué», that says that its last lines are sent to Claude; pressed, it shall say that it is looking, then what it looks like and what to look at first as plain text, or why it could not with «Volver a intentar»; an answer shall stay with its pod while the screen is open, with «Volver a mirar» while it is down.
+  Proof: src/renderer/pods/why.test.tsx a press says why it is down
+  Proof: src/renderer/pods/why.test.tsx a failure can be tried again
+- **P38** Where something is watched, the «Pods» screen shall have a switch, «Claude mira por qué», off until pressed and kept in `pods-watch.json`, that says that what a pod says when it falls is sent to Claude.
+  Proof: src/main/podwatch.test.ts the switch is kept
+  Proof: src/renderer/pods/why.test.tsx the switch says what is sent
+- **P39** When something watched falls and its notice was filed, with the switch on, main shall ask once about the pod that P28 took as down, and put the answer and that pod's name on the notice; without an answer, or with the notice muted, it shall leave things as they were and not ask again for that fall; with the switch turned off before its turn comes, it shall not ask.
+  Proof: src/main/podwatch.test.ts a fall is looked at once
+  Proof: src/main/notices.test.ts why goes on the notice of its fall
+- **P40** The notice shall show under its words what it looks like; and the detail of the pod it is about, however it is opened and also if the answer comes with it open, shall show the whole answer with no new question, until that fall is over; the detail of another pod shall not.
+  Proof: src/renderer/pods/why.test.tsx the notice of a fall brings why
+- **P41** Through MCP, `why_pod` shall answer as P32, asking for permission with a band that says that the pod's lines go to Claude.
+  Proof: src/main/mcp/tools.test.ts another AI asks why a pod is down
+- **P42** Through MCP, `list_watched_pods` shall say too whether the switch is on, and `turn_pod_why` shall turn it, asking for permission only to turn it on.
+  Proof: src/main/mcp/tools.test.ts another AI turns the switch with permission

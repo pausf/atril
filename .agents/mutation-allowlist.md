@@ -439,3 +439,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/phone/ops.ts | EqualityOperator | cut <= 0 — the whole home is never at the end: it was taken out just before; an equivalent mutant
 - src/renderer/phone/Talk.tsx | ConditionalExpression | true — an event that ran nothing would read «!undefined», that nobody sends, and it counts the same before and after sending; an equivalent mutant
 - src/main/status.ts | ConditionalExpression | false — an agent at work whose file keeps the words of its last end of turn is working with a subagent or without; an equivalent mutant
+- src/renderer/pods/Pods.tsx | BooleanLiteral | true — the switch is not there until what is watched has been read, and its state comes with it; an equivalent mutant

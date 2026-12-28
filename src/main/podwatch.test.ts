@@ -38,13 +38,23 @@ const one = (of: string, how: How, born = '2026-12-26T10:00:00Z') => {
   }
 }
 
+const WHY = { looks: 'Falta DB_POOL_MAX.', first: 'Mira su configuración.' }
 /** What each namespace holds, or why it cannot be read. */
 function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   vi.setSystemTime(Date.parse('2026-12-26T10:00:30Z'))
   const asked: string[] = []
   let slow: Promise<void> | undefined
-  const run: Runner = async (_cmd, args): Promise<RunResult> => {
+  const claude: string[] = []
+  const run: Runner = async (cmd, args, opts): Promise<RunResult> => {
     const line = args.join(' ')
+    if (cmd === 'claude') {
+      claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
+      await held
+      const said = claudeSays()
+      return { code: said ? 0 : 1, stdout: JSON.stringify({ structured_output: said }), stderr: '' }
+    }
+    if (line.startsWith('logs')) return { code: 0, stdout: 'DB_POOL_MAX is required', stderr: '' }
+    if (line.startsWith('get events')) return { code: 0, stdout: '{"items":[]}', stderr: '' }
     if (line === 'config current-context') return { code: 0, stdout: 'shop\n', stderr: '' }
     if (line === 'config get-contexts -o name') return { code: 0, stdout: 'shop\nother\n', stderr: '' }
     const at = `${/--context=(\S+)/.exec(line)![1]}/${/--namespace=(\S+)/.exec(line)![1]}`
@@ -53,11 +63,15 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     const there = pods[at] ?? []
     return typeof there === 'string' ? { code: 1, stdout: '', stderr: there } : { code: 0, stdout: JSON.stringify({ items: there }), stderr: '' }
   }
+  let claudeSays = (): object | null => WHY
+  let muted = false
+  let held: Promise<void> | undefined
+  const explained: unknown[][] = []
   const told: PodNews[] = []
   const over: object[] = []
   const changed = vi.fn()
   const handlers: Record<string, (e: unknown, ...a: unknown[]) => unknown> = {}
-  const begin = () => startPodWatch({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, { run, tell: async (n) => told.push(n), over: async (o) => over.push(o), changed })
+  const begin = () => startPodWatch({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, { run, tell: async (n) => (told.push(n), muted ? [] : [{ id: `n${told.length}` }]), explain: async (...a) => explained.push(a), over: async (o) => over.push(o), changed })
   let watch = begin()
   return {
     pods,
@@ -66,8 +80,19 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     over,
     changed,
     handlers,
-    watch: (thing: unknown, on: unknown = true) => watch.set(thing, on),
-    list: () => watch.list(),
+    watch: async (thing: unknown, on: unknown = true) => (await watch.set(thing, on)).things,
+    list: async () => (await watch.list()).things,
+    look: (on: unknown = true) => watch.turnWhy(on),
+    now: () => watch.list(),
+    claude,
+    holdClaude: () => {
+      let go = (): void => undefined
+      held = new Promise((r) => (go = r))
+      return () => ((held = undefined), go())
+    },
+    explained,
+    says: (f: () => object | null) => void (claudeSays = f),
+    mute: () => void (muted = true),
     rounds: async (n = 1): Promise<void> => {
       for (let i = 0; i < n; i++) {
         await vi.advanceTimersByTimeAsync(30_000)
@@ -91,14 +116,14 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
 it('what is marked is kept once', async () => {
   const s = set()
   expect(await s.list()).toEqual([])
-  expect(await s.handlers['atril:pods:watch']!(null, { ...API, more: 'x' }, true)).toEqual([API])
+  expect(await s.handlers['atril:pods:watch']!(null, { ...API, more: 'x' }, true)).toEqual({ things: [API], why: false })
   expect(await s.watch(API)).toEqual([API])
   // The same name of another kind, namespace or cluster is another thing.
   const others = [{ ...API, of: 'StatefulSet/api' }, { ...API, ns: 'buy' }, { ...API, cluster: 'other' }]
   for (const o of others) await s.watch(o)
-  expect(s.changed).toHaveBeenLastCalledWith([API, ...others])
+  expect(s.changed).toHaveBeenLastCalledWith({ things: [API, ...others], why: false })
   s.again()
-  expect(await s.handlers['atril:pods:watched']!(null)).toEqual([API, ...others])
+  expect(await s.handlers['atril:pods:watched']!(null)).toEqual({ things: [API, ...others], why: false })
   await vi.waitFor(() => expect(kept()).toEqual({ things: [API, ...others], deaf: [] }))
   // Two at once are both kept.
   await Promise.all([s.watch(WEB), s.watch(API, false)])
@@ -359,4 +384,86 @@ it('what was unmarked while another cluster was asked is left alone', async () =
   await s.rounds(12)
   expect(s.told).toEqual([])
   expect(s.asked.every((x) => x.includes('--context=shop'))).toBe(true)
+})
+
+it('the switch is kept', async () => {
+  const s = set()
+  await s.watch(API)
+  expect((await s.now()).why).toBe(false)
+  const on = { things: [API], why: true }
+  expect(await s.handlers['atril:pods:turn-why']!(null, true)).toEqual(on)
+  expect(s.changed).toHaveBeenLastCalledWith(on)
+  s.again()
+  expect(await s.now()).toEqual(on)
+  expect(await s.watch(WEB)).toEqual([API, WEB])
+  expect((await s.now()).why).toBe(true)
+  // One that cannot be written stays as it was.
+  process.env['ATRIL_HOME'] = join(home, 'pods-watch.json')
+  await expect(s.look(false)).rejects.toThrow()
+  expect((await s.now()).why).toBe(true)
+  process.env['ATRIL_HOME'] = home
+  // Only a yes turns it on.
+  expect((await s.look('yes')).why).toBe(false)
+  process.env['ATRIL_HOME'] = join(home, 'pods-watch.json')
+  await expect(s.look()).rejects.toThrow()
+  process.env['ATRIL_HOME'] = home
+  expect((await s.now()).why).toBe(false)
+  s.again()
+  expect((await s.now()).why).toBe(false)
+})
+
+it('a fall is looked at once', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'well')], 'shop/buy': [one('StatefulSet/web', 'well')] })
+  const fall = async (at: string, of: string): Promise<string> => {
+    s.pods[at] = [one(of, 'well')]
+    await s.rounds()
+    const pod = one(of, 'down')
+    s.pods[at] = [pod]
+    await s.rounds(3)
+    return pod.metadata.name
+  }
+  await s.watch(API)
+  await s.watch(WEB)
+  await fall('shop/pay', API.of)
+  expect([s.told.length, s.claude]).toEqual([1, []])
+  await s.look()
+  // What was already down is not looked at.
+  await s.rounds(2)
+  expect(s.claude).toEqual([])
+  const name = await fall('shop/pay', API.of)
+  expect([s.claude, s.explained]).toEqual([[name], [['n2', name, WHY]]])
+  // Without an answer its notice stays, and it is not asked again.
+  s.says(() => null)
+  await fall('shop/buy', WEB.of)
+  expect([s.told.length, s.claude.length, s.explained.length]).toEqual([3, 2, 1])
+  // Turned off while another is being asked, the one that waits does not go.
+  s.says(() => WHY)
+  const letGo = s.holdClaude()
+  s.pods['shop/pay'] = [one(API.of, 'well')]
+  s.pods['shop/buy'] = [one(WEB.of, 'well')]
+  await s.rounds()
+  s.pods['shop/pay'] = [one(API.of, 'down')]
+  s.pods['shop/buy'] = [one(WEB.of, 'down')]
+  await s.rounds(2)
+  await s.look(false)
+  letGo()
+  await s.rounds()
+  expect([s.told.length, s.claude.length, s.explained.length]).toEqual([5, 3, 2])
+  // One that is well again before the answer comes keeps it as past.
+  await s.look()
+  const go = s.holdClaude()
+  const late = await fall('shop/pay', API.of)
+  s.pods['shop/pay'] = [one(API.of, 'well')]
+  await s.rounds()
+  go()
+  await s.rounds()
+  expect([s.claude.at(-1), s.explained.at(-1)]).toEqual([late, ['n6', '', WHY]])
+  // Muted, there is no notice to put it on.
+  s.mute()
+  await fall('shop/pay', API.of)
+  expect([s.told.length, s.claude.length]).toEqual([7, 4])
+  // Asked by the person, the switch says nothing about it.
+  await s.look(false)
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', late)).toEqual(WHY)
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', '--all')).toMatchObject({ detail: 'argument' })
 })

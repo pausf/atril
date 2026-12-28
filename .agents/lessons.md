@@ -2933,6 +2933,24 @@ Class: nit · rare · sticks
 
 Going back after a failed write put the whole list back, with what another had just failed to add. Each undoes only its own.
 Check: src/main/podwatch.test.ts «two that cannot be written are both refused»
+
+## 2026-12-27 · pods-why · 6→7
+Class: blocks · sometimes · sticks
+
+What blanks secrets was proved with the shapes its writer had in mind: a quote with a backslash, an arrow, a flag and a password with `@` went out whole. A rule like that is tried with how programs really print, not with how it was written.
+Check: src/main/podwhy.test.ts «what looks like a secret does not leave»
+
+## 2026-12-27 · pods-why · 6→7
+Class: should-fix · sometimes · sticks
+
+An answer about one fall was looked up by the name of the pod, which outlives it, and was shown at the next. What is said of an event is tied to the event and let go when it ends.
+Check: src/main/notices.test.ts «why goes on the notice of its fall»
+
+## 2026-12-27 · pods-why · 6→7
+Class: should-fix · sometimes · sticks
+
+«Not read» and «read, and empty» were made the same empty text, and the person was told that the pod was silent.
+Check: src/main/podwhy.test.ts «with nothing to read Claude is not asked»
 ## 2026-12-27 · terminal-helper · 6→7
 Class: blocks · always · sticks
 

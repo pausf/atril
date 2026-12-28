@@ -433,6 +433,32 @@ describe('agent notices', () => {
     expect(await read()).toEqual([deaf!.id, n!.id])
   })
 
+  it('why goes on the notice of its fall', async () => {
+    const store = createNotices()
+    const api = { cluster: 'shop', ns: 'pay', of: 'Deployment/api' }
+    const why = { looks: 'Falta DB_POOL_MAX.', first: 'Mira su configuración.' }
+    const [older] = await store.onPod({ ...api, reason: 'OOMKilled' })
+    const [last] = await store.onPod({ ...api, reason: 'CrashLoopBackOff' })
+    for (const o of [{ ...api, of: 'StatefulSet/api' }, { ...api, ns: 'buy' }, { ...api, cluster: 'other' }]) await store.onPod({ ...o, reason: '' })
+    await store.podWhy(last!.id, 'api-1', why)
+    expect((await store.list()).filter((n) => n.vars!['looks'])).toEqual([{ ...last, vars: { ...last!.vars, pod: 'api-1', ...why } }])
+    expect((await store.list()).at(-1)).toEqual(older)
+    // One whose notice is gone changes nothing.
+    const before = await store.list()
+    await store.podWhy('gone', 'x', why)
+    expect(await store.list()).toEqual(before)
+    // It is of its pod until it is well or falls again; the words stay.
+    const pods = async () => (await store.list()).filter((n) => n.vars!['looks']).map((n) => n.vars!['pod'])
+    await store.podWell({ ...api, ns: 'buy' })
+    expect(await pods()).toEqual(['api-1'])
+    await store.markRead('all')
+    await store.podWell(api)
+    expect(await pods()).toEqual([''])
+    await store.podWhy(last!.id, 'api-1', why)
+    const [next] = await store.onPod({ ...api, reason: '' })
+    expect([await pods(), next!.vars]).toEqual([[''], { ...api, reason: '' }])
+  })
+
   it('a bot leaves its notice', async () => {
     const [n] = await createNotices().onBot({ id: 'b1', name: 'Ada' }, '¿Cuál?')
     expect(n).toMatchObject({ kind: 'bot', title: 'Ada', detail: '¿Cuál?', vars: { bot: 'b1' }, read: false })

@@ -113,7 +113,7 @@ export const LOOKS: Tool[] = [
   tool('bot_instructions', 'bots:instructions', 'The instructions of a bot.', { bot: BOT }),
   tool('list_clusters', 'pods:clusters', "The person's Kubernetes clusters."),
   tool('list_pods', 'pods:list', 'The pods of a cluster: which are down, why and since when.', { cluster: CLUSTER }),
-  tool('list_watched_pods', 'pods:watched', 'What is watched in the clusters: the person is told when it goes down.'),
+  tool('list_watched_pods', 'pods:watched', 'What is watched in the clusters, and whether Claude looks into why it falls: the person is told when it goes down.'),
   tool('read_pod', 'pods:detail', 'The last lines of a pod and what happened to it.', {
     cluster: CLUSTER,
     pod: {
@@ -358,6 +358,8 @@ export const ACTS: Tool[] = [
     thing: shape('What', { cluster: CLUSTER, ns: text('Its namespace'), of: text('Its `of` in list_pods') }, ['cluster', 'ns', 'of']),
     on: bool('Whether to watch it')
   }),
+  ask('Send the last lines of a pod to Claude', 'why_pod', 'pods:why', 'Asks Claude why a pod is down, with its last lines and what happened to it.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name in list_pods') }),
+  { ...ask('Send to Claude what a watched pod says when it goes down', 'turn_pod_why', 'pods:turn-why', 'Whether Claude looks into why by itself when something watched goes down.', { on: bool('Whether it looks') }), when: (args) => args['on'] === true },
   act('mark_read', 'notices:markRead', 'Marks notices as read.', { notices: { type: 'array', items: { type: 'string' }, description: 'Their ids' } }),
   act('try_notice', 'notify:test', 'Shows a notice on the Mac, to try it.', { kind: maybe(text('Its kind, as notice_settings gives it')) }),
   ask('Change which notices reach the Mac', 'set_notices', 'notify:set', 'Changes which notices reach the Mac, and when.', { to: { type: 'object', description: 'What changes, as notice_settings gives it', properties: {}, additionalProperties: true } }),

@@ -39,11 +39,15 @@ type Rule = [RegExp, string | ((m: string) => string)]
 
 // Order matters: tokens before addresses (a token may ride in a URL), addresses before paths.
 // Every `+` run that a later part must follow starts only at a run boundary (lookbehind), so each rule stays linear.
-const RULES: Rule[] = [
+/** P33: what is a secret by its shape, wherever it is. */
+export const TOKENS: Rule[] = [
   [/gh[pousr]_[A-Za-z0-9]+|github_pat_\w+|glpat-[\w-]+|xox[a-z]-[\w-]+|sk-ant-[\w-]+|AKIA[0-9A-Z]{12,}/g, '<token>'],
   [/(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '<token>'],
   [/\bAuthorization:[ \t]*\S+[ \t]+[^\s'"]+/gi, '<token>'],
-  [/\b(?:Bearer|Basic)\s+[^\s'"]+/g, '<token>'],
+  [/\b(?:Bearer|Basic)\s+[^\s'"]+/g, '<token>']
+]
+const RULES: Rule[] = [
+  ...TOKENS,
   [/(?:token|password|passwd|secret|api_key|apikey)=[^\s&'"]+/gi, '<token>'],
   // Long base64 or hex runs; a digit inside keeps long identifiers out.
   [/[A-Za-z0-9+=_-]{32,}/g, (m) => (/\d/.test(m) ? '<token>' : m)],

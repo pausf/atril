@@ -64,7 +64,7 @@ Each agent is a real Claude Code session in tmux: it goes on if you close Atril,
 - **Tasks and board.** Start from a Jira task, from an idea of your own, or from a project you open from disk, GitHub or GitLab. The board shows every task in four columns.
 - **Merge requests.** GitHub and GitLab together: what waits for you, threads, checks, code, a score of how critical each one is, review drafts, and merging.
 - **QA.** Each work's criteria tried in a browser, an iOS simulator or an Android emulator, with its screenshots.
-- **Pods.** What is down in a Kubernetes cluster and what it last said. Atril only reads: it changes nothing in the cluster.
+- **Pods.** What is down in a Kubernetes cluster and what it last said. Atril tells you when one that you watch falls and, if you want, Claude looks at why. It only reads: it changes nothing in the cluster.
 - **Automations and bots.** Routines that run at their time, and your [OpenBot](https://openbot.run) bots if you have it installed, each with what it takes care of at a glance; say what you want a new one for and Atril gets it ready.
 - **Skills.** Read, turn on and off, edit and install the Claude Code skills, commands and plugins on your Mac.
 - **Dictation.** Say a message instead of typing it. The voice is turned into text on your Mac, with a model that you choose and download once.

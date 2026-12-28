@@ -66,6 +66,10 @@ From the sofa one sees whether something is down, whether the tests pass and how
 
 - A turn that Claude failed is read on the phone as what it is, once, with what can be done from there.
 
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- Away from the Mac, the notice of a fall says why too.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -142,6 +146,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 ### When Claude itself stops (api-stop, 28 dic 2026)
 
 - In: the wait of W1684 in the home and in a conversation. Out: signing in to Claude from the phone.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- In: the list of notices of the phone. Out: asking Claude from the phone to look into a pod.
 
 ## Constraints
 
@@ -231,6 +239,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 ### When Claude itself stops (api-stop, 28 dic 2026)
 
 - What opens a program on the Mac is not asked for from the phone.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- The answer goes as every other text of a notice: with no path of the Mac.
 
 ## Prior decisions
 
@@ -423,6 +435,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 ### When Claude itself stops (api-stop, 28 dic 2026)
 
 - The conversation says it, as on the Mac (W1687).
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- What the Mac shows below the notice (P40), the phone shows in the same line.
 
 ## Task breakdown
 
@@ -648,3 +664,8 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 
 - **PH68** While a wait has one of W1684's `why`, the phone shall say W1684's words, with «Go on», or for `login` that it is signed in from Atril, on the Mac; and in a conversation that ends with that event (PH67) only the event's card shall say it.
   Proof: src/renderer/phone/phone.test.tsx what happened in a conversation is said on the phone
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- **PH69** When a notice of a fall has what Claude saw in it (P38), the phone shall show it after the notice's own words.
+  Proof: src/main/phone/ops.test.ts the lists go without where things are

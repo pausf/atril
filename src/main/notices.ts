@@ -125,6 +125,14 @@ export interface NoticesDeps {
 
 type Work = { id: string; branch: string; repoId: string; title?: string; jiraKey?: string }
 type WorkKind = 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'qa' | 'radar'
+function ofPod(n: Notice, about: PodThing | { cluster: string }): boolean {
+  const { cluster, ns, of } = about as PodThing
+  return n.vars?.['cluster'] === cluster && n.vars['ns'] === ns && n.vars['of'] === of
+}
+/** P40: why it fell stays to be read, and is no longer of the pod that is down now. */
+function pastFall(n: Notice, about: PodThing | { cluster: string }): Notice {
+  return (ofPod(n, about) && n.vars!['pod'] ? { ...n, vars: { ...n.vars, pod: '' } } : n)
+}
 /** The notices a person answers by answering the agent (V11, V18, V21). */
 const ANSWERED = new Set<NoticeKind>(['ask', 'done', 'idle', 'stuck', 'agent'])
 /** V3: a work is named as the sidebar names it. */
@@ -223,12 +231,17 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     /** MC19: `title` is an English key, for the window and the Mac to say. */
     onLeave: ({ id, title }: Pick<Asked, 'id' | 'title'>): Promise<Notice[]> => change((s) => add(s, [{ kind: 'leave', title, vars: { asked: id } }])),
     /** P19, P21. */
-    onPod: (news: PodNews): Promise<Notice[]> => change((s) => add(s, [{ kind: 'pod', title: 'of' in news ? nameOf(news.of) : news.cluster, vars: { ...news } }])),
+    onPod: (news: PodNews): Promise<Notice[]> => change((s) => (s.items = s.items.map((n) => pastFall(n, news)), add(s, [{ kind: 'pod', title: 'of' in news ? nameOf(news.of) : news.cluster, vars: { ...news } }]))),
+    /** P39: why it fell, on the notice of its fall. */
+    podWhy: (id: string, pod: string, { looks, first }: { looks: string; first: string }): Promise<Notice[]> =>
+      change((s) => {
+        s.items = s.items.map((n) => (n.id === id ? { ...n, vars: { ...n.vars, pod, looks, first } } : n))
+        return s.items
+      }),
     /** P20, P21: it is well again, or read again. */
     podWell: (about: PodThing | { cluster: string }): Promise<Notice[]> =>
       change((s) => {
-        const { cluster, ns, of } = about as PodThing
-        s.items = s.items.map((n) => (n.vars?.['cluster'] === cluster && n.vars['ns'] === ns && n.vars['of'] === of ? { ...n, read: true } : n))
+        s.items = s.items.map((n) => (ofPod(n, about) ? { ...pastFall(n, about), read: true } : n))
         return s.items
       }),
     /** What no longer waits for the person has been seen. */
