@@ -146,6 +146,9 @@ A process per dictation, where a module in main would be shorter: it is what giv
 
 ## Checklist
 
-- [ ] a model is had, from Settings and from outside · Closes: DC1, DC2, DC3, DC11, DC13
-- [ ] what is said ends in the box · Closes: DC4, DC5, DC6, DC7, DC8, DC9, DC10
-- [ ] the packaged app may listen · Closes: DC12
+- [x] a model is had, from Settings and from outside · Closes: DC1, DC2, DC3, DC11, DC13
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: engine.ts 100.0% (16/16), hear.ts 98.5% (64/65), models.ts 100.0% (165/165), serve.ts 100.0% (47/47), tools.ts 100.0% (0/0), paths.ts 100.0% (2/2), permissions.ts 100.0% (31/31), ui.ts 100.0% (19/19), Composer.tsx 100.0% (11/11), Coming.tsx 100.0% (33/33), Dictate.tsx 98.9% (265/268), models.ts 97.0% (32/33), record.ts 100.0% (37/37), Dictation.tsx 100.0% (67/67), Settings.tsx 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] what is said ends in the box · Closes: DC4, DC5, DC6, DC7, DC8, DC9, DC10
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: engine.ts 100.0% (16/16), hear.ts 98.5% (64/65), models.ts 100.0% (165/165), serve.ts 100.0% (47/47), tools.ts 100.0% (0/0), paths.ts 100.0% (2/2), permissions.ts 100.0% (31/31), ui.ts 100.0% (19/19), Composer.tsx 100.0% (11/11), Coming.tsx 100.0% (33/33), Dictate.tsx 98.9% (265/268), models.ts 97.0% (32/33), record.ts 100.0% (37/37), Dictation.tsx 100.0% (67/67), Settings.tsx 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the packaged app may listen · Closes: DC12
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: engine.ts 100.0% (16/16), hear.ts 98.5% (64/65), models.ts 100.0% (165/165), serve.ts 100.0% (47/47), tools.ts 100.0% (0/0), paths.ts 100.0% (2/2), permissions.ts 100.0% (31/31), ui.ts 100.0% (19/19), Composer.tsx 100.0% (11/11), Coming.tsx 100.0% (33/33), Dictate.tsx 98.9% (265/268), models.ts 97.0% (32/33), record.ts 100.0% (37/37), Dictation.tsx 100.0% (67/67), Settings.tsx 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
