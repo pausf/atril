@@ -546,6 +546,15 @@ it('a deployment that gets stuck is told once', async () => {
   s.deploys['fails'] = 'Forbidden'
   await s.rounds(2)
   expect([s.told.length, s.over]).toEqual([1, []])
+  // And holds nothing of the rest of the round.
+  s.pods['shop/buy'] = [one('StatefulSet/web', 'well')]
+  await s.watch(WEB)
+  await s.rounds()
+  s.pods['shop/buy'] = [one('StatefulSet/web', 'down')]
+  await s.rounds()
+  expect(s.told.pop()).toMatchObject(WEB)
+  await s.watch(WEB, false)
+  expect(await s.handlers['atril:pods:rollouts']!(null, 'shop')).toEqual([])
   delete s.deploys['fails']
   s.deploys[AT] = 'going'
   await s.rounds(2)

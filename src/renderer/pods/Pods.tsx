@@ -100,7 +100,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   const [round, setRound] = useState(0)
   const [seen, setSeen] = useState<{ of: string; at: number; pods: Pod[]; only: boolean } | null>(null)
   const [wrong, setWrong] = useState<(PodsProblem & { of: string }) | null>(null)
-  const [rolling, setRolling] = useState<{ of: string; list: PodRollout[] }>({ of: '', list: [] })
+  const [rolling, setRolling] = useState<{ of: string; list: PodRollout[] }>()
   const [picked, setPicked] = useState('')
   const [first, setFirst] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
@@ -213,7 +213,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
       })
   }, [cluster, mine?.at])
   // P76: with the cluster silent, how they went is no longer known.
-  const deploying = mine && wrong?.of !== cluster && rolling.of === cluster ? rolling.list : []
+  const deploying = mine && wrong?.of !== cluster && rolling?.of === cluster ? rolling.list : []
   /** P78. */
   const opener = (r: PodRollout): (() => void) | undefined => {
     const its = pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`).sort((a, b) => b.born.localeCompare(a.born))

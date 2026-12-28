@@ -80,6 +80,12 @@ it('deployments that cannot be read are none', async () => {
     expect(k.asked, why).toHaveLength(times)
     expect(await rollouts('shop', k.run, NOW), why).toEqual([])
   }
+  // Only a refusal is worth asking again for one's own.
+  for (const why of ['something else', 'connection refused']) {
+    const k = kube({ '--all-namespaces': no(why) })
+    await rollouts('shop', k.run, NOW)
+    expect(k.asked, why).toHaveLength(1)
+  }
   // Of one namespace, one's own is not another try.
   const k = kube({ '--namespace=pay': no('forbidden') })
   await rolloutsIn('shop', 'pay', k.run, NOW)
