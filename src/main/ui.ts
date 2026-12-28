@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
+import type { CrashLast, DictationId, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
 import { PALETTES } from '../preload/themes'
@@ -41,6 +41,10 @@ function seenOf(v: unknown): UiState['seen'] {
   return orNone(Object.fromEntries(mrs.filter(([, files]) => orNone(files)).slice(-SEEN_MRS)))
 }
 
+function dictationOf(raw: unknown): DictationId | undefined {
+  return (['parakeet', 'whisper-small', 'whisper-turbo'] as const).find((id) => id === raw)
+}
+
 function clean(raw: unknown): UiState {
   const r = (raw ?? {}) as Record<string, unknown>
   const folded = entries(r['folded'], (v): v is boolean => typeof v === 'boolean')
@@ -48,6 +52,7 @@ function clean(raw: unknown): UiState {
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const asks = orNone(entries(r['asks'], isAsk))
+  const dictation = dictationOf(r['dictation'])
   const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
@@ -69,7 +74,8 @@ function clean(raw: unknown): UiState {
     ...(last ? { crashLast: last } : {}),
     ...(start && { startWith: start }),
     ...(asks && { asks }),
-    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] })
+    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] }),
+    ...(dictation && { dictation })
   }
 }
 

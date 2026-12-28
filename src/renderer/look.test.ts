@@ -87,7 +87,7 @@ describe('the new look', () => {
     // Only what makes the message is in the border; the rest, in the line under it, the icon last.
     const under = box.nextElementSibling as HTMLElement
     await waitFor(() => expect(within(under).getByRole('button', { name: /^Compactar/ })).toBeTruthy())
-    expect([...box.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Añadir archivos', 'Enviar'])
+    expect([...box.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Añadir archivos', 'Dictar', 'Enviar'])
     expect([...under.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Guardadas', expect.stringMatching(/^Modelo y esfuerzo: /), expect.stringMatching(/^Compactar la conversación/)])
     expect((send as HTMLButtonElement).disabled).toBe(true)
     await user.type(text, 'hola')
