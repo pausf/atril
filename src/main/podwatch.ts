@@ -35,23 +35,35 @@ interface Stored {
   why?: boolean
 }
 
-const file = (): string => join(atrilHome(), 'pods-watch.json')
-const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
-const bare = ({ cluster, ns, of }: PodThing): PodThing => ({ cluster, ns, of })
-const watches = (s: Stored, cluster: unknown): boolean => s.things.some((x) => x.cluster === cluster)
-const only = (list: string[]): string[] => [...new Set(list)]
+function file(): string {
+  return join(atrilHome(), 'pods-watch.json')
+}
+function same(a: PodThing, b: PodThing): boolean {
+  return a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+}
+function bare({ cluster, ns, of }: PodThing): PodThing {
+  return { cluster, ns, of }
+}
+function watches(s: Stored, cluster: unknown): boolean {
+  return s.things.some((x) => x.cluster === cluster)
+}
+function only(list: string[]): string[] {
+  return [...new Set(list)]
+}
 
-const isThing = (v: unknown): v is Kept => ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown> | null)?.[k] === 'string')
+function isThing(v: unknown): v is Kept {
+  return ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown>)[k] === 'string')
+}
 
 /** Rejects when it cannot be read, so it is not written over; damaged, it is put aside. */
 async function read(): Promise<Stored> {
-  const raw = await readFile(file(), 'utf8').catch((e: NodeJS.ErrnoException) => {
+  const raw = await readFile(file()).then(String, (e: NodeJS.ErrnoException) => {
     if (e.code === 'ENOENT') return '{"things":[],"deaf":[]}'
     throw e
   })
   try {
-    const s = JSON.parse(raw) as Partial<Stored> | null
-    if (Array.isArray(s?.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf, ...(s.why === true && { why: true }) }
+    const s = JSON.parse(raw) as Partial<Stored>
+    if (Array.isArray(s.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf, ...(s.why === true && { why: true }) }
   } catch {
     // Put aside below.
   }
@@ -67,9 +79,11 @@ export function fallOf(of: string, pods: Pod[]): Pod | false | undefined {
   return said.find((p) => p.state === 'down') ?? (said.some((p) => p.state === 'well' || p.state === 'finished') ? false : undefined)
 }
 
-const shown = (s: Stored): PodWatch => ({ things: s.things.map(bare), why: s.why === true })
+function shown(s: Stored): PodWatch {
+  return { things: s.things.map(bare), why: s.why === true }
+}
 
-export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run }), usage = createPodUsage({ run, now })) {
+export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why: ReturnType<typeof createPodWhy>, usage: ReturnType<typeof createPodUsage>) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
     (store ??= read().catch((e: unknown) => {
@@ -183,7 +197,7 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
         for (const x of s.things.filter((x) => x.cluster === cluster && x.ns === ns)) await judge(s, x, r)
       }
       // All of it unmarked meanwhile.
-      if (!watches(s, cluster) || !(heard || trouble)) continue
+      if (!watches(s, cluster)) continue
       if (!trouble || heard) {
         failed.delete(cluster)
         if (!s.deaf.includes(cluster)) continue

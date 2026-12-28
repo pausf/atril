@@ -85,12 +85,28 @@ it('only the latest three are in sight', () => {
   expect(within(box()).getByRole('button', { name: 'Ver el anterior · 1 ha fallado' })).toBeTruthy()
   rerender(<Console steps={[steps[1]!, ...steps.slice(1)]} runs={false} copy={copy} />)
   press('Ver los 2 anteriores')
-  expect([names(), document.activeElement]).toEqual([['two', 'two', 'three', 'four', 'five'], box()])
+  expect([names(), document.activeElement, box().tabIndex]).toEqual([['two', 'two', 'three', 'four', 'five'], box(), -1])
   rerender(<Console steps={[...steps, run('six')]} runs={false} copy={copy} />)
   expect(names()).toHaveLength(6)
+  cleanup()
+  // Those in sight say it themselves: only the ones before are counted.
+  render(<Console steps={[...steps, run('six', { failed: true })].map((s, i) => (i === 1 ? { ...s, failed: true } : s))} runs={false} copy={copy} />)
+  expect(within(box()).getByRole('button', { name: 'Ver los 3 anteriores · 2 han fallado' })).toBeTruthy()
+})
+
+it('what was done to a command stays with it as others come', async () => {
+  const steps = ['one', 'two', 'three', 'four', 'five'].map((c) => run(c, { out: lines(1, 5) }))
+  const { rerender } = render(<Console steps={steps.slice(0, 4)} runs={false} copy={async () => true} />)
+  const one = (n: number): HTMLElement => box().querySelectorAll<HTMLElement>('.con-one')[n]!
+  await act(async () => fireEvent.click(within(one(2)).getByRole('button', { name: 'Copiar' })))
+  fireEvent.click(within(one(2)).getByRole('button', { name: 'Ver 3 líneas más' }))
+  expect([out(0), out(1), out(2)]).toEqual(['l4\nl5', 'l4\nl5', lines(1, 5)])
+  rerender(<Console steps={steps} runs={false} copy={async () => true} />)
+  expect([out(0), out(1), out(2)]).toEqual(['l4\nl5', lines(1, 5), 'l4\nl5'])
+  expect([0, 1, 2].map((n) => within(one(n)).queryByRole('button', { name: 'Copiado' }) !== null)).toEqual([false, true, false])
 })
 
 it('there is no console without a command', () => {
   const { container } = render(<Console steps={[]} runs={false} copy={async () => true} />)
-  expect(container.textContent).toBe('')
+  expect(container.childElementCount).toBe(0)
 })

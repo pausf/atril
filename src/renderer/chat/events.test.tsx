@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, ChatEvent, ChatMessage } from '../../preload/api'
 import { App } from '../App'
 import { setDraft } from '../given'
+import { refills } from './Happened'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => <p>terminal</p> }))
@@ -44,19 +45,21 @@ const box = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Escr
 const GO = 'Dile que siga', WORDS = 'Sigue por donde lo dejaste'
 
 it('each thing that happens is said in its words', async () => {
-  const long = 'x'.repeat(81)
+  const long = 'x'.repeat(81), fits = 'y'.repeat(80), eight = Array.from({ length: 8 }, (_, i) => i).join('\n')
   await boot([
     says('uno'),
     event('background', 'Background command "Pasa las pruebas" completed (exit code 0)'),
     event('background', 'Build ended', { bad: true }),
     event('ran', 'clean', { command: 'git status' }),
     event('ran', Array.from({ length: 9 }, (_, i) => i).join('\n'), { command: 'ls' }),
-    event('ran', 'Set model'),
+    event('ran', eight),
     event('ran', '', { command: 'true' }),
-    event('recap', 'Ibas a pasar las pruebas. (disable recaps in /config)'),
+    event('recap', 'Ibas a pasar las pruebas.\n\n(disable recaps in /config)'),
+    event('recap', 'Mira esto (abre /config) y sigue'),
     event('scheduled', 'Running scheduled task'),
     event('killed'),
     event('note', 'Corta'),
+    event('note', fits),
     event('note', long),
     event('hook', 'Quedan casillas', { bad: true }),
     event('hook', 'Aviso'),
@@ -79,11 +82,12 @@ it('each thing that happens is said in its words', async () => {
     ['Ha fallado en segundo plano: Build ended', 'Build ended'],
     ['git status', 'clean', 'open'],
     ['ls', '0\n1\n2\n3\n4\n5\n6\n7\n8'],
-    ['Lo que ha mostrado el comando', 'Set model', 'open'],
+    ['Lo que ha mostrado el comando', eight, 'open'],
     ['true'],
     ['Lo ha despertado una tarea programada', 'Running scheduled task'],
     ['Se pararon los subagentes que tenía en marcha'],
     ['Corta'],
+    [fits],
     [long, long],
     ['Una comprobación automática le ha hecho seguir', 'Quedan casillas'],
     ['Una comprobación automática avisa de algo', 'Aviso'],
@@ -95,7 +99,12 @@ it('each thing that happens is said in its words', async () => {
   ])
   expect(all('.ch-ev.bad').map((e) => e.textContent)).toEqual(['Ha fallado en segundo plano: Build endedBuild ended'])
   expect(all('.ch-ev code').map((c) => c.textContent)).toEqual(['git status', 'ls', 'true'])
-  expect(within(screen.getByRole('note', { name: 'Mientras no estabas' })).getByText('Ibas a pasar las pruebas.')).toBeTruthy()
+  // What a command printed keeps its lines.
+  expect(all('details.ch-ev').map((e) => [e.className, e.lastElementChild!.tagName]).filter(([, tag]) => tag !== 'P').map(([c]) => c)).toEqual(['ch-ev ev-ran', 'ch-ev ev-ran', 'ch-ev ev-ran'])
+  // What went wrong has the sign of it.
+  const sign = (e: HTMLElement): string => e.querySelector('svg')!.innerHTML
+  expect([sign(all('.ch-ev.bad')[0]!) === sign(all('.ev-failed')[0]!), sign(all('.ev-background')[0]!) === sign(all('.ev-failed')[0]!)]).toEqual([true, false])
+  expect(screen.getAllByRole('note', { name: 'Mientras no estabas' }).map((r) => r.querySelector('p')!.textContent)).toEqual(['Ibas a pasar las pruebas.', 'Mira esto (abre /config) y sigue'])
   expect(all('.ch-cut').map((c) => c.textContent!.replaceAll('\u00a0', ' '))).toEqual(['Aquí se resumió la conversación · de 255 mil a 45 mil tokens', 'Aquí se resumió la conversación'])
   // What is over is no problem any more, and an event has no buttons: the two messages have theirs.
   expect(problem()).toBeUndefined()
@@ -118,7 +127,7 @@ it('what stops the agent says why and how to go on', async () => {
 
   // The server or the Mac: its words go to the box, and nothing is sent.
   for (const [what, why, cant] of [['slept', 'El Mac se durmió a mitad de la respuesta', 'Lo que llevaba hecho está guardado.'], ['failed', 'Claude no ha podido responder', 'Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.']] as const) {
-    const { user } = await boot([me('haz'), event(what, 'API Error')], 'working')
+    const { user, id } = await boot([me('haz'), event(what, 'API Error')], 'working')
     const send = vi.spyOn(window.atril.status, 'compose')
     expect(problem()!.textContent).toContain(why)
     expect(problem()!.textContent).toContain(cant)
@@ -127,7 +136,10 @@ it('what stops the agent says why and how to go on', async () => {
     // Never over what the person is writing.
     expect(within(problem()!).queryByRole('button', { name: GO })).toBeNull()
     await user.clear(box())
+    await user.type(box(), ' ')
     expect(within(problem()!).getByRole('button', { name: GO })).toBeTruthy()
+    act(() => setDraft(id, { files: [{ id: 1, name: 'a.ts', path: '/a.ts' }] }))
+    expect(within(problem()!).queryByRole('button', { name: GO })).toBeNull()
     cleanup()
   }
 
@@ -170,6 +182,14 @@ it('the chat alone says that Claude failed', async () => {
   await vi.waitFor(() => expect(card()!.textContent).toContain('Se ha parado por un error'))
 })
 
+it('the agent is named again when it speaks after the person', async () => {
+  await boot([me('haz'), event('note', 'Algo'), says('voy')])
+  expect(all('.ch-who').length).toBe(1)
+  // The plan is full again at its very time.
+  const until = NOW.toISOString()
+  expect([refills({ what: 'limit', text: '', until }), refills({ what: 'limit', text: '', until: new Date(NOW.getTime() + 1).toISOString() }), refills({ what: 'failed', text: '' })]).toEqual([false, true, false])
+})
+
 it('what stops the agent is heard once', async () => {
   const { api, id } = await boot([says('voy'), event('failed', 'API Error')], 'working')
   const heard = (): string => all('[aria-live]')[0]!.textContent!
@@ -192,7 +212,7 @@ it('what is usually answered looks past what happened', async () => {
   cleanup()
   // Stopped by the person, Claude Code tells nobody: the state still says that it works.
   const { id } = await boot([says('¿Sigo?'), event('stopped'), event('note', 'x')], 'working')
-  expect(offered()).toEqual([WORDS])
+  expect([offered(), problem()]).toEqual([[WORDS], undefined])
   act(() => setDraft(id, { text: 'hola' }))
   expect(offered()).toEqual([])
   cleanup()
@@ -205,4 +225,13 @@ it('what is usually answered looks past what happened', async () => {
   const it = await boot([me('haz', 0), says('hecho', 4), event('recap', 'x', {}, 59)], 'working')
   act(() => it.api.pushState(it.id, 'done'))
   expect((await screen.findByText('Ha terminado')).parentElement!.textContent).toContain('4 min')
+})
+
+it('a plan that refills later than a timer can wait does not go off at once', async () => {
+  const [wait, stop] = [vi.spyOn(globalThis, 'setTimeout'), vi.spyOn(globalThis, 'clearTimeout')]
+  await boot([me('haz'), event('limit', 'You hit your limit', { until: new Date(NOW.getTime() + 30 * 86_400_000).toISOString() })], 'working')
+  const timers = wait.mock.calls.flatMap(([, ms], i) => (ms === 2 ** 31 - 1 ? [wait.mock.results[i]!.value as unknown] : []))
+  expect(timers).toHaveLength(1)
+  cleanup()
+  expect(stop.mock.calls.map(([t]) => t as unknown)).toContain(timers[0])
 })

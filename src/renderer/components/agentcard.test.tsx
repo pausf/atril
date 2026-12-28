@@ -10,6 +10,7 @@ import { judgeTool } from '../../../resources/permission.mjs'
 import { AgentCard } from './AgentCard'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { Icon, type IconName } from './Icon'
 import { NavigationContext } from '../settings/navigation'
 
 // The terminal under the strip: jsdom cannot run xterm.
@@ -45,6 +46,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** Which of these is drawn there. */
+const sign = (at: Element): string | undefined => {
+  const has = at.querySelector('svg')?.innerHTML
+  return (['check', 'warning', 'shield', 'a-edit'] as IconName[]).find((name) => {
+    const { container, unmount } = render(createElement(Icon, { name }))
+    const same = container.querySelector('svg')!.innerHTML === has
+    unmount()
+    return same
+  })
+}
 const card = (): HTMLElement => screen.getByRole('group')
 const buttons = (): string[] => within(card()).queryAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '')
 
@@ -318,15 +329,15 @@ describe('agent card', () => {
     }
     const title = (): (string | null)[] => {
       const p = card().querySelector('.perm-title')!
-      return [p.textContent, p.className, String(p.querySelector('svg') !== null)]
+      return [p.textContent, p.className, String(sign(p))]
     }
-    const facts = (): string[] => [...card().querySelectorAll('.perm-facts li')].map((li) => `${li.className}: ${li.textContent} ${li.querySelector('svg') ? '' : 'no sign'}`.trim())
+    const facts = (): string[] => [...card().querySelectorAll('.perm-facts li')].map((li) => `${sign(li)} ${li.className}: ${li.textContent}`)
     const notes = (): (string | null)[] => [...card().querySelectorAll('.ask-note')].map((p) => p.textContent)
     const acts = (): string[] => [...card().querySelectorAll('.ask-opt')].map((b) => `${b.querySelector('kbd')?.textContent ?? '-'} ${b.getAttribute('aria-label')}${b.classList.contains('main') ? ' in colour' : ''}`)
 
     await show('Bash', 'pnpm test --run --coverage')
-    expect(title()).toEqual(['Parece seguro', 'perm-title safe', 'true'])
-    expect(facts()).toEqual(['good: No debería cambiar tu código', 'good: No debería salir a internet', 'neutral: Escribe en la carpeta de cobertura'])
+    expect(title()).toEqual(['Parece seguro', 'perm-title safe', 'shield'])
+    expect(facts()).toEqual(['check good: No debería cambiar tu código', 'check good: No debería salir a internet', 'a-edit neutral: Escribe en la carpeta de cobertura'])
     expect(acts()).toEqual(['Esc Denegar', '- Permitir siempre', '1 Permitir in colour'])
     expect(notes()).toEqual(['«Siempre» vale para «pnpm test» y solo en este trabajo.'])
     // No key gives it: 2 and 3 do nothing, 1 allows and Escape denies.
@@ -348,8 +359,8 @@ describe('agent card', () => {
 
     // What cannot be undone: this time, never in colour, and never always.
     await show('Bash', 'git push --force origin main')
-    expect(title()).toEqual(['Cuidado', 'perm-title careful', 'true'])
-    expect(facts()).toEqual(['bad: Sale a internet: sube tus commits', 'bad: Sobrescribe lo que hay allí, y no se puede deshacer'])
+    expect(title()).toEqual(['Cuidado', 'perm-title careful', 'warning'])
+    expect(facts()).toEqual(['warning bad: Sale a internet: sube tus commits', 'warning bad: Sobrescribe lo que hay allí, y no se puede deshacer'])
     expect(acts()).toEqual(['Esc Denegar', '1 Permitir esta vez'])
     expect(notes()).toEqual(['Este se pregunta siempre.'])
     await user.click(screen.getByRole('button', { name: 'Permitir esta vez' }))
@@ -357,14 +368,16 @@ describe('agent card', () => {
 
     // What Atril does not know, it says.
     await show('Bash', 'make all')
-    expect([title(), facts(), notes()]).toEqual([['Quiere ejecutar un comando', 'perm-title', 'false'], [], []])
+    expect([title(), facts(), notes()]).toEqual([['Quiere ejecutar un comando', 'perm-title', 'undefined'], [], []])
     expect(screen.getByText('Atril no conoce este comando')).toBeTruthy()
+    expect(card().querySelector('.perm-facts')).toBeNull()
+    expect(card().querySelector('.ask-list')!.parentElement!.className).toBe('ask-acts perm-acts')
     expect(acts()).toEqual(['Esc Denegar', '1 Permitir in colour'])
     await show('Bash', 'npm i')
-    expect(facts()).toEqual(['neutral: Sale a internet'])
+    expect(facts()).toEqual(['a-edit neutral: Sale a internet'])
     expect(screen.queryByText('Atril no conoce este comando')).toBeNull()
     await show('Edit', '/r/src/cart.ts')
-    expect([title()[0], facts()]).toEqual(['Quiere usar Edit', ['neutral: Cambia cart.ts']])
+    expect([title()[0], facts()]).toEqual(['Quiere usar Edit', ['a-edit neutral: Cambia cart.ts']])
     expect(screen.queryByText('Atril no conoce este comando')).toBeNull()
 
     // The whole command, line by line, and copied as it is.
@@ -379,6 +392,46 @@ describe('agent card', () => {
     await user.click(screen.getByRole('button', { name: 'Copiado' }))
     expect(await screen.findByRole('button', { name: 'No se ha copiado' })).toBeTruthy()
     expect(notes()).toEqual(['Lleva un rato esperándote'])
+  })
+
+  it('the card looks again only when there is news of its work', async () => {
+    const user = userEvent.setup()
+    const asked = vi.fn<(id: string) => Promise<AgentWait | null>>(async () => wait)
+    const api = mockApi({}, undefined, { status: { wait: asked, answer } })
+    wait = { kind: 'turn-end', questions: [], next: 0, idle: false }
+    const el = (workspaceId: string, activityAt = 1) => createElement(AgentCard, { workspaceId, activityAt })
+    const { rerender } = render(el('w1'))
+    await screen.findByRole('button', { name: 'Sigue' })
+    expect(card().querySelector('.ask-list')!.parentElement!.className).toBe('ask-acts')
+    const looks = async (does: () => void): Promise<string[]> => {
+      asked.mockClear()
+      await act(async () => does())
+      return asked.mock.calls.map(([id]) => id)
+    }
+    for (const [mine, other] of [['w1', 'w2'], ['w2', 'w1']] as const) {
+      await act(async () => rerender(el(mine)))
+      for (const tell of [(id: string) => api.pushActivity(id, []), (id: string) => api.pushState(id, 'needs-you')]) {
+        expect(await looks(() => tell(other))).toEqual([])
+        // Each time, and not only the first.
+        for (let i = 0; i < 3; i++) expect(await looks(() => tell(mine))).toEqual([mine])
+      }
+    }
+
+    // A new line, or the next question of the call, is asked anew.
+    await user.click(screen.getByRole('button', { name: 'Sigue' }))
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+    await act(async () => rerender(el('w2', 2)))
+    expect(screen.queryByText('Enviado')).toBeNull()
+    const questions = [q('¿Uno?', [['A']]), q('¿Dos?', [['B']])]
+    wait = { kind: 'question', questions, next: 0, idle: false }
+    await act(async () => api.pushState('w2', 'needs-you'))
+    answer.mockImplementationOnce(async () => {
+      wait = { kind: 'question', questions, next: 1, idle: false }
+      return { ok: true }
+    })
+    await user.click(screen.getByRole('button', { name: 'A' }))
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'B' })).disabled).toBe(false)
+    expect(screen.queryByText('Enviado')).toBeNull()
   })
 
   it('several permissions at once do not show the wrong one', async () => {

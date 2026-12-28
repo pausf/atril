@@ -51,7 +51,7 @@ export function Label({ shown, chosen, of, colour, note, onChoose }: { shown: Bo
   const order = byText(typed || of)
   /** The icon goes with the label, unless it was picked; none of its own leaves the one there was. */
   const put = (label: string, icon: string | undefined): void => onChoose(chosen.picked || !icon ? { ...chosen, label } : { label, icon })
-  const found = picking ? searched(t, search) : []
+  const found = searched(t, search)
   return (
     <div className="bot-label">
       <div className="bot-label-name">
