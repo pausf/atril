@@ -84,7 +84,11 @@ describe('the new look', () => {
     const text = await screen.findByRole('textbox', { name: 'Escribe al agente' })
     const box = text.closest<HTMLElement>('.composer-row')!
     const send = within(box).getByRole('button', { name: 'Enviar' })
-    await waitFor(() => expect(within(box).getByRole('button', { name: /^Compactar/ })).toBeTruthy())
+    // Only what makes the message is in the border; the rest, in the line under it, the icon last.
+    const under = box.nextElementSibling as HTMLElement
+    await waitFor(() => expect(within(under).getByRole('button', { name: /^Compactar/ })).toBeTruthy())
+    expect([...box.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Añadir archivos', 'Enviar'])
+    expect([...under.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Guardadas', expect.stringMatching(/^Modelo y esfuerzo: /), expect.stringMatching(/^Compactar la conversación/)])
     expect((send as HTMLButtonElement).disabled).toBe(true)
     await user.type(text, 'hola')
     expect((send as HTMLButtonElement).disabled).toBe(false)

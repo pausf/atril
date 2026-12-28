@@ -11,7 +11,7 @@ const goes = (answers: Record<string, unknown>) => async (channel: string, ...ar
 it('what the phone sees of each work', async () => {
   const wait = { kind: 'question', questions: [], next: 0, idle: false }
   const go = goes({
-    'ws:list': [work('a', { title: 'The holidays', createdAt: 7 }), work('b', { alive: false }), work('c', { createdAt: 9 }), work('d')],
+    'ws:list': [work('a', { title: 'The holidays', createdAt: 7 }), work('b', { alive: false, model: 'opus', effort: 'high' }), work('c', { createdAt: 9, model: 'opus', effort: 'max', permanent: 20 }), work('d', { mode: 'review', model: 'opus' })],
     'status:list': { a: 'needs-you', c: 'working', d: 'paused' },
     'activity:latest': { a: { at: 100, kind: 'edit', text: 'Edits cart.ts' } },
     'status:wait': (id: string) => (id === 'a' || id === 'd' ? wait : null),
@@ -22,10 +22,10 @@ it('what the phone sees of each work', async () => {
     lang: 'es',
     bots: [],
     works: [
-      { id: 'a', project: 'shop-web', title: 'The holidays', alive: true, state: 'needs-you', wait, line: 'Edits cart.ts', at: 100 },
-      { id: 'b', project: 'shop-web', title: 'fix/b', alive: false, at: 0 },
-      { id: 'c', project: 'shop-web', title: 'fix/c', alive: true, state: 'working', at: 9 },
-      // Paused, it waits all the same: what is written to it has to be for that.
+      { id: 'a', project: 'shop-web', title: 'The holidays', alive: true, state: 'needs-you', wait, line: 'Edits cart.ts', runs: {}, at: 100 },
+      { id: 'b', project: 'shop-web', title: 'fix/b', alive: false, runs: { model: 'opus', effort: 'high' }, at: 0 },
+      { id: 'c', project: 'shop-web', title: 'fix/c', alive: true, state: 'working', runs: { model: 'opus', effort: 'max', permanent: 20 }, at: 9 },
+      // Paused, it waits all the same: what is written to it has to be for that. A review has no model to show.
       { id: 'd', project: 'shop-web', title: 'fix/d', alive: true, state: 'paused', wait, at: 0 }
     ]
   })
@@ -144,7 +144,9 @@ it('the conversation goes through the same handlers', async () => {
   expect(await run('page', 'w1', 'c')).toEqual({ channel: 'chat:page', messages: [] })
   expect(await run('pause', 'w1')).toEqual({ channel: 'status:pause', messages: [] })
   expect(await run('resume', 'w1')).toEqual({ channel: 'status:resume', messages: [] })
-  expect(asked.mock.calls).toEqual([['chat:page', 'w1', 'c'], ['status:pause', 'w1'], ['status:resume', 'w1']])
+  expect(await run('context', 'w1')).toEqual({ channel: 'cost:context', messages: [] })
+  expect(await run('compact', 'w1')).toEqual({ channel: 'status:compact', messages: [] })
+  expect(asked.mock.calls).toEqual([['chat:page', 'w1', 'c'], ['status:pause', 'w1'], ['status:resume', 'w1'], ['cost:context', 'w1'], ['status:compact', 'w1']])
 
   // PH9: over a question nobody saw, what is written would choose an answer of it.
   const given = vi.fn().mockResolvedValue({ ok: true })
@@ -155,9 +157,9 @@ it('the conversation goes through the same handlers', async () => {
   expect(await write(null, { kind: 'question', since: 1 })).toEqual({ changed: true })
   expect(given).toHaveBeenCalledTimes(1)
 
-  const good: [string, unknown[]][] = [['page', ['w', '']], ['pause', ['w']], ['resume', ['w']], ['write', ['w', null, 'x']], ['write', ['w', {}, 'x']]]
+  const good: [string, unknown[]][] = [['page', ['w', '']], ['pause', ['w']], ['resume', ['w']], ['context', ['w']], ['compact', ['w']], ['write', ['w', null, 'x']], ['write', ['w', {}, 'x']]]
   for (const [op, args] of good) expect(OPS.get(op)!.takes(args), op).toBe(true)
-  const bad: [string, unknown[]][] = [['page', ['w']], ['page', ['w', 1]], ['page', ['w', '', '']], ['pause', []], ['pause', [1]], ['resume', ['w', 'x']], ['write', [1, null, 'x']], ['write', ['w', 'q', 'x']], ['write', ['w', null, 1]], ['write', ['w', null, 'x', 1]]]
+  const bad: [string, unknown[]][] = [['page', ['w']], ['page', ['w', 1]], ['page', ['w', '', '']], ['pause', []], ['pause', [1]], ['resume', ['w', 'x']], ['context', []], ['context', [1]], ['compact', []], ['compact', ['w', 'x']], ['write', [1, null, 'x']], ['write', ['w', 'q', 'x']], ['write', ['w', null, 1]], ['write', ['w', null, 'x', 1]]]
   for (const [op, args] of bad) expect(OPS.get(op)!.takes(args), `${op} ${JSON.stringify(args)}`).toBe(false)
 })
 
@@ -212,7 +214,7 @@ it('a task is started as New task does', async () => {
 it('what was just answered waits no more', async () => {
   const works = [{ id: 'w1', repoId: 'shop', branch: 'a', alive: true, createdAt: 1 }]
   const r = (await OPS.get('now')!.run(goes({ 'ws:list': works, 'status:list': { w1: 'needs-you' }, 'status:wait': null, 'activity:latest': {}, 'ui:get': {} }))) as { works: object[] }
-  expect(r.works).toEqual([{ id: 'w1', project: 'shop', title: 'a', alive: true, state: 'working', at: 1 }])
+  expect(r.works).toEqual([{ id: 'w1', project: 'shop', title: 'a', alive: true, state: 'working', runs: {}, at: 1 }])
 })
 
 it('the merge requests, with the scores there are', async () => {

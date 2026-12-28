@@ -1,5 +1,5 @@
 import type { BotFace } from './bot-faces'
-import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState } from './api'
+import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState, WorkspaceView } from './api'
 
 /** PH8: what a phone sees of a work; nothing of where it is on the Mac. */
 export interface PhoneWork {
@@ -18,6 +18,8 @@ export interface PhoneWork {
   accepted?: true
   merged?: true
   subs?: PhoneSubs
+  /** What it was given; none in a review, that has nothing to choose. */
+  runs?: Pick<WorkspaceView, 'model' | 'effort' | 'permanent'>
 }
 /** PH53: those of its latest round; `more`, how many are not listed. */
 export interface PhoneSubs {

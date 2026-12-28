@@ -736,7 +736,7 @@ One rule says when a split is complete, and the window and main both read it.
 
 - The rail is 52 px of icons, each with its name on hover and for a screen reader.
 - Every screen opens with the same 48 px line: title, a short description and its actions.
-- The conversation and the message box share one 720 px column. The box holds the context, «Compactar» and a round send button.
+- The conversation and the message box share one 720 px column. The box holds a round send button; under it, the model, the effort and, at the end, the icon that compacts.
 - The steps of Libretto are on top of the panel, whose button is in the header at any width.
 - From 1240 px the projects stay in place on every screen, and choosing a work there opens it.
 
@@ -928,6 +928,11 @@ The name of the file a subagent reads or edits is seen, however deep the folder 
 ### Subagents with their time and branch (subagent-tags, 28 dic 2026)
 
 In the card of the subagents and in their tab, a subagent that works has a sign that turns, and one that ended a green tick. At the right of its row, how long; under it, in blue, the branch it made. On the phone, the same in «Team». Another AI gets the branch by `work_team` as well.
+
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- The line under the message box, outside its border, has the model and the effort at one end and a grey icon at the other.
+- Pressing the icon says how full the conversation is and lets the person compact it; the same on the phone.
 
 ## Scope boundaries
 
@@ -1973,6 +1978,11 @@ In: `resources/trees.mjs`, `src/main/team.ts`, `src/main/subagents.ts`, `src/mai
 Lands after `phone-team`, whose W1522, PH55 and PH56 it amends again.
 Out: the sidebar, that already has the worktrees under their work (W1695); the branches of F27; opening the branch from here; whether it was merged or deleted since.
 
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- In: the selected work's line on the Mac; the conversation of a work on the phone.
+- Out: the rows and the cards of «All», that say it from 70 % and 90 % (W914, W1167); changing the model from the phone; what to keep in mind while compacting.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2810,6 +2820,10 @@ its ceiling of lines.
 - No process is started for this: the team is asked every 2 seconds.
 - No new colour; the animation stays in the block that «reduce motion» turns off.
 - Colour is never alone: the state and the branch have words for a screen reader.
+
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- What «Compact» does and when it refuses is main's (W913). The MCP already has it (`compact_work`, `work_context`).
 
 ## Prior decisions
 
@@ -6899,6 +6913,21 @@ After the cold reading, all (assumed):
 - Q: And the one of a folder that Claude Code made for it alone? → A: it is its own as well, whichever that folder is on (assumed).
 - Q: Which one, when it made several? → A: the last (assumed).
 
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- A secondary action of the chat is a grey icon that takes colour only when it is needed (his taste, 27 Dec 2026).
+
+#### Decision log, answers as given (2026-12-28)
+- Q: which of the five? → A: «Me gusta en la linea de abajo»
+- Q: does one press compact? → A: no, it opens one line with how full it is and «Compact»: a summary cannot be undone (as drawn; assumed)
+- Q: from when does it have colour? → A: from 70 %, the level the rows already use (assumed; as drawn)
+- Q: what is at the left of that line on the phone? → A: the model and the effort, to read only, as drawn (assumed)
+
+- Q: (spec-reviewer) W1485 has the context inside the box's border, and the drawing under it: which? → A: under it, as drawn. The border keeps the words, what goes with them, «Add files» and «Send»; W1485 is amended (assumed)
+- Q: (spec-reviewer) PH8 carries the model and the effort, and permanent? → A: also `permanent`: the Mac's chip says it instead of the effort (assumed)
+- Q: (spec-reviewer) what does the phone say with nothing chosen, or in a work that only reads? → A: what the Mac's chip shows: «Default» with nothing chosen, and nothing in a review, that has no chip. Not its «from its next turn» (assumed)
+- Q: (spec-reviewer) and when a question hides the phone's box? → A: the line goes with it (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8777,7 +8806,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
 - **W1474** When the person sends from the composer, their text shall show at once at the end of the chat as «Sending…» and give way to the first new `person` message with the same text, spaces at the ends apart; if the send fails it shall go, the text staying in the box (W204), and after 10 seconds with no such message it shall lose «Sending…» and stay as sent, all of it the same after changing work or view; only a message said after it was sent can be it, and it shall go when everything on screen is newer and there are earlier messages to ask for.
   Proof: src/renderer/chat.test.ts what I send shows at once
-- **W1475** While a work that is not stopped is selected, the centre shall show under the message box «Context {n} %» with its bar when there is a reading (W912), in W914's «full» colour from 90 %, and a «Compact» button that does what W913 says, disabled while the agent is working with «when its turn ends» beside it and while main answers, a refusal showing there as W915 says.
+- **W1475** While a work that is not stopped is selected, the line under the message box shall end in an icon button named «Compact the conversation», with how full it is in its name when there is a reading (W912), in `--sub` below 70 % and in `--you-text` from there.
   Proof: src/renderer/chat.test.ts compacting is always at hand
 - **W1476** While the window is under 760 px high and the chat shows, the centre shall hide the line of shared criterion ids, so that at 900x600 the conversation has at least 200 px. Ceiling: jsdom has no layout; the test reads the rules and the heights are measured in the real app.
   Proof: src/renderer/chat.test.ts a short window gives its room to the conversation
@@ -8795,7 +8824,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
 - **W1484** While the window is narrower than 1240 px, a screen other than Trabajo shall take the whole width beside the rail.
   Proof: src/renderer/look.test.ts a narrow window gives another screen all its width
-- **W1485** The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). One test holds every clause.
+- **W1485** The message box shall hold, inside one border, the text field, what goes with the message, «Add files» and a round button named «Send», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). Under that border, one line shall hold the saved requests, «Turn into a task» in a conversation with the project, the model and the effort, and W1475's icon at its right end. One test holds every clause.
   Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
 - **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
@@ -9061,9 +9090,10 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/seen.test.tsx each day says where it starts
 - **W1600** A turn runs from a message the person wrote (an answer to a question, `asked`, is not one) to the next, and is over when there is a next, or when the agent's state is neither `working`, `needs-you` nor `paused` and is known, or the work is stopped. When a turn is over, the chat shall show after its last message one card per file that a step of that turn edited (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) without failing and that is among the work's changes (W1493), in the order of the first edit, each with its name, its folder, «new» or «deleted» when it is, its lines added and removed, and a title that says that they are the whole branch's; past six the rest shall wait behind «{n} more». Pressing a card shall open that file's code (W1499). While the work's changes are not known there shall be no card. Files that a subagent or a command changed have none. Ceiling: one test holds a case per clause.
   Proof: src/renderer/chat/seen.test.tsx the files of a turn are cards that open the code
-- **W1604** When the window or the column changes size, a chat that was at its end shall stay at it, and one being read further up where it was; and in a column where the foot of the message box does not fit in one row, the context line (W1475) shall take a row of its own. Ceiling: jsdom has no layout; the test gives the sizes and reads the rule, and the look is seen in the real app.
+- **W1604** When the window or the column changes size, a chat that was at its end shall stay at it, and one being read further up where it was. Ceiling: jsdom has no layout; the test gives the sizes, and the look is seen in the real app.
   Proof: src/renderer/chat/seen.test.tsx a narrower window keeps the end in sight
 
+And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 ### Pointing at the code (code-asks, 26 dic 2026)
 
 - **W1601** While it has no words, the box shall have «Explícame esto», «Hazlo más simple» and «Quítalo», which send those words at once; and always «Pedírselo a Claude» (also ⌘↩), which sends what is written and is disabled without words. What is sent shall be one message, `{path}:{n}` or `{path}:{a}-{b}`, the code as it was when pointed at, in a fence longer than any run of backticks in it, cut at 2,000 characters with «…», and the words. It shall show in the conversation as W1474 says, there and in the messages already said with the code between fences drawn as code, the box shall close once main accepts it, with «Enviado a Claude» at the foot until another line is pointed at, and with an error stay with its words and the reason; meanwhile nothing in the box can be pressed again, nor the box closed or moved. What is sent shows under everything said, the end of the turn too. Ceiling: one test holds a case per clause.
@@ -9271,10 +9301,9 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1559** Beside a project's «+» the sidebar shall show a button «Talk with {repo}», absent when the «+» is; pressing it shall open and select the talk and leave the focus in the message box, also when the talk was stopped and the status has not caught up; while it opens it shall be `aria-disabled`, keeping the focus, and a refusal shall show under the project's heading with its reason and, for `trust`, «Open Claude in Terminal». Ceiling: one test holds a case per clause.
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
   Proof: src/renderer/talk.test.tsx a talk that was stopped opens ready to write in
-- **W1560** While a talk is selected, «Turn into a task» shall stand in its message box, in place of the effort, and open the dialog of the sidebar's «New task» with that repo and W1558's text. An MR's review on the branch the talk is on shall open its own session, never the talk. Ceiling: one test holds a case per clause and the MR's is main's.
+- **W1560** While a talk is selected, «Turn into a task» shall stand in the line under its message box, beside the model and the effort, and open the dialog of the sidebar's «New task» with that repo and W1558's text. An MR's review on the branch the talk is on shall open its own session, never the talk. Ceiling: one test holds a case per clause and the MR's is main's.
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
   Proof: src/main/talk.test.ts an MR's review is never the talk
-
 ### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
 
 - **W1656** When `atril:qa:point` (work, platform, point in parts of the picture from 0 to 1) is asked for a Chrome of the work's live QA, main shall ask the page, in an isolated world, which element is at that point, going into open shadow roots and taking a piece of an SVG for the SVG, and answer the page's path without query or hash, a selector, its tag, its words and its size in whole CSS pixels; and shall keep, as W1606 does, a PNG of that element with 24 px around it, cut to what is seen. The selector goes from the nearest of the element and its ancestors whose id no other has in the same root, else from the root's top, each step a tag and, when it has siblings of that tag, its position among them; a shadow root's follows its host's after « >>> ». The words are its `aria-label`, else, in a field or in what holds one, its `placeholder` if it has it, else what is seen written in it; what is written in a field shall never be told. It shall press nothing, and shall not need the hold (W1623).
@@ -9365,3 +9394,9 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1707** When main tells a subagent of a team (W1522), it shall give as `branch`, its own one, the last that a Bash step of its transcript asked git to make, from when it asks and unless that step fails, with `-b` or `-B` of `git worktree add` or `git checkout`, or with `-c`, `-C`, `--create` or `--force-create` of `git switch`, glued to its name or after it, where a command starts (W1692) and not in a heredoc, a comment or between quotes, when W1692 would keep such a name; without one, the branch that the `HEAD` of the folder it runs in names, when that folder is the one Claude Code made for it (its last part is `agent-` and the start of its id, W1694) and is still there; and none otherwise. Ceiling: one test holds a case per clause; a name held by a variable, or that git takes from the folder when no option gives it, is not known, and one made in another repo counts as well.
   Proof: src/main/team.test.ts a subagent tells the branch it made
   Proof: src/main/team.test.ts the branch of the folder made for it
+
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- **W1708** When that icon is pressed, one line shall open over it with «{n} % full» when there is a reading and «Compact», which does what W913 says: disabled while the agent works, with «when its turn ends» beside it, and while main answers, reading «Compacting…». The line shall close when main has done it, with Escape, that gives the focus back to the icon, on a press outside, and when the focus goes elsewhere; a refusal shall close it and show as W915 says.
+  Proof: src/renderer/chat.test.ts compacting is always at hand
+  Proof: src/renderer/components/CompactIcon.test.tsx the line opens over the icon and closes by itself

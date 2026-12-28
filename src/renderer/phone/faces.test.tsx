@@ -42,7 +42,7 @@ const bot = (id: string, over: Partial<PhoneBot> = {}): PhoneBot => ({ id, name:
 const leave = (over: object = {}): BotWait => ({ id: 'r1', kind: 'allow', what: 'command', command: 'rm x', ...over })
 const now = (works: PhoneWork[], bots: PhoneBot[] = []): void => void (mac['now'] = { ok: { works, bots, lang: 'es' } })
 async function boot(works: PhoneWork[], bots: PhoneBot[] = []) {
-  mac = { changes: { ok: [] }, bot: { ok: { gone: true } } }
+  mac = { context: { ok: null }, changes: { ok: [] }, bot: { ok: { gone: true } } }
   now(works, bots)
   history.replaceState(null, '', `/#${'a'.repeat(32)}.${'b'.repeat(64)}`)
   render(<Phone />)

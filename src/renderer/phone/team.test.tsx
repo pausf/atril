@@ -52,7 +52,7 @@ const file: PhoneFile = {
   ]
 }
 async function boot(over: Partial<PhoneWork> = {}): Promise<void> {
-  mac = { page: { ok: { messages: [], more: false, cursor: '' } }, changes: { ok: [change('src/a.ts'), change('b.ts')] }, file: { ok: file }, team: { ok: [] } }
+  mac = { context: { ok: null }, page: { ok: { messages: [], more: false, cursor: '' } }, changes: { ok: [change('src/a.ts'), change('b.ts')] }, file: { ok: file }, team: { ok: [] } }
   now(over)
   render(<Phone />)
   await settled()
