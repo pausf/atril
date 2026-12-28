@@ -296,7 +296,7 @@ it('why there are no pods is said with one button', async () => {
   await waitFor(() => expect(clusters.mock.calls.length).toBe(n + 1))
   cleanup()
   const SAID = {
-    'signed-out': ['Tu sesión en shop ha caducado.', 'Vuelve a iniciar sesión en tu terminal, como siempre, y volverá.'],
+    'signed-out': ['Tu sesión en shop ha caducado.', 'Quien lleva el clúster te da un acceso nuevo.'],
     silent: ['shop no responde.', 'Puede estar apagado o necesitar la VPN.'],
     'not-allowed': ['Tu usuario no puede ver los pods de shop.', 'Pide permiso para verlos a quien lo lleve.']
   } as const
@@ -336,7 +336,7 @@ it('the cluster chosen is kept', async () => {
   lists.mockImplementation((c) => (c === 'shop' ? new Promise((yes) => (late = yes)) : new Promise(() => undefined)))
   hide(false)
   await user.selectOptions(choice(), 'test')
-  expect([choice().value, lists.mock.lastCall, screen.queryByRole('region', { name: 'pay' }), api.ui.set.mock.lastCall]).toEqual(['test', ['test'], null, [{ podsCluster: 'test' }]])
+  expect([choice().value, lists.mock.lastCall, screen.queryByRole('region', { name: 'pay' }), api.ui.set.mock.lastCall]).toEqual(['test', ['test', false], null, [{ podsCluster: 'test' }]])
   await act(async () => late(listOf(down('b'))))
   // The rail no longer counts those of the one before, nor do they pass for new on going back to it.
   expect(screen.getByRole('button', { name: 'Pods' })).toBeTruthy()
@@ -348,12 +348,12 @@ it('the cluster chosen is kept', async () => {
 
   const kept = await boot(listOf(pod('a')), { names: ['shop', 'test'], ui: { podsCluster: 'test' } })
   await screen.findByRole('region', { name: 'pay' })
-  expect(kept.lists.mock.lastCall).toEqual(['test'])
+  expect(kept.lists.mock.lastCall).toEqual(['test', false])
   cleanup()
   // One that is no longer there gives way to kubectl's own.
   const gone = await boot(listOf(pod('a')), { ui: { podsCluster: 'test' } })
   await screen.findByRole('region', { name: 'pay' })
-  expect([gone.lists.mock.lastCall, screen.queryByRole('combobox', { name: 'Clúster' })]).toEqual([['shop'], null])
+  expect([gone.lists.mock.lastCall, screen.queryByRole('combobox', { name: 'Clúster' })]).toEqual([['shop', false], null])
   cleanup()
   // With none current, it asks which and reads none.
   const none = await boot(listOf(pod('a')), { names: ['shop', 'test'], current: null })
@@ -361,6 +361,24 @@ it('the cluster chosen is kept', async () => {
   expect([choice().value, choice().options[0]!.text, none.lists.mock.calls.length]).toEqual(['', 'Elige un clúster', 0])
   await none.user.selectOptions(choice(), 'shop')
   await screen.findByRole('region', { name: 'pay' })
+})
+
+it('how many are down is of the cluster that is shown', async () => {
+  const { user, lists } = await boot(listOf(down('a'), down('b')), { names: ['shop', 'test'] })
+  const rail = () => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /^Pods/ }).textContent
+  await waitFor(() => expect(rail()).toContain('2'))
+  lists.mockReturnValue(new Promise(() => undefined))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'test')
+  await waitFor(() => expect(rail()).not.toContain('2'))
+  // Changed in Settings, with the pods out of sight, too.
+  lists.mockResolvedValue(listOf(down('a'), down('b')))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'shop')
+  await waitFor(() => expect(rail()).toContain('2'))
+  await user.click(screen.getByRole('button', { name: 'Ajustes' }))
+  await user.click(await screen.findByRole('button', { name: /^Kubernetes/ }))
+  expect(rail()).toContain('2')
+  await user.click(await screen.findByRole('button', { name: 'Ver test en Pods' }))
+  await waitFor(() => expect(rail()).not.toContain('2'))
 })
 
 it('the pods are one press away', async () => {

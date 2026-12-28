@@ -420,6 +420,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Lists.tsx | ArrayDeclaration | [] — neither of them changes while the list is open; an equivalent mutant
 - src/renderer/phone/Lists.tsx | ArrayDeclaration | ["Stryker was here"] — what is not read yet is not drawn: «Reading…» is in its place; an equivalent mutant
 - src/renderer/phone/NewTask.tsx | StringLiteral | "Stryker was here!" — no project has that name, as none has the empty one; an equivalent mutant
+- src/renderer/settings/Kube.tsx | EqualityOperator | Date.now() - at <= MOST_MS — two minutes to the millisecond; an equivalent mutant
 - src/renderer/components/CompactIcon.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
 - src/main/dictation/hear.ts | CallExpression | ; — forgetting one that has ended: giving it up later does nothing; an equivalent mutant
 - src/renderer/dictation/Dictate.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
@@ -440,3 +441,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Talk.tsx | ConditionalExpression | true — an event that ran nothing would read «!undefined», that nobody sends, and it counts the same before and after sending; an equivalent mutant
 - src/main/status.ts | ConditionalExpression | false — an agent at work whose file keeps the words of its last end of turn is working with a subagent or without; an equivalent mutant
 - src/renderer/pods/Pods.tsx | BooleanLiteral | true — the switch is not there until what is watched has been read, and its state comes with it; an equivalent mutant
+- src/main/kubelogin.ts | ArrayDeclaration | ["Stryker was here"] — no program takes that for a flag; an equivalent mutant
+- src/renderer/settings/Kube.tsx | ArrayDeclaration | ["Stryker was here"] — a dependency that never changes; an equivalent mutant
+- src/renderer/settings/Kube.tsx | ArrayDeclaration | [] — what it depends on never changes; an equivalent mutant
+- src/renderer/settings/Kube.tsx | OptionalChaining | ui.podsCluster — with no clusters read nothing is looked for, and the settings come first; an equivalent mutant

@@ -30,7 +30,7 @@ const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_ta
   comment_line reply_thread resolve_thread react approve_mr merge_mr apply_change create_mr update_branch publish_draft send_draft add_target report_failure publish_report
   new_bot forget_new_bot tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
-  add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository why_pod set_notices disconnect_forge disconnect_jira`.split(/\s+/)
+  add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository why_pod sign_in_cluster set_notices disconnect_forge disconnect_jira`.split(/\s+/)
 
 it('another AI sees what is watched', () => {
   expect(LOOKS.find((t) => t.name === 'list_watched_pods')).toMatchObject({ channel: 'atril:pods:watched', args: [] })
@@ -52,6 +52,11 @@ it('another AI turns the switch with permission', () => {
   expect([t.channel, t.leave, t.args.map(([name]) => name)]).toEqual(['atril:pods:turn-why', 'Send to Claude what a watched pod says when it goes down', ['on']])
   expect([t.when!({ on: true }, {}), t.when!({ on: false }, {})]).toEqual([true, false])
   expect(LOOKS.find((x) => x.name === 'list_watched_pods')!.say).toMatch(/whether Claude looks into why/)
+})
+
+it('another AI asks to sign in to a cluster', () => {
+  const t = tool('sign_in_cluster')
+  expect([t.channel, t.leave, t.when, t.args.map(([name]) => name)]).toEqual(['atril:pods:sign-in', 'Open the sign-in of a cluster in the Terminal', undefined, ['cluster']])
 })
 
 it('what asks for leave', () => {

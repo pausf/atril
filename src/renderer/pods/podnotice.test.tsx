@@ -48,7 +48,7 @@ it("a fallen pod's notice opens it", async () => {
   // The one of a cluster opens it, on what is down in it.
   press({ kind: 'pod', cluster: 'one' })
   await waitFor(() => expect(open()).toBe('first'))
-  expect(list).toHaveBeenLastCalledWith('one')
+  expect(list).toHaveBeenLastCalledWith('one', false)
 
   // Coming back by the rail, nothing of the notice is left.
   press({ kind: 'pod', ...API, ns: 'buy' })

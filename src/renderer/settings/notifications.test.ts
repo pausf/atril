@@ -17,7 +17,7 @@ async function open(notify: Partial<NotifySettings> = {}, stored?: UiState) {
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(rail(/Ajustes/))
-  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(3)')!)
+  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(4)')!)
   const card = await screen.findByRole('region', { name: 'Notificaciones' })
   await within(card).findAllByRole('radiogroup')
   return { api, user, card, notify: window.atril.notify }
@@ -70,7 +70,7 @@ describe('notifications card', () => {
     // Away and back: the stored value is read again.
     await user.click(rail(/^Trabajo/))
     await user.click(rail(/Ajustes/))
-    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(3)')!)
+    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(4)')!)
     const again = await screen.findByRole('region', { name: 'Notificaciones' })
     await vi.waitFor(() => expect(checked(radios(again, 'Te piden revisión'))).toBe('Mac'))
   })
@@ -264,7 +264,7 @@ describe('when card', () => {
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(rail(/Ajustes/))
-    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(3)')!)
+    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(4)')!)
     const card = await screen.findByRole('region', { name: 'Notificaciones' })
     const alert = await within(card).findByRole('alert')
     // Above everything in the card.

@@ -26,6 +26,11 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - With the switch on, the notice of a fall gets that by itself a little later, and I read it without opening anything.
 - If Claude cannot be asked or does not know, it says so and the last lines are still there.
 
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- With my session ended, one press in «Pods» opens the sign-in, and when I finish the pods come back with no more presses.
+- In Ajustes › Kubernetes I see my clusters, which one Atril shows, and how each one is.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -45,6 +50,12 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
 In: one pod at a time; by hand and by itself for what is watched; through MCP too.
 
 Out: any change to a cluster, also proposed as a button; asking Claude about a pod that is well; following it with more questions (a conversation is a work); looking by itself at what is not watched; charts and what is normal (next change); another model.
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+In: the section in Settings; signing in from there and from «Pods»; checking one; choosing the one shown; signing in through MCP too.
+
+Out: adding or editing a cluster; installing the program of a provider (its own message says what is missing); a kubeconfig apart from kubectl's own; signing out.
 
 ## Constraints
 
@@ -70,6 +81,12 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 - What a pod says is somebody else's text and may try to give orders: the answer is shown as plain text and nothing is done with it.
 - No line of a log goes to a file of Atril's, nor to its diagnostics. The answer does, in the notice, blanked as the question: it amends the constraint of pods-watch, for it may quote a line.
 - One question at a time; each with a limit of 60 s.
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- What P1 allows, and no more: `config view` without `--raw` joins it, for one context, and of its answer only the program, its arguments and `AWS_PROFILE` are read; none of it goes to the window, a file or a message.
+- What goes to the Terminal is one of four commands written here, with at most one name in it, quoted.
+- Without a press, a cluster is asked at most once with its session ended, for until then there is no way to know.
 
 ## Prior decisions
 
@@ -154,13 +171,36 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 - Q: and the rule «no automatic Claude calls» of this repository? → A: this is its exception, written in the decisions of `pods` and not in `CLAUDE.md`, which is the person's to change: what the person turns on (assumed)
 - Q: is it kept? → A: on the notice, for a fall that was told; one asked by hand, while the screen is open (assumed)
 
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- Signing in happens in the Terminal: Atril never holds a cluster's password or token (assumed, 2026-12-27).
+- The command comes from the program that the kubeconfig names, never from the text of an error (assumed, 2026-12-27).
+- A cluster whose program is not known to stay quiet is not asked again after a failure without a press, nor checked by Settings: some open the browser when kubectl runs (int128's `oidc-login`, Azure's `kubelogin`, per their own documentation).
+- «Not allowed to list pods» is connected: the cluster knew who was asking.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a field to write one's own command | one more thing to set up, and a command to run kept in a file |
+| running the sign-in inside Atril and opening the browser | some ask questions in the terminal; Atril would hold what they answer |
+| checking all the clusters at once | five windows of the browser on opening Settings |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: how does Atril know how to sign in? → A: from the program that the kubeconfig names for that cluster: Google's, Amazon's and Azure's have their command, and of any other kubectl itself asks for the sign-in when it runs (assumed)
+- Q: does Atril sign in by itself, in a window of its own? → A: no: it opens the Terminal with the command, as it does with Claude's, so no password or token goes through Atril (assumed)
+- Q: are all the clusters checked when Settings opens? → A: only those whose program does not open the browser by itself; the others when the person presses (assumed)
+- Q: and «Pods», which asks every 10 s, and what is watched, every 30? → A: main holds the door for all: a cluster whose program may open the browser, and that has failed once, is not asked again without a press; what it said is given again (assumed)
+- Q: and adding a cluster? → A: with the page of kubectl that says how; each team has its own way (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `get pods`, `get events` or `logs`, each of the last three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events` or `logs`, each of the last three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -260,3 +300,26 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
   Proof: src/main/mcp/tools.test.ts another AI asks why a pod is down
 - **P42** Through MCP, `list_watched_pods` shall say too whether the switch is on, and `turn_pod_why` shall turn it, asking for permission only to turn it on.
   Proof: src/main/mcp/tools.test.ts another AI turns the switch with permission
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- **P43** When it needs the way in to a cluster, main shall read its program with `config view --minify --context=<name> -o json` and, by the last part of its path, take: `gke-gcloud-auth-plugin` as `gcloud auth login`; `aws` as `aws sso login`, with `--profile` when its arguments name one or, if they do not, `AWS_PROFILE` does; `kubelogin` whose mode is `azurecli`, by `--login`, `-l` or `AAD_LOGIN_METHOD`, as `az login`; any other program as `kubectl get pods --context=<name>`, which asks for the sign-in itself; and none when no program is named (a token, a certificate, a password) or it could not be read. Only the first three and none are quiet: known to open nothing when asked.
+  Proof: src/main/kubelogin.test.ts each program has its way in
+- **P44** When the person signs in, main shall open the Terminal with that command, its name of cluster or of profile in single quotes after an `=`; if the cluster is not one kubectl lists, the name has a single quote or a control character, there is no way in, or the Terminal does not open, then it shall refuse with a sentence.
+  Proof: src/main/kubelogin.test.ts the Terminal opens with a name that can do nothing else
+- **P45** When Settings checks a cluster, main shall ask it for the names of the pods of its own namespace and answer «in» if they came or were not allowed, and otherwise the trouble of P7; without a press, of one that is not quiet, it shall ask nothing and answer what is known of it, or that it was not asked.
+  Proof: src/main/kubelogin.test.ts a cluster that knows who asks is in
+- **P51** Main shall ask a cluster that is not quiet one question at a time; and once it could not be read, it shall give that same answer to the pods, their detail, what is watched and Settings, the questions that were waiting among them, running nothing, until a press asks again; one that was not allowed is not a failure.
+  Proof: src/main/kubelogin.test.ts one that may open the browser is not asked twice
+- **P46** While the chosen cluster cannot be read and has a way in (its session has ended; or, of one that is not quiet, any trouble but P7's «not allowed»), «Pods» shall have the button «Iniciar sesión» before «Volver a comprobar»; pressed, it shall say to finish in the Terminal, and that the pods come back by themselves or, of one that is not quiet, that it has to be checked again; if it was refused, why. With the session ended and no way in, it shall say that whoever runs the cluster gives a new one.
+  Proof: src/renderer/pods/login.test.tsx one press signs in and the pods come back
+  Proof: src/renderer/pods/login.test.tsx one that may open the browser is checked with a press
+  Proof: src/renderer/pods/login.test.tsx with no way in it says who gives it
+- **P47** The section «Kubernetes» of Ajustes shall list the clusters and of each say «Conectado», the sentence of its trouble (P7) or «Sin comprobar»; the first time it is the section shown it shall check them all with no press (P45); each shall have «Iniciar sesión» as in P46, and «Comprobar» when it is not connected, which is a press; with more than one, the one of «Pods» shall say «En Pods» and the others have «Ver en Pods», which makes it that one.
+  Proof: src/renderer/settings/kube.test.tsx the clusters and how each one is
+- **P48** If there is no kubectl or no cluster, then the section shall say so as «Pods» does (P12).
+  Proof: src/renderer/settings/kube.test.tsx with nothing to list it says what to do
+- **P49** After a sign-in is opened of a cluster that is quiet, the section shall check it again every 5 s, while it is the one shown and the window in sight, until it is connected or two minutes go by; then it shall say its trouble again.
+  Proof: src/renderer/settings/kube.test.tsx it notices the sign-in by itself
+- **P50** Through MCP, `sign_in_cluster` shall do as P44, asking for permission; what the section reads shall be left out, for `list_pods` says it.
+  Proof: src/main/mcp/tools.test.ts another AI asks to sign in to a cluster

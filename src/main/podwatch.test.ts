@@ -57,6 +57,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     if (line.startsWith('get events')) return { code: 0, stdout: '{"items":[]}', stderr: '' }
     if (line === 'config current-context') return { code: 0, stdout: 'shop\n', stderr: '' }
     if (line === 'config get-contexts -o name') return { code: 0, stdout: 'shop\nother\n', stderr: '' }
+    if (line.startsWith('config view')) return { code: 0, stdout: '{}', stderr: '' }
     const at = `${/--context=(\S+)/.exec(line)![1]}/${/--namespace=(\S+)/.exec(line)![1]}`
     asked.push(line)
     await slow

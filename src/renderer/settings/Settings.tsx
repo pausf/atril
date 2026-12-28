@@ -9,6 +9,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
 import { Language } from './Language'
 import { Notifications } from './Notifications'
+import { Kube } from './Kube'
 import { Dictation } from './Dictation'
 import { OtherAi } from './OtherAi'
 import { Phone } from './Phone'
@@ -236,9 +237,9 @@ function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: 
   )
 }
 
-const SECTIONS = ['connections', 'repos', 'notices', 'appearance', 'phone', 'others', 'dictation', 'help'] as const
+const SECTIONS = ['connections', 'repos', 'kube', 'notices', 'appearance', 'phone', 'others', 'dictation', 'help'] as const
 export type SectionId = (typeof SECTIONS)[number]
-const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'notices', phone: 'phone', others: 'bots', dictation: 'mic', appearance: 'look', help: 'help' }
+const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', kube: 'pods', notices: 'notices', phone: 'phone', others: 'bots', dictation: 'mic', appearance: 'look', help: 'help' }
 const sectionOf = (card: Reveal['card']): SectionId => SECTIONS.find((s) => s === card) ?? 'connections'
 
 /** S51: one section at a time; the others stay mounted, so what is half typed in them is not lost. */
@@ -254,6 +255,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
   }
   const [saved, setSaved] = useState<Partial<Record<ConnectionId, boolean>>>({})
   const [repos, setRepos] = useState<number | null>(null)
+  const [kube, setKube] = useState(0)
   const [mac, setMac] = useState<{ n: number; total: number } | null>(null)
   const [others, setOthers] = useState<'open' | 'shut' | 'stuck' | null>(null)
   const [phone, setPhone] = useState<'open' | 'shut' | 'stuck' | null>(null)
@@ -272,6 +274,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
   const entries: Record<SectionId, { name: string; state: string | null }> = {
     connections: { name: t('Connections'), state: known.every((on) => on !== undefined) ? t('{n} of 3 connected', { n: known.filter(Boolean).length }) : null },
     repos: { name: t('Repos'), state: repos === null ? null : repos === 1 ? t('1 repo') : t('{n} repos', { n: repos }) },
+    kube: { name: 'Kubernetes', state: kube === 0 ? null : kube === 1 ? t('1 cluster') : t('{n} clusters', { n: kube }) },
     notices: { name: t('Mac notifications@@section'), state: mac && t('{n} of {total} reach the Mac', mac) },
     phone: { name: t('Phone@@device'), state: phone && { open: t('It can come in'), shut: t('Off@@door'), stuck: t('It cannot come in') }[phone] },
     others: { name: t('Other AIs'), state: others && { open: t('They can come in'), shut: t('Off@@door'), stuck: t('They cannot come in') }[others] },
@@ -307,6 +310,9 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
         </div>
         <div className="set-section" hidden={section !== 'repos'}>
           <Repos onList={listed} />
+        </div>
+        <div className="set-section" hidden={section !== 'kube'}>
+          <Kube shown={section === 'kube'} onCount={setKube} />
         </div>
         <div className="set-section" hidden={section !== 'notices'}>
           <Notifications onMac={onMac} />

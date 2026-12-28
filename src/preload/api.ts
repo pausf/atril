@@ -2030,7 +2030,11 @@ export type PodsTrouble = 'no-kubectl' | 'no-cluster' | 'signed-out' | 'silent' 
 export interface PodsProblem {
   trouble: PodsTrouble
   detail: string
+  /** P46: it can be signed in to; the pods then come back by themselves, or with a press. */
+  way?: 'back' | 'press'
 }
+/** P45: connected, not asked yet, or what is wrong. */
+export type KubeState = 'in' | 'unasked' | PodsProblem
 export type Clusters = { names: string[]; current: string | null } | PodsProblem
 /** P5: `only` when they are those of one namespace, for want of leave to see the rest. */
 export type PodList = { pods: Pod[]; only: boolean } | PodsProblem
@@ -2056,7 +2060,12 @@ export type PodWhy = { looks: string; first: string } | { error: string; detail:
 /** The person's Kubernetes clusters, read with their own kubectl: it only asks (P1). */
 export interface PodsApi {
   clusters(): Promise<Clusters>
-  list(cluster: string): Promise<PodList>
+  /** P51: `pressed` asks also one that would not be asked again by itself. */
+  list(cluster: string, pressed?: boolean): Promise<PodList>
+  /** P45. */
+  check(cluster: string, pressed: boolean): Promise<KubeState>
+  /** P44: it goes on in the Terminal. */
+  signIn(cluster: string): Promise<void>
   detail(cluster: string, pod: PodAsk): Promise<PodDetail>
   watched(): Promise<PodWatch>
   watch(thing: PodThing, on: boolean): Promise<PodWatch>

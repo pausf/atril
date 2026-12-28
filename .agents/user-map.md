@@ -142,6 +142,7 @@ Selectors:
 Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
 
 - Header: «Clúster» select, only with more than one context. Reads with the person's `kubectl` every 10 s while in sight; writes nothing.
+- Session ended: «Iniciar sesión» opens the Terminal with the sign-in of its provider; the pods come back by themselves, or with «Volver a comprobar» for one that may open the browser.
 - One region per namespace (its name), those with something down first; rows `button.pod.<state>`; `.pods-rest` («n bien · n terminados») unfolds the rest.
 - Beside each pod, `button.looker` «Vigilar {name}» (pressed or not): the bot watches what the pod belongs to, every 30 s from any screen; watched ones stay in sight, «Sin pods» when it has none. A fall leaves a «Pod caído» notice that opens it; its route is in Ajustes › Notificaciones, «Se cae un pod que vigilas».
 - With something watched, the header has the switch «Claude mira por qué»: a fall is then looked at once and the answer goes on its notice. In the detail of a pod that is down, `.pod-why`: «Que Claude mire por qué», «Volver a intentar», «Mira primero:».
@@ -162,7 +163,7 @@ Reach: rail click, palette «Skills».
 ## Ajustes (`settings`)
 
 Reach: rail click (last item), session chip top right, «Ir a Ajustes» links, palette «Ajustes» or the «Conectar …» actions.
-- An index «Secciones de Ajustes» (`.set-index`, `aria-current`) shows one section (`.set-section:not([hidden])`) at a time: «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Otras IA» (the MCP door: switches «Dejarlas entrar» and «Dejarlas hacer cosas», `.oai`; what another AI asks for shows over any screen, `.leave`), «Dictado» (the three models, `.dict-list`: «Usar», «Descargar», «Borrar», which asks first), «Ayuda» («Fallos», «Diagnóstico»); under 1000 px it is a row on top.
+- An index «Secciones de Ajustes» (`.set-index`, `aria-current`) shows one section (`.set-section:not([hidden])`) at a time: «Conexiones», «Repos», «Kubernetes» (`.kube`: each cluster of kubectl with its state, «Ver en Pods», «Iniciar sesión», «Comprobar»), «Avisos del Mac», «Apariencia e idioma», «Otras IA» (the MCP door: switches «Dejarlas entrar» and «Dejarlas hacer cosas», `.oai`; what another AI asks for shows over any screen, `.leave`), «Dictado» (the three models, `.dict-list`: «Usar», «Descargar», «Borrar», which asks first), «Ayuda» («Fallos», «Diagnóstico»); under 1000 px it is a row on top.
 - «Conexiones» card: Jira, GitHub, GitLab; each with «Conectar» / «Gestionar», «Guardar y comprobar», «Reemplazar», «Borrar»; Jira also «Tablero: {name}» with «Cambiar».
 - «Repos»: list with mode select, «Harness», «Archivos que se copian», «Quitar el repo»; buttons «＋ Añadir repo…», «＋ Crear repo…».
 - «Apariencia»: Tema, doce tarjetas (`.th-card`): Original, Grafito y diez de un solo lado; con los dos primeros, además Claro / Oscuro / Automático.

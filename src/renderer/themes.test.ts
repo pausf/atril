@@ -32,7 +32,7 @@ const settings = async (user: ReturnType<typeof userEvent.setup>) => {
   render(createElement(App))
   await screen.findByText('Atril')
   await user.click(screen.getByRole('button', { name: 'Ajustes' }))
-  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(4)')!)
+  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(5)')!)
   return screen.getByRole('group', { name: 'Tema' })
 }
 const stored = (over: Partial<UiState> = {}): UiState => ({ tutorialSeen: true, theme: 'light', folded: {}, ...over })
@@ -82,7 +82,7 @@ it('a theme is worn on one press and remembered', async () => {
   expect(root.dataset['theme']).toBe('dark')
   expect(on()).toEqual(['Nocturno'])
   expect(api.ui.set).toHaveBeenLastCalledWith({ palette: 'nocturne' })
-  expect(document.querySelector('.set-index button:nth-child(4)')!.textContent).toContain('Nocturno')
+  expect(document.querySelector('.set-index button:nth-child(5)')!.textContent).toContain('Nocturno')
 
   cleanup()
   delete root.dataset['palette']

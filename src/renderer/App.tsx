@@ -147,6 +147,8 @@ function Shell() {
   const [newBot, setNewBot] = useState(false)
   const closeNewBot = useCallback(() => setNewBot(false), [])
   const [podsDown, setPodsDown] = useState(0)
+  // P14: the count is of the cluster that was shown.
+  useEffect(() => setPodsDown(0), [ui?.podsCluster])
   const [podAsked, setPodAsked] = useState<PodsAsked>()
   const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {

@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-why` (P32–P42, PH69): pods why
+`kube-connect` (P43–P51): cluster
 
 ## Next
 
