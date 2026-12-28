@@ -41,6 +41,8 @@ describe('activity', () => {
     expect(kinds()).toEqual(['pnpm test', 'git diff'])
     await user.click(within(box).getByRole('button', { name: 'Volver a preguntar por pnpm test' }))
     expect(askAgain).toHaveBeenLastCalledWith('w1', 'pnpm test')
+    // The button goes away with its line: the focus stays in the list.
+    expect(document.activeElement).toBe(box)
     await waitFor(() => expect(kinds()).toEqual(['git diff']))
     expect(within(box).queryByRole('alert')).toBeNull()
     await user.click(within(box).getByRole('button', { name: 'Volver a preguntar por git diff' }))
