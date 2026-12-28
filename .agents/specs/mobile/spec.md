@@ -34,6 +34,10 @@ Opening Atril on the phone shows how many wait, their faces, the bots, and the f
 
 Opening a work on the phone shows its conversation with two tabs beside it: «Team 3» and «Changes 4». In «Team», the step of Libretto on top and each subagent with what it is doing now; pressed, what it was asked, its steps and its answer. In «Changes», a line pressed opens a box under it, and what is written there reaches the agent with the file, the line and its code. Pressing a bot's name in the home opens its conversation, with a box to write to it.
 
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+«Team» on the phone says of each subagent the branch it made.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -76,6 +80,10 @@ Out: a bot's conversation, «Team» in a work, «More», the new task as a sheet
 
 In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the user map.
 Out: «More» and the new task as a sheet (the next change); the Mac's window.
+
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+- Out: the home, that lists the subagents of a work by name (PH51).
 
 ## Constraints
 
@@ -128,6 +136,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 - What a step, an ask or an answer of a subagent names goes from the folder of the work when it is in it, and with the home as `~` when it is not; nothing else is taken out, as in what an agent says in its conversation. A step is cut at 80 characters after the folder of the work is taken out, on the Mac too (W1522).
 - What is written is kept in the phone until it lands (PH19), and is on its way once (PH17).
 - Buttons at least 44 px tall; a line of code is as tall as its text, and each is a button named by its number and its text.
+
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+- Nothing wider than 390 px, whatever the name of the branch.
 
 ## Prior decisions
 
@@ -276,6 +288,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 - Q: Does a line that is spoken about go at once, or are they kept to send together, as on the Mac? → A: at once, one at a time (assumed: on a phone a pile of notes is one more thing to look after).
 - Q: The buttons over a bot's box («Crear tarea», «Avisar menos»)? → A: none: OpenBot offers no such thing, and a new task is one press away (assumed).
 - Q: Routines, instructions and face of a bot? → A: on the Mac (assumed).
+
+### Subagents with their time and branch (subagent-tags, 28 dic 2026)
+
+- The branch goes under the text, and not at the right as on the Mac: there is no room beside the name (his choice, in the drawing).
 
 ## Task breakdown
 
@@ -435,11 +451,13 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 
 - **PH54** While a work is open, the page shall show under its title three tabs, «Chat», «Team» with how many subagents run, as the home says it (PH53), and «Changes» with how many files, the number only when it is known and not zero; pressing one shall show that side, and the phone's back gesture shall leave the work from any of them. «See changes» of a card shall open the work on «Changes».
   Proof: src/renderer/phone/team.test.tsx a work has three sides, and going back leaves it
-- **PH55** While «Team» is on screen, the page shall ask with each look of the works for the subagents of that work, and list them as PH56 orders them, each with its kind, how long it has run or ran (nothing when it was cut off: it is not known), what it was asked in a line, its last step or, once it ended, the first line of its answer, and how many steps, of the latest 200; the step of Libretto with its parts is in the heading, that every side has. Pressed, one shall show its whole ask as the Mac keeps it when it says more than that line, its latest steps and its answer. Without subagents it shall say so.
+- **PH55** While «Team» is on screen, the page shall ask with each look of the works for the subagents of that work, and list them as PH56 orders them, each with its state as a sign (W1524) and in words, its kind, how long it has run or ran beside it (nothing when it was cut off: it is not known), its own branch (W1707) under the rest, with its symbol and in one line, cut where it does not fit, what it was asked in a line, its last step or, once it ended, the first line of its answer, and how many steps, of the latest 200; the step of Libretto with its parts is in the heading, that every side has. Pressed, one shall show its whole ask as the Mac keeps it when it says more than that line, its latest steps and its answer. Without subagents it shall say so. Ceiling: jsdom has no layout: that nothing is wider than the screen is seen in the real app.
   Proof: src/renderer/phone/team.test.tsx each subagent says what it is at, and pressed, all it did
   Proof: src/renderer/phone/team.test.tsx the team is asked for only while it is on screen
-- **PH56** When a phone asks for `team` with a work, the system shall answer its subagents joined by id, those that run first and the latest of each first, with what each was asked (its description, and its prompt), its latest 40 steps and how many of them the Mac read, and its answer; in all three a file of the work from its folder and the home as `~`; a subagent whose transcript cannot be read shall come with its kind, its times and its description alone.
+  Proof: src/renderer/phone/team.test.tsx each subagent says the branch it made
+- **PH56** When a phone asks for `team` with a work, the system shall answer its subagents joined by id, those that run first and the latest of each first, with what each was asked (its description, and its prompt), its latest 40 steps and how many of them the Mac read, its answer, and its own branch (W1707) if any; in the first three a file of the work from its folder and the home as `~`; a subagent whose transcript cannot be read shall come with its kind, its times and its description alone.
   Proof: src/main/phone/ops.test.ts a team goes with what each one did, and nothing of where
+  Proof: src/main/phone/ops.test.ts a team goes with the branch each one made
 - **PH57** When a line of a changed file is pressed, the page shall open a box under it with its number; «Ask for it» shall give the agent the file, the line, its code and the words by the message box's door, and close the box saying «Sent»; if it does not land, the box shall stay with the words and why. While the agent waits for a question or a permission, the box shall say to answer it first and not send. A line that was removed shall take no words. One box is open at a time in a file; the words of each line are its own and stay with its number (PH19), also after folding the file, leaving, or the agent writing it again; what is sent is the line as it is on screen.
   Proof: src/renderer/phone/team.test.tsx a line is spoken about
   Proof: src/renderer/phone/team.test.tsx what does not land keeps its words
