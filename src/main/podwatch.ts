@@ -28,13 +28,25 @@ interface Stored {
   deaf: string[]
 }
 
-const file = (): string => join(atrilHome(), 'pods-watch.json')
-const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
-const bare = ({ cluster, ns, of }: PodThing): PodThing => ({ cluster, ns, of })
-const watches = (s: Stored, cluster: unknown): boolean => s.things.some((x) => x.cluster === cluster)
-const only = (list: string[]): string[] => [...new Set(list)]
+function file(): string {
+  return join(atrilHome(), 'pods-watch.json')
+}
+function same(a: PodThing, b: PodThing): boolean {
+  return a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+}
+function bare({ cluster, ns, of }: PodThing): PodThing {
+  return { cluster, ns, of }
+}
+function watches(s: Stored, cluster: unknown): boolean {
+  return s.things.some((x) => x.cluster === cluster)
+}
+function only(list: string[]): string[] {
+  return [...new Set(list)]
+}
 
-const isThing = (v: unknown): v is Kept => ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown> | null)?.[k] === 'string')
+function isThing(v: unknown): v is Kept {
+  return ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown> | null)?.[k] === 'string')
+}
 
 /** Rejects when it cannot be read, so it is not written over; damaged, it is put aside. */
 async function read(): Promise<Stored> {

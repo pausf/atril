@@ -136,7 +136,9 @@ export async function known(cluster: unknown, run: Runner): Promise<string> {
 const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>
   run('kubectl', [...args, `--context=${cluster}`, '--request-timeout=15s'], { timeoutMs: LIMIT_MS })
 
-const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+function read(r: RunResult, now: number): Pod[] {
+  return (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+}
 
 /** P18: those of one namespace, of a cluster already known. */
 export async function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {

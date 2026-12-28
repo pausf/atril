@@ -9,7 +9,9 @@ import { Looker } from './Looker'
 
 const AGAIN_MS = 10_000
 const idOf = (p: Pod): string => `${p.ns}/${p.name}`
-const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+function same(a: PodThing, b: PodThing): boolean {
+  return a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+}
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 
