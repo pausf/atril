@@ -128,7 +128,8 @@ None.
 
 ## Checklist
 
-- [ ] the lines of a service are read, grouped and searched, also by other AIs · Closes: P82, P83, P84, P85, P86, P87, P88, P89
+- [x] the lines of a service are read, grouped and searched, also by other AIs · Closes: P82, P83, P84, P85, P86, P87, P88, P89
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), podlogs.ts 99.0% (416/420), pods.ts 100.0% (12/12), index.ts 100.0% (3/3), Logs.tsx 98.4% (186/189), Pods.tsx 98.5% (66/67), podwatch.ts 100.0% (3/3); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
