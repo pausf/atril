@@ -38,6 +38,10 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 
 «Team» on the phone says of each subagent the branch it made.
 
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- A conversation can be compacted from the phone, with the same icon as on the Mac.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -84,6 +88,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### Subagents with their time and branch (subagent-tags, 28 dic 2026)
 
 - Out: the home, that lists the subagents of a work by name (PH51).
+
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- In: a work's conversation. Out: a bot's; changing the model or the effort.
 
 ## Constraints
 
@@ -140,6 +148,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 ### Subagents with their time and branch (subagent-tags, 28 dic 2026)
 
 - Nothing wider than 390 px, whatever the name of the branch.
+
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- Nothing wider than 390 px; the icon takes a press of 44 px.
 
 ## Prior decisions
 
@@ -293,6 +305,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 
 - The branch goes under the text, and not at the right as on the Mac: there is no room beside the name (his choice, in the drawing).
 
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- The model and the effort are only read there: changing them stays on the Mac.
+
 ## Task breakdown
 
 ## Verification criteria
@@ -310,15 +326,15 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find`, `read`, `bot-answer`, `bot-allow`, `team`, `bot` or `bot-say`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
-  Proof: src/main/phone/server.test.ts only what is on the list is run
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find`, `read`, `bot-answer`, `bot-allow`, `team`, `bot`, `bot-say`, `context` or `compact`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+  Proof: src/main/phone/ops.test.ts the conversation goes through the same handlers
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts a key is never told twice
 - **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again and when another phone came in meanwhile.
   Proof: src/main/phone/server.test.ts a removed phone is out at once
   Proof: src/main/phone/server.test.ts one that comes in while another is removed does not bring it back
-- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when, the step of Libretto it is at, its closed and total parts, whether the person accepted it, whether it is merged and, while it works, the subagents of PH53: kind, what it was asked and whether it ended), what each one waits for, whatever its state, the bots (id, name, face, what each waits for, and, of its latest message, its state, when it was sent and 300 characters at most of what was asked, or once it ended of the answer or of why there is none), and the person's language, and none of the works' folders, sessions or comments ids. Without bots, or if they cannot be read, the works shall come all the same.
-  Proof: src/main/phone/ops.test.ts now has the bots, and the works come without them
+- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when, the step of Libretto it is at, its closed and total parts, whether the person accepted it, whether it is merged, the model, the effort and `permanent` it was given, but in a review, and, while it works, the subagents of PH53: kind, what it was asked and whether it ended), what each one waits for, whatever its state, the bots (id, name, face, what each waits for, and, of its latest message, its state, when it was sent and 300 characters at most of what was asked, or once it ended of the answer or of why there is none), and the person's language, and none of the works' folders, sessions or comments ids. Without bots, or if they cannot be read, the works shall come all the same.
+  Proof: src/main/phone/ops.test.ts what the phone sees of each work
 - **PH9** When a phone answers or writes, the system shall read again what that work waits for and pass it on only if it is what the phone had on screen, also when that was nothing; if not, it shall answer `changed` and give nothing to the agent. It shall refuse to allow a tool of which only the name is known.
   Proof: src/main/phone/ops.test.ts an answer to something else is not given
 - **PH10** The page shall be one document with its code and styles inside, sent with a policy that lets it run only its own code and talk only to where it came from, and never be kept by a cache nor framed by another page.
@@ -468,3 +484,8 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
   Proof: src/renderer/phone/bot.test.tsx why a bot did not get it is there for who left meanwhile, and what is new is in sight
 - **PH59** When a phone asks for `bot` with its id, the system shall answer its name, its face, what it waits for and its latest 30 messages; with one that OpenBot no longer lists, that it is gone; with OpenBot closed, that it is, and the page shall keep what it had read. When it asks for `bot-say`, the system shall send the text through the window's own handler.
   Proof: src/main/phone/ops.test.ts a bot's conversation is read and written in
+
+### Compact from an icon (compact-icon, 28 dic 2026)
+
+- **PH60** While the conversation of a work whose agent is there is on screen, the page shall show under the box to write the words of the Mac's chip for its model and effort (W1528), or none in a review, that has no chip, and at its right end W1475's icon with W1708's line, asking for how full it is with each look at the works. The line shall go with the box, away while a question of one choice takes its place. A refusal, or the Mac not answering, shall be said over the box.
+  Proof: src/renderer/phone/phone.test.tsx a conversation is compacted from the phone
