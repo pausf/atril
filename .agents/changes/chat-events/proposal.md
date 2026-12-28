@@ -170,5 +170,4 @@ A cold reviewer ran the proofs, all green, and found ten things. All fixed.
 ## Checklist
 
 - [ ] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1463, W1522, W1674, W1675, W1676, W1677, W1678, W1679, W1680, W1683
-- [x] the same on the phone · Closes: PH67
-  Evidence: both proofs red, then green
+- [ ] the same on the phone · Closes: PH67
