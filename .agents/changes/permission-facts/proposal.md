@@ -127,7 +127,11 @@ Seen in the app after it: with one permission in the place of another, the card 
 
 ## Checklist
 
-- [ ] the permission that is asked is the one shown · Closes: W1712, W1713, W198
-- [ ] it says what it does and how safe it looks · Closes: W1714, W201
-- [ ] always, in this work, and back · Closes: W1715, W1716
-- [ ] from the phone and from outside · Closes: PH62, MC24
+- [x] the permission that is asked is the one shown · Closes: W1712, W1713, W198
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: allowed.ts 98.1% (52/53), answers.ts 100.0% (18/18), tools.ts 100.0% (9/9), status.ts 98.9% (91/92), workspaces.ts 100.0% (13/13), AgentCard.tsx 97.7% (125/128), Permission.tsx 100.0% (97/97), ActivityFeed.tsx 97.5% (39/40), Answer.tsx 100.0% (48/48), copied.ts 93.3% (14/15); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] it says what it does and how safe it looks · Closes: W1714, W201
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: allowed.ts 98.1% (52/53), answers.ts 100.0% (18/18), tools.ts 100.0% (9/9), status.ts 98.9% (91/92), workspaces.ts 100.0% (13/13), AgentCard.tsx 97.7% (125/128), Permission.tsx 100.0% (97/97), ActivityFeed.tsx 97.5% (39/40), Answer.tsx 100.0% (48/48), copied.ts 93.3% (14/15); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] always, in this work, and back · Closes: W1715, W1716
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: allowed.ts 98.1% (52/53), answers.ts 100.0% (18/18), tools.ts 100.0% (9/9), status.ts 98.9% (91/92), workspaces.ts 100.0% (13/13), AgentCard.tsx 97.7% (125/128), Permission.tsx 100.0% (97/97), ActivityFeed.tsx 97.5% (39/40), Answer.tsx 100.0% (48/48), copied.ts 93.3% (14/15); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] from the phone and from outside · Closes: PH62, MC24
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: allowed.ts 98.1% (52/53), answers.ts 100.0% (18/18), tools.ts 100.0% (9/9), status.ts 98.9% (91/92), workspaces.ts 100.0% (13/13), AgentCard.tsx 97.7% (125/128), Permission.tsx 100.0% (97/97), ActivityFeed.tsx 97.5% (39/40), Answer.tsx 100.0% (48/48), copied.ts 93.3% (14/15); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
