@@ -22,6 +22,10 @@ Another AI of the person's, or a robot, uses Atril from outside: what Atril does
 
 - Another AI knows what is asked for and what is no longer asked.
 
+### Bots you create (bot-new, 28 dic 2026)
+
+- Another AI labels a bot and asks for a new one.
+
 ## Scope boundaries
 
 ### Another AI uses Atril (mcp-door, 27 dic 2026)
@@ -39,6 +43,10 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 ### What a permission does (permission-facts, 28 dic 2026)
 
 - In: reading and taking back. Out: saying «always», which is for the person.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- In: reading, labelling, asking for one and forgetting it. Out: the question to Claude.
 
 ## Constraints
 
@@ -61,6 +69,10 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 ### What a permission does (permission-facts, 28 dic 2026)
 
 - Who asks from outside never decides what is safe: main judges again.
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- What the person wrote does not leave the Mac but to their own phone, encrypted, and to who comes in by the door of the MCP.
 
 ## Prior decisions
 
@@ -134,6 +146,10 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 - One file of rules for all.
 
+### Bots you create (bot-new, 28 dic 2026)
+
+- The one that waits is kept by main: whoever asks for it, there is one.
+
 ## Task breakdown
 
 ## Verification criteria
@@ -177,7 +193,7 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 - **MC13** While «Dejarlas hacer cosas» is off, the server shall not list any tool that acts, and shall refuse its call by saying that the person has to turn it on; it shall be off until the person turns it on, and turning the door off shall turn it off too.
   Proof: src/main/mcp/door.test.ts nothing is done until acting is turned on
-- **MC14** These tools shall ask for leave: allow_agent, close_work, forget_work, clean_up_work, go_back; start_task, fix_lines; create_split, tell_task, work_to_jira, idea_to_jira, drop_idea, prepare_project; take_out_of_line, turn_line; comment_line, reply_thread, resolve_thread, react, approve_mr, merge_mr, apply_change, create_mr, update_branch, publish_draft, send_draft; add_target, report_failure, publish_report; tell_bot, answer_bot, allow_bot, instruct_bot, add_routine, run_routine, turn_routine; save_automation, run_automation, turn_automation, delete_automation, limit_automations; set_skill, set_skills, create_skill, save_skill, copy_skill, delete_skill, change_plugin, add_marketplace; add_project, add_named_project, remove_project, set_project_carry, set_project_mode, clone_project, create_repository; set_notices, disconnect_forge, disconnect_jira; write_to_agent when its words, without control characters, begin with `!` or `/` or its agent is in auto mode; answer_question when it brings other words and the agent is in auto mode; and fix_target when it installs Node. No other tool that acts shall.
+- **MC14** These tools shall ask for leave: allow_agent, close_work, forget_work, clean_up_work, go_back; start_task, fix_lines; create_split, tell_task, work_to_jira, idea_to_jira, drop_idea, prepare_project; take_out_of_line, turn_line; comment_line, reply_thread, resolve_thread, react, approve_mr, merge_mr, apply_change, create_mr, update_branch, publish_draft, send_draft; add_target, report_failure, publish_report; new_bot, forget_new_bot, tell_bot, answer_bot, allow_bot, instruct_bot, add_routine, run_routine, turn_routine; save_automation, run_automation, turn_automation, delete_automation, limit_automations; set_skill, set_skills, create_skill, save_skill, copy_skill, delete_skill, change_plugin, add_marketplace; add_project, add_named_project, remove_project, set_project_carry, set_project_mode, clone_project, create_repository; set_notices, disconnect_forge, disconnect_jira; write_to_agent when its words, without control characters, begin with `!` or `/` or its agent is in auto mode; answer_question when it brings other words and the agent is in auto mode; and fix_target when it installs Node. No other tool that acts shall.
   Proof: src/main/mcp/tools.test.ts what asks for leave
 - **MC15** When a tool that needs no leave is called while acting is on, the server shall call the window's handler with the same arguments and answer what it answers. No tool shall take `auto` from who calls, however deep, but in an automation, which is seen whole.
   Proof: src/main/mcp/door.test.ts what needs no leave is done at once
@@ -208,3 +224,8 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 - **MC24** Another AI shall read the verdict and the facts in `work_question`; `allow_agent` shall go on allowing once and asking for leave, and saying «always» shall be left out, with why: it is for the person to stop being asked. `list_allowed` and `ask_again` shall read and take out what is kept.
   Proof: src/main/mcp/tools.test.ts what is always allowed is read and taken back from outside
+
+### Bots you create (bot-new, 28 dic 2026)
+
+- **MC25** Another AI shall read each bot's label and icon in `list_bots`, with the one that waits, change them with `label_bot`, ask for a new one with `new_bot`, that brings its own label or none, and forget it with `forget_new_bot`; the question of BT24 shall be left out, with why: it spends the person's plan for something the other AI already knows.
+  Proof: src/main/mcp/tools.test.ts a bot is labelled and asked for from outside

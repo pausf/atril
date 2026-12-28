@@ -7,6 +7,7 @@ import { useT, type T } from '../ui'
 import { Drawn } from './BotFace'
 import { crop } from './crop'
 import { DrawFace } from './DrawFace'
+import { Label, type Chosen } from './Label'
 
 const characterName = (t: T): Record<Character, string> => ({
   circle: t('Circle'),
@@ -25,7 +26,7 @@ const characterName = (t: T): Record<Character, string> => ({
 const colourName = (t: T): Record<FaceColour, string> => ({ blue: t('Blue'), orange: t('Orange'), green: t('Green'), pink: t('Pink'), violet: t('Violet'), red: t('Red'), teal: t('Teal'), brown: t('Brown') })
 const same = (a: BotFace, b: BotFace): boolean => a.character === b.character && a.colour === b.colour && a.image === b.image
 
-/** BT12–BT14: what a bot is called, looks like and has to do. */
+/** BT12–BT14, BT23: what a bot is called, looks like and has to do. */
 export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
@@ -37,6 +38,10 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const [unread, setUnread] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(bot.name)
+  /** BT23. */
+  const had = { label: bot.label ?? '', icon: bot.icon ?? 'bot' }
+  const [chosen, choose] = useState<Chosen>({})
+  const cares = { label: chosen.label ?? had.label, icon: chosen.icon ?? had.icon }
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [text, setText] = useState('')
@@ -44,7 +49,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<{ error: string; detail?: string; rules: boolean } | null>(null)
   /** What OpenBot and Atril already have, as it was sent. */
-  const saved = useRef({ face: worn, name: bot.name, title: '', description: '' })
+  const saved = useRef({ face: worn, cares: had, name: bot.name, title: '', description: '' })
 
   /** A picture may take long to read: what was chosen after it stays. */
   const last = useRef(0)
@@ -112,6 +117,10 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
       if (!same(face, saved.current.face)) {
         if (!(await go(window.atril.bots.setFace(bot.id, face)))) return false
         saved.current.face = face
+      }
+      if (cares.label !== saved.current.cares.label || cares.icon !== saved.current.cares.icon) {
+        if (!(await go(window.atril.bots.label(bot.id, cares)))) return false
+        saved.current.cares = cares
       }
       const now = { name, title, description }
       const news = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== saved.current[k as keyof typeof now]))
@@ -183,6 +192,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
             {t('Name')}
             <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           </label>
+          <Label shown={cares} chosen={chosen} of={bot.name} colour={face.colour} onChoose={choose} />
           <label>
             {t('Title@@job')}
             <input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />

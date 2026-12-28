@@ -399,14 +399,34 @@ it("a bot's conversation is read and written in", async () => {
   const face = { character: 'ghost', colour: 'blue' }
   const waits = [{ id: 'r', kind: 'allow', what: 'command', command: 'ls' }]
   const send = vi.fn(() => ({ ok: true }))
-  const all = { state: 'ok', bots: [{ id: 'a', name: 'Ada', face, waits, turns, more: 1 }, { id: 'b', name: 'Otto', waits: [], turns: [] }] }
+  const all = { state: 'ok', bots: [{ id: 'a', name: 'Ada', face, label: 'Pagos', icon: 'credit-card', waits, turns, more: 1 }, { id: 'b', name: 'Otto', waits: [], turns: [] }] }
   const go = goes({ 'bots:get': all, 'bots:send': send })
-  expect(await does('bot', go, 'a')).toEqual({ id: 'a', name: 'Ada', face, waits, turns: turns.slice(1) })
+  expect(await does('bot', go, 'a')).toEqual({ id: 'a', name: 'Ada', face, label: 'Pagos', icon: 'credit-card', waits, turns: turns.slice(1) })
   expect(await does('bot', go, 'b')).toEqual({ id: 'b', name: 'Otto', waits: [], turns: [] })
   expect(await does('bot', go, 'c')).toEqual({ gone: true })
   expect(await does('bot', goes({ 'bots:get': { ...all, state: 'closed' } }), 'a')).toEqual({ error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' })
   expect(await does('bot-say', go, 'a', 'Hola')).toEqual({ ok: true })
   expect(send.mock.calls).toEqual([['a', 'Hola']])
+})
+
+it("a new bot goes through the window's door", async () => {
+  const quiet = { 'ws:list': [], 'status:list': {}, 'activity:latest': {}, 'ui:get': {} }
+  const next = { name: 'Lince', text: 'look', face: { character: 'ghost', colour: 'blue' }, label: 'Pagos', icon: 'credit-card' }
+  const now = async (bots: unknown) => {
+    const { asks, next: waits } = (await does('now', goes({ ...quiet, 'bots:get': bots }))) as { asks?: true; next?: object }
+    return [asks, waits]
+  }
+  expect([await now({ state: 'ok', bots: [] }), await now({ state: 'off' }), await now({ state: 'missing', installed: true })]).toEqual([[true, undefined], [true, undefined], [true, undefined]])
+  expect([await now({ state: 'missing' }), await now({ state: 'missing', next }), await now({ state: 'ok', bots: [], next })]).toEqual([[undefined, undefined], [true, next], [true, next]])
+  const door = vi.fn(() => ({ ok: true }))
+  const go = goes({ 'bots:new': door, 'bots:forget-new': door, 'bots:guess': door })
+  const draft = { name: 'Lince', text: 'look' }
+  expect(await does('bot-new', go, draft as never)).toEqual({ ok: true })
+  await does('bot-forget', go)
+  await does('bot-guess', go, 'Look at it')
+  expect(door.mock.calls).toEqual([[draft], [], ['Look at it']])
+  const takes = (op: string, ...args: unknown[]): boolean => OPS.get(op)!.takes(args)
+  expect([takes('bot-new', draft), takes('bot-new', 'x'), takes('bot-new', null), takes('bot-new', draft, 1), takes('bot-forget'), takes('bot-forget', 'x'), takes('bot-guess', 'x'), takes('bot-guess', 1)]).toEqual([true, false, false, false, true, false, true, false])
 })
 
 it('a team goes with the branch each one made', async () => {

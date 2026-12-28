@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { BotTurn, BotWait } from '../../preload/api'
+import type { BotTurn, BotWait, NextBot } from '../../preload/api'
 import type { PhoneBot, PhoneTalk } from '../../preload/phone'
 import { ask, type Key, type Said } from './ask'
 import { Phone } from './Phone'
@@ -132,4 +132,99 @@ it('why a bot did not get it is there for who left meanwhile, and what is new is
   mac['bot'] = talk([...all.slice(0, 2), ...all.slice(3), turn('new')], [leave])
   await later(3000)
   expect(main.scrollTop).toBe(700)
+})
+
+const LYNX: NextBot = { name: 'Lince', text: 'Avísame si falla un pago', face: { character: 'ghost', colour: 'violet' }, label: 'Pagos', icon: 'credit-card' }
+const now = (over: object): Said<unknown> => ({ ok: { works: [], bots: [], lang: 'es', ...over } })
+const start = async (over: object): Promise<void> => {
+  mac = { now: now(over) }
+  render(<Phone />)
+  await settled()
+}
+const faces = (): (string | null)[] => [...document.querySelectorAll('.ph-face')].map((f) => f.getAttribute('aria-label') ?? f.textContent)
+const type = (name: string, value: string): void => void fireEvent.change(screen.getByLabelText(name), { target: { value } })
+
+it('a bot is asked for from the phone', async () => {
+  const ada = { id: 'a', name: 'Ada', waits: [] }
+  await start({ bots: [ada], asks: true })
+  expect(faces()).toEqual([expect.stringContaining('Ada'), 'Nuevo bot'])
+  await press('Nuevo bot')
+  const sheet = (): HTMLElement => screen.getByRole('dialog')
+  expect([sheet().tabIndex, document.activeElement]).toEqual([-1, sheet()])
+  expect(sheet().getAttribute('aria-labelledby') && within(sheet()).getByRole('heading').textContent).toBe('Nuevo bot')
+  // What is behind stays there.
+  expect(title()).toBe('Todo al día')
+  mac['bot-guess'] = { ok: { label: 'Cobros', icon: 'coins' } }
+  type('Nombre', 'Lince')
+  type('Qué quieres que haga', LYNX.text)
+  expect(['draft new bot name', 'draft new bot'].map((k) => localStorage.getItem(k))).toEqual(['Lince', LYNX.text])
+  await act(async () => void fireEvent.blur(screen.getByLabelText('Qué quieres que haga')))
+  expect([calls('bot-guess'), screen.getByLabelText<HTMLInputElement>('De qué se encarga').value]).toEqual([[[LYNX.text]], 'Cobros'])
+  // What was written is there after going back, by the phone's own gesture or beside the sheet.
+  fireEvent.click(sheet())
+  expect(screen.queryByRole('dialog')).toBeTruthy()
+  fireEvent.click(document.querySelector('.ph-scrim')!)
+  await settled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await press('Nuevo bot')
+  expect([screen.getByLabelText<HTMLInputElement>('Nombre').value, screen.getByLabelText<HTMLTextAreaElement>('Qué quieres que haga').value]).toEqual(['Lince', LYNX.text])
+  // A Mac that does not answer the question is no trouble.
+  mac['bot-guess'] = { silent: true }
+  await act(async () => void fireEvent.blur(screen.getByLabelText('Qué quieres que haga')))
+  expect([alerts(), screen.getByLabelText<HTMLInputElement>('De qué se encarga').value]).toEqual([[], 'Pagos'])
+  mac['bot-new'] = { ok: { error: 'OpenBot no está en este Mac: instálalo primero.' } }
+  await press('Crear bot')
+  expect([alerts(), calls('bot-new')]).toEqual([['OpenBot no está en este Mac: instálalo primero.'], [[{ name: 'Lince', text: LYNX.text, face: expect.any(Object) }]]])
+  // While it is on its way, nothing is said of the one before.
+  let done: (s: Said<unknown>) => void = () => undefined
+  mac['bot-new'] = () => new Promise((r) => (done = r))
+  await press('Crear bot')
+  expect(document.querySelector('.ph-why')!.textContent).toBe('')
+  mac['now'] = now({ bots: [ada], asks: true, next: LYNX })
+  done({ ok: { ok: true } })
+  await settled()
+  // At once, without waiting for the next look.
+  expect(within(sheet()).getByRole('heading').textContent).toBe('Lo que falta para Lince')
+  expect([...sheet().querySelectorAll('li > b')].map((b) => b.textContent)).toEqual(['Créalo en OpenBot con este nombre', 'Pega sus instrucciones: están copiadas en tu Mac', 'Deja entrar a Atril'])
+  expect(within(sheet()).queryByRole('button', { name: /Copiar|Abrir/ })).toBeNull()
+  expect(faces().at(-1)).toBe('Nuevo bot')
+  await press('Cerrar')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  // The one that waits is what is shown, and of what was written nothing is left.
+  await press('Nuevo bot')
+  expect(within(sheet()).getByRole('heading').textContent).toBe('Lo que falta para Lince')
+  expect(Object.keys(localStorage).filter((k) => k.includes('new bot'))).toEqual([])
+  mac['now'] = now({ bots: [ada], asks: true, next: { ...LYNX, is: { id: 'u', name: 'Uno' } } })
+  await later(3000)
+  expect(within(sheet()).getByText('¿Es Uno? Dilo en Atril, en tu Mac.')).toBeTruthy()
+  mac['bot-forget'] = { silent: true }
+  await press('Olvidarlo')
+  expect(alerts()).toEqual(['Tu Mac no ha respondido: no sé si ha llegado.'])
+  mac['bot-forget'] = { ok: { ok: true } }
+  mac['now'] = now({ bots: [ada], asks: true })
+  await press('Olvidarlo')
+  expect([calls('bot-forget').length, screen.queryByRole('dialog'), title()]).toEqual([2, null, 'Todo al día'])
+})
+
+it('the sheet of a new bot is there before the Mac answers', async () => {
+  history.replaceState({ newBot: true }, '')
+  mac = { now: { silent: true } }
+  render(<Phone />)
+  await settled()
+  expect(within(screen.getByRole('dialog')).getByRole('heading').textContent).toBe('Nuevo bot')
+})
+
+it('a new bot is offered alone, or not at all', async () => {
+  await start({ asks: true })
+  expect(faces()).toEqual(['Nuevo bot'])
+  mac['now'] = now({})
+  await later(3000)
+  expect(document.querySelector('.ph-faces')).toBeNull()
+})
+
+it('what a bot takes care of is under its name', async () => {
+  mac = { bot: { ok: { id: 'a', name: 'Ada', label: 'Pagos', icon: 'credit-card', waits: [], turns: [] } } }
+  await boot()
+  const cares = document.querySelector<HTMLElement>('.ph-top .bot-cares')!
+  expect([cares.textContent, cares.title, cares.previousElementSibling!.textContent]).toEqual(['Pagos', 'Pagos', 'Ada'])
 })

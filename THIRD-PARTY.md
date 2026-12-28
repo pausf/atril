@@ -13,6 +13,7 @@ What Atril ships that other people wrote. Each keeps its own licence; [LICENSE](
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | MIT | its source header |
 | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (`transcribe-cpp`) and [Koffi](https://github.com/Koromix/koffi) (`koffi`), that loads it | MIT | inside their packages |
 | Bot drawings, worked out from [bloub](https://github.com/NorbertBodziony/bloub) | MIT | [`bot-shapes.LICENSE`](src/renderer/bots/bot-shapes.LICENSE) |
+| 67 icons of [Lucide](https://github.com/lucide-icons/lucide), for what each bot takes care of | ISC, and MIT for those that come from Feather | [`bot-icons.LICENSE`](src/preload/bot-icons.LICENSE) |
 | Libretto and the skills it carries | MIT | [`resources/libretto/THIRD-PARTY.md`](resources/libretto/THIRD-PARTY.md) |
 | The Go modules compiled into the `libretto` command, [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) among them | MIT, BSD-3-Clause | [`libretto-modules.LICENSE`](resources/libretto-modules.LICENSE) |
 

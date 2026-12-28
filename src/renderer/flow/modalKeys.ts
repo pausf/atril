@@ -5,9 +5,17 @@ const FOCUSABLE = 'button:not(:disabled), textarea, select:not(:disabled), input
 /** One keyboard behaviour for the flow modals: focus on open, Tab stays inside, Escape closes. */
 export function useModalKeys(dialog: RefObject<HTMLElement | null>, onEscape: () => void): (e: KeyboardEvent) => boolean {
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null
+    const opener = document.activeElement as HTMLElement
     dialog.current?.focus()
-    return () => opener?.focus?.()
+    // What had the focus went from under it: it stays inside, and Escape still closes.
+    const seen = new MutationObserver(() => {
+      if (document.activeElement === document.body) dialog.current!.focus()
+    })
+    if (dialog.current) seen.observe(dialog.current, { childList: true, subtree: true })
+    return () => {
+      seen.disconnect()
+      opener.focus()
+    }
   }, [dialog])
 
   /** True when the key was handled. */

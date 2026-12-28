@@ -10,6 +10,7 @@ import { All, byLatest, Home, queueOf } from './Home'
 import { clocks, MacContext, type Mac } from './mac'
 import { Mr } from './Mr'
 import { Mrs, useMrs } from './Mrs'
+import { NewBotSheet } from './NewBot'
 import { NewTask } from './NewTask'
 import { useScreen, useTold } from './screen'
 import { Search } from './Search'
@@ -89,6 +90,8 @@ function useNow(key: Key | null, setLink: Dispatch<SetStateAction<Link>>): [{ no
   return [seen, useCallback(() => again.current(), [])]
 }
 
+const back = (): void => history.back()
+
 export function Phone() {
   const [key, link, setLink] = useKey()
   const [seen, look] = useNow(key, setLink)
@@ -129,7 +132,10 @@ export function Phone() {
         ) : screen.mrs ? (
           <Mrs mrs={mrs} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
-          <Home bar={bar} now={seen?.now} queue={queue} coming={link === 'coming'} onAll={() => go({ all: true })} onSearch={() => (setText(''), go({ search: true }))} onOpen={(work, side) => go({ work, ...(side && { side }) })} onBot={(bot) => go({ bot })} />
+          <>
+            <Home bar={bar} now={seen?.now} queue={queue} coming={link === 'coming'} onAll={() => go({ all: true })} onSearch={() => (setText(''), go({ search: true }))} onOpen={(work, side) => go({ work, ...(side && { side }) })} onBot={(bot) => go({ bot })} onNewBot={() => go({ newBot: true })} />
+            {screen.newBot && <NewBotSheet next={seen?.now.next} onClose={back} />}
+          </>
         )}
       </MacContext.Provider>
     </UiContext.Provider>

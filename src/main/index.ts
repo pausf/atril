@@ -969,7 +969,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
   if (!fakeUsage) usage.start()
   const autos = startAutomations(ipcMain, {
-    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), tell: (bot, text) => tell(notices.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
+    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), copy: (text) => clipboard.writeText(text), tell: (bot, text) => tell(notices.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
     lists: async () => lastMrs?.lists ?? (await listAllMrs()),
     usage: () => fakeUsage ?? usage.last(),
     tell: (r) => tell(notices.onAuto(r)),

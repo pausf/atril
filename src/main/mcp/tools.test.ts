@@ -27,7 +27,7 @@ it('what can be looked at', () => {
 const tool = (name: string): Tool => ACTS.find((t) => t.name === name)!
 const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_task fix_lines create_split tell_task work_to_jira idea_to_jira drop_idea prepare_project take_out_of_line turn_line
   comment_line reply_thread resolve_thread react approve_mr merge_mr apply_change create_mr update_branch publish_draft send_draft add_target report_failure publish_report
-  tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
+  new_bot forget_new_bot tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
   add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository set_notices disconnect_forge disconnect_jira`.split(/\s+/)
 
@@ -84,11 +84,13 @@ it('what is behind each name is shown', () => {
   const bots = { state: 'ok', bots: [{ id: 'b', name: 'Ada', waits: [{ id: 'first', kind: 'allow', what: 'delete' }, { id: 'q', kind: 'allow', what: 'install' }] }] }
   const ideas = { queued: [{ name: 'other', ask: 'no' }, { name: 'n', date: 'd', ask: 'do it', reading: 'this', started: false }] }
   const threads = { threads: [{ id: 'other', comments: [] }, { id: 't', file: 'a.ts', line: 3, comments: [{ id: 'c1', author: 'eva', body: 'why?', at: 'x' }, { id: 'c2', author: 'jon', body: 'so', at: 'y' }] }] }
+  const waits = { ...bots, next: { name: 'Lynx', text: 'look', face: {}, label: 'Payments', icon: 'credit-card' } }
   const args = { thread: 't', comment: 'c2', work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
   const cases: [string, string, unknown, unknown, unknown][] = [
     ...['write_to_agent', 'answer_question', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task', 'create_mr', 'update_branch', 'add_target', 'report_failure'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
     ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false }, { items: [] }]),
     ...['run_routine', 'turn_routine'].flatMap((n): [string, string, unknown, unknown, unknown][] => [[n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', schedule: '0 3 * * *', active: true }, { error: 'x' }], [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]]),
+    ['forget_new_bot', 'bots:get', waits, { name: 'Lynx', text: 'look' }, bots],
     ...['tell_bot', 'instruct_bot', 'add_routine'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]),
     ...['reply_thread', 'resolve_thread'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'eva', body: 'why?' }, { error: 'x' }]),
     ...['react', 'apply_change'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'jon', body: 'so' }, { threads: [] }]),
@@ -117,6 +119,21 @@ it('what is behind each name is shown', () => {
   expect(ACTS.flatMap((t) => (t.sees ?? []).map(() => t.name)).sort()).toEqual([...cases.map(([n]) => n), 'turn_line'].sort())
   // Each looks through what the other AI could look at itself.
   expect(ACTS.flatMap((t) => (t.sees?.some((s) => !LOOKS.some((l) => l.channel === s.channel && l.args.length >= s.args.length)) ? [t.name] : []))).toEqual([])
+})
+
+it('a bot is labelled and asked for from outside', () => {
+  expect(LOOKS.find((t) => t.name === 'list_bots')!.say).toMatch(/label.*icon.*next/)
+  const label = tool('label_bot')
+  const [, to] = label.args[1]! as [string, unknown] as [string, { required: string[]; properties: { icon: { enum: string[] } } }]
+  expect([label.channel, label.args.map(([n]) => n), label.leave, to.required]).toEqual(['atril:bots:label', ['bot', 'to'], undefined, ['label']])
+  expect([to.properties.icon.enum.length, to.properties.icon.enum[0]]).toEqual([67, 'git-pull-request'])
+  // Its own label or none: then its words say it, and Claude is not asked.
+  const fresh = tool('new_bot')
+  const [, draft] = fresh.args[0]! as [string, unknown] as [string, { required: string[]; properties: object }]
+  expect([fresh.channel, draft.required, Object.keys(draft.properties)]).toEqual(['atril:bots:new', ['name', 'text'], ['name', 'text', 'label', 'icon']])
+  expect([tool('forget_new_bot').channel, tool('forget_new_bot').args]).toEqual(['atril:bots:forget-new', []])
+  expect(LEFT_OUT['atril:bots:guess']).toMatch(/plan.*already knows/)
+  expect(LEFT_OUT['atril:bots:is-new']).toMatch(/only by the person/)
 })
 
 it('the models of dictation are used from outside', () => {

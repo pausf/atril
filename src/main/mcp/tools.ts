@@ -1,4 +1,5 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
+import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
 import { CONTROL } from '../tmux'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
@@ -107,7 +108,7 @@ export const LOOKS: Tool[] = [
   tool('list_plugins', 'skills:catalog', 'The plugins installed and those to be had.', { project: { ...REPO, or: undefined } }),
   tool('list_automations', 'auto:get', 'The automations, with what each did last.'),
   tool('list_line', 'line:get', 'The tasks lined up to be done one after another.'),
-  tool('list_bots', 'bots:get', "The bots, their messages and what they wait for."),
+  tool('list_bots', 'bots:get', "The bots, their messages, what they wait for, and the label and icon that say what each takes care of; `next`, the one that waits to be made in OpenBot."),
   tool('bot_routines', 'bots:routines', 'The routines of a bot.', { bot: BOT }),
   tool('bot_instructions', 'bots:instructions', 'The instructions of a bot.', { bot: BOT }),
   tool('list_clusters', 'pods:clusters', "The person's Kubernetes clusters."),
@@ -188,6 +189,8 @@ const TASK = shape('The task, as list_tasks gives it', { key: text('Its key'), c
 const SKILL = shape('Which one', { path: text('Its `path` in list_skills'), repoId: REPO }, ['path'])
 const AUTOMATION = text('Id of the automation, as list_automations gives it')
 const DICTATION = oneOf('Which, as list_dictation_models gives it', 'parakeet', 'whisper-small', 'whisper-turbo')
+const LABEL = text(`What it takes care of, in ${LABEL_MOST} characters at most`)
+const ICON = oneOf('Its icon; without it, the one its words say', ...ICONS.map((i) => i.id))
 const LINED = text('Id of the task, as list_line gives it')
 const CHANGE = text('Name of the change, as project_libretto gives it')
 
@@ -318,6 +321,9 @@ export const ACTS: Tool[] = [
   theRequest(ask('Let a bot do what it asks', 'allow_bot', 'bots:allow', 'Says yes or no to what a bot asks permission for.', { bot: BOT, request: text('Id of what it asks'), yes: bool('Whether it may') })),
   theBot(ask('Change what a bot is told', 'instruct_bot', 'bots:instruct', 'Changes the instructions of a bot.', { bot: BOT, text: text('What it is told now'), before: text('What bot_instructions gave') })),
   act('name_bot', 'bots:profile', 'Changes the name, title or description of a bot.', { bot: BOT, to: shape('Which', { name: text('Its name'), title: text('Its title'), description: text('What it does') }, []) }),
+  act('label_bot', 'bots:label', 'Changes what a bot is said to take care of; an empty label takes it off.', { bot: BOT, to: shape('Which', { label: LABEL, icon: ICON }, ['label']) }),
+  ask('Ask for a new bot', 'new_bot', 'bots:new', "Keeps a bot as the one that waits to be made, copies its instructions in the person's clipboard and opens OpenBot, where the person makes it; one at a time.", { bot: shape('Which', { name: text('Its name'), text: text('What it has to do: its instructions'), label: LABEL, icon: ICON }, ['name', 'text']) }),
+  seeing(ask('Forget the new bot', 'forget_new_bot', 'bots:forget-new', 'Forgets the bot that waits to be made; one that is already there stays.'), 'bots:get', [], (b) => some(obj(b)['next'] as Row | undefined, 'name', 'text')),
   act('dress_bot', 'bots:face', 'Changes the face of a bot.', { bot: BOT, face: { type: 'object', description: 'As list_bots gives it', properties: {}, additionalProperties: true } }),
   theBot(ask('Give a bot a routine', 'add_routine', 'bots:add-routine', 'Has a bot do something every so often.', { bot: BOT, routine: { type: 'object', description: 'Its name, instruction and schedule', properties: { name: text('Its name'), instruction: text('What to do'), schedule: { type: 'object', description: 'As bot_routines gives it' } }, required: ['name', 'instruction', 'schedule'], additionalProperties: false } })),
   theBot(theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } }))),
@@ -373,6 +379,8 @@ const BY_ITSELF = "whoever uses the MCP finds and reads the Mac's files by itsel
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
   'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
+  'atril:bots:guess': "it spends the person's plan on something the other AI already knows: new_bot takes its label",
+  'atril:bots:is-new': 'which of the bots is the one that was asked for is known only by the person who made it',
   'atril:bots:open': IN_FRONT,
   'atril:chat:open': IN_FRONT,
   'atril:code:edit': IN_FRONT,

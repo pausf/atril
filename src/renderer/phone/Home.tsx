@@ -39,10 +39,11 @@ interface Props {
   onAll: () => void
   onOpen: (id: string, side?: Side) => void
   onBot: (id: string) => void
+  onNewBot: () => void
 }
 
 /** PH37, PH48: what waits, the bots and the works, in one place. */
-export function Home({ bar, now, queue, coming, onSearch, onAll, onOpen, onBot }: Props) {
+export function Home({ bar, now, queue, coming, onSearch, onAll, onOpen, onBot, onNewBot }: Props) {
   const t = useT()
   const { lost } = useContext(MacContext)
   const box = useRef<HTMLElement>(null)
@@ -78,7 +79,7 @@ export function Home({ bar, now, queue, coming, onSearch, onAll, onOpen, onBot }
       <main ref={box} onClickCapture={still}>
         {now && <Install />}
         {coming && <p className="ph-none">{t('Reading…')}</p>}
-        <Faces queue={queue} bots={bots} shown={shown} onPress={(key) => hold(key === held?.key ? null : { key, calm: true })} onAll={onAll} />
+        <Faces queue={queue} bots={bots} onNew={now?.asks && onNewBot} shown={shown} onPress={(key) => hold(key === held?.key ? null : { key, calm: true })} onAll={onAll} />
         {shown && <Balloon key={shown.key} waiter={shown} at={queue.indexOf(shown)} of={queue.length} onOpen={onOpen} onBot={onBot} />}
         {now && works.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
         {rest.length > 0 && (
@@ -95,11 +96,11 @@ export function Home({ bar, now, queue, coming, onSearch, onAll, onOpen, onBot }
 }
 
 /** PH48. */
-function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: PhoneBot[]; shown: Waiter | undefined; onPress: (key: string) => void; onAll: () => void }) {
+function Faces({ queue, bots, onNew, shown, onPress, onAll }: { queue: Waiter[]; bots: PhoneBot[]; /** PH63: only where a new bot can be asked for. */ onNew: (() => void) | undefined; shown: Waiter | undefined; onPress: (key: string) => void; onAll: () => void }) {
   const t = useT()
   const works = queue.flatMap((w) => w.work ?? [])
   const work = shown?.work ?? works[0]
-  if (!work && bots.length === 0) return null
+  if (!work && bots.length === 0 && !onNew) return null
   const parts = work?.step?.parts
   const asks = work?.wait?.questions.length ? t('question') : work?.wait?.kind === 'permission' ? t('permission') : t('its turn')
   return (
@@ -124,7 +125,7 @@ function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: 
           )}
         </div>
       )}
-      {bots.length > 0 && (
+      {(bots.length > 0 || onNew) && (
         <div role="group" className="ph-bots" aria-label={t('Your bots')}>
           {bots.map((b) => {
             const how = b.waits.length > 0 ? 'waits' : busy(b) ? 'busy' : 'awake'
@@ -138,6 +139,15 @@ function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: 
               </button>
             )
           })}
+          {onNew && (
+            <button type="button" className="ph-face new" aria-label={t('New bot')} onClick={onNew}>
+              <i>
+                <Icon name="plus" size={20} />
+              </i>
+              <b>{t('New@@bot')}</b>
+              <small>{t('bot@@face')}</small>
+            </button>
+          )}
         </div>
       )}
     </div>
