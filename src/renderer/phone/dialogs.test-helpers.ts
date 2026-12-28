@@ -12,7 +12,7 @@ export function closesDialogs(): void {
       this.open = false
       this.dispatchEvent(new Event('close'))
     }
-    // Nor does anything scroll.
-    Element.prototype.scrollIntoView = () => undefined
+    // Nor does anything scroll; Chrome gives a promise, whatever the types say.
+    Element.prototype.scrollIntoView = () => Promise.resolve() as never
   })
 }

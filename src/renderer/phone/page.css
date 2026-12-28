@@ -1520,10 +1520,10 @@ pre.ph-code:not(:has(span, button)) {
 }
 .ph-over textarea {
   margin: 0;
-  padding: 4px 6px;
+  padding: 12px 14px;
   border: 0;
-  border-radius: 8px;
-  background: none;
+  border-radius: 14px;
+  background: var(--bg);
   font-size: 17px;
 }
 .ph-over h2 {
@@ -1700,5 +1700,17 @@ pre.ph-code:not(:has(span, button)) {
 .ph-lists section > .ph-of {
   margin: -4px 4px 8px;
   color: var(--sub);
+  font-size: 14px;
+}
+/* What is well is only named: it is not what one comes for. */
+.ph-tight .ph-work {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 11px 14px;
+}
+.ph-tight .ph-work :is(h3, p) {
+  margin: 0;
   font-size: 14px;
 }

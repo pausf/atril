@@ -290,7 +290,7 @@ async function countTests(reports: Reports): Promise<{ works: number; pass: numb
 async function columns(go: Go, reports: Reports): Promise<{ at: Record<string, Exclude<Column, 'todo'>> }> {
   const states = await go<Record<string, AgentState>>('status:list')
   const placed = (await reports).map(async ({ w, said: reading }) => {
-    const none = (): null => null
+    const none = (): undefined => undefined
     const [tried, said, flow] = await Promise.all([go<QaStatus | null>('qa:status', w.id).catch(none), reading.catch(none), go<FlowStage | null>('flow:get', w.id).catch(none)])
     return [w.id, columnOf({ merged: w.merged === true, state: stateOf(states, w), stage: flow?.stage, live: tried?.live === true, tested: !!said?.entries.length })] as const
   })
@@ -304,14 +304,13 @@ async function plan(go: Go): Promise<{ now: UsageWindow; week: UsageWindow; sinc
 /** PH65. */
 const more = shared(async (go): Promise<PhoneMore> => {
   const reports = ownWorks(go).then((all) => all.map((w) => ({ w, said: reportOf(go, w) })))
-  const [unread, up, tests, board, left] = await Promise.all([
+  const [unread, tests, board, left] = await Promise.all([
     part(go<Notice[]>('notices:list').then((all) => ({ unread: all.filter((n) => !n.read).length }))),
-    part(countPods(go)),
     part(countTests(reports)),
     part(columns(go, reports)),
     part(plan(go))
   ])
-  return { notices: unread, pods: up, tests, board, plan: left }
+  return { notices: unread, tests, board, plan: left }
 })
 
 const NOTICES = 50
@@ -324,7 +323,9 @@ async function notices(go: Go): Promise<PhoneNotice[]> {
     .slice(0, NOTICES)
     .map((n) => {
       const { tag, words, detail } = noticeWords(t, n)
-      const near = nearOf(open.find((w) => w.id === n.workspaceId)?.path)
+      const path = open.find((w) => w.id === n.workspaceId)?.path
+      // Of a work that is closed it is not known where it was: only the names of its files.
+      const near = (text: string): string => (path ? nearOf(path)(text) : nearOf(path)(text).replace(/~\/(?:[^\s/]+\/)+/g, '…/'))
       return { id: n.id, at: n.at, read: n.read, tag, words: near(words), ...(detail && { detail: near(detail) }), ...(n.workspaceId && { work: n.workspaceId }), ...(n.url && { mr: n.url }) }
     })
 }
@@ -380,6 +381,8 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['bot-guess', { takes: words(1), run: (go, text: string) => go<BotLabel | null>('bots:guess', text) }],
   ['team', { takes: words(1), run: team }],
   ['more', { takes: words(0), run: more }],
+  // Apart: a cluster that does not answer keeps nothing else waiting.
+  ['pods-count', { takes: words(0), run: (go) => part(countPods(go)) }],
   ['notices', { takes: words(0), run: notices }],
   ['read-notices', { takes: ([ids, ...rest]) => Array.isArray(ids) && words(ids.length)(ids) && !rest.length, run: async (go, ids: string[]) => !!(await go<Notice[]>('notices:markRead', ids)) }],
   ['pods', { takes: words(0), run: pods }],

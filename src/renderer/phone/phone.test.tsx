@@ -324,7 +324,7 @@ it('every screen says that it is reconnecting', async () => {
   const mr = { forge: 'github', url: 'https://github.com/a/b/pull/1', number: 1, title: 'Fix', project: 'a/b', author: 'ana' }
   const at = async (state: object): Promise<string | null | undefined> => {
     cleanup()
-    mac = { now: { ok: { works: [work('a')], bots: [], lang: 'es' } }, page: { silent: true }, changes: { silent: true }, team: { silent: true }, bot: { silent: true }, mrs: { silent: true }, mr: { silent: true }, more: { silent: true }, projects: { silent: true }, repos: { silent: true }, read: { silent: true } }
+    mac = { now: { ok: { works: [work('a')], bots: [], lang: 'es' } }, page: { silent: true }, 'pods-count': { silent: true }, changes: { silent: true }, team: { silent: true }, bot: { silent: true }, mrs: { silent: true }, mr: { silent: true }, more: { silent: true }, projects: { silent: true }, repos: { silent: true }, read: { silent: true } }
     history.replaceState(state, '', `/${OWN}`)
     render(<Phone />)
     await settled()

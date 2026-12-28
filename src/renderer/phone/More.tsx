@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { UsageWindow } from '../../preload/api'
-import type { Part, PhoneMore } from '../../preload/phone'
+import type { Part, PhoneMore, PhonePodCount } from '../../preload/phone'
 import { Icon, type IconName } from '../components/Icon'
 import { ago } from '../flow/ActivityFeed'
 import { leftOf, resetLabel } from '../quota'
@@ -11,17 +11,20 @@ import { useStill, type List } from './screen'
 /** PH64: the Mac runs kubectl for it: not at each look at the works. */
 const EVERY = 30_000
 
+/** What is known up to now. */
+export type MoreSeen = Partial<PhoneMore> & { pods?: PhonePodCount }
 export interface MoreRead {
-  got: PhoneMore | null
+  got: MoreSeen
   /** Again at once, if it is what is seen. */
   read: () => void
 }
-/** Asked for while «More» is seen, and by the board, that has its columns from it, until it has them; `at`, when the Mac last answered. */
+/** Asked for while «More» is seen, and the board, that has its columns from it; `at`, when the Mac last answered. */
 export function useMore(ask: Mac['ask'], on: boolean, list: List | undefined, at: number): MoreRead {
-  const [got, setGot] = useState<PhoneMore | null>(null)
+  const [got, setGot] = useState<PhoneMore>()
+  const [pods, setPods] = useState<PhonePodCount>()
   const again = useRef(() => {})
   const missed = useRef(false)
-  const needed = on && (!list || (list === 'board' && (!got || 'why' in got.board)))
+  const needed = on && (!list || list === 'board')
   useEffect(() => {
     if (!needed) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -32,6 +35,7 @@ export function useMore(ask: Mac['ask'], on: boolean, list: List | undefined, at
       if (busy || document.hidden) return
       clearTimeout(timer)
       busy = true
+      if (!list) void ask<PhonePodCount>('pods-count').then((r) => live && 'ok' in r && setPods(r.ok))
       const r = await ask<PhoneMore>('more')
       busy = false
       if (!live) return
@@ -57,11 +61,11 @@ export function useMore(ask: Mac['ask'], on: boolean, list: List | undefined, at
       again.current = () => {}
       document.removeEventListener('visibilitychange', back)
     }
-  }, [ask, needed])
+  }, [ask, needed, list])
   useEffect(() => {
     if (missed.current) again.current()
   }, [at])
-  return { got, read: useCallback(() => again.current(), []) }
+  return { got: { ...got, ...(pods && { pods }) }, read: useCallback(() => again.current(), []) }
 }
 
 interface Says {
@@ -95,7 +99,7 @@ function Line({ icon, name, children }: { icon: IconName; name: ReactNode; child
 }
 
 /** PH64. */
-export function More({ more, bar, onSearch, onList }: { more: PhoneMore | null; bar: ReactNode; onSearch: () => void; onList: (list: List) => void }) {
+export function More({ more, bar, onSearch, onList }: { more: MoreSeen; bar: ReactNode; onSearch: () => void; onList: (list: List) => void }) {
   const t = useT()
   const { lost, on } = useContext(MacContext)
   const box = useRef<HTMLElement>(null)
@@ -111,18 +115,18 @@ export function More({ more, bar, onSearch, onList }: { more: PhoneMore | null; 
       {lost()}
       <main ref={box} onClickCapture={still}>
         <ul className="ph-rows">
-          <Row icon="notices" name={t('Notices')} part={more?.notices} says={({ unread }) => ({ words: unread ? t('{n} unread', { n: unread }) : t('All read') })} onOpen={() => onList('notices')} />
+          <Row icon="notices" name={t('Notices')} part={more.notices} says={({ unread }) => ({ words: unread ? t('{n} unread', { n: unread }) : t('All read') })} onOpen={() => onList('notices')} />
           <Row
             icon="pods"
             name={t('Pods')}
-            part={more?.pods}
+            part={more.pods}
             says={(p) => ('none' in p ? { words: p.none, shut: true } : { words: t('{n} well', { n: p.well }), mark: p.down === 1 ? t('1 down') : t('{n} down', { n: p.down }), bad: p.down > 0 })}
             onOpen={() => onList('pods')}
           />
           <Row
             icon="qa"
             name={t('Tests')}
-            part={more?.tests}
+            part={more.tests}
             says={({ works, pass, fail }) =>
               works ? { words: pass === 1 ? t('1 passes') : t('{n} pass', { n: pass }), mark: fail === 1 ? t('1 fails') : t('{n} fail', { n: fail }), bad: fail > 0 } : { words: t('Nothing tested yet'), shut: true }
             }
@@ -131,7 +135,7 @@ export function More({ more, bar, onSearch, onList }: { more: PhoneMore | null; 
           <Row
             icon="board"
             name={t('Board')}
-            part={more?.board}
+            part={more.board}
             says={({ at }) => {
               const count = (column: string): number => Object.values(at).filter((c) => c === column).length
               return { words: t('{n} in progress · {m} in test', { n: count('doing'), m: count('test') }) }
@@ -139,7 +143,7 @@ export function More({ more, bar, onSearch, onList }: { more: PhoneMore | null; 
             onOpen={() => onList('board')}
           />
         </ul>
-        <Plan plan={more?.plan} />
+        <Plan plan={more.plan} />
         <ul className="ph-rows">
           <Line icon="work" name={t('Your Mac')}>
             <p>{on ? t('Connected · Atril open') : on === undefined ? t('Reading…') : t('It does not answer')}</p>

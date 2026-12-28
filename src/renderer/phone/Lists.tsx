@@ -64,11 +64,11 @@ function Notices({ works, more: { read: recount }, mrs, onOpen, onMr }: Props) {
   const { ask } = useContext(MacContext)
   const { got, why, read } = useList<PhoneNotice[]>('notices')
   const all = Array.isArray(got) ? got : []
-  const unread = useRef<string[]>([])
+  const unread = useRef<string[]>(undefined)
   unread.current = all.filter((n) => !n.read).map((n) => n.id)
   useEffect(
     () => () => {
-      if (unread.current.length) void ask('read-notices', unread.current).then(recount)
+      if (unread.current!.length) void ask('read-notices', unread.current).then(recount)
     },
     [ask, recount]
   )
@@ -106,7 +106,7 @@ function Pods() {
       <h3>
         <span>{p.name}</span>
       </h3>
-      <p className="ph-of">{[ns, p.words, p.restarts === 1 ? t('1 restart') : p.restarts > 1 && t('{n} restarts', { n: p.restarts })].filter(Boolean).join(' · ')}</p>
+      <p className="ph-of">{[ns, p.words, p.restarts > 0 && (p.restarts === 1 ? t('1 restart') : t('{n} restarts', { n: p.restarts }))].filter(Boolean).join(' · ')}</p>
     </article>
   )
   return (
@@ -115,7 +115,7 @@ function Pods() {
       {down.length > 0 && <Group name={t('Down@@pods')}>{down.map((p) => row(p, p.ns))}</Group>}
       {[...new Set(rest.map((p) => p.ns))].map((ns) => (
         <Group key={ns} name={ns}>
-          {rest.filter((p) => p.ns === ns).map((p) => row(p))}
+          <div className="ph-list ph-tight">{rest.filter((p) => p.ns === ns).map((p) => row(p))}</div>
         </Group>
       ))}
     </Frame>
@@ -148,7 +148,7 @@ function Tests() {
 
 function Board({ works, more: { got, read }, onOpen }: Props) {
   const t = useT()
-  const board = got?.board
+  const board = got.board
   const at = board && 'at' in board ? board.at : {}
   const columns: { id: Column; name: string }[] = [
     { id: 'doing', name: t('In progress@@board') },

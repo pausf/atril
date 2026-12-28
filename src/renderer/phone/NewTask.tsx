@@ -8,7 +8,7 @@ import { useDraft, useGoing } from './screen'
 /** PH20: a task for a project, from below and over what was on screen; `latest`, that of the work that moved last. */
 export function NewTask({ latest, onSearch, onStarted }: { latest: string; onSearch: () => void; onStarted: (work: string) => void }) {
   const t = useT()
-  const { ask } = useContext(MacContext)
+  const { ask, lost } = useContext(MacContext)
   const [text, setText] = useDraft('new task')
   const [picked, pick] = useDraft('project')
   /** As it was when this opened: another work that moves does not change it under the finger. */
@@ -43,7 +43,7 @@ export function NewTask({ latest, onSearch, onStarted }: { latest: string; onSea
   // The only one there is needs no picking; one that is gone is not picked.
   const into = named(picked) ?? named(first.current) ?? (usable.length === 1 ? usable[0] : undefined)
   const chosen = useRef<HTMLButtonElement>(null)
-  useEffect(() => chosen.current?.scrollIntoView({ block: 'nearest' }), [into?.id])
+  useEffect(() => void chosen.current?.scrollIntoView({ block: 'nearest' }), [into?.id])
   const start = async (own: boolean): Promise<void> => {
     setFailed(null)
     const r = await going(() => ask<PhoneStarted>('start', own, into!.id, text.trim()))
@@ -65,6 +65,7 @@ export function NewTask({ latest, onSearch, onStarted }: { latest: string; onSea
           void start(false)
         }}
       >
+        {lost()}
         <h2 id="new-task">{t('What needs doing?')}</h2>
         <textarea rows={4} maxLength={2000} aria-labelledby="new-task" value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />
         <h3 id="new-task-in">{t('In which project')}</h3>

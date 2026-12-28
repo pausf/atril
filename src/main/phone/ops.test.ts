@@ -455,7 +455,6 @@ const more = (over: Record<string, unknown> = {}) => OPS.get('more')!.run(goes({
 it('more answers part by part', async () => {
   const well = {
     notices: { unread: 2 },
-    pods: { well: 2, down: 1 },
     tests: { works: 3, pass: 2, fail: 1 },
     // Tried now, merged, landed, and one that nobody runs; a review is not on the board.
     board: { at: { a: 'test', b: 'done', c: 'test', d: 'test' } },
@@ -463,6 +462,7 @@ it('more answers part by part', async () => {
   }
   expect(await more()).toEqual(well)
   expect((await more({ 'qa:status': null, 'qa:report': null }))['board']).toEqual({ at: { a: 'doing', b: 'done', c: 'test', d: 'doing' } })
+  expect((await more({ 'qa:report': null }))['tests']).toEqual({ works: 0, pass: 0, fail: 0 })
   expect((await more({ 'usage:last': { fiveHour: window, sevenDay: window, stale: { since: 5 } } }))['plan']).toEqual({ now: window, week: window, since: 5 })
 
   // Each one fails alone, in its words and without where things are.
@@ -476,8 +476,8 @@ it('more answers part by part', async () => {
 
   // The cluster chosen in Atril, else that of kubectl, else none.
   const listed = vi.fn<(cluster: string) => unknown>(() => MORE['pods:list'])
-  const pods = async (over: object) => (await more({ 'pods:list': listed, ...over }))['pods']
-  await pods({ 'ui:get': { podsCluster: 'two' } })
+  const pods = async (over: object) => OPS.get('pods-count')!.run(goes({ ...MORE, 'pods:list': listed, ...over }))
+  expect(await pods({ 'ui:get': { podsCluster: 'two' } })).toEqual({ well: 2, down: 1 })
   await pods({ 'ui:get': { podsCluster: 'gone' } })
   await pods({})
   expect(listed.mock.calls).toEqual([['two'], ['one'], ['one']])
@@ -489,36 +489,37 @@ it('more answers part by part', async () => {
   expect(listed).not.toHaveBeenCalled()
   listed.mockReturnValue({ trouble: 'silent', detail: `${home}/.kube` })
   expect(await pods({})).toEqual({ why: 'one no responde.' })
-  expect([OPS.get('more')!.takes([]), OPS.get('more')!.takes(['x'])]).toEqual([true, false])
+  for (const op of ['more', 'pods-count']) expect([OPS.get(op)!.takes([]), OPS.get(op)!.takes(['x'])]).toEqual([true, false])
 })
 
-it('two phones share one reading, and one of the pods is not begun over another', async () => {
+it('two phones share one reading, and a cluster that is slow keeps nothing else waiting', async () => {
   vi.useFakeTimers()
   try {
     let land: (r: unknown) => void = () => undefined
     const listed = vi.fn(() => new Promise((done) => (land = done)))
     const seen = vi.fn(() => [])
     const slow = { 'pods:list': listed, 'notices:list': seen }
+    const count = (over: object = slow) => OPS.get('pods-count')!.run(goes({ ...MORE, ...over }))
+    const [one, two] = await Promise.all([more(slow), more(slow)])
+    expect([one === two, one['notices'], seen.mock.calls.length, listed.mock.calls.length]).toEqual([true, { unread: 0 }, 1, 0])
     const settled = vi.fn()
-    const both = Promise.all([more(slow), more(slow)])
+    const both = Promise.all([count(), count()])
     void both.then(settled)
     await vi.advanceTimersByTimeAsync(14_999)
-    expect([listed.mock.calls.length, seen.mock.calls.length, settled.mock.calls.length]).toEqual([1, 1, 0])
+    expect([listed.mock.calls.length, settled.mock.calls.length]).toEqual([1, 0])
     await vi.advanceTimersByTimeAsync(1)
-    const [one, two] = await both
-    expect(one).toEqual(two)
-    expect([one['pods'], one['notices']]).toEqual([{ why: 'Tarda demasiado en responder.' }, { unread: 0 }])
+    const late = { why: 'Tarda demasiado en responder.' }
+    expect(await both).toEqual([late, late])
     // Asked again, by the summary or by the list, while kubectl goes on: the same one.
-    const again = more(slow)
+    const again = count()
     const list = OPS.get('pods')!.run(goes({ ...MORE, ...slow }))
     await vi.advanceTimersByTimeAsync(0)
-    expect([listed.mock.calls.length, seen.mock.calls.length]).toEqual([1, 2])
+    expect(listed).toHaveBeenCalledTimes(1)
     land(MORE['pods:list'])
-    expect((await again)['pods']).toEqual({ well: 2, down: 1 })
+    expect(await again).toEqual({ well: 2, down: 1 })
     expect(await list).toMatchObject({ cluster: 'one' })
     expect(vi.getTimerCount()).toBe(0)
-    await Promise.all([OPS.get('pods')!.run(goes({ ...MORE, 'pods:list': MORE['pods:list'] }))])
-    void more(slow)
+    void count()
     await vi.advanceTimersByTimeAsync(0)
     expect(listed).toHaveBeenCalledTimes(2)
     land(MORE['pods:list'])
@@ -535,18 +536,22 @@ it('the lists go without where things are', async () => {
 
   const notice = (id: string, over: object) => ({ id, kind: 'done', at: Number(id), read: true, title: 'SHOP-1', ...over })
   const sent = (await run('notices', {
-    'ws:list': works,
+    'ws:list': works.toReversed(),
     'notices:list': [
       notice('1', { kind: 'review', title: 'Sizes', url: 'https://github.com/acme/shop/pull/1', project: 'acme/shop' }),
       notice('3', { read: false, workspaceId: 'a', detail: `Claude dice: See ${home}/wt/a/x.ts and ${home}/y.ts` }),
-      notice('2', { kind: 'ask', detail: 'Te pregunta: Claude needs your permission to use Bash' })
+      notice('2', { kind: 'ask', detail: 'Te pregunta: Claude needs your permission to use Bash' }),
+      notice('0', { workspaceId: 'gone', detail: `Claude dice: See ${home}/wt/gone/src/x.ts and https://a.test/b/c` })
     ]
   })) as object[]
   expect(sent).toStrictEqual([
     { id: '3', at: 3, read: false, tag: 'Ha terminado su turno', words: 'SHOP-1 ha terminado su turno', detail: 'Claude dice: See ./x.ts and ~/y.ts', work: 'a' },
     { id: '2', at: 2, read: true, tag: 'Te pide permiso', words: 'SHOP-1 te pregunta', detail: 'Te pregunta: ¿Puede usar Bash?' },
-    { id: '1', at: 1, read: true, tag: 'Te piden revisión', words: 'Sizes', mr: 'https://github.com/acme/shop/pull/1' }
+    { id: '1', at: 1, read: true, tag: 'Te piden revisión', words: 'Sizes', mr: 'https://github.com/acme/shop/pull/1' },
+    { id: '0', at: 0, read: true, tag: 'Ha terminado su turno', words: 'SHOP-1 ha terminado su turno', detail: 'Claude dice: See …/x.ts and https://a.test/b/c', work: 'gone' }
   ])
+  // A work with no report, or with an empty one, has no tests to tell.
+  for (const none of [null, { criteria: [], entries: [], target: null }]) expect(await run('tests', { 'qa:report': none })).toEqual([])
   const many = Array.from({ length: 60 }, (_, i) => notice(`${i}`, {}))
   expect(((await run('notices', { 'notices:list': many, 'ws:list': { problem: { error: 'x' } } })) as { id: string }[]).map((n) => n.id)).toEqual(many.map((n) => n.id).reverse().slice(0, 50))
   const marked = vi.fn(() => many)

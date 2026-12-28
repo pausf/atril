@@ -90,9 +90,9 @@ export interface PhoneMr {
 /** PH65: or why it could not be read. */
 export type Part<R> = R | { why: string }
 /** PH65: `none`, that there is no cluster to look at, in words. */
+export type PhonePodCount = Part<{ well: number; down: number } | { none: string }>
 export interface PhoneMore {
   notices: Part<{ unread: number }>
-  pods: Part<{ well: number; down: number } | { none: string }>
   /** `works`, how many have any. */
   tests: Part<{ works: number; pass: number; fail: number }>
   /** By the work's id. */
