@@ -21,6 +21,10 @@ A run seen as finished can be run again at once, without «Ya se está ejecutand
 I write four tasks during the day and leave them in line. At night I press «Empezar la fila». In the morning each has its
 work in the sidebar: finished, or with its question. If the week ran short, the line stopped before the third and says why.
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+A night with the session expired costs one task, not all of them.
+
 ## Scope boundaries
 
 ### Automations (add-automations, 25 dic 2026)
@@ -40,6 +44,10 @@ In: adding, ordering up and down, removing; starting and stopping; the reasons i
 Out: going on by itself when the plan recharges; tasks that depend on one another; Jira tasks added in bulk; starting at an
 hour; merging or pushing (what Libretto does in each task is its own, and it never merges); closing the works.
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- Out: starting again by itself.
+
 ## Constraints
 
 ### Automations (add-automations, 25 dic 2026)
@@ -56,6 +64,10 @@ None new.
 
 - Nothing starts without a press in that session of Atril (the no-automatic-calls rule).
 - What the window sends is validated in main; a task is opened through `openWorktree`, as any other.
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- It looks only at the works it opened since the person's press.
 
 ## Prior decisions
 
@@ -124,6 +136,10 @@ None new.
 - Q: what becomes of those opened? → A: they stay in the file, the newest 50, and count for «is one working» after a stop or a restart; one that did not open keeps its text and its reason and can go back in line (assumed; same)
 - Q: which kind of notice? → A: that of the automations, with their same mute; it opens the tab (assumed; same)
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- An error that is not the session nor the limit may be of one task alone: two in a row are needed (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -181,3 +197,9 @@ None new.
   Proof: src/main/line.test.ts the end of the line is told once
 - **AU16** The new-task dialog, also as «Nuevo trabajo», shall offer «Dejar en fila» beside «Empezar» under the same conditions but with a text, close when it is kept, and say why when it is not, with the text still there. «Automatizaciones» shall have the tab «En fila», with what waits in order, what was opened with its state and the way to its work, those that did not open with why and a way back in line, the switch, the limit of the week, and why it stopped. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/line.test.tsx a task is left in line and the line started
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- **AU20** When it is about to open a task and the last work it opened since the press stopped for `login` or `limit` (W1684), or the last two for `failed`, the line shall turn off and say which, as AU15. Ceiling: one test holds a case per clause.
+  Proof: src/main/line.test.ts the line does not spend its tasks while Claude fails
+  Proof: src/main/automations-start.test.ts a work of the line that only waits for its own shell lets the next one go

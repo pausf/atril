@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-events` (W1674–W1680, W1683, PH67): chat events
+`api-stop` (W1684–W1688, PH68): stops
 
 ## Next
 

@@ -37,6 +37,10 @@ states, with no extra forge request.
 - No file, folder, name, channel or id of the code has a Spanish word.
 - Who already uses Atril loses nothing: their palette, notices and history are all there after updating.
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+Who reads a notice finds that work in the sidebar at a glance.
+
 ## Scope boundaries
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -75,6 +79,10 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 
 In: `src/`, `resources/`, `scripts/`; the files of the tests, and in their bodies what has to follow the code; `.agents/specs/avisos` (→ `notices`); the user map; and in the other specs the names they cite (`flow-status` F50 and F59, the palette in `workspaces`), whose promises stay as they are.
 Out: tests' titles, the Spanish catalog, the examples inside tests, and the sentences the hook writes in its state files and Atril matches.
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- Out: renaming notices already kept.
 
 ## Constraints
 
@@ -243,7 +251,7 @@ A cold reader found, before any code: a stage missing from the list (`sin-libret
   Proof: src/main/notices.test.ts listings turn into notices
 - **V2** The first listing after Atril starts with no stored baseline shall produce no notice.
   Proof: src/main/notices.test.ts the first listing only sets the baseline
-- **V3** When an agent enters «te necesita» (once per entry, W15), Atril shall add a notice of kind `done` when the hook text starts with «Claude dice: » or is exactly «Claude ha terminado», and `ask` otherwise (starts with «Te pregunta: », is «Claude te necesita», is missing or anything else), titled with the work's name (`jiraKey`, else the branch), linked to its workspace, and carrying the hook text as `detail` — except while Automático answers that wait by itself (W205, W206) or W199 shows it as working, when it adds none.
+- **V3** When an agent enters «te necesita» (once per entry, W15), Atril shall add a notice of kind `done` when the hook text starts with «Claude dice: » or is exactly «Claude ha terminado», and `ask` otherwise (starts with «Te pregunta: », is «Claude te necesita», is missing or anything else), titled with the work's name (its title, else its `jiraKey`, else the branch, as the sidebar names it (W1451)), linked to its workspace, and carrying the hook text as `detail` — except while Automático answers that wait by itself (W205, W206) or W199 shows it as working, when it adds none.
   Proof: src/main/notices.test.ts an agent that needs you is a notice
   Proof: src/main/notices.test.ts a question and an end of turn are different kinds
   Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
