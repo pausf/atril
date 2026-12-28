@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-console` (W1709, W1710, PH61): console
+`permission-facts` (W1712–W1716, PH62): permissions
 
 ## Next
 
