@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`bot-new` (BT23–BT26, PH63): new bots
+`phone-more` (PH64–PH66): more
 
 ## Next
 

@@ -13,6 +13,7 @@ const PATHS = {
   post: '<path d="M20 4.500L4 10.500l6 3 3 6z M10 13.500l4-4"/>',
   keep: '<path d="M7 4.500h10a1 1 0 0 1 1 1V20l-6-4.200L6 20V5.500a1 1 0 0 1 1-1z"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  dots: '<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.500" cy="12" r="1.6"/>',
   enlarge: '<path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6"/>',
   shrink: '<path d="M13.5 5v5.5H19M10.5 19v-5.5H5M13.5 10.5l6-6M10.5 13.5l-6 6"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',

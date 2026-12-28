@@ -3282,3 +3282,21 @@ Class: should-fix · rare · sticks
 
 One that was asked about for a request was still new for the next. What decides «new» is fixed when the request is made.
 Check: src/main/bots.test.ts «a bot asked about for one is not taken for the next»
+
+## 2026-12-28 · phone-more · 6→7
+Class: blocks · always · sticks
+
+An effect written as an arrow with no braces gives React whatever the call returns as its clean-up. Chrome's `scrollIntoView` returns a promise though its type says nothing, and the page went blank. What stands in for the browser in a test returns what the browser returns.
+Check: src/renderer/phone/more.test.tsx «the project picked is in sight»
+
+## 2026-12-28 · phone-more · 6→7
+Class: should-fix · always · sticks
+
+A proof that passes in its file and not alone leans on what the others left. A test that goes back in the history first puts something to go back to.
+Check: src/renderer/phone/more.test.tsx «more says how each thing is»
+
+## 2026-12-28 · phone-more · 6→7
+Class: should-fix · often · sticks
+
+One answer with everything arrives as late as its slowest part, however well each part is held apart in it. What depends on another machine is asked for by itself.
+Check: src/main/phone/ops.test.ts «two phones share one reading, and a cluster that is slow keeps nothing else waiting»

@@ -436,6 +436,7 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:state:reveal': IN_FRONT,
   'atril:term:attach': "the terminal is drawn, not read; the conversation says what is in it",
   'atril:usage:fix': IN_FRONT,
+  'atril:usage:last': 'the same as plan_usage, as it was last read: it is for the phone, that looks each little while',
   'atril:ws:terminal': IN_FRONT,
   'atril:ws:tree-reveal': IN_FRONT
 }

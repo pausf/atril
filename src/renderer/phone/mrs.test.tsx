@@ -4,12 +4,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists, MrPageFile, MrScore, MrThread, MrThreads } from '../../preload/api'
 import type { PhoneMr, PhoneMrs, PhoneWork } from '../../preload/phone'
 import { ask, type Key, type Said } from './ask'
+import { closesDialogs } from './test-helpers'
 import { Phone } from './Phone'
 
 vi.mock('./ask', async (real) => ({ ...(await real<typeof import('./ask')>()), ask: vi.fn() }))
 const T0 = new Date('2026-12-27T10:00:00').getTime()
 const iso = (min: number): string => new Date(T0 - min * 60_000).toISOString()
 
+closesDialogs()
 let mac: Record<string, Said<unknown> | ((...args: unknown[]) => Said<unknown> | Promise<Said<unknown>>)>
 const calls = (op: string): unknown[][] => vi.mocked(ask).mock.calls.filter((c) => c[1] === op).map((c) => c[2] ?? [])
 let hidden = false
@@ -88,7 +90,7 @@ it('two places, and the way back', async () => {
   await boot()
   const bar = () => within(screen.getByRole('navigation'))
   const current = () => bar().getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page').map((b) => b.textContent)
-  expect(bar().getAllByRole('button').map((b) => b.textContent)).toEqual(['Inicio1 te espera', 'Nueva tarea', 'MR'])
+  expect(bar().getAllByRole('button').map((b) => b.textContent)).toEqual(['Inicio1 te espera', 'MR', 'Más', ''])
   expect(current()).toEqual(['Inicio1 te espera'])
   expect(calls('mrs')).toEqual([])
   await press('MR')
@@ -107,15 +109,12 @@ it('two places, and the way back', async () => {
   act(() => history.back())
   await later(500)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('1 te espera')
-  await press('Nueva tarea')
-  expect(screen.queryByRole('navigation')).toBeNull()
-  // From the MRs too, and back to them.
-  await press('Volver')
+  // A new task goes over the MRs, and back to them.
   await press('MR')
   await press('Nueva tarea')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Nueva tarea')
-  await press('Volver')
-  expect(current()).toEqual(['MR'])
+  expect(screen.getByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
+  await press('Cancelar')
+  expect([screen.queryByRole('dialog'), current()]).toEqual([null, ['MR']])
 })
 
 it('what waits for you goes first', async () => {

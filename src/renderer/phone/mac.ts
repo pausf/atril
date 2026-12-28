@@ -11,6 +11,8 @@ export interface Mac {
   setChanged: (work: string) => void
   /** PH21: that the Mac does not answer, for under the title; `at`, when what is seen was read, if not with the works. */
   lost: (at?: number) => ReactNode
+  /** Whether it answers now; undefined, not known yet. */
+  on: boolean | undefined
   /** When the works were last seen. */
   at: number
 }

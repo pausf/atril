@@ -966,6 +966,7 @@ app.whenReady().then(async () => {
   // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
   const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())
+  ipcMain.handle('atril:usage:last', () => fakeUsage ?? usage.last())
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
   if (!fakeUsage) usage.start()
   const autos = startAutomations(ipcMain, {

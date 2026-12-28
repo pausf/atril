@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AgentState, Notice, NoticeKind, WorkspaceView } from '../../preload/api'
+import { labels, PERMISSION } from '../../preload/notice-words'
 import { stateOf } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { nameOf } from '../projects'
 import { useT, type T } from '../ui'
-import { labels, PERMISSION, type NoticeTarget } from './Notices'
+import type { NoticeTarget } from './Notices'
 
 /** The same as main's W891: a shorter look elsewhere is not an absence. */
 const AWAY_MS = 10 * 60_000

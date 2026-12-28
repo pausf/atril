@@ -663,52 +663,70 @@ button {
 }
 /* The last one can be brought out from under them. */
 main:has(~ .ph-bar) {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
+  padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px);
 }
 .ph-bar {
   position: fixed;
+  z-index: 3;
   inset: auto 0 0;
   display: flex;
-  justify-content: center;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--line);
+  gap: 10px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 14px max(16px, env(safe-area-inset-bottom));
+  /* Between the two, what is under them can be pressed. */
+  pointer-events: none;
+}
+.ph-bar > * {
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 22px color-mix(in srgb, var(--scrim) 30%, transparent);
+  pointer-events: auto;
+}
+.ph-bar > div {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 32px;
   background: var(--card);
 }
-.ph-bar button {
+.ph-bar > div button {
   position: relative;
   display: grid;
   flex: 1;
+  place-content: center;
   justify-items: center;
-  max-width: 280px;
-  min-height: 60px;
-  padding: 8px 4px 6px;
+  min-height: 52px;
+  padding: 0;
   border: 0;
+  border-radius: 26px;
   background: none;
   color: var(--sub);
   font-size: 13px;
+  font-weight: 600;
   touch-action: manipulation;
 }
 .ph-bar button[aria-current] {
+  background: color-mix(in srgb, var(--run) 12%, var(--card));
   color: var(--run);
-  font-weight: 600;
 }
-.ph-bar .ph-new {
-  color: var(--text);
-}
-.ph-new i {
+.ph-new {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-top: -30px;
+  width: 62px;
+  height: 62px;
+  padding: 0;
   border-radius: 50%;
   background: var(--main);
   color: var(--on-main);
-  box-shadow: 0 0 0 5px var(--card);
+  touch-action: manipulation;
 }
 .ph-bar b {
   position: absolute;
-  top: 4px;
+  top: 2px;
   left: calc(50% + 6px);
   min-width: 20px;
   padding: 0 5px;
@@ -804,26 +822,6 @@ pre.ph-code:not(:has(span, button)) {
 .ph-foot p {
   margin-top: 8px;
   text-align: center;
-}
-.ph-f {
-  display: block;
-  margin-top: 16px;
-  font-weight: 600;
-}
-.ph-f :is(textarea, select) {
-  margin-top: 8px;
-  font-weight: 400;
-}
-select {
-  display: block;
-  width: 100%;
-  min-height: 50px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-  color: inherit;
-  font: inherit;
 }
 /* PH48: who waits, and every bot, in one row. */
 .ph-faces {
@@ -1502,4 +1500,217 @@ select {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* PH20: the sheet of a new task. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+}
+.ph-over {
+  width: 100%;
+  max-width: 560px;
+  max-height: none;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.ph-over::backdrop {
+  background: var(--scrim);
+}
+.ph-over textarea {
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 17px;
+}
+.ph-over h2 {
+  margin-bottom: 8px;
+}
+.ph-over h3 {
+  margin: 14px 0 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-over .ph-sheet > p {
+  margin-top: 12px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-over .ph-b.main {
+  margin-top: 16px;
+}
+.ph-b.plain {
+  min-height: 44px;
+  background: none;
+}
+.ph-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 200px;
+  /* Room for the ring of the one with the focus. */
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ph-chips button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.ph-chips button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.ph-chips button:disabled {
+  opacity: 0.5;
+}
+/* PH64: the rows of «More». */
+.ph-rows,
+.ph-plan ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-rows,
+.ph-plan {
+  margin: 8px 0 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ph-rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 68px;
+  padding: 12px 14px;
+}
+.ph-rows li + li {
+  border-top: 1px solid var(--line);
+}
+.ph-rows li > i {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.ph-rows h3 {
+  grid-column: 2;
+  font-size: 16px;
+}
+.ph-rows p {
+  grid-column: 2;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-rows p + p {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  font-weight: 600;
+}
+.ph-rows .ph-bad {
+  color: var(--bad);
+}
+/* The whole row is pressed. */
+.ph-rows .ph-open {
+  position: static;
+}
+.ph-rows .ph-open::after {
+  inset: 0;
+}
+.ph-plan {
+  padding: 14px;
+}
+.ph-plan h3 {
+  font-size: 16px;
+}
+.ph-plan li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-bottom: 12px;
+}
+.ph-plan li::after,
+.ph-plan li i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+}
+.ph-plan li::after {
+  content: '';
+  width: 100%;
+  background: var(--fill);
+}
+.ph-plan li i {
+  z-index: 1;
+  max-width: 100%;
+  background: var(--run);
+}
+.ph-plan small,
+.ph-plan p {
+  width: 100%;
+  margin-bottom: 2px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ph-plan p {
+  margin-top: 10px;
+}
+/* PH66 */
+.ph-lists > .ph-work:first-child {
+  margin-top: 14px;
+}
+.ph-work.new {
+  box-shadow: 0 0 0 1.5px var(--run);
+}
+.ph-work:is(.bad, .fail) {
+  box-shadow: 0 0 0 1.5px var(--bad);
+}
+.ph-work.fail > b {
+  color: var(--bad);
+}
+.ph-work.pass > b {
+  color: var(--ok);
+}
+.ph-lists section > .ph-of {
+  margin: -4px 4px 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+/* What is well is only named: it is not what one comes for. */
+.ph-tight .ph-work {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 11px 14px;
+}
+.ph-tight .ph-work :is(h3, p) {
+  margin: 0;
+  font-size: 14px;
 }

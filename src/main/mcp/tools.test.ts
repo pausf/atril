@@ -6,8 +6,9 @@ import { ACTS, LEFT_OUT, LOOKS, type Tool } from './tools'
 it('nothing of Atril is forgotten', () => {
   // Under `pnpm mutate` the file on disk is Stryker's instrumented copy.
   const channels = (file: string, call: string): string[] => [...readFileSync(file, 'utf8').matchAll(new RegExp(`${call}\\((?:stryMutAct_[^']*)?'(atril:[\\w:-]+)'`, 'g'))].map((m) => m[1]!)
+  const asked = [...readFileSync('src/main/phone/ops.ts', 'utf8').matchAll(/>\((?:stryMutAct_[^']*)?'([a-z]+:[\w-]+)'/g)].map((m) => `atril:${m[1]}`)
   // The window's, and those that only a phone asks for.
-  const invoked = [...new Set([...channels('src/preload/index.ts', 'invoke'), ...channels('src/main/phone/files.ts', 'handle')])]
+  const invoked = [...new Set([...channels('src/preload/index.ts', 'invoke'), ...channels('src/main/phone/files.ts', 'handle'), ...asked])]
   expect(invoked.length).toBeGreaterThan(200)
   const placed = [...LOOKS.map((t) => t.channel), ...new Set(ACTS.map((t) => t.channel)), ...Object.keys(LEFT_OUT)]
   expect(placed.filter((c, i) => placed.indexOf(c) !== i), 'in two places').toEqual([])

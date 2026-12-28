@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { FileFound } from '../../preload/api'
 import type { PhoneWork } from '../../preload/phone'
 import { ask, type Key, type Said } from './ask'
+import { closesDialogs } from './test-helpers'
 import { Phone } from './Phone'
 
 vi.mock('./ask', async (real) => ({ ...(await real<typeof import('./ask')>()), ask: vi.fn() }))
@@ -29,6 +30,7 @@ afterEach(() => {
   localStorage.clear()
   history.replaceState(null, '', '/')
 })
+closesDialogs()
 const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const press = async (name: string | RegExp): Promise<void> => {
   // What was on its way lands, and what it moved is still again.
@@ -50,7 +52,8 @@ const back = async (): Promise<void> => press('Volver')
 const title = (): string => screen.getByRole('heading', { level: 1 }).textContent!
 /** Each group with what is in it. */
 const groups = (): Record<string, string[]> => Object.fromEntries(screen.queryAllByRole('region').map((r) => [r.getAttribute('aria-label')!, within(r).queryAllByRole('heading', { level: 3 }).map((h) => h.textContent!)]))
-const chosen = (): string => (screen.getByRole('combobox', { name: 'Proyecto' }) as HTMLSelectElement).value
+/** The sheet of a new task, over the search, and the project picked in it. */
+const chosen = (): string => within(screen.getByRole('dialog', { name: 'Nueva tarea' })).getByRole('button', { pressed: true }).textContent!
 const repo = (name: string, at = '') => ({ name, url: `https://github.com/${name}`, at })
 const file = (name: string, folder = '~/Documents'): FileFound => ({ path: `${folder}/${name}`, name, folder, at: Date.now() / 1000 - 3600 })
 const silent = 'Tu Mac no ha respondido. Vuelve a intentarlo.'
@@ -82,7 +85,7 @@ it('projects and repos are found as one types', async () => {
   // A project: a new task in it; back, what was typed.
   await type('mai')
   await press('mail')
-  expect([title(), chosen()]).toEqual(['Nueva tarea', 'mail'])
+  expect(chosen()).toBe('mail')
   await back()
   expect(box().value).toBe('mai')
   expect(groups()).toEqual({ 'Tus proyectos': ['mail'] })
@@ -119,7 +122,7 @@ it('a repo is downloaded and a task starts in it', async () => {
   await press('acme/Shop-api')
   await act(async () => answer({ ok: { id: 'Shop-api' } }))
   await later(0)
-  expect([title(), chosen()]).toEqual(['Nueva tarea', 'Shop-api'])
+  expect(chosen()).toBe('Shop-api')
 
   // One that is not listed, by its address; nothing else is looked for with it.
   await back()

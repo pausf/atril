@@ -7,9 +7,11 @@ import type { AgentWait, ChatMessage, ChatPage } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
 import { judge } from '../../../resources/permission.mjs'
 import { ask, type Key, type Said } from './ask'
+import { closesDialogs } from './test-helpers'
 import { Phone } from './Phone'
 
 vi.mock('./ask', async (real) => ({ ...(await real<typeof import('./ask')>()), ask: vi.fn() }))
+closesDialogs()
 const HEX = (c: string, n: number): string => c.repeat(n)
 const OWN = `#${HEX('a', 32)}.${HEX('b', 64)}`
 const CODE = `#c.${HEX('c', 32)}.${HEX('d', 64)}`
@@ -191,7 +193,7 @@ it('what waits goes first', async () => {
   expect(screen.queryByText('Reading…')).toBeNull()
   mac['projects'] = { ok: [] }
   await press('New task')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New task')
+  expect(screen.getByRole('dialog', { name: 'New task' })).toBeTruthy()
   // Closed with the next one due.
   cleanup()
   const last = calls('now').length
@@ -231,7 +233,7 @@ it('the first line says how everything is', async () => {
   mac['projects'] = { ok: [{ id: 'mail', ok: true }] }
   await boot()
   await press('Nueva tarea')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Nueva tarea')
+  expect(screen.getByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
 })
 
 it('each work says how far it is', async () => {
@@ -322,14 +324,14 @@ it('every screen says that it is reconnecting', async () => {
   const mr = { forge: 'github', url: 'https://github.com/a/b/pull/1', number: 1, title: 'Fix', project: 'a/b', author: 'ana' }
   const at = async (state: object): Promise<string | null | undefined> => {
     cleanup()
-    mac = { now: { ok: { works: [work('a')], bots: [], lang: 'es' } }, page: { silent: true }, changes: { silent: true }, team: { silent: true }, bot: { silent: true }, mrs: { silent: true }, mr: { silent: true }, projects: { silent: true }, repos: { silent: true }, read: { silent: true } }
+    mac = { now: { ok: { works: [work('a')], bots: [], lang: 'es' } }, page: { silent: true }, 'pods-count': { silent: true }, changes: { silent: true }, team: { silent: true }, bot: { silent: true }, mrs: { silent: true }, mr: { silent: true }, more: { silent: true }, projects: { silent: true }, repos: { silent: true }, read: { silent: true } }
     history.replaceState(state, '', `/${OWN}`)
     render(<Phone />)
     await settled()
     act(() => void window.dispatchEvent(new Event('offline')))
     return [...document.querySelectorAll('[role=status].ph-lost')].map((l) => l.textContent).join()
   }
-  for (const state of [{}, { all: true }, { work: 'a' }, { work: 'a', side: 'team' }, { work: 'a', side: 'changes' }, { bot: 'x' }, { mrs: true }, { mrs: true, mr: { row: mr, review: false } }, { search: true }, { search: true, path: '~/a.txt' }, { fresh: true }]) expect([state, await at(state)]).toEqual([state, expect.stringMatching(/^(Reconectando con tu Mac|Tu Mac no responde)/)])
+  for (const state of [{}, { all: true }, { work: 'a' }, { work: 'a', side: 'team' }, { work: 'a', side: 'changes' }, { bot: 'x' }, { mrs: true }, { mrs: true, mr: { row: mr, review: false } }, { search: true }, { search: true, path: '~/a.txt' }, { fresh: true }, { more: true }]) expect([state, await at(state)]).toEqual([state, expect.stringMatching(/^(Reconectando con tu Mac|Tu Mac no responde)/)])
 })
 
 const option = (label: string, over = {}) => ({ label, description: '', ...over })
@@ -972,23 +974,23 @@ it('a task is started from the phone', async () => {
   await press('Nueva tarea')
   const start = (): HTMLButtonElement => screen.getByRole('button', { name: 'Empezar' })
   const what = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: '¿Qué hay que hacer?' })
-  const project = (): HTMLSelectElement => screen.getByRole('combobox', { name: 'Proyecto' })
+  const projects = (): string[] => within(screen.getByRole('group', { name: 'En qué proyecto' })).getAllByRole('button').map((b) => b.textContent!).slice(0, -1)
+  const project = (): string | undefined => screen.queryByRole('button', { pressed: true })?.textContent
   const why = (): string => screen.getByRole('alert').textContent!
   expect(why()).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.Volver a intentar')
-  expect([screen.getByRole('heading', { level: 1 }).textContent, project().disabled, project().options[0]!.textContent]).toEqual(['Nueva tarea', true, 'Leyendo…'])
+  expect([projects(), start().disabled]).toEqual([[], true])
   mac['projects'] = { ok: { error: 'Damaged' } }
   await press('Volver a intentar')
   expect(why()).toMatch(/^Damaged/)
   mac['projects'] = { ok: [{ id: 'mail', ok: true }, { id: 'old', ok: false }, { id: 'shop', ok: true }] }
   await press('Volver a intentar')
   expect(screen.queryByRole('alert')).toBeNull()
-  // That of the work that moved last, till another is used.
-  expect([project().value, [...project().options].map((o) => o.value)]).toEqual(['shop', ['mail', 'shop']])
-  expect([start().disabled, project().disabled]).toEqual([true, false])
+  // That of the work that moved last, till another is picked.
+  expect([project(), projects(), start().disabled]).toEqual(['shop', ['mail', 'shop'], true])
   fireEvent.change(what(), { target: { value: ' ' } })
   expect(start().disabled).toBe(true)
   fireEvent.change(what(), { target: { value: ' Say it in the cart ' } })
-  fireEvent.change(project(), { target: { value: 'mail' } })
+  await press('mail')
 
   mac['start'] = { ok: { error: 'Your copy has changes.', own: true } }
   await press('Empezar')
@@ -1008,7 +1010,7 @@ it('a task is started from the phone', async () => {
   cleanup()
   render(<Phone />)
   await later(0)
-  expect([what().value, project().value]).toEqual([' Say it in the cart ', 'mail'])
+  expect([what().value, project()]).toEqual([' Say it in the cart ', 'mail'])
   mac['start'] = { silent: true }
   await press('Empezar')
   expect(why()).toBe('Tu Mac no ha respondido: mira los trabajos antes de empezarla otra vez.')
@@ -1024,29 +1026,27 @@ it('a task is started from the phone', async () => {
   await goBack(() => history.back())
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Todo al día')
   await press('Nueva tarea')
-  expect([what().value, project().value]).toEqual(['', 'mail'])
+  // Used: again that of the work that moved last.
+  expect([what().value, project()]).toEqual(['', 'shop'])
   cleanup()
   localStorage.clear()
 
   // The only one is picked; one that is gone is not; and none is said.
-  for (const [ids, value, first] of [[['one'], 'one', 'one'], [['one', 'two'], '', 'Elige un proyecto'], [[], '', 'Elige un proyecto']] as const) {
+  mac['now'] = now()
+  for (const [ids, value] of [[['one'], 'one'], [['one', 'two'], undefined], [[], undefined]] as const) {
     mac['projects'] = { ok: ids.map((id) => ({ id, ok: true })) }
     render(<Phone />)
     await later(0)
-    expect([project().value, project().options[0]!.textContent, !!screen.queryByText(/^No hay proyectos/)]).toEqual([value, first, !ids.length])
+    expect([project(), projects(), !!screen.queryByText(/^No hay proyectos/)]).toEqual([value, ids, !ids.length])
     cleanup()
   }
-  // The only one there was, once used, is the one next time.
-  mac['projects'] = { ok: [{ id: 'one', ok: true }] }
-  mac['start'] = { ok: { work: 'n' } }
+  // One that was picked and is gone gives its place to that of the latest work.
+  localStorage.setItem('draft project', 'gone')
+  mac['now'] = now(work('a', { project: 'two' }))
+  mac['projects'] = { ok: ['one', 'two'].map((id) => ({ id, ok: true })) }
   render(<Phone />)
   await later(0)
-  fireEvent.change(what(), { target: { value: 'x' } })
-  await press('Empezar')
-  await goBack(() => history.back())
-  mac['projects'] = { ok: ['one', 'two'].map((id) => ({ id, ok: true })) }
-  await press('Nueva tarea')
-  expect(project().value).toBe('one')
+  expect(project()).toBe('two')
 })
 
 it('who leaves while it is on its way finds it so', async () => {
@@ -1067,7 +1067,7 @@ it('who leaves while it is on its way finds it so', async () => {
   await back()
   await press('Nueva tarea')
   // Still starting: not again, nor other words over it.
-  expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true)
+  expect(['shop-web', 'Buscar otro repo'].map((name) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled)).toEqual([true, true])
   expect([(screen.getByRole('button', { name: 'Empezando…' }) as HTMLButtonElement).disabled, what().readOnly]).toEqual([true, true])
   await back()
   await press('Work b')

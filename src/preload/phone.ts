@@ -1,5 +1,6 @@
 import type { BotFace } from './bot-faces'
-import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, NextBot, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState, WorkspaceView } from './api'
+import type { Column } from './columns'
+import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, NextBot, PodState, QaEntry, QaPlatform, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState, UsageWindow, WorkspaceView } from './api'
 
 /** PH8: what a phone sees of a work; nothing of where it is on the Mac. */
 export interface PhoneWork {
@@ -67,6 +68,8 @@ export interface PhoneProject {
   id: string
   /** Whether Atril can open works in it. */
   ok: boolean
+  /** It gives each work a folder of its own. */
+  own: boolean
 }
 /** PH20: `own`: a folder of its own gets past why it did not start. */
 export type PhoneStarted = { work: string } | { error: string; own: boolean }
@@ -83,4 +86,39 @@ export interface PhoneMrs {
 export interface PhoneMr {
   page: MrPage
   said: MrThreads
+}
+/** PH65: or why it could not be read. */
+export type Part<R> = R | { why: string }
+/** PH65: `none`, that there is no cluster to look at, in words. */
+export type PhonePodCount = Part<{ well: number; down: number } | { none: string }>
+export interface PhoneMore {
+  notices: Part<{ unread: number }>
+  /** `works`, how many have any. */
+  tests: Part<{ works: number; pass: number; fail: number }>
+  /** By the work's id. */
+  board: Part<{ at: Record<string, Exclude<Column, 'todo'>> }>
+  /** `since`, in milliseconds, when what is given is of before. */
+  plan: Part<{ now: UsageWindow; week: UsageWindow; since?: number }>
+}
+/** PH66: in the Mac's words; `work` and `mr`, what it is about. */
+export interface PhoneNotice {
+  id: string
+  /** Milliseconds. */
+  at: number
+  read: boolean
+  tag: string
+  words: string
+  detail?: string
+  work?: string
+  mr?: string
+}
+export type PhonePods = { cluster: string; pods: { ns: string; name: string; state: PodState; words: string; restarts: number }[] } | { none: string }
+export interface PhoneTests {
+  work: string
+  title: string
+  project: string
+  /** What it was tried on. */
+  on: QaPlatform[]
+  /** Those that fail first. */
+  entries: (Pick<QaEntry, 'id' | 'status' | 'note'> & { text: string })[]
 }

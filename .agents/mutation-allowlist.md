@@ -416,6 +416,10 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Team.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
 - src/renderer/phone/Work.tsx | EqualityOperator | side !== 'changes' — only that it changes is looked at, and both change at once; an equivalent mutant
 - src/renderer/phone/mac.ts | ArrayDeclaration | [] — each work and each bot has its own screen, where none of them changes; an equivalent mutant
+- src/renderer/phone/More.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Lists.tsx | ArrayDeclaration | [] — neither of them changes while the list is open; an equivalent mutant
+- src/renderer/phone/Lists.tsx | ArrayDeclaration | ["Stryker was here"] — what is not read yet is not drawn: «Reading…» is in its place; an equivalent mutant
+- src/renderer/phone/NewTask.tsx | StringLiteral | "Stryker was here!" — no project has that name, as none has the empty one; an equivalent mutant
 - src/renderer/components/CompactIcon.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
 - src/main/dictation/hear.ts | CallExpression | ; — forgetting one that has ended: giving it up later does nothing; an equivalent mutant
 - src/renderer/dictation/Dictate.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
