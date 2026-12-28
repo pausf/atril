@@ -100,5 +100,7 @@ The proofs above, red first; the app driven light and dark, narrow, and the phon
 
 ## Checklist
 
-- [ ] The icon on the Mac · Closes: W1475, W1485, W1604, W1708
-- [ ] The icon on the phone, and the user map · waits on box 1 · Closes: PH5, PH8, PH60
+- [x] The icon on the Mac · Closes: W1475, W1485, W1604, W1708
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (44/44), Compact.tsx 100.0% (5/5), CompactIcon.tsx 98.5% (64/65), Composer.tsx 100.0% (6/6), effort.ts 100.0% (63/63), Talk.tsx 97.7% (43/44); survivors justified in the allowlist
+- [x] The icon on the phone, and the user map · waits on box 1 · Closes: PH5, PH8, PH60
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (44/44), Compact.tsx 100.0% (5/5), CompactIcon.tsx 98.5% (64/65), Composer.tsx 100.0% (6/6), effort.ts 100.0% (63/63), Talk.tsx 97.7% (43/44); survivors justified in the allowlist
