@@ -146,7 +146,9 @@ export async function podsOf(cluster: string, ns: string, run: Runner, now: numb
 }
 
 /** P18: those of one namespace, of a cluster already known. */
-export const podsIn = (cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> => asked(cluster, run, false, () => podsOf(cluster, ns, run, now))
+export function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+  return asked(cluster, run, false, () => podsOf(cluster, ns, run, now))
+}
 
 export async function pods(cluster: unknown, run: Runner, now = Date.now(), pressed = false): Promise<PodList> {
   const of = await known(cluster, run)

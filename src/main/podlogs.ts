@@ -34,7 +34,9 @@ function jsonOf(text: string): Record<string, unknown> {
 }
 
 /** Half an emoji is not one. */
-const cut = (text: string): string => text.slice(0, LONGEST).replace(/[\uD800-\uDBFF]$/, '')
+function cut(text: string): string {
+  return text.slice(0, LONGEST).replace(/[\uD800-\uDBFF]$/, '')
+}
 
 /** P84, P85: whether a line is an error and what it says, read before it is cut. */
 export function readingOf(whole: string): { bad: boolean; says: string } {
@@ -49,8 +51,8 @@ export function readingOf(whole: string): { bad: boolean; says: string } {
 }
 
 /** P85: what does not change from one time to another. */
-export const shapeOf = (text: string, pod: string): string =>
-  text
+export function shapeOf(text: string, pod: string): string {
+  return text
     .replaceAll(pod, '#')
     .replace(/\b\d{4}-\d\d-\d\d[T ][\d:.,]+(?:Z|[+-]\d\d:?\d\d)?/g, '#')
     .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, '#')
@@ -58,6 +60,7 @@ export const shapeOf = (text: string, pod: string): string =>
     .replace(/\b(?=\w*\d)(?:[0-9a-f]{8,}|\w{20,})\b/gi, '#')
     .replace(/\b(?=[a-f:]*\d)[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}/gi, '#')
     .replace(/\d+(?:[.:]\d+)*/g, '#')
+}
 
 interface Said extends PodLine {
   key: string
