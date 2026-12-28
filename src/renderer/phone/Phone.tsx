@@ -8,6 +8,8 @@ import { Bar } from './Bar'
 import { BotTalk } from './Bot'
 import { All, byLatest, Home, queueOf } from './Home'
 import { clocks, MacContext, type Mac } from './mac'
+import { List } from './Lists'
+import { More, useMore } from './More'
 import { Mr } from './Mr'
 import { Mrs, useMrs } from './Mrs'
 import { NewBotSheet } from './NewBot'
@@ -98,16 +100,19 @@ export function Phone() {
   const [changed, setChanged] = useState('')
   const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, waitFor(op)), [key])
   const seenAt = seen?.at ?? 0
-  const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged, at: seenAt, lost: (at = seenAt) => <Lost link={link} at={at} /> }), [send, look, changed, seenAt, link])
+  const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged, on: link === 'coming' ? undefined : link === 'on', at: seenAt, lost: (at = seenAt) => <Lost link={link} at={at} /> }), [send, look, changed, seenAt, link])
   useEffect(() => {
     const timer = setTimeout(() => setChanged(''), TOLD)
     return () => clearTimeout(timer)
   }, [changed])
   const [screen, go] = useScreen()
-  const mrs = useMrs(send, !!key && !!screen.mrs && !screen.mr)
+  // A notice opens an MR that is in the list: it is needed there too.
+  const mrs = useMrs(send, !!key && !screen.mr && (!!screen.mrs || screen.list === 'notices'))
+  const more = useMore(send, !!key && !!screen.more, screen.list, seenAt)
   const [, setText] = useTold('search')
   const queue = queueOf(seen?.now)
-  const bar = <Bar mrs={!!screen.mrs} waiting={queue.length} onMrs={() => go({ mrs: true })} onNew={() => go({ fresh: true })} />
+  const search = (pick?: true): void => (setText(''), go({ search: true, ...(pick && { pick }) }))
+  const bar = <Bar at={screen.more ? 'more' : screen.mrs ? 'mrs' : 'home'} waiting={queue.length} onGo={(to, instead) => go({ [to]: true }, instead)} onNew={() => go({ ...screen, fresh: true })} />
   const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
   const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
@@ -124,19 +129,22 @@ export function Phone() {
         ) : screen.all ? (
           <All queue={queue} known={!!seen} onOpen={(work) => go({ work })} onBot={(bot) => go({ bot })} />
         ) : screen.search ? (
-          <Search path={screen.path} onFile={(path) => go({ search: true, path })} onProject={() => go({ fresh: true })} />
-        ) : screen.fresh ? (
-          <NewTask latest={byLatest(seen?.now.works ?? [])[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
+          <Search path={screen.path} under={!!screen.fresh} onFile={(path) => go({ ...screen, path })} onProject={() => (screen.pick ? back() : go({ ...screen, fresh: true }))} />
         ) : screen.mr ? (
           <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} />
+        ) : screen.list ? (
+          <List which={screen.list} works={seen?.now.works ?? []} more={more} mrs={mrs} onOpen={(work) => go({ work })} onMr={(mr) => go({ ...screen, mr })} />
+        ) : screen.more ? (
+          <More more={more.got} bar={bar} onSearch={() => search()} onList={(list) => go({ more: true, list })} />
         ) : screen.mrs ? (
           <Mrs mrs={mrs} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
           <>
-            <Home bar={bar} now={seen?.now} queue={queue} coming={link === 'coming'} onAll={() => go({ all: true })} onSearch={() => (setText(''), go({ search: true }))} onOpen={(work, side) => go({ work, ...(side && { side }) })} onBot={(bot) => go({ bot })} onNewBot={() => go({ newBot: true })} />
+            <Home bar={bar} now={seen?.now} queue={queue} coming={link === 'coming'} onAll={() => go({ all: true })} onSearch={() => search()} onOpen={(work, side) => go({ work, ...(side && { side }) })} onBot={(bot) => go({ bot })} onNewBot={() => go({ newBot: true })} />
             {screen.newBot && <NewBotSheet next={seen?.now.next} onClose={back} />}
           </>
         )}
+        {screen.fresh && link !== 'out' && <NewTask latest={byLatest(seen?.now.works ?? [])[0]?.project ?? ''} onSearch={() => search(true)} onStarted={(work) => (look(), go({ work }, true))} />}
       </MacContext.Provider>
     </UiContext.Provider>
   )

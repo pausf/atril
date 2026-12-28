@@ -334,7 +334,7 @@ it('the title says how many wait, and the line under it what there is', async ()
 
 it('the bar counts the bots too', async () => {
   await boot([needs('a', 1)], [bot('x', { waits: [leave()] })])
-  expect(within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Inicio2 te esperan', 'Nueva tarea', 'MR'])
+  expect(within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Inicio2 te esperan', 'MR', 'Más', ''])
 })
 
 it('how to install it goes first', async () => {

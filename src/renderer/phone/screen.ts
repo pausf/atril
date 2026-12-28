@@ -2,6 +2,7 @@ import type { MrItem } from '../../preload/api'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 
 export type Side = 'team' | 'changes'
+export type List = 'notices' | 'pods' | 'tests' | 'board'
 /** PH18: what is on screen; nothing, the works. In the history, so the phone's own gesture goes back. */
 export interface Screen {
   work?: string
@@ -16,11 +17,16 @@ export interface Screen {
   /** PH42: the search, and the file that is open over it. */
   search?: true
   path?: string
-  /** A new task. */
+  /** PH20: it was opened to pick a repo for the new task, that is one step back. */
+  pick?: true
+  /** The sheet of a new task, over the rest of what is here. */
   fresh?: true
   /** PH24: the MRs, and the one that is open as it was listed: approved, the next listing may not have it. */
   mrs?: true
   mr?: { row: MrItem; review: boolean }
+  /** PH64: «More», and which of its lists is over it. */
+  more?: true
+  list?: List
 }
 const kept = (): Screen => (history.state as Screen | null) ?? {}
 

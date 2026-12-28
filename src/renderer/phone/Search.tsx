@@ -16,7 +16,7 @@ const ADDRESS = /^(https:\/\/|ssh:\/\/|git@)\S+$/
 
 type Listed<R> = R | { error: string } | null
 /** What the Mac gives of that, or why it does not. */
-function useList<R extends object>(op: string, ...args: string[]): { got: Listed<R>; why: string; read: () => void } {
+export function useList<R extends object>(op: string, ...args: string[]): { got: Listed<R>; why: string; read: () => void } {
   const t = useT()
   const { got, failed, read } = useRead<R | { error: string }>(op, args)
   const bad = failed ?? (got && 'error' in got ? got : null)
@@ -35,8 +35,8 @@ const Row = ({ name, more, onOpen, children }: { name: string; more: ReactNode; 
   </article>
 )
 
-/** PH42: projects, repos and files by their name; `path`, the file that is open over them. */
-export function Search({ path, onFile, onProject }: { path: string | undefined; onFile: (path: string) => void; onProject: () => void }) {
+/** PH42: projects, repos and files by their name; `path`, the file that is open over them; `under`, whether a sheet is. */
+export function Search({ path, under, onFile, onProject }: { path: string | undefined; under: boolean; onFile: (path: string) => void; onProject: () => void }) {
   const t = useT()
   const { ask, lost } = useContext(MacContext)
   const [text, setText] = useTold('search')
@@ -51,12 +51,12 @@ export function Search({ path, onFile, onProject }: { path: string | undefined; 
   const [asked, setAsked] = useTold('open')
   /** Kept as what was asked: it may be refused when nobody looks. */
   const [refused, setRefused] = useTold('refused')
-  /** Who left while it was downloading, or reads a file, is not brought to it. */
+  /** Who left while it was downloading, reads a file or has a new task over it, is not brought to it. */
   const here = useRef<boolean>(undefined)
   useEffect(() => {
-    here.current = !path
+    here.current = !path && !under
     return () => void (here.current = false)
-  }, [path])
+  }, [path, under])
 
   const choose = (id: string): void => {
     setProject(id)

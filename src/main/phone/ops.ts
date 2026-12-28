@@ -1,13 +1,16 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
 import { userHome } from '../paths'
-import type { AgentState, AgentWait, ActivityLine, Bot, BotDraft, BotResult, Bots, ChatMessage, ChatPage, ChatStep, CloneAnswer, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, Bot, BotDraft, BotResult, Bots, ChatMessage, ChatPage, ChatStep, CloneAnswer, Clusters, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, Notice, PodList, PodState, QaEntry, QaReport, QaStatus, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, UsageResult, UsageWindow, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn, nearer } from '../../preload/words'
 import { further, tailOf } from '../chat'
 import { standing } from '../../preload/standing'
 import { canMake, type BotLabel } from '../../preload/bot-labels'
-import { canAllow, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMr, type PhoneMrs, type PhoneNow, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk } from '../../preload/phone'
+import { columnOf, stateOf, type Column } from '../../preload/columns'
+import { noticeWords } from '../../preload/notice-words'
+import { podText, troubleText } from '../../preload/pod-words'
+import { canAllow, type Part, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMore, type PhoneMr, type PhoneMrs, type PhoneNotice, type PhoneNow, type PhonePods, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk, type PhoneTests } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
 export type Go = <T>(channel: string, ...args: unknown[]) => Promise<T>
@@ -47,11 +50,13 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
   }
 }
 
-/** A text without where the work is on the Mac. */
+/** A text without where a work's folder is on the Mac. */
+function nearOf(path: string | undefined): (text: string) => string {
+  return (text) => (path ? nearer(text, path) : text).replaceAll(userHome(), '~')
+}
 async function nearTo(go: Go, work: string): Promise<(text: string) => string> {
   const works = await go<Listed<WorkspaceView>>('ws:list')
-  const path = Array.isArray(works) && works.find((w) => w.id === work)?.path
-  return (text) => (path ? nearer(text, path) : text).replaceAll(userHome(), '~')
+  return nearOf(Array.isArray(works) ? works.find((w) => w.id === work)?.path : undefined)
 }
 
 const STEPS = 40
@@ -148,7 +153,7 @@ async function write(go: Go, work: string, seen: AgentWait | null, text: string)
 
 async function projects(go: Go): Promise<PhoneProject[] | { error: string }> {
   const repos = await go<Listed<RepoView>>('repos:list')
-  return Array.isArray(repos) ? repos.map(({ id, health }) => ({ id, ok: health === 'ok' })) : { error: repos.problem.error }
+  return Array.isArray(repos) ? repos.map(({ id, health, mode }) => ({ id, ok: health === 'ok', own: mode === 'worktree' })) : { error: repos.problem.error }
 }
 
 /** PH20: as «New task» does with nothing touched; `own`, in a folder of its own this once. */
@@ -225,6 +230,126 @@ async function open(go: Go, address: string): Promise<{ id: string } | { error: 
   return 'id' in got ? got : { error: got.error.replaceAll(userHome(), '~') }
 }
 
+/** PH65: that part, or why not: one that fails or takes too long leaves the rest. */
+const LONGEST = 15_000
+async function part<R>(what: Promise<R>): Promise<Part<R>> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<{ why: string }>((done) => (timer = setTimeout(() => done({ why: t('It takes too long to answer.') }), LONGEST)))
+  try {
+    return await Promise.race([what, late])
+  } catch (e) {
+    return { why: (e as Error).message.replaceAll(userHome(), '~') }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+/** The same reading for all who ask while it goes on. */
+function shared<R>(read: (go: Go) => Promise<R>): (go: Go) => Promise<R> {
+  let going: Promise<R> | undefined
+  return (go) => (going ??= read(go).finally(() => (going = undefined)))
+}
+
+/** PH65: of the cluster chosen in Atril, else kubectl's; its words go without its detail, that says where things are. */
+const pods = shared(async (go): Promise<PhonePods> => {
+  const [all, { podsCluster }] = await Promise.all([go<Clusters>('pods:clusters'), go<UiState>('ui:get')])
+  if ('trouble' in all) {
+    const words = troubleText(t, all.trouble, 'kubectl')
+    if (all.trouble === 'no-kubectl' || all.trouble === 'no-cluster') return { none: words }
+    throw new Error(words)
+  }
+  const cluster = all.names.find((n) => n === podsCluster) ?? all.current
+  if (!cluster) return { none: t('No cluster is chosen: choose one in Atril, on your Mac.') }
+  const got = await go<PodList>('pods:list', cluster)
+  if ('trouble' in got) throw new Error(troubleText(t, got.trouble, cluster))
+  return { cluster, pods: got.pods.map((p) => ({ ns: p.ns, name: p.name, state: p.state, words: podText(t, p), restarts: p.restarts })) }
+})
+
+/** The open works that are theirs, as the board has them: not the reviews. */
+async function ownWorks(go: Go): Promise<WorkspaceView[]> {
+  const works = await go<Listed<WorkspaceView>>('ws:list')
+  if (!Array.isArray(works)) throw new Error(works.problem.error)
+  return works.filter((w) => w.mode !== 'review')
+}
+function reportOf(go: Go, w: WorkspaceView): Promise<QaReport | null> {
+  return go<QaReport | null>('qa:report', w.id)
+}
+
+async function countPods(go: Go): Promise<{ well: number; down: number } | { none: string }> {
+  const got = await pods(go)
+  if ('none' in got) return got
+  const count = (state: PodState): number => got.pods.filter((p) => p.state === state).length
+  return { well: count('well'), down: count('down') }
+}
+/** Each work with its report, that both the tests and the board look at: read once. */
+type Reports = Promise<{ w: WorkspaceView; said: Promise<QaReport | null> }[]>
+async function countTests(reports: Reports): Promise<{ works: number; pass: number; fail: number }> {
+  const all = (await Promise.all((await reports).map((r) => r.said))).flatMap((r) => (r?.entries.length ? [r.entries] : []))
+  const count = (status: QaEntry['status']): number => all.flat().filter((e) => e.status === status).length
+  return { works: all.length, pass: count('pass'), fail: count('fail') }
+}
+async function columns(go: Go, reports: Reports): Promise<{ at: Record<string, Exclude<Column, 'todo'>> }> {
+  const states = await go<Record<string, AgentState>>('status:list')
+  const placed = (await reports).map(async ({ w, said: reading }) => {
+    const none = (): null => null
+    const [tried, said, flow] = await Promise.all([go<QaStatus | null>('qa:status', w.id).catch(none), reading.catch(none), go<FlowStage | null>('flow:get', w.id).catch(none)])
+    return [w.id, columnOf({ merged: w.merged === true, state: stateOf(states, w), stage: flow?.stage, live: tried?.live === true, tested: !!said?.entries.length })] as const
+  })
+  return { at: Object.fromEntries(await Promise.all(placed)) }
+}
+async function plan(go: Go): Promise<{ now: UsageWindow; week: UsageWindow; since?: number }> {
+  const got = await go<UsageResult>('usage:last')
+  if ('error' in got) throw new Error(got.error)
+  return { now: got.fiveHour, week: got.sevenDay, ...(got.stale && { since: got.stale.since }) }
+}
+/** PH65. */
+const more = shared(async (go): Promise<PhoneMore> => {
+  const reports = ownWorks(go).then((all) => all.map((w) => ({ w, said: reportOf(go, w) })))
+  const [unread, up, tests, board, left] = await Promise.all([
+    part(go<Notice[]>('notices:list').then((all) => ({ unread: all.filter((n) => !n.read).length }))),
+    part(countPods(go)),
+    part(countTests(reports)),
+    part(columns(go, reports)),
+    part(plan(go))
+  ])
+  return { notices: unread, pods: up, tests, board, plan: left }
+})
+
+const NOTICES = 50
+/** PH66. */
+async function notices(go: Go): Promise<PhoneNotice[]> {
+  const [all, works] = await Promise.all([go<Notice[]>('notices:list'), go<Listed<WorkspaceView>>('ws:list')])
+  const open = Array.isArray(works) ? works : []
+  return all
+    .toSorted((a, b) => b.at - a.at)
+    .slice(0, NOTICES)
+    .map((n) => {
+      const { tag, words, detail } = noticeWords(t, n)
+      const near = nearOf(open.find((w) => w.id === n.workspaceId)?.path)
+      return { id: n.id, at: n.at, read: n.read, tag, words: near(words), ...(detail && { detail: near(detail) }), ...(n.workspaceId && { work: n.workspaceId }), ...(n.url && { mr: n.url }) }
+    })
+}
+
+function worst({ status }: QaEntry): number {
+  return status === 'fail' ? 0 : status === 'untested' ? 1 : 2
+}
+async function tests(go: Go): Promise<PhoneTests[]> {
+  const all = await Promise.all((await ownWorks(go)).map(async (w) => ({ w, said: await reportOf(go, w) })))
+  return all.flatMap(({ w, said }) => {
+    if (!said?.entries.length) return []
+    const near = nearOf(w.path)
+    const { target, criteria, entries } = said
+    return [
+      {
+        work: w.id,
+        title: w.title ?? w.branch,
+        project: w.repoId,
+        on: target ? [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)] : [],
+        entries: entries.toSorted((a, b) => worst(a) - worst(b)).map(({ id, status, note }) => ({ id, status, text: near(criteria.find((c) => c.id === id)?.text ?? ''), note: near(note) }))
+      }
+    ]
+  })
+}
+
 const words = (n: number) => (args: unknown[]): boolean => args.length === n && args.every((a) => typeof a === 'string')
 const thing = (v: unknown): boolean => typeof v === 'object' && v !== null
 /** PH5: all that a phone can ask for. */
@@ -254,6 +379,11 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['bot-forget', { takes: words(0), run: (go) => go<BotResult>('bots:forget-new') }],
   ['bot-guess', { takes: words(1), run: (go, text: string) => go<BotLabel | null>('bots:guess', text) }],
   ['team', { takes: words(1), run: team }],
+  ['more', { takes: words(0), run: more }],
+  ['notices', { takes: words(0), run: notices }],
+  ['read-notices', { takes: ([ids, ...rest]) => Array.isArray(ids) && words(ids.length)(ids) && !rest.length, run: async (go, ids: string[]) => !!(await go<Notice[]>('notices:markRead', ids)) }],
+  ['pods', { takes: words(0), run: pods }],
+  ['tests', { takes: words(0), run: tests }],
   ['mrs', { takes: words(0), run: mrs }],
   ['mr', { takes: words(1), run: mr }],
   ['reply', { takes: words(3), run: (go, url: string, thread: string, text: string) => go<MrReply>('mr:reply', url, thread, text) }],
