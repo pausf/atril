@@ -16,7 +16,7 @@ Targets: workspaces
 
 ## Prior decisions
 
-- Over 50,000 characters the messages of a command are not taken out: their search grows with the square of its length, and with them in, a word of the dangerous ones only makes it more careful.
+- Over 50,000 characters the messages of a command are not taken out: their search grows with the square of its length. With them in, a word of the dangerous ones that is only text makes it more careful, never less.
 
 ## Task breakdown
 

@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe('tmux', () => {
   it('a Mac with no terminal free for a moment is asked again', async () => {
-    const { respawn, splitCommand } = await import('./tmux')
+    const { newSession, respawn, splitCommand } = await import('./tmux')
     const busy = { code: 1, stdout: '', stderr: 'respawn pane failed: fork failed: Device not configured\n' }
     const answers = (...all: object[]) => vi.fn(async () => (all.length > 1 ? all.shift() : all[0]) as never)
     const twice = answers(busy, busy, { code: 0, stdout: '', stderr: '' })
@@ -36,6 +36,8 @@ describe('tmux', () => {
     // An agent beside another, too.
     const beside = answers(busy, { code: 0, stdout: '%2\n', stderr: '' })
     expect(await splitCommand('w1', '/', ['true'], beside)).toBe('%2')
+    const fresh = answers(busy, { code: 0, stdout: '%3\n', stderr: '' })
+    expect(await newSession('w2', '/', ['true'], fresh)).toBe('%3')
     // Three times at most; and anything else is not asked again.
     const never = answers(busy)
     await expect(respawn('%1', '/', ['true'], never)).rejects.toThrow('Device not configured')
