@@ -1,9 +1,9 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AgentState, ChatMessage, ChatPage, ChatStep, KeptMessage, OutPlaces } from '../../preload/api'
-import { filesIn } from '../../preload/words'
-import { Icon, type IconName } from '../components/Icon'
+import type { AgentState, ChatMessage, ChatPage, KeptMessage, OutPlaces } from '../../preload/api'
+import { filesIn, nearer } from '../../preload/words'
+import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
-import { useLocale, useT, type T } from '../ui'
+import { useT } from '../ui'
 import { CodeLinks } from '../code/useCode'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
@@ -16,10 +16,13 @@ import { useReports, type Pending } from '../qa/useReports'
 import { backTo, GoBack, Moved, useBack } from './GoBack'
 import { GivenFiles, Named, Shots } from './Shots'
 import { Again, BoxTakes } from './Again'
+import { Console } from './Console'
+import { apart, countOf, didLabel } from './did'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
 import { daysOf, halts, lastSaid, turnsOf } from './turns'
-import { Event, eventLabel } from './Event'
+import { Event } from './Event'
+import { Cut, eventLabel } from './Happened'
 import { useSubagentView } from '../flow/Subagents'
 
 /** W1474: what the composer just sent, until the transcript has it. */
@@ -37,30 +40,11 @@ const NOWHERE: OutPlaces = {}
 const isCalm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
 
-const KINDS: { icon: IconName; of: RegExp; say: (t: T, n: number) => string }[] = [
-  { icon: 'a-read', of: /^(Read|NotebookRead)$/, say: (t, n) => (n === 1 ? t('read 1 file') : t('read {n} files', { n })) },
-  { icon: 'a-edit', of: /^(Edit|Write|MultiEdit|NotebookEdit)$/, say: (t, n) => (n === 1 ? t('1 edit') : t('{n} edits', { n })) },
-  { icon: 'a-run', of: /^(Bash|BashOutput|KillShell)$/, say: (t, n) => (n === 1 ? t('1 command') : t('{n} commands', { n })) },
-  { icon: 'a-search', of: /^(Grep|Glob|LS|ToolSearch)$/, say: (t, n) => (n === 1 ? t('1 search') : t('{n} searches', { n })) },
-  { icon: 'link', of: /^(WebFetch|WebSearch)$/, say: (t, n) => (n === 1 ? t('1 web lookup') : t('{n} web lookups', { n })) },
-  { icon: 'a-agent', of: /^(Task|Agent)$/, say: (t, n) => (n === 1 ? t('1 subagent') : t('{n} subagents', { n })) },
-  { icon: 'a-tool', of: /./, say: (t, n) => (n === 1 ? t('1 more step') : t('{n} more steps', { n })) }
-]
-
-/** What a stretch of tools did, counted by kind in the order of KINDS. */
-function countOf(t: T, steps: ChatStep[]): { icon: IconName; n: number; words: string }[] {
-  const counts = KINDS.map(() => 0)
-  for (const s of steps) counts[KINDS.findIndex((k) => k.of.test(s.name))]! += 1
-  return KINDS.flatMap((k, i) => (counts[i] === 0 ? [] : [{ icon: k.icon, n: counts[i]!, words: k.say(t, counts[i]!) }]))
-}
-export function didLabel(t: T, steps: ChatStep[]): string {
-  const said = countOf(t, steps).map((c) => c.words).join(' · ')
-  return said.charAt(0).toUpperCase() + said.slice(1)
-}
-
 const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight}`
 
-const Message = memo(function Message({ of, folder, m, live, now }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** W1677: it left the agent without going on, and nothing came after it. */ now: boolean }) {
+const copied = (text: string): Promise<boolean> => navigator.clipboard.writeText(text).then(() => true, () => false)
+
+const Message = memo(function Message({ of, folder, m, live, runs, now }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** Its commands without an answer go on. */ runs: boolean; /** W1677: it left the agent without going on, and nothing came after it. */ now: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -69,13 +53,10 @@ const Message = memo(function Message({ of, folder, m, live, now }: { of: string
   useLayoutEffect(() => {
     if (live && steps.current) steps.current.scrollTop = steps.current.scrollHeight
   }, [live, m])
-  const locale = useLocale()
   if (m.kind === 'cut') {
-    const [before, after] = (m.tokens ?? []).map((n) => n.toLocaleString(locale, { notation: 'compact' }))
     return (
       <p className="ch-cut">
-        {t('The conversation was summarised here')}
-        {before && after && ` · ${t('from {before} to {after} tokens', { before, after })}`}
+        <Cut tokens={m.tokens} />
       </p>
     )
   }
@@ -85,7 +66,7 @@ const Message = memo(function Message({ of, folder, m, live, now }: { of: string
       <>
         <Markdown text={m.text} live={live} />
         {!live && <Again work={of} id={m.id} at={m.at} who="agent" text={m.text} />}
-        <Named workspaceId={of} text={m.text} />
+        <Named workspaceId={of} message={m.id} text={m.text} />
         {!live && <Links text={m.text} />}
       </>
     )
@@ -94,44 +75,48 @@ const Message = memo(function Message({ of, folder, m, live, now }: { of: string
       <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
         {m.asked && <small>{m.asked}</small>}
         <Said text={filesIn(m.text).words} />
-        <GivenFiles workspaceId={of} text={m.text} />
-        {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+        <GivenFiles workspaceId={of} message={m.id} text={m.text} />
+        {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
         <Links text={filesIn(m.text).words} />
         <Again work={of} id={m.id} at={m.at} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )
-  const failed = m.steps.filter((s) => s.failed).length
+  const { ran, rest } = apart(m.steps)
+  const failed = rest.filter((s) => s.failed).length
   const open = chosen ?? live
   return (
     <>
-    <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
-      <summary
-        onClick={(e) => {
-          e.preventDefault()
-          setChosen(!open)
-        }}
-      >
-        <span className="ch-kinds" aria-hidden="true">
-          {countOf(t, m.steps).map((c) => (
-            <span key={c.icon} title={c.words}>
-              <Icon name={c.icon} size={16} />
-              {c.n}
+      {rest.length > 0 && (
+        <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
+          <summary
+            onClick={(e) => {
+              e.preventDefault()
+              setChosen(!open)
+            }}
+          >
+            <span className="ch-kinds" aria-hidden="true">
+              {countOf(t, rest).map((c) => (
+                <span key={c.icon} title={c.words}>
+                  <Icon name={c.icon} size={16} />
+                  {c.n}
+                </span>
+              ))}
             </span>
-          ))}
-        </span>
-        <span className="sr-only">{didLabel(t, m.steps)}</span>
-        {failed > 0 && <span className="bad">{failed === 1 ? t('1 failed') : t('{n} failed', { n: failed })}</span>}
-      </summary>
-      <ul ref={steps}>
-        {m.steps.map((s, i) => (
-          <li key={i} className={s.failed ? 'bad' : undefined}>
-            <b>{s.name}</b> <code>{folder ? s.arg.replaceAll(`${folder}/`, '') : s.arg}</code>
-            {s.failed && <span className="sr-only">{t('failed@@step')}</span>}
-          </li>
-        ))}
-      </ul>
-    </details>
-    {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+            <span className="sr-only">{didLabel(t, rest)}</span>
+            {failed > 0 && <span className="bad">{failed === 1 ? t('1 failed') : t('{n} failed', { n: failed })}</span>}
+          </summary>
+          <ul ref={steps}>
+            {rest.map((s, i) => (
+              <li key={i} className={s.failed ? 'bad' : undefined}>
+                <b>{s.name}</b> <code>{folder ? nearer(s.arg, folder) : s.arg}</code>
+                {s.failed && <span className="sr-only">{t('failed@@step')}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <Console steps={ran} folder={folder} runs={runs} copy={copied} />
+      {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
     </>
   )
 })
@@ -163,6 +148,8 @@ export interface ChatQa extends Pending {
   onWork: (id: string) => void
   /** W1515: the conversation stays mounted behind the other screens, and asks nothing from there. */
   shown: boolean
+  /** W1703: the device under test is in front, beside the conversation or instead of it. */
+  liveTab?: boolean
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
@@ -293,6 +280,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   // W1489: the stretch of tools under way is open; it folds only with the end on screen, so nobody reading further up is moved.
   const last = messages?.at(-1)
   const growing = doing !== null && last?.kind === 'did' && grew.current.has(last.id) ? last.id : null
+  const lastDid = messages?.findLast((m) => m.kind === 'did')?.id
   const [openDid, setOpenDid] = useState<string | null>(null)
   const under = useRef(growing)
   under.current = growing
@@ -405,7 +393,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
 
   // W1513: the run goes where it happened: after the last message said before its time.
   const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
-  const live = useLive(id, qa !== undefined && qa.shown !== false)
+  const live = useLive(id, qa !== undefined && qa.shown !== false && !qa.liveTab)
   const tested = qa && report && report.entries.length > 0 ? report : null
   /** After the last message said by then; null while that is further up, in a page not asked for. */
   const placeOf = (ms: number): number | null => {
@@ -467,7 +455,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
         {dayAfter(i) && <Day day={days.get(i)!} />}
         {/* W1648: to find it by, whatever it is drawn as. */}
         <span hidden data-message={m.id} />
-        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} now={m === halt} />
+        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} runs={state === 'working' && m.id === lastDid} now={m === halt} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
       </Fragment>
@@ -544,7 +532,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{talk ? t('Ask about the project. Claude can only read here: when something has to change, turn it into a task.') : t('Nothing said yet')}</p>}
               <BoxTakes value={takes}>
                 {rows}
-                {live.live && <LiveCard key={id} id={id} {...live} live={live.live} />}
+                {live.live && !qa?.liveTab && <LiveCard key={id} id={id} {...live} live={live.live} />}
               </BoxTakes>
               {ended && (
                 <p className="ch-end">
@@ -557,7 +545,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   <Said text={filesIn(s.text).words} />
-                  <GivenFiles workspaceId={id} text={s.text} />
+                  <GivenFiles workspaceId={id} message={`sent ${s.key}`} text={s.text} />
                   {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} id={String(s.key)} who="person" text={s.text} />}
                 </div>
               ))}

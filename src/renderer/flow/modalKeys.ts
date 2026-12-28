@@ -7,7 +7,15 @@ export function useModalKeys(dialog: RefObject<HTMLElement | null>, onEscape: ()
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     dialog.current?.focus()
-    return () => opener?.focus?.()
+    // What had the focus went from under it: it stays inside, and Escape still closes.
+    const seen = new MutationObserver(() => {
+      if (document.activeElement === document.body) dialog.current?.focus()
+    })
+    if (dialog.current) seen.observe(dialog.current, { childList: true, subtree: true })
+    return () => {
+      seen.disconnect()
+      opener?.focus?.()
+    }
   }, [dialog])
 
   /** True when the key was handled. */

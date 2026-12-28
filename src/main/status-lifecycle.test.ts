@@ -57,7 +57,7 @@ describe('automatic', () => {
 
   it('automatic goes on in the new process', async () => {
     const { createStatus } = await import('./status')
-    const { tuneWorkspace } = await import('./tune')
+    const { booted, tuneWorkspace } = await import('./tune')
     const { readRecords } = await import('./workspaces')
     const a = await openAuto('feat/auto-tune')
     const { run, sent } = await spied()
@@ -66,7 +66,7 @@ describe('automatic', () => {
       const cut = args.indexOf('claude')
       if (!args.includes('respawn-pane') || cut < 0) return run(cmd, args, opts)
       started.push(args.slice(cut).join(' '))
-      return run(cmd, [...args.slice(0, cut), ...SLEEP], opts)
+      return run(cmd, [...args.slice(0, cut), 'sh', '-c', 'echo ready; sleep 300'], opts)
     }
     const status = createStatus({ run: watched, onChange: () => {}, notify: () => {} })
     working(a.session, 1)
@@ -87,6 +87,7 @@ describe('automatic', () => {
     // It is told once, and nothing is typed in a process that starts.
     await status.refresh()
     expect([started.length, sent.length, status.states()[a.id]]).toEqual([1, 0, 'working'])
+    await booted(a.id)
   }, 60_000)
 
   it('automatic does not insist when Claude fails', async () => {
