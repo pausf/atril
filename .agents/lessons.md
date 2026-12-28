@@ -3527,3 +3527,9 @@ Class: should-fix · always · sticks
 
 Requests were merged for days without looking at GitHub's checks, which were red each time. Green here is not green there: whoever merges waits for both.
 Check: none — `main` is not protected; protecting it is a setting of the repo
+
+## 2026-12-28 · pods-logs · 6→7
+Class: should-fix · sometimes · sticks
+
+In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
+Check: src/main/podlogs.test.ts «what a service said in order»

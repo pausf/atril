@@ -456,3 +456,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/pods/Usage.tsx | EqualityOperator | Date.now() - last.at >= GAP_MS — one millisecond
 - src/renderer/pods/Usage.tsx | EqualityOperator | Math.abs(b.at - when) <= Math.abs(a.at - when) — just in the middle of two measures either will do
 - src/renderer/pods/Usage.tsx | StringLiteral | "Stryker was here!" — what no container is called is the same as none; an equivalent mutant
+- src/main/podlogs.ts | StringLiteral | "Stryker was here!" — a level that is no level, and what kubectl wrote, which nobody reads there; an equivalent mutant
+- src/main/podlogs.ts | ArrayDeclaration | ["Stryker was here"] — the first of what was found is not taken; an equivalent mutant
+- src/renderer/pods/Logs.tsx | BooleanLiteral | false — the first question goes out at once and says it is asking; an equivalent mutant
+- src/renderer/pods/Logs.tsx | ArrayDeclaration | ["Stryker was here"] — a word that never changes; an equivalent mutant
+- src/renderer/pods/Logs.tsx | ArithmeticOperator | n - 1 — the count of rounds, which only has to be another number; an equivalent mutant

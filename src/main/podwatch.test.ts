@@ -496,6 +496,7 @@ it('a fall is looked at once', async () => {
   await s.look(false)
   expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', late)).toEqual(WHY)
   expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', '--all')).toMatchObject({ detail: 'argument' })
+  expect(await s.handlers['atril:pods:logs']!(null, 'shop', 'pay', 'Deployment/api', 60)).toMatchObject({ pods: 1, read: 1 })
 })
 
 it('what is watched is measured too', async () => {
