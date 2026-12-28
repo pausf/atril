@@ -1,17 +1,15 @@
-# The gates of `pnpm check`, each on a clean machine.
+# The gates of `pnpm check`, each on a clean machine, once for each pull request: `main` only gets what passed here.
 name: ci
 
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   static:
@@ -28,9 +26,9 @@ jobs:
 
   test:
     name: tests (${{ matrix.project }})
-    # Atril is a Mac app: its tests start tmux and git as a Mac has them.
-    runs-on: macos-15
-    timeout-minutes: 40
+    # Not a Mac: GitHub often has none free, and gives the job up. A Mac runs the same tests before each push.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +41,10 @@ jobs:
       - uses: ./.github/actions/setup
       # The lockfile's install leaves Electron's own binary out, and some tests load it.
       - run: pnpm exec install-electron
-      - run: brew install tmux ripgrep
+      - run: sudo apt-get update && sudo apt-get install -y tmux ripgrep
         if: matrix.project == 'slow'
+      # Some tests commit as whoever has the machine, as Atril does.
+      - run: git config --global user.name ci && git config --global user.email ci@example.com
       - run: pnpm exec vitest run --project ${{ matrix.project }}
+        env:
+          SHELL: /bin/bash

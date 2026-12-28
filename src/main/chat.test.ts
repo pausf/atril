@@ -540,6 +540,8 @@ describe('chat', () => {
     // Followed, it says the same, whatever the reason.
     const folder = join(home, 'folder.jsonl')
     mkdirSync(folder)
+    // Some disks say that an empty folder is a file of no bytes.
+    writeFileSync(join(folder, 'x'), '')
     for (const [f, why] of [[file, 'no known line'], [folder, 'EISDIR'], [join(home, 'gone.jsonl'), 'ENOENT']] as const) {
       name(f)
       expect(await chatPage('w1')).toEqual({ unreadable: expect.stringContaining(why) })

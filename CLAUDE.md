@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-changed` (P52–P62): pods changed
+`ci-green` (D1, W1717, W1718): checks on Linux
 
 ## Next
 

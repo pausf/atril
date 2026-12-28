@@ -14,6 +14,10 @@ How Atril is checked, versioned and handed out on GitHub, and what its public do
 - GitHub keeps one pull request open with the next version. Merged, the release appears with the `.dmg`, the `.zip` and their checksums, never without them.
 - The front page says in English what Atril does today, how to install it, what happens with one's data, and its licence with those of what it includes.
 
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- A mail about a red check means that a change is wrong.
+
 ## Scope boundaries
 
 ### Checks, versions and public documents (delivery, 27 dic 2026)
@@ -22,6 +26,12 @@ How Atril is checked, versioned and handed out on GitHub, and what its public do
 
 **Out (named):** Apple signing and notarization; updating by itself; Intel Macs; the evals; mutation on GitHub, which takes too long for each push; protecting `main`, a setting of the repo and not a file.
 
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+**In:** `ci.yml`, the README's badge, the time to judge a command, starting an agent on a busy Mac.
+
+**Out (named):** the release's build, that needs a Mac; protecting `main`, a setting of the repo.
+
 ## Constraints
 
 ### Checks, versions and public documents (delivery, 27 dic 2026)
@@ -29,6 +39,10 @@ How Atril is checked, versioned and handed out on GitHub, and what its public do
 - What the workflows run is what `pnpm check` runs: a check that is only there, or only here, is one nobody trusts.
 - A workflow uses other people's actions: each is named by its commit, and the token it gets only reads unless a job says otherwise.
 - The documents name no other app that Atril took ideas from.
+
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- No test is taken out nor its limit raised to get a green.
 
 ## Prior decisions
 
@@ -56,13 +70,30 @@ How Atril is checked, versioned and handed out on GitHub, and what its public do
 
 - Q: Spec reviewer, 27 Dec: a draft release has no tag and release-please would lose the previous version; D2 forbade the crash workflow; D4 did not say which packages; nothing said how the first opening is told → A: `force-tag-creation`; the three criteria reworded; the notes and the README say it
 
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- **The checks run on Linux, once for each pull request.** A Mac on GitHub is what the tests imitate, but often there is none, and a job given up is a red like any other. Ceiling: what only happens on a Mac is seen by the gates of the person's own, before the push; on GitHub it is seen when the release is built.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Asking for a Mac again when it does not come | GitHub has no such setting for a job that never began |
+| Only the Mac's own gates, with no `ci` | someone else's pull request would show nothing |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: Turn the mails off, or make the checks right? → A: make them right; a red has to mean something (assumed)
+- Q: On what machines? → A: Linux, which GitHub always has; the Mac's own run stays in the gates before each push (assumed)
+- Q: Again on `main`? → A: no, only on the pull request, and it is not merged until they are green; whoever merges looks, and nothing in the repo holds it while `main` is not protected (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### Checks, versions and public documents (delivery, 27 dic 2026)
 
-- **D1** The checks of a pull request shall be those of `pnpm check`: the types, the lint and each of the two test projects.
+- **D1** The checks of a pull request shall be those of `pnpm check`: the types, the lint and each of the two test projects; they shall run once for each pull request, not again on `main`, and on Linux machines.
   Proof: scripts/delivery.test.ts GitHub runs the same gates as the Mac
 - **D2** Every workflow shall name each action from outside by its commit; `ci` and `release` shall start with a token that only reads, and a job of theirs that writes shall say what. The crash reports' one keeps its own token (crash spec).
   Proof: scripts/delivery.test.ts a workflow trusts no moving name and starts reading only
