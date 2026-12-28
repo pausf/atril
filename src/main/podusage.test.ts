@@ -38,6 +38,12 @@ it('what each container uses', async () => {
   b.s.items = [measured('api-1', NOW, { app: ['9559630n', '22244Ki'], half: [undefined, '1Mi'], other: ['1m', 'lots'], idle: ['0', '0'] }), measured('web-1', NOW, { app: ['1', '1'] })]
   expect((await b.see()).containers.map((c) => [c.name, c.measures])).toEqual([['app', [[NOW, 10, 22_777_856]]], ['idle', [[NOW, 0, 0]]]])
   expect(b.s.asked).toEqual(['get pods.metrics.k8s.io --namespace=pay -o json --context=shop --request-timeout=15s', 'get pods --namespace=pay --field-selector=metadata.name=api-1 -o json --context=shop --request-timeout=15s'])
+  // With nothing that can be read there is nothing to keep, nor limits to ask for.
+  b.s.items = [{ ...measured('api-1', NOW, {}), containers: [{ name: 'app' }] }]
+  const c = boot()
+  c.s.items = b.s.items
+  expect(await c.see()).toEqual({ containers: [] })
+  expect(c.s.asked).toHaveLength(1)
 })
 
 it('three hours are kept', async () => {
@@ -58,11 +64,18 @@ it('three hours are kept', async () => {
   b.s.now = NOW + 362 * MIN
   expect((await b.see()).containers).toEqual([])
   b.s.fails = undefined
+  // Nor are its limits kept: born again, it has none until they are read.
+  b.s.unread = no('i/o timeout')
+  b.s.now = NOW + 363 * MIN
+  b.s.items = [measured('api-1', b.s.now, { app: ['1m', '1'] })]
+  expect((await b.see()).containers).toEqual([{ name: 'app', measures: [[b.s.now, 1, 1]] }])
+  b.s.unread = undefined
+  b.s.now = NOW + 600 * MIN
   // A pod that is gone is forgotten; another cluster's of the same name was never this one.
   b.s.items = []
-  b.s.now = NOW + 400 * MIN
+  b.s.now = NOW + 601 * MIN
   expect(await b.see()).toEqual({ containers: [] })
-  await at(401, { app: ['1m', '1'] })
+  await at(602, { app: ['1m', '1'] })
   expect((await b.ask('other', 'pay', 'api-1')).containers[0]!.measures).toHaveLength(1)
   b.s.items = []
   expect((await b.ask('shop', 'buy', 'api-1')).containers).toEqual([])
@@ -83,6 +96,10 @@ it('the use of a pod', async () => {
   // Born again with another limit, it has its own; gone, or not read, it keeps the last it had.
   b.s.pod = spec({ app: { memory: '1Gi' } })
   expect((await b.see()).containers[0]).toMatchObject({ memory: 2 ** 30 })
+  b.s.pod = spec({ app: { cpu: '0', memory: '0' } })
+  expect((await b.see()).containers[0]).toEqual({ name: 'app', measures: [[NOW, 100, 2 ** 20]] })
+  b.s.pod = spec({ app: { memory: '1Gi' } })
+  await b.see()
   b.s.pod = null
   b.s.items = []
   expect(await b.see()).toMatchObject({ containers: [{ name: 'app', memory: 2 ** 30, measures: [[NOW, 100, 2 ** 20]] }, {}, {}, {}] })

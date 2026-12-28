@@ -66,9 +66,12 @@ it('memory and CPU with their limit', async () => {
   // Near the limit it says so, in words, and only of the memory and of now.
   const near = 'Está a punto de quedarse sin memoria.'
   expect(await says({ containers: [app(seen([0, 500, 461]))] })).toContain(`90 %${near}CPU`)
+  const classes = () => [...box()!.querySelectorAll('.pod-chart')].map((c) => c.className)
+  expect(classes()).toEqual(['pod-chart near', 'pod-chart'])
   expect(await says({ containers: [app(seen([0, 500, 460]))] })).not.toContain(near)
   expect(await says({ containers: [app(seen([4, 1, 500]))] })).toMatch(/98 % · hace 4 minCPU/)
   expect(box()!.textContent).not.toContain(near)
+  expect(classes()).toEqual(['pod-chart', 'pod-chart'])
   // With no limit there is none to be near of.
   expect(await says({ containers: [{ name: 'app', measures: seen([0, 2500, 1536]) }] })).toContain('Memoria 1,5 Gi sin límiteCPU 2,5 núcleos sin límite')
   expect(box()!.querySelector('.limit')).toBeNull()
