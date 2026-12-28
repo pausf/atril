@@ -8,7 +8,6 @@ import { madeFor } from './worktrees'
 const MAX_ASK = 2000
 const MAX_ARG = 80
 /** Read before the folder is taken out: cut first, a long path would lose the name of its file. */
-const MAX_LINE = 1000
 const MAX_STEPS = 200
 
 type Obj = Record<string, unknown>
@@ -43,7 +42,7 @@ export function memberOf(id: string, text: string, folder: string): TeamMember &
         const { command } = obj(b['input'])
         const branch = b['name'] === 'Bash' && typeof command === 'string' && branchesMade(command).at(-1)
         if (branch) made.set(String(b['id']), branch)
-        steps.set(String(b['id']), { name: String(b['name']), arg: (toolArg(b['input'], MAX_LINE) ?? '').replaceAll(`${folder}/`, '').slice(0, MAX_ARG), failed: false })
+        steps.set(String(b['id']), { name: String(b['name']), arg: toolArg(b['input'], MAX_ARG, folder) ?? '', failed: false })
       } else if (b['is_error'] === true) {
         const step = steps.get(String(b['tool_use_id']))
         if (step) step.failed = true

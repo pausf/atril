@@ -58,6 +58,10 @@ Opening a work on the phone shows its conversation with two tabs beside it: «Te
 
 From the sofa one sees whether something is down, whether the tests pass and how much of the plan is left, two presses away at most, and asks for a task without leaving where one was.
 
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- Why the agent stopped, and what happened in the conversation, is read from the phone in the same words as on the Mac.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -126,6 +130,10 @@ Out: «More» and the new task as a sheet (the next change); the Mac's window.
 In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, its page's styles, the user map.
 Lands after `bot-new`.
 Out: the logs of a pod, launching tests, moving anything on the board, the security screen; automations.
+
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- In: the events of a work's conversation. Out: signing in to Claude from the phone, that opens a program on the Mac; notices for these events.
 
 ## Constraints
 
@@ -206,6 +214,11 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 - What «More» shows is asked for only while it is on screen: `kubectl` runs in the Mac for the pods.
 - Nothing about where things are on the Mac (PH5).
 - Presses of 44 px, text of 16 px where one writes, 360 px of width.
+
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- The phone never learns where the work is, nor the person's home.
+- Nothing wider than 360 px; a press takes 44 px.
 
 ## Prior decisions
 
@@ -390,6 +403,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 - Q: And «Notices on this phone», with its switch, that was in the drawing? → A: it cannot be: a browser only gives notices to a page with a secure address, and Pau said no to HTTPS. In its place, the list of Atril's notices (assumed; it changes if he takes HTTPS up again).
 - Q: Can one act from there? → A: only read: marking the notices as read, and opening the work or the MR they are about (assumed).
 - Q: Spec reviewer, 27 Dec, nine findings → A: what PH20 and PH24 already promised stays; «It is done apart» is said by the project's own mode; three columns of the board, without reviews; tests count criteria; the cluster chosen in Atril; the plan is what Atril already read (assumed).
+
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- As on the Mac, «Tell it to go on» writes in the box and sends nothing.
 
 ## Task breakdown
 
@@ -604,3 +621,9 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
   Proof: src/renderer/phone/more.test.tsx each list is read, and leads where it can
   Proof: src/main/phone/ops.test.ts the lists go without where things are
   Proof: src/renderer/phone/more.test.tsx a list with nothing says so, and one that could not be read, why
+
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- **PH67** When the page of a conversation goes to a phone, each event (W1674) shall go with the work's folder left out of its words and its command, and the home as `~`. The phone shall draw events and compactions as W1676 and W1678 say, with presses of at least 44 px; and while one of W1677 is the last thing said or done and nothing is being sent, as a card with what happened, what it means and Claude's words folded: for `login`, that it is signed in from Atril, on the Mac; for the others, unless the plan has yet to refill, and while the box is there and empty and the agent asks nothing, «Tell it to go on», that writes in the box and sends nothing.
+  Proof: src/main/phone/ops.test.ts what happened goes to the phone without where the work is
+  Proof: src/renderer/phone/phone.test.tsx what happened in a conversation is said on the phone

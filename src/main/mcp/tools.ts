@@ -53,7 +53,7 @@ export const LOOKS: Tool[] = [
   tool('work_context', 'cost:context', "How full the agent's context is.", { work: WORK }),
   tool('spend', 'cost:spend', 'The tokens used today and in the last 7 days, by work.'),
   tool('plan_usage', 'usage:get', "How much of the Claude plan is used, and when it comes back."),
-  tool('read_conversation', 'chat:page', "A page of a work's conversation, the latest unless `cursor` asks for the one before. Of each command, `command` as it was run (`cut` when longer) and `out`, the end of what it answered, with `more` lines before it; `lost`, it ended and its answer is not known.", { work: WORK, cursor: { ...text('What the page before gave as `cursor`'), or: '' } }),
+  tool('read_conversation', 'chat:page', "A page of a work's conversation, the latest unless `cursor` asks for the one before. It has what was said, the steps, and what happened: an `event` may hold what a command the person ran printed. Of each command of the agent, `command` as it was run (`cut` when longer) and `out`, the end of what it answered, with `more` lines before it; `lost`, it ended and its answer is not known.", { work: WORK, cursor: { ...text('What the page before gave as `cursor`'), or: '' } }),
   tool('find_in_conversation', 'chat:find', "Words said in a work's conversation.", { work: WORK, words: text('What to look for') }),
   tool('find_everywhere', 'chat:find-all', 'Words said in the conversation of any open work.', { words: text('What to look for, three letters or more') }),
   tool('kept_messages', 'chat:kept', 'The messages of a work the person kept.', { work: WORK }),

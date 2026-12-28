@@ -1893,11 +1893,22 @@ export interface ChatStep {
   lost?: true
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
+/** W1674: something that happened in the conversation and nobody said; `text` is Claude Code's own words. */
+export interface ChatEvent {
+  what: 'limit' | 'login' | 'slept' | 'failed' | 'stopped' | 'background' | 'ran' | 'recap' | 'scheduled' | 'killed' | 'note' | 'hook'
+  text: string
+  /** When the plan refills. */
+  until?: string
+  bad?: true
+  /** What the person ran with `!`. */
+  command?: string
+}
 export type ChatMessage = { id: string; at: string } & (
   | { kind: 'person'; text: string; asked?: string; /** A slash command, as W1464 gives it back. */ command?: true; /** W1504: what `shot` gives each picture for. */ shots?: string[] }
   | { kind: 'agent'; text: string }
   | { kind: 'did'; steps: ChatStep[]; shots?: string[] }
-  | { kind: 'cut' }
+  | { kind: 'cut'; /** W1676: how many tokens it had, and has. */ tokens?: [number, number] }
+  | ({ kind: 'event' } & ChatEvent)
 )
 /** `cursor` is given back as is to ask for what is before. */
 export type ChatPage = { messages: ChatMessage[]; more: boolean; cursor: string } | { unreadable: string }

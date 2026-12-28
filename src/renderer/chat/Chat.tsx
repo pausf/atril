@@ -20,7 +20,9 @@ import { Console } from './Console'
 import { apart, countOf, didLabel } from './did'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
-import { daysOf, turnsOf } from './turns'
+import { daysOf, halts, lastSaid, turnsOf } from './turns'
+import { Event } from './Event'
+import { Cut, eventLabel } from './Happened'
 import { useSubagentView } from '../flow/Subagents'
 
 /** W1474: what the composer just sent, until the transcript has it. */
@@ -42,7 +44,7 @@ const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight
 
 const copied = (text: string): Promise<boolean> => navigator.clipboard.writeText(text).then(() => true, () => false)
 
-const Message = memo(function Message({ of, folder, m, live, runs }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** Its commands without an answer go on. */ runs: boolean }) {
+const Message = memo(function Message({ of, folder, m, live, runs, now }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** Its commands without an answer go on. */ runs: boolean; /** W1677: it left the agent without going on, and nothing came after it. */ now: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -51,7 +53,14 @@ const Message = memo(function Message({ of, folder, m, live, runs }: { of: strin
   useLayoutEffect(() => {
     if (live && steps.current) steps.current.scrollTop = steps.current.scrollHeight
   }, [live, m])
-  if (m.kind === 'cut') return <p className="ch-cut">{t('The conversation was summarised here')}</p>
+  if (m.kind === 'cut') {
+    return (
+      <p className="ch-cut">
+        <Cut tokens={m.tokens} />
+      </p>
+    )
+  }
+  if (m.kind === 'event') return <Event work={of} e={m} now={now} />
   if (m.kind === 'agent')
     return (
       <>
@@ -173,6 +182,8 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const [unread, setUnread] = useState(false)
   /** What a screen reader is told; `n` tells apart two answers with the same words. */
+  const tell = useRef(t)
+  tell.current = t
   const [heard, setHeard] = useState({ n: 0, text: '' })
   const [again, setAgain] = useState(0)
   /** W1486: the agent's messages being drawn word by word. */
@@ -198,8 +209,10 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
       if (wid !== id) return
       if ('messages' in news) {
         if (!atEnd.current) setUnread(true)
+        const why = news.messages.findLast((m) => halts(m) && !known.current.has(m.id))
         const fresh = news.messages.flatMap((m) => (m.kind === 'agent' && !known.current.has(m.id) ? [m] : []))
-        if (fresh.length > 0) setHeard((was) => ({ n: was.n + 1, text: fresh.map((m) => m.text).join('\n') }))
+        const told = [...fresh.map((m) => m.text), ...(halts(why) ? [eventLabel(tell.current, why)] : [])]
+        if (told.length > 0) setHeard((was) => ({ n: was.n + 1, text: told.join('\n') }))
         if (fresh.length > 0 && atEnd.current && !isCalm()) {
           setArriving((was) => new Set([...was, ...fresh.map((m) => m.id)]))
           for (const m of fresh) timers.current.push(setTimeout(() => setArriving((was) => new Set([...was].filter((x) => x !== m.id))), pace(m.text).ms))
@@ -412,6 +425,10 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const cards: [number, number, ReactNode][] = []
   if (runAt !== null) cards.push([runAt, tested!.at, run])
   if (teamAt !== null) cards.push([teamAt, teamSince, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
+  const end = lastSaid(all)
+  /** Something was sent since, and its line is not here yet. */
+  const answered = sent.some((s) => s.at > Date.parse(end?.at ?? ''))
+  const halt = halts(end) && !answered ? end : undefined
   const byAgent = (m: ChatMessage | undefined): boolean => m?.kind === 'agent' || m?.kind === 'did'
   const cardAt = (i: number) => cards.findLast((c) => c[0] === i)
   /** A card of the day before goes before the day the message opens. */
@@ -420,7 +437,9 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const between = (i: number): ReactNode => {
     const next = all[i + 1]
     const card = cardAt(i)
-    const speaks = !byAgent(all[i]) && (card || byAgent(next))
+    let who = i
+    while (all[who]?.kind === 'event') who--
+    const speaks = !byAgent(all[who]) && (card || byAgent(next))
     return (
       <>
         {turns.cards.has(i) && <Files files={turns.cards.get(i)!} />}
@@ -436,7 +455,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
         {dayAfter(i) && <Day day={days.get(i)!} />}
         {/* W1648: to find it by, whatever it is drawn as. */}
         <span hidden data-message={m.id} />
-        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} runs={state === 'working' && m.id === lastDid} />
+        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} runs={state === 'working' && m.id === lastDid} now={m === halt} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
       </Fragment>
@@ -532,14 +551,14 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               ))}
               </BoxTakes>
               {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
-              {(doing !== null || arriving.size > 0) && (
+              {((doing !== null && !halt) || arriving.size > 0) && (
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true">
                     <i />
                     <i />
                     <i />
                   </i>
-                  <span>{doing ?? ''}</span>
+                  <span>{halt ? '' : doing}</span>
                   {arriving.size > 0 && <Skip onSkip={settle} onGone={toBox} />}
                 </p>
               )}
@@ -552,7 +571,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
           {t('New messages')}
         </button>
       )}
-      {!unread && takes && unreadable === null && messages && !sent.some((s) => s.at > Date.parse(messages.at(-1)?.at ?? '')) && <Next work={id} messages={messages} state={state} />}
+      {!unread && takes && unreadable === null && messages && !answered && <Next work={id} messages={messages} state={state} />}
     </section>
     </Keeping.Provider>
     </Places.Provider>

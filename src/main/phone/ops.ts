@@ -52,7 +52,13 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
 
 /** A text without where a work's folder is on the Mac. */
 function nearOf(path: string | undefined): (text: string) => string {
-  return (text) => (path ? nearer(text, path) : text).replaceAll(userHome(), '~')
+  const home = userHome()
+  return (text) => {
+    const said = (path ? nearer(text, path) : text).replaceAll(home, '~')
+    // A long text is cut in main, maybe halfway through where the home is.
+    const cut = [...home].findIndex((_, n) => n < home.length - '/Users/'.length && said.endsWith(home.slice(0, home.length - n)))
+    return cut < 0 ? said : `${said.slice(0, cut - home.length)}~`
+  }
 }
 async function nearTo(go: Go, work: string): Promise<(text: string) => string> {
   const works = await go<Listed<WorkspaceView>>('ws:list')
@@ -181,6 +187,7 @@ function commands(steps: ChatStep[], near: (text: string) => string): ChatStep[]
 /** PH5: what the phone draws of a message, without where its files and pictures are on the Mac. */
 function drawn(m: ChatMessage, near: (text: string) => string): ChatMessage {
   if (m.kind === 'agent' || m.kind === 'cut') return m
+  if (m.kind === 'event') return { ...m, text: near(m.text), ...(m.command !== undefined && { command: near(m.command) }) }
   const shots = m.shots && { shots: m.shots.map(() => '') }
   if (m.kind === 'did') return { ...m, steps: commands(m.steps, near), ...shots }
   const { words, paths } = filesIn(m.text)

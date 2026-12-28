@@ -434,3 +434,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/allowed.ts | BlockStatement | {} — what could not be kept answers undefined, that reads as not kept just the same; an equivalent mutant
 - src/main/status.ts | ConditionalExpression | true — an answer with no question compares NaN, that is never past the last one; an equivalent mutant
 - src/main/bots.ts | StringLiteral | "Stryker was here!" — the label beside an icon that is checked on its own: only the icon is read, and any label that fits does; an equivalent mutant
+- src/renderer/chat/Chat.tsx | EqualityOperator | s.at >= Date.parse(end?.at ?? '') — only another answer when a person's press and the end of the agent fall in the same millisecond
+- src/renderer/chat/Event.tsx | ArrayDeclaration | [] — an event never changes its time, and each has its own card; an equivalent mutant
+- src/main/phone/ops.ts | EqualityOperator | cut <= 0 — the whole home is never at the end: it was taken out just before; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ConditionalExpression | true — an event that ran nothing would read «!undefined», that nobody sends, and it counts the same before and after sending; an equivalent mutant

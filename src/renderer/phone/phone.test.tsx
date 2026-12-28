@@ -811,6 +811,88 @@ it('a command is read and copied from the phone', async () => {
   expect(css).toMatch(/\n\.con button \{[^}]*min-height: 44px/)
 })
 
+it('what happened in a conversation is said on the phone', async () => {
+  const event = (id: string, what: string, over = {}): ChatMessage => ({ id, at: '', kind: 'event', what, text: '', ...over }) as ChatMessage
+  const said: ChatMessage = { id: 's', at: '', kind: 'agent', text: 'Done' }
+  const then = async (...messages: ChatMessage[]): Promise<void> => {
+    mac['page'] = pageOf(messages)
+    await later(3000)
+  }
+  const card = (): HTMLElement | null => document.querySelector('main > .ph-work')
+  const go = () => screen.queryByRole('button', { name: 'Dile que siga' })
+  const box = () => screen.getByRole<HTMLTextAreaElement>('textbox')
+  mac['now'] = now(work('a', { state: 'done' }))
+  mac['page'] = pageOf([
+    event('1', 'failed', { text: 'API Error' }),
+    { id: '2', at: '', kind: 'cut', tokens: [180_000, 30_000] },
+    event('3', 'ran', { command: 'ls', text: 'a.ts' }),
+    event('4', 'recap', { text: 'It went on' }),
+    said,
+    event('5', 'stopped')
+  ])
+  await boot()
+  await press('Work a')
+  // What was before what was said is a line, and so is what the person stopped.
+  expect([...document.querySelectorAll('.ch-ev')].map((e) => e.className)).toEqual(['ch-ev ev-failed', 'ch-ev ev-ran', 'ch-ev ev-stopped'])
+  expect([document.querySelector('.ph-did')!.textContent!.replace(/\s/g, ' '), document.querySelector('.ch-recap p')!.textContent, card()]).toEqual(['Aquí se resumió la conversación · de 180 mil a 30 mil tokens', 'It went on', null])
+
+  await then(said, event('6', 'failed', { text: 'API Error 529' }))
+  expect(within(card()!).getByRole('heading').textContent).toBe('Claude no ha podido responder')
+  expect([...card()!.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.', 'API Error 529'])
+  expect([card()!.querySelector('details p')!.textContent, card()!.querySelector('summary')!.textContent]).toEqual(['API Error 529', 'Ver detalle'])
+  // It writes and sends nothing; with words of the person it is not there.
+  await press('Dile que siga')
+  expect([box().value, go(), calls('write')]).toEqual(['Sigue por donde lo dejaste', null, []])
+  type(' ')
+  await later(0)
+  expect(go()).toBeTruthy()
+  type('')
+  // On its way, it has something to go on with.
+  mac['write'] = { ok: { ok: true } }
+  type('Go on')
+  await press('Enviar')
+  expect([card(), document.querySelector('.ch-ev')!.className]).toEqual([null, 'ch-ev ev-failed'])
+  const asked: ChatMessage = { id: '7', at: '', kind: 'person', text: 'Go on' }
+  await then(said, asked, event('8', 'slept'))
+  expect([!!go(), card()!.querySelector('details')]).toEqual([true, null])
+
+  await then(asked, event('9', 'login', { text: 'Not logged in' }))
+  expect([card()!.querySelector('.ph-of')!.textContent, go()]).toEqual(['Hasta entonces no puede seguir: entra desde Atril, en tu Mac.', null])
+  await then(asked, event('10', 'limit', { until: new Date(Date.now() + 60_000).toISOString() }))
+  expect([card()!.querySelector('.ph-of')!.textContent, go()]).toEqual([expect.stringMatching(/^No puede seguir hasta que se recargue el plan: hoy/), null])
+  await later(60_000)
+  expect([card()!.querySelector('.ph-of')!.textContent, !!go()]).toEqual(['El plan ya se ha recargado: puede seguir.', true])
+  // The reminder that nobody has written asks nothing: one card, with its button.
+  mac['now'] = now(work('a', { state: 'needs-you', wait: { questions: [], next: 0, idle: true } }))
+  await later(3000)
+  expect([document.querySelectorAll('main > .ph-work').length, !!go()]).toEqual([1, true])
+  // Asking something, or with nobody there, what is written there does not reach it.
+  const answer = (): Element | null => document.querySelector('main > .ph-work.you')
+  expect(answer()).toBeNull()
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'permission' }) }))
+  await later(3000)
+  expect([!!card(), go(), !!answer()]).toEqual([true, null, true])
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'question' }) }))
+  await later(3000)
+  expect(answer()).toBeTruthy()
+  mac['now'] = now(work('a', { state: 'stopped', alive: false }))
+  await later(3000)
+  expect([!!card(), go()]).toEqual([true, null])
+  // With nothing wrong, what waits is there whatever it is.
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', idle: true }) }))
+  await then(asked)
+  expect(answer()).toBeTruthy()
+  // A command it was sent is there once, as what it ran.
+  mac['now'] = now(work('a', { state: 'done' }))
+  await then(asked)
+  type('!ls  -a')
+  await press('Enviar')
+  expect(document.querySelectorAll('.ph-me.going')).toHaveLength(1)
+  await then(asked, event('11', 'ran', { command: 'ls -a' }), event('12', 'failed'))
+  expect([document.querySelectorAll('.ph-me.going').length, !!card()]).toEqual([0, true])
+  expect(readFileSync(join(__dirname, 'page.css'), 'utf8')).toMatch(/\.ch-ev summary,\n\.ph-work summary \{\n {2}min-height: 44px/)
+})
+
 it('a conversation is compacted from the phone', async () => {
   const at = (over: Partial<PhoneWork>) => (mac['now'] = now(work('a', over)))
   const under = (): HTMLElement | null => document.querySelector('.ph-under')

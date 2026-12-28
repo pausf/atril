@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`phone-more` (PH64–PH66): more
+`chat-events` (W1674–W1680, W1683, PH67): chat events
 
 ## Next
 

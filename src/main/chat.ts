@@ -1,9 +1,10 @@
 import { open, type FileHandle } from 'node:fs/promises'
 import { stripVTControlCharacters } from 'node:util'
 import type { IpcMain, IpcMainEvent } from 'electron'
-import type { ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
+import type { ChatEvent, ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
 import { readNew } from './jsonl'
 import { toolArg } from './subagent-log'
+import { eventOf, tag, toldBy } from './chat-events'
 import { serveGiven } from './given'
 import { serveMedia } from './media'
 import { serveFind } from './chat-find'
@@ -34,7 +35,8 @@ type Part =
   | { kind: 'out'; tool: string; tail: Tail }
   | { kind: 'failed'; tool: string }
   | { kind: 'shot'; tool: string; n: number }
-  | { kind: 'cut' }
+  | { kind: 'cut'; tokens?: [number, number] }
+  | { kind: 'event'; event: ChatEvent }
 /** What one line of the transcript gives; `from` is its byte offset. */
 interface Entry {
   from: number
@@ -46,9 +48,9 @@ interface Entry {
 
 /** Lines Claude Code writes as the person's that nobody typed. */
 const NOT_SAID = /^\s*(\[Request interrupted by user|<(task-notification|local-command|bash-|command-))/
-const tag = (text: string, name: string): string => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]!.trim() ?? ''
 
 type Person = Extract<Part, { kind: 'person' }>
+const happened = (event: ChatEvent | null): Part[] => (event ? [{ kind: 'event', event }] : [])
 function person(text: string): Person[] {
   if (/^\s*<command-(name|message)>/.test(text)) {
     const command = tag(text, 'command-name')
@@ -97,7 +99,11 @@ function sent(blocks: Obj[], pictures: Picture[]): Person[] {
 
 function userParts(line: Obj): Part[] {
   const content = obj(line['message'])['content']
-  if (typeof content === 'string') return byPerson(line['origin']) ? person(content) : []
+  const mine = byPerson(line['origin'])
+  const text = typeof content === 'string' ? content : list(content).flatMap((b) => (typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
+  // What a person sent is theirs, whatever it looks like.
+  const told = obj(line['origin'])['kind'] !== 'human' && (mine || obj(line['origin'])['kind'] === 'task-notification') ? happened(toldBy(text)) : []
+  if (typeof content === 'string') return mine ? [...told, ...person(content)] : told
   const blocks = list(content)
   const results = blocks.flatMap((b) => (b['type'] === 'tool_result' && typeof b['tool_use_id'] === 'string' ? [{ tool: b['tool_use_id'], bad: b['is_error'] === true, said: b['content'] }] : []))
   const failed = results.flatMap(({ tool, bad }): Part[] => (bad ? [{ kind: 'failed', tool }] : []))
@@ -106,13 +112,15 @@ function userParts(line: Obj): Part[] {
   const answers = Object.entries(obj(obj(line['toolUseResult'])['answers'])).flatMap(([asked, a]): Part[] => (typeof a === 'string' && a.trim() ? [{ kind: 'person', text: a, asked }] : []))
   const pictures = picturesOf(line)
   const shown = pictures.flatMap((p, n): Part[] => (p.tool === undefined ? [] : [{ kind: 'shot', tool: p.tool, n }]))
-  return [...failed, ...shown, ...answers, ...(byPerson(line['origin']) ? sent(blocks, pictures) : []), ...outs]
+  return [...failed, ...shown, ...answers, ...told, ...(mine ? sent(blocks, pictures) : []), ...outs]
 }
 
 function agentParts(line: Obj): Part[] {
   return list(obj(line['message'])['content']).flatMap((b): Part[] => {
     if (b['type'] === 'text' && typeof b['text'] === 'string' && b['text'].trim()) return [{ kind: 'agent', text: b['text'] }]
     if (b['type'] !== 'tool_use' || typeof b['name'] !== 'string' || typeof b['id'] !== 'string' || b['name'] === 'AskUserQuestion') return []
+    const plan = b['name'] === 'ExitPlanMode' ? obj(b['input'])['plan'] : ''
+    if (typeof plan === 'string' && plan.trim()) return [{ kind: 'agent', text: plan }]
     const run = b['name'] === 'Bash' ? obj(b['input'])['command'] : undefined
     const command = typeof run !== 'string' ? {} : run.length > MAX_COMMAND ? { command: whole(run.slice(0, MAX_COMMAND), /[^\s"'`:,;()=]+$/), cut: true as const } : { command: run }
     return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command } }]
@@ -123,11 +131,18 @@ function agentParts(line: Obj): Part[] {
 function partsOf(line: Obj): Part[] {
   if (line['isMeta'] === true || line['isCompactSummary'] === true || line['isSidechain'] === true) return []
   if (line['type'] === 'user') return userParts(line)
+  const event = happened(eventOf(line))
+  if (event.length) return event
   if (line['type'] === 'assistant') return agentParts(line)
-  if (line['type'] === 'system') return line['subtype'] === 'compact_boundary' ? [{ kind: 'cut' }] : []
+  if (line['type'] === 'system') {
+    const { preTokens, postTokens } = obj(line['compactMetadata'])
+    const tokens = Number.isFinite(preTokens) && Number.isFinite(postTokens) ? { tokens: [preTokens, postTokens] as [number, number] } : {}
+    return line['subtype'] === 'compact_boundary' ? [{ kind: 'cut', ...tokens }] : line['subtype'] === 'local_command' ? person(String(line['content'])).filter((p) => p.command) : []
+  }
   if (line['type'] !== 'attachment') return []
   // What was sent while the agent was busy is written here, and only sometimes as a `user` line too.
   const a = obj(line['attachment'])
+  if (a['type'] === 'queued_command' && obj(a['origin'])['kind'] === 'task-notification') return typeof a['prompt'] === 'string' ? happened(toldBy(a['prompt'])) : []
   if (a['type'] !== 'queued_command' || a['isMeta'] === true || obj(a['origin'])['kind'] !== 'human') return []
   const said = typeof a['prompt'] === 'string' ? person(a['prompt']) : sent(list(a['prompt']), picturesOf(line))
   return said.map((p) => ({ ...p, queued: true }))
@@ -186,7 +201,17 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
         if (p.queued) queued = said(p)
         if (last && echo === said(p) && !p.queued) last.to = e.from
         else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }), ...(p.command && { command: p.command }), ...(p.shots && { shots: p.shots.map(ref) }) })
-      } else add(p.kind === 'agent' ? { ...base, kind: 'agent', text: p.text } : { ...base, kind: 'cut' })
+      } else if (p.kind === 'event') {
+        const { event } = p
+        const was = last?.message.kind === 'event' ? last.message : null
+        // What a command printed comes on a line of its own.
+        if (was?.what === 'ran' && was.command !== undefined && was.text === '' && event.what === 'ran' && event.command === undefined) {
+          was.text = event.text
+          last!.to = e.from
+        } else if (was && was.what === event.what && was.text === event.text && was.command === event.command && was.until === event.until) last!.to = e.from
+        else add({ ...base, kind: 'event', ...event })
+      } else if (p.kind === 'cut') add({ ...base, kind: 'cut', ...(p.tokens && { tokens: p.tokens }) })
+      else add( { ...base, kind: 'agent', text: p.text })
     })
   }
   for (const id of bad) {

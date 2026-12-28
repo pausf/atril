@@ -449,6 +449,76 @@ button {
   color: var(--sub);
   font-size: 14px;
 }
+/* PH67: what happened, in the words of the Mac's chat. */
+.ch-ev {
+  margin: 10px 4px;
+  color: var(--sub);
+  font-size: 14px;
+}
+p.ch-ev,
+.ch-ev summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ch-ev summary,
+.ph-work summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.ph-work summary {
+  align-content: center;
+}
+.ch-ev svg {
+  flex: none;
+}
+.ch-ev.bad svg {
+  color: var(--bad);
+}
+.ch-ev :is(span, code, p, pre),
+.ph-work details p,
+.ch-recap p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ph-work details p {
+  white-space: pre-wrap;
+}
+.ch-ev summary::after {
+  content: '›';
+  margin-left: auto;
+  font-size: 18px;
+}
+.ch-ev[open] summary::after {
+  rotate: 90deg;
+}
+.ch-ev > :is(p, pre) {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 40vh;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.ch-ev pre {
+  font: 13px/1.5 ui-monospace, Menlo, monospace;
+}
+.ch-recap {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.ch-recap b {
+  color: var(--sub);
+  font-size: 14px;
+}
+.ch-recap p {
+  margin: 2px 0 0;
+}
 /* PH61: the commands of a stretch, as in a terminal: dark in both themes. */
 .con {
   margin: 10px 0;

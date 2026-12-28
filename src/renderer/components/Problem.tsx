@@ -53,10 +53,10 @@ export function startFix({ fix, file }: Pick<WorkRefusal, 'fix' | 'file'>, by: {
  * Without `fix` there is no button, without `detail` nothing to unfold; `onClose` adds «Cerrar aviso»; `alt` a second,
  * plain button (e.g. «Volver a comprobar»). `cant` may be left out when `what` already says it.
  */
-export function Problem({ what, cant, fix, onFix, alt, onAlt, detail, busy, onClose }: { what: string; cant?: string; fix?: string; onFix?: () => void; alt?: string; onAlt?: () => void; detail: string; busy?: boolean; onClose?: () => void }) {
+export function Problem({ what, cant, fix, onFix, alt, onAlt, detail, busy, quiet, onClose }: { /** Read, not announced: it was already there. */ quiet?: boolean; what: string; cant?: string; fix?: string; onFix?: () => void; alt?: string; onAlt?: () => void; detail: string; busy?: boolean; onClose?: () => void }) {
   const t = useT()
   return (
-    <div className="problem" role="alert">
+    <div className="problem" role={quiet ? 'note' : 'alert'}>
       <b>{what}</b>
       {cant && <p>{cant}</p>}
       {fix && (

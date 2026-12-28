@@ -53,10 +53,11 @@ describe('team', () => {
         agent('m4', [], undefined, 7 as never)
       ],
       blocks: [user([{ type: 'image' }, text('a'.repeat(2500))]), agent('m1', Array.from({ length: 230 }, (_, i) => use(`t${i}`, 'Read', { file_path: `f${i}` })))],
+      paths: [agent('m1', [use('t1', 'Read', { file_path: `${home}/src/${'deep/'.repeat(8)}holidays.ts` }), use('t2', 'Bash', { command: `cat ${home}/a.ts ${home}/b.ts` }), use('t3', 'Read', { file_path: '/etc/hosts' })])],
       gone: null
     })
     const got = await team()
-    expect(got.map((m) => m.id)).toEqual(['one', 'blocks', 'gone', 'nopath'])
+    expect(got.map((m) => m.id)).toEqual(['one', 'blocks', 'paths', 'gone', 'nopath'])
     expect(got[0]).toEqual({
       id: 'one',
       ask: 'Busca dónde se usa la cookie\nen todo el repo',
@@ -71,8 +72,10 @@ describe('team', () => {
     })
     expect(got[1]!.ask).toBe('a'.repeat(2000))
     expect([got[1]!.steps.length, got[1]!.steps[0]!.arg, got[1]!.steps.at(-1)!.arg]).toEqual([200, 'f30', 'f229'])
-    expect(got[2]).toEqual({ id: 'gone', ...EMPTY })
-    expect(got[3]).toEqual({ id: 'nopath', ...EMPTY })
+    // Its folder goes before the cut: at the end of a path is the file.
+    expect(got[2]!.steps.map((s) => s.arg)).toEqual([`src/${'deep/'.repeat(8)}holidays.ts`, 'cat a.ts b.ts', '/etc/hosts'])
+    expect(got[3]).toEqual({ id: 'gone', ...EMPTY })
+    expect(got[4]).toEqual({ id: 'nopath', ...EMPTY })
 
     expect(await createSubagents({ emit: () => undefined }).team('bbbbbbb1')).toEqual([])
     // A damaged list is none.

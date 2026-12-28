@@ -1,14 +1,16 @@
 import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
-import type { ChatMessage, ChatPage, ContextReading, QuickAnswer } from '../../preload/api'
+import type { ChatEvent, ChatMessage, ChatPage, ContextReading, QuickAnswer } from '../../preload/api'
 import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
 import { filesIn } from '../../preload/words'
 import { Console } from '../chat/Console'
 import { apart, didLabel } from '../chat/did'
+import { Cut, eventLabel, Happened, haltWords, refills } from '../chat/Happened'
 import { Markdown, OpenWeb } from '../chat/Markdown'
+import { halts, lastSaid } from '../chat/turns'
 import { CompactIcon } from '../components/CompactIcon'
 import { Icon } from '../components/Icon'
 import { runsWords } from '../effort'
-import { useT } from '../ui'
+import { useLocale, useT } from '../ui'
 import { Answer, Changed } from './Answer'
 import { copied } from './copied'
 import { MacContext, refusal, useFollowed } from './mac'
@@ -40,8 +42,13 @@ export function Talk({ work }: { work: PhoneWork }) {
 
   const messages = page && 'messages' in page ? page.messages : []
   const lastDid = messages.findLast((m) => m.kind === 'did')?.id
-  const mine = messages.filter((m) => m.kind === 'person')
-  const going = sent.filter((s) => !mine.slice(s.after).some((m) => one(m.text) === one(s.text)))
+  // A command sent with «!» comes back as what it ran.
+  const mine = messages.flatMap((m) => (m.kind === 'person' ? [one(m.text)] : m.kind === 'event' && m.what === 'ran' ? [one(`!${m.command}`)] : []))
+  const going = sent.filter((s) => !mine.slice(s.after).includes(one(s.text)))
+  const end = lastSaid(messages)
+  const halt = halts(end) && end.what !== 'stopped' && going.length === 0 ? end : undefined
+  // The reminder that nobody has written asks nothing, and the card says why it stopped.
+  const waits = halt && wait?.kind !== 'question' && wait?.kind !== 'permission' ? undefined : wait
   useLayoutEffect(() => {
     const el = box.current!
     el.scrollTop = el.scrollHeight - el.clientHeight - fromEnd.current
@@ -91,18 +98,16 @@ export function Talk({ work }: { work: PhoneWork }) {
           </>
         )}
         <OpenWeb.Provider value={openWeb}>
-          {messages.map((m) => (
-            <Message key={m.id} m={m} runs={work.state === 'working' && m.id === lastDid} />
-          ))}
+          {messages.map((m) => (m === halt ? <Halted key={m.id} id={id} e={halt} takes={work.alive && !waits} /> : <Message key={m.id} m={m} runs={work.state === 'working' && m.id === lastDid} />))}
         </OpenWeb.Provider>
         {going.map((s, n) => (
           <p key={n} className="ph-me going">
             {s.text}
           </p>
         ))}
-        {wait ? (
+        {waits ? (
           <article className="ph-work you">
-            <Answer id={id} wait={wait} />
+            <Answer id={id} wait={waits} />
           </article>
         ) : (
           <Changed id={id} />
@@ -119,6 +124,31 @@ export function Talk({ work }: { work: PhoneWork }) {
         </>
       )}
     </>
+  )
+}
+
+/** PH67: why the agent does not go on; `takes`, what is written now reaches it. */
+function Halted({ id, e, takes }: { id: string; e: ChatEvent; takes: boolean }) {
+  const t = useT()
+  const locale = useLocale()
+  const [text, setText] = useDraft(id)
+  const login = e.what === 'login'
+  return (
+    <article className="ph-work bad">
+      <h3>{eventLabel(t, e)}</h3>
+      <p className="ph-of">{login ? t('It cannot go on until you do: sign in from Atril, on your Mac.') : haltWords(t, locale, e)}</p>
+      {e.text && (
+        <details>
+          <summary>{t('Show detail')}</summary>
+          <p>{e.text}</p>
+        </details>
+      )}
+      {!login && !refills(e) && takes && !text.trim() && (
+        <button type="button" className="ph-b" onClick={() => setText(t('Go on from where you left off'))}>
+          {t('Tell it to go on')}
+        </button>
+      )}
+    </article>
   )
 }
 
@@ -153,7 +183,8 @@ function joined(was: ChatPage | null, last: ChatPage): ChatPage {
 const Message = memo(
   function Message({ m, runs }: { m: ChatMessage; /** Its commands without an answer go on. */ runs: boolean }) {
     const t = useT()
-    if (m.kind === 'cut') return <p className="ph-did">{t('The conversation was summarised here')}</p>
+    if (m.kind === 'cut') return <p className="ph-did"><Cut tokens={m.tokens} /></p>
+    if (m.kind === 'event') return <Happened e={m} />
     if (m.kind === 'agent') return <Markdown text={m.text} />
     if (m.kind === 'did') {
       const { ran, rest } = apart(m.steps)
