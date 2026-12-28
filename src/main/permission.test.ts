@@ -146,4 +146,7 @@ it('a long command is judged at once', () => {
   const began = performance.now()
   for (const one of ['curl ', 'git ', '-m "', ' -m "$(cat <<\'E\'\n', '| ', '\\\n', '$(', 'a']) judge(one.repeat(20_000))
   expect(performance.now() - began).toBeLessThan(3000)
+  // What is too long to be read whole in time keeps its messages: at worst it says «careful» of one.
+  const says = (n: number) => judge(`git commit -m '${'a'.repeat(n)} ; rm x'`).verdict
+  expect([says(49_000), says(50_000)]).toEqual(['unknown', 'careful'])
 })

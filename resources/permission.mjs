@@ -37,6 +37,8 @@ function kindOf(command) {
 
 /** The message of a commit or an MR is text while nothing in it runs. Read from the start: a quote opens nothing inside another, nor in a comment. */
 function withoutMessages(command) {
+  // ponytail: a heredoc with no end is looked for again from each start, which grows with the square. Nobody reads one this long.
+  if (command.length > 50_000) return command
   const pieces = /\\[\s\S]|(?<=^|[\s;|&()])#[^\n]*|"\$\(cat <<(['"])(\w+)\1\n([\s\S]*?)\n\2\n?\)"|"(?:\\[\s\S]|[^"\\])*"|'[^']*'/g
   const out = command.replace(pieces, (piece, _quote, end, body, at) => {
     if (!/\s(?:-a?m|--message|--body|--title)[ =]$/.test(command.slice(Math.max(0, at - 12), at))) return piece
