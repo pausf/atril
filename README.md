@@ -24,7 +24,7 @@ Each task gets its own agent, in its own git worktree, following the [Libretto](
 - **Automations and bots.** Routines that run at their time, and your [OpenBot](https://openbot.run) bots if you have it installed, each with what it takes care of at a glance; say what you want a new one for and Atril gets it ready.
 - **Skills.** Read, turn on and off, edit and install the Claude Code skills, commands and plugins on your Mac.
 - **Dictation.** Say a message instead of typing it. The voice is turned into text on your Mac, with a model that you choose and download once.
-- **Phone.** Scan a code and follow the works, answer questions and allow or refuse what an agent asks, over your own network.
+- **Phone.** Scan a code and follow the works, answer questions, allow or refuse what an agent asks and start new tasks, over your own network.
 - **Other AIs.** An MCP server, off until you turn it on, lets another assistant see and use what Atril has.
 
 In English and Spanish, light and dark, with ten colour themes.
