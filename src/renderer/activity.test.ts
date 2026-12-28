@@ -24,9 +24,13 @@ describe('activity', () => {
     })
     const api = mockApi({ activity: { w1: [{ at: now, kind: 'read', text: 'Leyendo a.ts' }] } }, undefined, { status: { allowed, askAgain } })
     const { rerender } = render(createElement(ActivityFeed, { workspaceId: 'w1' }))
+    // Not until it is known.
+    expect(screen.queryByRole('group')).toBeNull()
     const box = await screen.findByRole('group', { name: 'No pregunta por' })
     const kinds = () => within(box).getAllByRole('listitem').map((li) => li.querySelector('code')!.textContent)
     expect(kinds()).toEqual(['pnpm test', 'git diff'])
+    expect([box.tabIndex, box.querySelector('p')!.textContent, within(box).queryByRole('alert')]).toEqual([-1, 'No pregunta por', null])
+    expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual(['Volver a preguntar', 'Volver a preguntar'])
     // Over the list.
     expect(box.compareDocumentPosition(await screen.findByRole('list', { name: /Actividad del agente/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
@@ -46,12 +50,22 @@ describe('activity', () => {
     kept = { w1: ['pnpm lint'], w2: ['git log'], w3: [] }
     act(() => api.pushActivity('w1', []))
     expect((await screen.findByText('pnpm lint')).tagName).toBe('CODE')
+    expect(screen.getByText('Aún no hay actividad: aparece cuando el agente haga algo.')).toBeTruthy()
     rerender(createElement(ActivityFeed, { workspaceId: 'w2' }))
     expect(await screen.findByText('git log')).toBeTruthy()
     expect(screen.queryByText('pnpm lint')).toBeNull()
     rerender(createElement(ActivityFeed, { workspaceId: 'w3' }))
     await waitFor(() => expect(allowed).toHaveBeenLastCalledWith('w3'))
     await waitFor(() => expect(screen.queryByText('No pregunta por')).toBeNull())
+    // An answer that comes after a newer one is late.
+    let late: (kinds: string[]) => void = () => undefined
+    allowed.mockImplementationOnce(() => new Promise((done) => (late = done)))
+    act(() => api.pushActivity('w3', []))
+    kept = { ...kept, w3: ['git log'] }
+    act(() => api.pushActivity('w3', []))
+    expect(await screen.findByText('git log')).toBeTruthy()
+    await act(async () => late(['old']))
+    expect(screen.queryByText('old')).toBeNull()
     allowed.mockClear()
     rerender(createElement(ActivityFeed, { workspaceId: null }))
     expect(allowed).not.toHaveBeenCalled()
@@ -73,6 +87,7 @@ describe('activity', () => {
         aaaaaaa2: [{ at: now - 30, kind: 'says', text: 'Claude dice: listo' }]
       }
     })
+    const errors = vi.spyOn(console, 'error')
     render(createElement(App))
     await screen.findByText('PF-2')
 
@@ -97,6 +112,8 @@ describe('activity', () => {
     ])
     expect(items.map((li) => li.querySelector('.act-at')?.textContent)).toEqual(['ahora', 'hace 2 min', 'hace 1 h'])
     expect(items.map((li) => li.className)).toEqual(['act fail', 'act edit', 'act read'])
+    expect(items.map((li) => Date.parse(li.querySelector('time')!.dateTime) / 1000)).toEqual([now - 5, now - 120, now - 4000])
+    expect(errors.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([])
 
     await user.keyboard('{ArrowLeft}')
     expect(first.getAttribute('aria-selected')).toBe('true')

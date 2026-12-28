@@ -248,6 +248,14 @@ describe('answers', () => {
     const ask = (summary: string | undefined, tool = 'Bash', more: object = {}) => wait(a.session, { kind: 'permission', permission: { tool, ...(summary && { summary }) }, ...more })
     const ASKED = { error: 'Este se pregunta siempre: puedes permitirlo solo esta vez.' }
 
+    // Nothing kept yet: there is nothing to take back, and nothing is written.
+    expect(await askAgain(a.id, 'pnpm test')).toEqual({ ok: true })
+    expect(existsSync(kept)).toBe(false)
+    // A permission with no tool says nothing of it, and one left from before is not a question's.
+    wait(a.session, { kind: 'permission', permission: { summary: 'ls' } })
+    expect(await waitOf(a.session)).not.toHaveProperty('permission')
+    wait(a.session, { kind: 'question', questions: [q('¿?', ['A'])], permission: { tool: 'Bash', summary: 'ls' } })
+    expect(await waitOf(a.session)).not.toHaveProperty('permission')
     // The card gets what it does, judged here.
     ask('pnpm run test --run')
     expect(await waitOf(a.session)).toMatchObject({ permission: { tool: 'Bash', summary: 'pnpm run test --run' }, judged: { verdict: 'safe', kind: 'pnpm test' } })

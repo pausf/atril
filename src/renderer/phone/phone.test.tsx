@@ -472,7 +472,7 @@ it('a permission says on the phone what it does', async () => {
   expect(screen.getByText('Parece seguro').className).toBe('perm-title safe')
   expect(facts()).toEqual(['good: No debería cambiar tu código', 'good: No debería salir a internet'])
   expect([buttons(), main(), under()]).toEqual([['Copiar', 'Permitir', 'Denegar', 'Permitir siempre'], ['Permitir'], ['Denegar', 'Permitir siempre']])
-  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.')).toBeTruthy()
+  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.').className).toBe('perm-note')
   await press('Permitir siempre')
   expect(calls('answer').at(-1)).toEqual(['a', safe, { always: 'pnpm test --run' }])
   await show(safe)
@@ -490,6 +490,7 @@ it('a permission says on the phone what it does', async () => {
   await show(asks('make all'))
   expect(screen.getByText('Quiere ejecutar un comando')).toBeTruthy()
   expect(screen.getByText('Atril no conoce este comando')).toBeTruthy()
+  expect(document.querySelector('.perm-note, .perm-facts')).toBeNull()
   expect([main(), under()]).toEqual([['Permitir'], ['Denegar']])
 
   // Several at once: nobody knows which, so it is not for the phone.
