@@ -12,6 +12,25 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - What is well does not take room: it is one line per namespace, which opens.
 - If the cluster cannot be read, it says why in plain words, with one button.
 
+### Pods that are watched (pods-watch, 28 dic 2026)
+
+- I press the bot beside a pod and its eyes open: from then on Atril tells me on the Mac if it falls, wherever I am in Atril, and with its window minimised or behind others.
+- The notice says what fell, why and where; pressing it opens that pod.
+- If the cluster cannot be read, I am told that nobody is watching.
+- What I watch is always in sight in the list, well or not.
+- Another AI can see what is watched, and mark or unmark it.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- With a pod down in front of me, one press tells me what it looks like and where to look first, in my language.
+- With the switch on, the notice of a fall gets that by itself a little later, and I read it without opening anything.
+- If Claude cannot be asked or does not know, it says so and the last lines are still there.
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- With my session ended, one press in «Pods» opens the sign-in, and when I finish the pods come back with no more presses.
+- In Ajustes › Kubernetes I see my clusters, which one Atril shows, and how each one is.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -19,6 +38,24 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 In: the pods of one cluster at a time, by namespace; their state, their restarts and since when it is so; the last lines and the events of one pod; choosing the cluster among kubectl's contexts.
 
 Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's variables hold; notices, eyes, AI and charts (next changes); adding a cluster or signing in from Atril (its own change); several clusters at once; following the log live.
+
+### Pods that are watched (pods-watch, 28 dic 2026)
+
+In: marking and unmarking; looking with another screen in view; the notice of a fall and that of not being able to look; its row in Settings; MCP.
+
+Out: Claude or a bot looking into why, latency and charts (next changes); watching with Atril closed, which closing its window does; telling that one namespace of a cluster cannot be read while another can, for the screen says it on opening it; telling that something has no pods, for somebody may have put it to 0 on purpose; how notices are grouped; a whole namespace at one press.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+In: one pod at a time; by hand and by itself for what is watched; through MCP too.
+
+Out: any change to a cluster, also proposed as a button; asking Claude about a pod that is well; following it with more questions (a conversation is a work); looking by itself at what is not watched; charts and what is normal (next change); another model.
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+In: the section in Settings; signing in from there and from «Pods»; checking one; choosing the one shown; signing in through MCP too.
+
+Out: adding or editing a cluster; installing the program of a provider (its own message says what is missing); a kubeconfig apart from kubectl's own; signing out.
 
 ## Constraints
 
@@ -30,6 +67,26 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
 - What a log or an event says is somebody else's text: shown as text, never as HTML.
 - No log line, pod name or address goes to a file of Atril's nor to its diagnostics.
 - No Claude call.
+
+### Pods that are watched (pods-watch, 28 dic 2026)
+
+- Only `get pods` is asked (P1), with `--namespace`; no new verb.
+- What the window or MCP sends is checked before it is used (P2).
+- To disk go, in place of what pods-see forbade, the names of the cluster, the namespace and what is marked, and in a notice those and the reason by its name; never kubectl's words, a line of a log or an address.
+- No Claude call.
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- No tool goes with the question: `--tools ''` for those of Claude Code and `--strict-mcp-config` for the servers the person has, which the first does not take away.
+- What a pod says is somebody else's text and may try to give orders: the answer is shown as plain text and nothing is done with it.
+- No line of a log goes to a file of Atril's, nor to its diagnostics. The answer does, in the notice, blanked as the question: it amends the constraint of pods-watch, for it may quote a line.
+- One question at a time; each with a limit of 60 s.
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- What P1 allows, and no more: `config view` without `--raw` joins it, for one context, and of its answer only the program, its arguments and `AWS_PROFILE` are read; none of it goes to the window, a file or a message.
+- What goes to the Terminal is one of four commands written here, with at most one name in it, quoted.
+- Without a press, a cluster is asked at most once with its session ended, for until then there is no way to know.
 
 ## Prior decisions
 
@@ -58,13 +115,92 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
 - Q: what if kubectl has clusters and none is its current one? → A: the screen asks which, and reads none until then (assumed)
 - Q: what about a person who may not see all the namespaces? → A: the pods of the context's own namespace are read instead, and the screen says so (assumed)
 
+### Pods that are watched (pods-watch, 28 dic 2026)
+
+- What is marked is what the pod belongs to, never the pod: its name dies with it (assumed, 2026-12-27).
+- One fall, one notice, kept on disk so that opening Atril again does not tell it twice (assumed, 2026-12-27).
+- Not being able to look is told as well, once, after 5 minutes: a Mac that wakes or a VPN that takes its time is not a fall (assumed, 2026-12-27).
+- Every 30 s, one call per namespace with something marked. Ceiling: with dozens of namespaces, dozens of calls; then, one of all of them per cluster (assumed, 2026-12-27).
+- The bot that looks is the mark (the person, 2026-12-26), drawn in Atril's own lines.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| marking the pod by its name | the name changes when it is replaced, which is what a fall does |
+| `kubectl get pods --watch` | a process per namespace to look after; 30 s is soon enough to be told |
+| notices for every pod of the cluster | the person asked for it not to be for all |
+| asking all the namespaces at once | some MB every 30 s for one thing marked, and not everybody may |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: what is marked, the pod or what it belongs to? → A: what it belongs to: Kubernetes gives a new pod another name, so a mark on the pod would be lost exactly when it falls. Its kind goes with it: a Deployment and a StatefulSet may share a name (assumed)
+- Q: how often is it looked at? → A: every 30 s while Atril is open, only the namespaces with something marked; with nothing marked, never (assumed)
+- Q: how many times is a fall told? → A: once, until it is well again; one already down when it is marked is not told, the person has it in front (assumed)
+- Q: and coming back? → A: the notice still unread becomes read; the Mac says nothing (assumed)
+- Q: and if the cluster cannot be read? → A: after ten rounds in a row, some 5 minutes, one notice says that nobody is watching, once until it is read again: a mark that does not watch and keeps quiet is worse than none (assumed)
+- Q: does it go on with the window closed? → A: no: closing the window quits Atril, and changing that is another matter; minimised or behind others, it does (assumed)
+- Q: a task that Kubernetes repeats keeps its failed runs: is it down for ever? → A: of a CronJob only its newest pod counts (assumed)
+- Q: and what has no pods? → A: it has its row all the same, with the bot, so that it can be unmarked; it is not a fall (assumed)
+- Q: two falls within two minutes? → A: they are grouped as every notice, and that press opens Notices (W189 stands) (assumed)
+- Q: does it need permission through MCP? → A: no: it changes nothing in the cluster and is undone the same way (assumed)
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- Claude reads what Atril gives it and has no tool: read only by construction and not by asking it to (the person, 2026-12-25: «que no haga nada solo lectura»).
+- It is the one automatic call to Claude of Atril's. It looks by itself only at a fall of something watched, once, with the switch on; there is no cap a day (the person, 2026-12-25 and 26).
+- The switch comes off: what a pod says leaves the Mac only when somebody has said so (assumed, 2026-12-27).
+- Blanking is by shape and will miss a secret with the shape of a word. Ceiling: a team that cannot send its logs keeps the switch off (assumed, 2026-12-27).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Claude Code with `kubectl` allowed for reading only | a list of allowed commands is a promise; no tool is a fact. And it would spend many turns |
+| holding the notice until the answer comes | being told matters more than being told why: it may take a minute |
+| an OpenBot routine | it needs OpenBot installed, and a model of its own |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: how is it made sure that it changes nothing? → A: it is given no tool: Atril reads, with the closed list of pods-see, and Claude gets the text and answers with text (assumed)
+- Q: which model? → A: Haiku, as «Que Claude me pregunte» does (assumed)
+- Q: when does it look by itself? → A: when something watched falls, once per fall, and only with the switch «Claude mira por qué» on; it comes off, for what a pod says leaves the Mac, and somebody has to say yes to that once (assumed)
+- Q: is there a cap a day? → A: no (the person, 2026-12-25)
+- Q: and what a log carries that should not leave? → A: what looks like a key, a password, a token, an email or a person's folder is blanked before; the button says that the lines are sent to Claude (assumed)
+- Q: and when another AI asks? → A: the band asks the person each time, saying that the lines go to Claude; turning the switch on asks too, turning it off does not (assumed)
+- Q: and the rule «no automatic Claude calls» of this repository? → A: this is its exception, written in the decisions of `pods` and not in `CLAUDE.md`, which is the person's to change: what the person turns on (assumed)
+- Q: is it kept? → A: on the notice, for a fall that was told; one asked by hand, while the screen is open (assumed)
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- Signing in happens in the Terminal: Atril never holds a cluster's password or token (assumed, 2026-12-27).
+- The command comes from the program that the kubeconfig names, never from the text of an error (assumed, 2026-12-27).
+- A cluster whose program is not known to stay quiet is not asked again after a failure without a press, nor checked by Settings: some open the browser when kubectl runs (int128's `oidc-login`, Azure's `kubelogin`, per their own documentation).
+- «Not allowed to list pods» is connected: the cluster knew who was asking.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a field to write one's own command | one more thing to set up, and a command to run kept in a file |
+| running the sign-in inside Atril and opening the browser | some ask questions in the terminal; Atril would hold what they answer |
+| checking all the clusters at once | five windows of the browser on opening Settings |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: how does Atril know how to sign in? → A: from the program that the kubeconfig names for that cluster: Google's, Amazon's and Azure's have their command, and of any other kubectl itself asks for the sign-in when it runs (assumed)
+- Q: does Atril sign in by itself, in a window of its own? → A: no: it opens the Terminal with the command, as it does with Claude's, so no password or token goes through Atril (assumed)
+- Q: are all the clusters checked when Settings opens? → A: only those whose program does not open the browser by itself; the others when the person presses (assumed)
+- Q: and «Pods», which asks every 10 s, and what is watched, every 30? → A: main holds the door for all: a cluster whose program may open the browser, and that has failed once, is not asked again without a press; what it said is given again (assumed)
+- Q: and adding a cluster? → A: with the page of kubectl that says how; each team has its own way (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `get pods`, `get events` or `logs`, each of the last three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events` or `logs`, each of the last three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -82,8 +218,8 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
   Proof: src/main/pods.test.ts why a cluster cannot be read
 - **P8** While the «Pods» screen is on view and the window in sight, it shall ask again, for the pods and for the open one's detail, 10 s after the last answer, and at once on coming back into sight; hidden or on another screen it shall ask nothing. An answer about a cluster no longer chosen is dropped.
   Proof: src/renderer/pods/pods.test.tsx it is asked again only while it is looked at
-- **P9** The screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, with their state in words, their restarts and since when; the rest shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all.
-  Proof: src/renderer/pods/pods.test.tsx what is down goes first and what is well folds
+- **P9** The screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched or was until this visit, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all.
+  Proof: src/renderer/pods/pods.test.tsx what is watched is always in sight
 - **P10** When the pods come and none is chosen, the screen shall open the first that is down, with its last lines and its events beside it; that one shall stay open while it is down, and then give way to the first that is; the one chosen by the person shall stay open while it exists and the screen is not left.
   Proof: src/renderer/pods/pods.test.tsx what is down is already open
 - **P11** When an answer fails after another of the same cluster that came, the screen shall keep the pods it had, say from when they are and, over them, what P12 says; on choosing another cluster the pods of the one before shall go at once.
@@ -96,3 +232,94 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
 - **P14** «Pods» shall be in the rail and in the palette, and the rail shall say how many are down as last seen in the cluster chosen.
   Proof: src/renderer/pods/pods.test.tsx the pods are one press away
   Proof: src/renderer/palette/palette.test.ts the palette filters by every word
+
+### Pods that are watched (pods-watch, 28 dic 2026)
+
+- **P16** Main shall say of each pod what it belongs to, as `<kind>/<name>`: `Deployment` and the name of its `ReplicaSet` without its last `-` and what follows when that is the pod's `pod-template-hash`; `CronJob` and the name of its `Job` without its last `-` and digits when they are 8 or more; any other owner that controls it, as it is; and of a pod nobody controls, `Pod` and its own name.
+  Proof: src/main/pods.test.ts a pod says what it belongs to
+- **P17** When asked to watch something, main shall keep it once in `pods-watch.json` with its cluster and namespace and tell the window; if the cluster is not one kubectl lists, or a name is not one of P2, then it shall refuse and keep nothing.
+  Proof: src/main/podwatch.test.ts what is marked is kept once
+  Proof: src/main/podwatch.test.ts a name that is not one is refused
+- **P26** When asked to stop watching something kept, main shall take it out without asking kubectl anything, so that a cluster no longer listed does not hold it.
+  Proof: src/main/podwatch.test.ts what is of a cluster that is gone can be unmarked
+- **P18** While something is watched, main shall ask every 30 s, with `get pods --namespace`, for the pods of each namespace with something watched and of no other.
+  Proof: src/main/podwatch.test.ts only the namespaces with something marked are asked
+- **P27** Main shall not begin a round before the one before has ended, and with nothing watched shall run nothing.
+  Proof: src/main/podwatch.test.ts rounds do not cross and none runs for nothing
+- **P28** Main shall take something watched as down when a pod of it is down (P4), as well when none is and one at least is well or finished, and otherwise as it was; of a `CronJob` only the pod created last counts.
+  Proof: src/main/podwatch.test.ts down well or as it was
+- **P19** When something watched goes from well to down, main shall file one notice, `pod`, with its name, the reason of P3, its namespace and its cluster, and none more until it is well again, not even after Atril opens again; what its first round finds down shall be kept as down with no notice.
+  Proof: src/main/podwatch.test.ts a fall is told once until it is well again
+  Proof: src/main/podwatch.test.ts what was down when marked is not told
+- **P20** When something watched is well again, main shall mark as read the notice of its fall.
+  Proof: src/main/podwatch.test.ts being well again reads its notice
+- **P21** If no namespace of a cluster with something watched has been read in ten rounds in a row, then main shall file one notice, `pod`, that says it is not being watched and which of P7 it is, never kubectl's words; it shall file no other of that cluster, not even after Atril opens again, until one is read, and then mark it as read.
+  Proof: src/main/podwatch.test.ts a cluster that cannot be read is told once
+- **P22** The notice shall say in the person's language what fell, why in the words of the «Pods» screen, and where; or that a cluster is not being watched and why.
+  Proof: src/main/notify.test.ts a fallen pod says what why and where
+- **P29** When a notice of these is pressed, in Notices or on the Mac, «Pods» shall open on its cluster, which stays as the one chosen (P13), with the first pod of it that is down open, or its first pod when none is.
+  Proof: src/renderer/pods/podnotice.test.tsx a fallen pod's notice opens it
+  Proof: src/main/notify.test.ts a click on a fallen pod's notice takes the window to it
+- **P30** Settings shall have a row for these notices, «Se cae un pod que vigilas», on the Mac by default, and the filter of Notices shall call them «Pod caído».
+  Proof: src/main/notices.test.ts a fallen pod goes to the Mac by default
+  Proof: src/renderer/pods/podnotice.test.tsx a fallen pod's notice opens it
+  Proof: src/renderer/settings/notifyTypes.test.ts the notice of a fallen pod has its row and its example
+- **P23** Each pod of the «Pods» screen shall have beside it a button of its own, a bot that looks when what it belongs to is watched and sleeps when not, named «Vigilar {name}» and pressed or not for a screen reader; all the pods of the same thing change at once; if it could not be kept, then the screen shall say why and the button stay as it was.
+  Proof: src/renderer/pods/pods.test.tsx a press on the bot watches what the pod belongs to
+- **P24** Where something watched of the cluster has no pods, the screen shall give it a row in its namespace that says «Sin pods», with its bot; where the cluster cannot be read, one that says it is not seen from here; and what is of a cluster that kubectl no longer lists shall have its own section.
+  Proof: src/renderer/pods/pods.test.tsx what is watched and has no pods can be unmarked
+- **P25** Through MCP, `list_watched_pods` shall answer what is watched, as the tools that look.
+  Proof: src/main/mcp/tools.test.ts another AI sees what is watched
+- **P31** Through MCP, `watch_pod` shall mark or unmark, as the tools that act without the band that asks: only where the person lets other AIs do things (MC13).
+  Proof: src/main/mcp/tools.test.ts another AI marks what is watched
+
+### Why a pod fell (pods-why, 28 dic 2026)
+
+- **P32** When asked why a pod is down, main shall read that pod again by its namespace and name, then its detail (P6), and ask Haiku, with no tool, none of the person's MCP servers and no session kept, with its state, its reason, its restarts, its events and its last lines, and answer `{ looks, first }`: what it looks like and what to look at first, in the person's language, each made one line and cut to 300 characters.
+  Proof: src/main/podwhy.test.ts Claude is asked with what the pod said and no tool
+- **P33** Before it goes, main shall blank in the lines, the events and the answer: the tokens known by their first letters or by the word before them, as a crash report does, the value of whatever is named as a key, token, password, secret or authorization, the password of an address, the emails and the person's folder; and shall leave the other addresses, paths and quotes, which say why. Of the lines it shall send the last 8,000 characters and of the events the last 4,000.
+  Proof: src/main/podwhy.test.ts what looks like a secret does not leave
+- **P34** If the pod is gone or no longer down, has neither lines nor events, or neither could be read, then main shall not ask Claude and shall say which.
+  Proof: src/main/podwhy.test.ts with nothing to read Claude is not asked
+- **P35** If Claude fails, takes over 60 s or answers without the two sentences, then main shall answer with a fixed sentence and a code, never with its output.
+  Proof: src/main/podwhy.test.ts a Claude that fails says so
+- **P36** While one question is out, main shall make the next wait for it, and give the same pod asked meanwhile the one answer; once answered, asking again shall ask again.
+  Proof: src/main/podwhy.test.ts one question at a time
+- **P37** Where a pod is down, its detail shall have a button, «Que Claude mire por qué», that says that its last lines are sent to Claude; pressed, it shall say that it is looking, then what it looks like and what to look at first as plain text, or why it could not with «Volver a intentar»; an answer shall stay with its pod while the screen is open, with «Volver a mirar» while it is down.
+  Proof: src/renderer/pods/why.test.tsx a press says why it is down
+  Proof: src/renderer/pods/why.test.tsx a failure can be tried again
+- **P38** Where something is watched, the «Pods» screen shall have a switch, «Claude mira por qué», off until pressed and kept in `pods-watch.json`, that says that what a pod says when it falls is sent to Claude.
+  Proof: src/main/podwatch.test.ts the switch is kept
+  Proof: src/renderer/pods/why.test.tsx the switch says what is sent
+- **P39** When something watched falls and its notice was filed, with the switch on, main shall ask once about the pod that P28 took as down, and put the answer and that pod's name on the notice; without an answer, or with the notice muted, it shall leave things as they were and not ask again for that fall; with the switch turned off before its turn comes, it shall not ask.
+  Proof: src/main/podwatch.test.ts a fall is looked at once
+  Proof: src/main/notices.test.ts why goes on the notice of its fall
+- **P40** The notice shall show under its words what it looks like; and the detail of the pod it is about, however it is opened and also if the answer comes with it open, shall show the whole answer with no new question, until that fall is over; the detail of another pod shall not.
+  Proof: src/renderer/pods/why.test.tsx the notice of a fall brings why
+- **P41** Through MCP, `why_pod` shall answer as P32, asking for permission with a band that says that the pod's lines go to Claude.
+  Proof: src/main/mcp/tools.test.ts another AI asks why a pod is down
+- **P42** Through MCP, `list_watched_pods` shall say too whether the switch is on, and `turn_pod_why` shall turn it, asking for permission only to turn it on.
+  Proof: src/main/mcp/tools.test.ts another AI turns the switch with permission
+
+### Connect a cluster (kube-connect, 28 dic 2026)
+
+- **P43** When it needs the way in to a cluster, main shall read its program with `config view --minify --context=<name> -o json` and, by the last part of its path, take: `gke-gcloud-auth-plugin` as `gcloud auth login`; `aws` as `aws sso login`, with `--profile` when its arguments name one or, if they do not, `AWS_PROFILE` does; `kubelogin` whose mode is `azurecli`, by `--login`, `-l` or `AAD_LOGIN_METHOD`, as `az login`; any other program as `kubectl get pods --context=<name>`, which asks for the sign-in itself; and none when no program is named (a token, a certificate, a password) or it could not be read. Only the first three and none are quiet: known to open nothing when asked.
+  Proof: src/main/kubelogin.test.ts each program has its way in
+- **P44** When the person signs in, main shall open the Terminal with that command, its name of cluster or of profile in single quotes after an `=`; if the cluster is not one kubectl lists, the name has a single quote or a control character, there is no way in, or the Terminal does not open, then it shall refuse with a sentence.
+  Proof: src/main/kubelogin.test.ts the Terminal opens with a name that can do nothing else
+- **P45** When Settings checks a cluster, main shall ask it for the names of the pods of its own namespace and answer «in» if they came or were not allowed, and otherwise the trouble of P7; without a press, of one that is not quiet, it shall ask nothing and answer what is known of it, or that it was not asked.
+  Proof: src/main/kubelogin.test.ts a cluster that knows who asks is in
+- **P51** Main shall ask a cluster that is not quiet one question at a time; and once it could not be read, it shall give that same answer to the pods, their detail, what is watched and Settings, the questions that were waiting among them, running nothing, until a press asks again; one that was not allowed is not a failure.
+  Proof: src/main/kubelogin.test.ts one that may open the browser is not asked twice
+- **P46** While the chosen cluster cannot be read and has a way in (its session has ended; or, of one that is not quiet, any trouble but P7's «not allowed»), «Pods» shall have the button «Iniciar sesión» before «Volver a comprobar»; pressed, it shall say to finish in the Terminal, and that the pods come back by themselves or, of one that is not quiet, that it has to be checked again; if it was refused, why. With the session ended and no way in, it shall say that whoever runs the cluster gives a new one.
+  Proof: src/renderer/pods/login.test.tsx one press signs in and the pods come back
+  Proof: src/renderer/pods/login.test.tsx one that may open the browser is checked with a press
+  Proof: src/renderer/pods/login.test.tsx with no way in it says who gives it
+- **P47** The section «Kubernetes» of Ajustes shall list the clusters and of each say «Conectado», the sentence of its trouble (P7) or «Sin comprobar»; the first time it is the section shown it shall check them all with no press (P45); each shall have «Iniciar sesión» as in P46, and «Comprobar» when it is not connected, which is a press; with more than one, the one of «Pods» shall say «En Pods» and the others have «Ver en Pods», which makes it that one.
+  Proof: src/renderer/settings/kube.test.tsx the clusters and how each one is
+- **P48** If there is no kubectl or no cluster, then the section shall say so as «Pods» does (P12).
+  Proof: src/renderer/settings/kube.test.tsx with nothing to list it says what to do
+- **P49** After a sign-in is opened of a cluster that is quiet, the section shall check it again every 5 s, while it is the one shown and the window in sight, until it is connected or two minutes go by; then it shall say its trouble again.
+  Proof: src/renderer/settings/kube.test.tsx it notices the sign-in by itself
+- **P50** Through MCP, `sign_in_cluster` shall do as P44, asking for permission; what the section reads shall be left out, for `list_pods` says it.
+  Proof: src/main/mcp/tools.test.ts another AI asks to sign in to a cluster

@@ -86,11 +86,11 @@ function Allowed({ workspaceId, lines }: { workspaceId: string; lines: ActivityL
   }, [workspaceId, lines, taken])
   if (kinds.length === 0) return null
   const again = async (kind: string): Promise<void> => {
-    const r = await window.atril.status.askAgain(workspaceId, kind)
-    setFailed('ok' in r ? '' : r.error)
-    setTaken((n) => n + 1)
     // The button pressed goes away: the focus stays here.
-    box.current?.focus()
+    box.current!.focus()
+    const r = await window.atril.status.askAgain(workspaceId, kind)
+    setFailed('error' in r ? r.error : '')
+    setTaken((n) => n + 1)
   }
   return (
     <div ref={box} className="allowed" role="group" tabIndex={-1} aria-label={t('Does not ask for')}>

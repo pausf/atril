@@ -52,8 +52,8 @@ export function eventLabel(t: T, e: ChatEvent): string {
   }
 }
 
-/** W1677: the plan has yet to fill up again. */
-export const refills = (e: ChatEvent): boolean => e.what === 'limit' && Date.parse(e.until ?? '') > Date.now()
+/** W1677: the plan has yet to fill up again; what is no limit has no time, and NaN is never later. */
+export const refills = (e: ChatEvent): boolean => Date.parse(e.until!) > Date.now()
 /** W1677: what it means that it left the agent without going on. */
 export function haltWords(t: T, locale: string, e: ChatEvent): string {
   if (refills(e)) return t('It cannot go on until the plan refills: {when}.', { when: resetLabel(t, locale, e.until!)! })
@@ -61,14 +61,14 @@ export function haltWords(t: T, locale: string, e: ChatEvent): string {
 }
 
 /** W1676. */
-export function Cut({ tokens = [] }: { tokens?: [number, number] | [] }) {
+export function Cut({ tokens }: { tokens: [number, number] | undefined }) {
   const t = useT()
   const locale = useLocale()
-  const [before, after] = tokens.map((n) => n.toLocaleString(locale, { notation: 'compact' }))
+  const short = (n: number): string => n.toLocaleString(locale, { notation: 'compact' })
   return (
     <>
       {t('The conversation was summarised here')}
-      {before && after && ` · ${t('from {before} to {after} tokens', { before, after })}`}
+      {tokens && ` · ${t('from {before} to {after} tokens', { before: short(tokens[0]), after: short(tokens[1]) })}`}
     </>
   )
 }
@@ -90,7 +90,7 @@ export function Happened({ e }: { e: ChatEvent }) {
   const line = (
     <>
       <Icon name={bad ? 'a-fail' : ICONS[e.what]} size={16} />
-      {e.what === 'ran' && e.command !== undefined ? <code>{said}</code> : <span>{said}</span>}
+      {e.command !== undefined ? <code>{said}</code> : <span>{said}</span>}
     </>
   )
   const kind = `ch-ev ev-${e.what}${bad ? ' bad' : ''}`

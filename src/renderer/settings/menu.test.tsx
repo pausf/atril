@@ -32,9 +32,12 @@ const alone = (reveal?: Parameters<typeof Settings>[0]['reveal']) => (
 
 it('one section at a time', async () => {
   mockApi()
+  const { pods } = window.atril
+  vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
   const user = userEvent.setup()
   render(alone())
   await waitFor(() => expect(states()[3]).not.toBeNull())
+  await waitFor(() => expect(states()[2]).toBe('1 clúster'))
   expect(within(index()).getAllByRole('button').map((b) => [b.querySelector('.set-name')?.textContent, b.querySelectorAll('svg').length])).toEqual(NAMES.map((n) => [n, 1]))
   expect(within(screen.getByRole('region', { name: 'Conexiones' })).getByText(/Tus agentes nunca los reciben/).textContent).toBe('Tus tokens se guardan cifrados en el Llavero de tu Mac. Una vez guardados no se pueden volver a ver: solo reemplazar o borrar. Tus agentes nunca los reciben.')
 
@@ -45,6 +48,8 @@ it('one section at a time', async () => {
   const top = vi.fn()
   document.querySelector('main')!.scrollTo = top
   for (const [i, name] of NAMES.entries()) {
+    // A cluster is not asked until its section is looked at.
+    expect(vi.mocked(pods.check).mock.calls).toHaveLength(i > 2 ? 1 : 0)
     await user.click(entry(name))
     expect([chosen(), headings()]).toEqual([[name], HEADINGS[i]])
   }

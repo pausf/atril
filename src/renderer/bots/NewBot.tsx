@@ -30,7 +30,7 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
   const [face, setFace] = useState<BotFace>(() => faceOf(String(Date.now())))
   const [chosen, choose] = useState<Chosen>({})
   /** What Claude said, and of what. */
-  const [said, setSaid] = useState<{ of: string; is: BotLabel | null } | null>(null)
+  const [said, setSaid] = useState<{ of: string; is: BotLabel | null | undefined } | null>(null)
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const wish = text.trim()
@@ -38,7 +38,7 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
 
   const ask = async (): Promise<void> => {
     setAsking(true)
-    setSaid({ of: wish, is: await guess(wish).catch(() => null) })
+    setSaid({ of: wish, is: await guess(wish).catch(() => undefined) })
     setAsking(false)
   }
   const make = async (e: FormEvent): Promise<void> => {
@@ -51,7 +51,7 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
   return (
     <form className="bot-new" onSubmit={(e) => void make(e)}>
       <div className="bot-new-who">
-        <button type="button" aria-label={t('Another face')} onClick={() => setFace({ character: after(CHARACTERS, face.character), colour: after(FACE_COLOURS, face.colour) })}>
+        <button type="button" onClick={() => setFace({ character: after(CHARACTERS, face.character), colour: after(FACE_COLOURS, face.colour) })}>
           <Drawn face={face} state="awake" size={52} />
           <small>{t('Another face')}</small>
         </button>

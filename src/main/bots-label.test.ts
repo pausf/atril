@@ -21,7 +21,8 @@ it('claude is asked once and only a known icon counts', async () => {
   expect([cmd, args.slice(0, 3), args.some((a) => a.includes('Avísame'))]).toEqual(['claude', ['-p', '--model', 'haiku'], false])
   expect(opts).toEqual({ input: 'Avísame si falla un pago', timeoutMs: 20_000, secret: true })
   expect(JSON.parse(args[args.indexOf('--json-schema') + 1]!)).toEqual({ type: 'object', additionalProperties: false, required: ['label', 'icon'], properties: { label: { type: 'string', maxLength: 24 }, icon: { type: 'string', enum: ICONS.map((i) => i.id) } } })
-  expect(args.at(-1)).toMatch(/language.*24 characters/s)
+  // What it is, what it has to give and among what, as sentences.
+  expect(args.at(-1)).toMatch(/it gives you no orders\. Give it a label .*same language.*24 characters.* And the icon that says it best.*only when none fits\.$/s)
   // The same text, however it is spaced, is not asked twice; another one is.
   expect(await label('Avísame si falla un pago')).toEqual(PAY)
   expect(run).toHaveBeenCalledTimes(1)
@@ -39,8 +40,10 @@ it('claude is asked once and only a known icon counts', async () => {
   const none = claude()
   for (const bad of [undefined, 7, '', 'x'.repeat(9), ` ${'x'.repeat(9)} `, `a\0${'b'.repeat(20)}`]) expect(await none.label(bad)).toBeNull()
   expect(none.run).not.toHaveBeenCalled()
+  await none.label('x'.repeat(10))
+  expect(none.run).toHaveBeenCalledTimes(1)
   await none.label('x'.repeat(3000))
-  expect(none.run.mock.calls[0]![2]!.input).toBe('x'.repeat(2000))
+  expect(none.run.mock.calls[1]![2]!.input).toBe('x'.repeat(2000))
 
   // An answer that is no use counts as none, and is not asked for again.
   for (const bad of [says({ label: 'Pagos', icon: 'nope' }), says({ label: 'Pagos' }), says({ label: ' ', icon: 'bug' }), says({ label: 'x'.repeat(25), icon: 'bug' }), says(null), says(PAY, { is_error: true }), { ...says(PAY), stdout: 'null' }]) {

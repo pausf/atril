@@ -31,8 +31,9 @@ export async function allowed(id: string): Promise<string[]> {
 /** W1716: from now on that work asks for them again. */
 export async function askAgain(id: string, kind: string): Promise<QuickAnswer> {
   const session = await sessionOf(id)
-  const now = session ? await kinds(session) : []
-  if (!session || !now.includes(kind)) return { ok: true }
+  if (!session) return { ok: true }
+  const now = await kinds(session)
+  if (!now.includes(kind)) return { ok: true }
   try {
     await writeFile(fileOf(session), now.filter((k) => k !== kind).map((k) => `${k}\n`).join(''))
     return { ok: true }

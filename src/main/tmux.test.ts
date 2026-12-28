@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -274,3 +275,19 @@ describe('tmux', () => {
     }
   })
 })
+    it('a server that does not answer does not hang the cleanup', async () => {
+      // It takes the call and says nothing, as one that went round in circles did for half an hour.
+      const sock = tmuxSock()
+      const dir = join(process.env['TMUX_TMPDIR'] ?? '/tmp', `tmux-${process.getuid!()}`)
+      mkdirSync(dir, { recursive: true, mode: 0o700 })
+      const stuck = spawn(process.execPath, ['-e', `require('net').createServer(() => {}).listen(process.argv[2], () => console.log('up'))`, `tmux -L ${sock} `, join(dir, sock)])
+      try {
+        await once(stuck.stdout, 'data')
+        const gone = once(stuck, 'exit')
+        killTmux(sock)
+        expect((await gone)[1]).toBe('SIGKILL')
+      } finally {
+        stuck.kill('SIGKILL')
+      }
+    }, 15_000)
+
