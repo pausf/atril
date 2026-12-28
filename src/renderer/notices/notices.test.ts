@@ -284,6 +284,15 @@ describe('avisos kinds', () => {
     expect(within(screen.getByRole('list', { name: 'Notices' })).getByText('Asks you: ¿Uso la tabla del BOE?')).toBeTruthy()
   })
 
+  it('a notice that Claude failed asks nothing', async () => {
+    mockApi({ notices: [notice('s', 'ask', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Se ha parado: has llegado al límite de Claude' })] })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Avisos/ }))
+    const row = within(feed()).getByRole('button', { name: /WEB-7 se ha parado/ })
+    expect(within(row).getByText('Se ha parado: has llegado al límite de Claude')).toBeTruthy()
+    expect(row.querySelector('.tag')!.textContent).toBe('Se ha parado')
+  })
+
   it('a stuck notice says its work is stuck', async () => {
     mockApi({ notices: [notice('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
     const user = userEvent.setup()

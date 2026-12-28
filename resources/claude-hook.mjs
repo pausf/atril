@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
-import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise } from './summarise.mjs'
+import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise, whyFailed } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
 import { checkpoint } from './checkpoint.mjs'
 import { treeNames, withNames, withoutHeredocs } from './trees.mjs'
@@ -52,6 +52,7 @@ const STATES = {
   Notification: 'needs-you',
   PermissionRequest: 'needs-you',
   Stop: 'needs-you',
+  StopFailure: 'needs-you',
   UserPromptSubmit: 'working',
   PreToolUse: 'working',
   PostToolUse: 'working',
@@ -200,6 +201,7 @@ function tellMoved(home, session) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: MOVED } }))
 }
 
+const FAILURES = ['limit', 'login', 'failed']
 const PATHS = ['Edit', 'Write', 'MultiEdit']
 
 function toolOf(payload) {
@@ -264,6 +266,7 @@ function details(event, state, payload, prev, lastTool) {
   const out = Array.isArray(list) && list.length > 0 ? { questions: asked ? list.map(QUESTION) : list } : {}
   if (asked) return { ...out, kind: 'question' }
   if (event === 'Stop') return { ...out, kind: 'turn-end' }
+  if (event === 'StopFailure') return { kind: 'turn-end' }
   // A Notification while a question waits is about that question, a permission prompt included.
   if (waited && prev.kind === 'question') return { ...out, kind: 'question' }
   if (!isPermission(payload)) return out
@@ -391,7 +394,7 @@ try {
   if (event === 'UserPromptSubmit') same = 0
   else if (event === 'Stop') same = words && words === prev.lastStop?.said ? same + 1 : 0
   // W291: the cap's fallback says which box the agent is on.
-  let cap
+  let cap = event === 'StopFailure' ? { why: whyFailed(payload?.error) } : undefined
   if (event === 'Stop' && !asked && !pending && !shell) {
     const open = builds(home, name) ? openBoxes(payload?.cwd) : []
     const stop = decideStop({ open, active: payload?.stop_hook_active, blocks, paused: existsSync(join(home, 'paused', name)), permanent: existsSync(join(home, 'permanent', name)), dry, same })
@@ -420,7 +423,7 @@ try {
 
   // W292: what it said on this stop, and how many stops in a row said it (or failed the same way).
   let fail = typeof prev.fail === 'string' ? prev.fail : undefined
-  if (line?.kind === 'fail') fail = line.text
+  if (line?.kind === 'fail' && event !== 'StopFailure') fail = line.text
   let lastStop = prev.lastStop && typeof prev.lastStop === 'object' ? prev.lastStop : undefined
   let repeat = Number.isInteger(prev.repeat) ? prev.repeat : 0
   let said = ''
@@ -439,8 +442,14 @@ try {
   const idle = event === 'Notification' && (payload?.notification_type === 'idle_prompt' || /waiting for your input/i.test(text(payload?.message)))
   if (event === 'UserPromptSubmit' || ((state === 'needs-you' || state === 'done') && !idle)) rmSync(join(home, 'paused', name), { force: true })
 
+  // W1688: with its turn ended by Claude, only the person or the agent itself takes it out of there: not a subagent that goes on, nor a notice.
+  const over = prev.state === 'needs-you' && FAILURES.includes(prev.why)
+  const aside = over && event !== 'UserPromptSubmit' && !isPermission(payload) && (event === 'Notification' || Boolean(payload?.agent_id))
+
   // W195: the idle reminder is no new question; a waiting state keeps everything and only says it has been a while.
-  if (idle && prev.state === 'working' && prev.waiting === 'shell') {
+  if (aside && !idle) {
+    // As it was.
+  } else if (idle && prev.state === 'working' && prev.waiting === 'shell') {
     // W600: the agent resumes by itself when its shell ends (W229); any other working state still waits (W601).
   } else if (idle && prev.state === 'idle') {
     // W1163: an agent at its prompt with nothing given is not waiting for an answer.

@@ -1,8 +1,8 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentState, LineTask, UsageResult } from '../preload/api'
-import { createLine, serveLine } from './line'
+import type { LineTask, UsageResult } from '../preload/api'
+import { createLine, serveLine, type LineState } from './line'
 import { cleanTmp, tmp } from './test-helpers'
 
 let home: string
@@ -22,7 +22,7 @@ const spent = (week: number | null, hours: number | null): UsageResult =>
   ({ fiveHour: hours === null ? null : { pct: hours, resetsAt: null }, sevenDay: week === null ? null : { pct: week, resetsAt: null } }) as UsageResult
 
 function set() {
-  const s = { now: 1_000_000, usage: spent(10, 10), limit: 50, states: {} as Record<string, AgentState | 'silent' | 'shell' | null>, fails: [] as string[], looking: async (): Promise<unknown> => undefined }
+  const s = { now: 1_000_000, usage: spent(10, 10), limit: 50, states: {} as Record<string, LineState>, fails: [] as string[], looking: async (): Promise<unknown> => undefined }
   const opened: LineTask[] = []
   const asked: string[] = []
   const told: { name: string; lines: string[] }[] = []
@@ -108,6 +108,37 @@ it('a task in line is kept only when it is whole', async () => {
   process.env['ATRIL_HOME'] = tmp()
   expect((await blocked.line.get()).tasks).toEqual([])
   expect(readdirSync(home)).not.toContain('line.json.tmp')
+})
+
+it('the line does not spend its tasks while Claude fails', async () => {
+  for (const [states, opened, reason] of [
+    [['login'], 1, 'Claude necesita que vuelvas a iniciar sesión'],
+    [['limit'], 1, 'Has llegado al límite de tu plan'],
+    [['failed', 'failed'], 2, 'Claude ha fallado dos veces seguidas'],
+    [['failed'], 1, undefined],
+    [['failed', 'done', 'failed'], 3, undefined],
+    [['failed', 'login'], 2, 'Claude necesita que vuelvas a iniciar sesión']
+  ] as const) {
+    rmSync(join(home, 'line.json'), { force: true })
+    const it = set()
+    await it.add('a', 'b', 'c', 'd')
+    it.line.turn(true)
+    for (const [i, state] of states.entries()) {
+      await it.line.tick()
+      it.s.now += 1
+      it.s.states[`ws-${'abcd'[i]}`] = state
+    }
+    expect(it.opened.length).toBe(states.length)
+    await it.line.tick()
+    const now = await it.line.get()
+    expect([it.opened.length, now.on, now.why]).toEqual(reason ? [opened, false, reason] : [opened + 1, true, undefined])
+    // Pressed again, what failed before is no reason.
+    if (!reason) continue
+    it.s.now += 1
+    await it.press()
+    expect(it.opened.length).toBe(opened + 1)
+    it.line.turn(false)
+  }
 })
 
 it('the next begins when the one before stops working', async () => {

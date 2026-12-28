@@ -288,3 +288,14 @@ describe('agents overview', () => {
     expect(document.querySelector('.whead .state')?.textContent?.trim()).toBe('Fusionada')
   })
 })
+
+it('one work is counted in the singular', async () => {
+  const user = userEvent.setup()
+  for (const [n, says] of [[1, '1 trabajo'], [2, '2 trabajos']] as const) {
+    mockApi({ workspaces: Array.from({ length: n }, (_, i) => workspace(`one${i}`, `PF-${i}`, false)) })
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: 'Todos' }))
+    expect(within(overview()!).getByText(says)).toBeTruthy()
+    cleanup()
+  }
+})

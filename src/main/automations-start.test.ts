@@ -176,7 +176,7 @@ it('a work of the line that only waits for its own shell lets the next one go', 
     utimesSync(file, Date.now() / 1000 - min * 60, Date.now() / 1000 - min * 60)
     return lineState('w1', run)
   }
-  expect([await after({ state: 'working', waiting: 'shell' }, 29), await after({ state: 'working', waiting: 'shell' }, 31), await after({ state: 'working' }, 31), await after({ state: 'needs-you', waiting: 'shell' }, 31)]).toEqual(['working', 'shell', 'working', 'needs-you'])
+  expect([await after({ state: 'working', waiting: 'shell' }, 29), await after({ state: 'working', waiting: 'shell' }, 31), await after({ state: 'working' }, 31), await after({ state: 'needs-you', waiting: 'shell' }, 31), await after({ state: 'needs-you', kind: 'turn-end', why: 'login', blocks: 0 }, 1)]).toEqual(['working', 'shell', 'working', 'needs-you', 'login'])
   // To the half hour, not from it.
   vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 })
   expect(await after({ state: 'working', waiting: 'shell' }, 30)).toBe('working')

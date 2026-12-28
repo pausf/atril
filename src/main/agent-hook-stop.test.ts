@@ -104,6 +104,45 @@ describe('subagents hook', () => {
     expect(at({ permanent: false, blocks: 1, dry: 9, same: 9 })).toMatchObject({ outcome: 'block' })
   }, 90000)
 
+  it('an agent that Claude fails stops working', async () => {
+    const fails = (error: unknown, last_assistant_message?: unknown): [string, object] => ['StopFailure', { cwd: repoWithBoxes(1), error, last_assistant_message }]
+    const text = 'Se ha parado por un error'
+    for (const [error, said, why, line] of [
+      ['rate_limit', 'x', 'limit', 'Se ha parado: has llegado al límite de Claude'],
+      ['authentication_failed', 'x', 'login', 'Se ha parado: Claude necesita que vuelvas a iniciar sesión'],
+      ['server_error', `API Error:\n${'x'.repeat(300)}`, 'failed', `${text}: API Error: ${'x'.repeat(300)}`.slice(0, 199) + '…'],
+      ['unknown', undefined, 'failed', text],
+      [undefined, 7, 'failed', text]
+    ] as const) {
+      const { session, outs } = await fireIn([bash('ls'), fails(error, said)])
+      expect(outs).toEqual(['', ''])
+      expect(stateOf(session)).toMatchObject({ state: 'needs-you', kind: 'turn-end', why, text: line, repeat: 0 })
+      const feed = readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8').trim().split('\n')
+      expect(JSON.parse(feed.at(-1)!)).toMatchObject({ kind: 'fail', text: line })
+    }
+    // A subagent that goes on, or a notice, leaves it as it was; the agent itself, or a permission, does not.
+    const sub = { agent_id: 'a1', agent_type: 'explorer' }
+    const tool = (more: object): [string, object] => ['PostToolUse', { tool_name: 'Read', tool_input: { file_path: '/a' }, ...more }]
+    const late = await fireIn([fails('authentication_failed'), idle, ['PreToolUse', { tool_name: 'Bash', tool_input: { command: 'ls' }, ...sub }], tool(sub), ['Notification', { message: 'Login successful', notification_type: 'auth_success' }]])
+    expect(stateOf(late.session)).toMatchObject({ state: 'needs-you', why: 'login', idle: true, text: 'Se ha parado: Claude necesita que vuelvas a iniciar sesión' })
+    expect(stateOf((await fireIn([fails('unknown'), tool({})])).session)).toMatchObject({ state: 'working' })
+    expect(stateOf((await fireIn([fails('unknown'), ['Notification', { notification_type: 'permission_prompt', message: 'Claude needs your permission', ...sub }]])).session)).toMatchObject({ kind: 'permission' })
+    expect(stateOf((await fireIn([fails('unknown'), ['UserPromptSubmit', { prompt: 'x', ...sub }]])).session)).toMatchObject({ state: 'working' })
+    // Without a failure, a subagent's tool counts as before.
+    expect(stateOf((await fireIn([['Stop', {}], tool(sub)])).session)).toMatchObject({ state: 'working' })
+    // Twice the same failure is no loop, and once it goes on there is no reason left.
+    const stop = (): [string, object] => ['Stop', {}]
+    const go: [string, object] = ['UserPromptSubmit', { prompt: 'x' }]
+    const twice = await fireIn([fails('rate_limit'), go, stop(), go, fails('rate_limit'), go, stop()])
+    expect(stateOf(twice.session)).toMatchObject({ state: 'done', repeat: 0 })
+    expect(stateOf(twice.session)).not.toHaveProperty('why')
+    // The question it had asked is no longer waited for, and a pause is over.
+    const asked = await fireIn([ask('¿Sigo?'), fails('rate_limit')], { paused: true })
+    expect(stateOf(asked.session)).toMatchObject({ kind: 'turn-end', why: 'limit' })
+    expect(stateOf(asked.session)).not.toHaveProperty('questions')
+    expect(existsSync(join(home, 'paused', asked.session))).toBe(false)
+  }, 90000)
+
   it('a paused agent is never kept going', async () => {
     const { session, outs } = await fireIn([stopIn(repoWithBoxes(3), false)], { paused: true })
     expect(outs[0]).toBe('')

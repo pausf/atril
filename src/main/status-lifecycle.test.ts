@@ -90,6 +90,20 @@ describe('automatic', () => {
     await booted(a.id)
   }, 60_000)
 
+  it('automatic does not insist when Claude fails', async () => {
+    const { createStatus } = await import('./status')
+    const a = await openAuto('feat/auto-f')
+    const { run, sent } = await spied()
+    const notify = vi.fn()
+    const status = createStatus({ run, onChange: () => {}, notify })
+    await status.refresh()
+    wait(a.session, { at: 1, kind: 'turn-end', why: 'limit', text: 'Se ha parado: has llegado al límite de Claude' })
+    await status.refresh()
+    expect(sent.filter((x) => x.includes('paste-buffer'))).toEqual([])
+    expect(status.states()[a.id]).toBe('needs-you')
+    expect(notify).toHaveBeenCalledTimes(1)
+  }, 30_000)
+
   it('automatic keeps going on its own and stops where it must', async () => {
     const { createStatus } = await import('./status')
     const a = await openAuto('feat/auto-t')

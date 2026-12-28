@@ -950,6 +950,10 @@ One can decide on a permission without knowing the command, and is not asked ten
 
 Reading the chat is enough to know why the agent stopped, what ended behind it and what it was told by others. When it cannot go on, the chat says why in the person's language and gives the one button that fixes it.
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+A work whose agent stopped because Claude failed asks for the person in the sidebar, in «Todos», on the board and in the notices, and says why: the limit, the session, or the error.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2020,6 +2024,11 @@ Out: the permissions of bots, that OpenBot asks in its own way; Claude Code's ow
 - In: the lines of the transcript that W1463 leaves out and are for the person; the arguments of the steps.
 - Out: that the state of the work changes when the API fails (it needs another hook, `StopFailure`: its own change); the messages between agents (the card of the subagents has them); what is told only to Claude; notices of the Mac for these events; going on by itself when the plan refills (another change).
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- In: the hook, the state, its words, its card.
+- Out: going on by itself when the plan refills.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2884,6 +2893,11 @@ its ceiling of lines.
 - The transcript's format is internal and undocumented: each field is checked by its type, and what does not fit gives nothing.
 - Nothing is asked of Claude nor of the network.
 - Claude's own words are data: shown as text, never as markup.
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- Claude Code ignores what a `StopFailure` hook prints: it only tells.
+- `error` is one of a list that can grow: what is not known is «failed».
 
 ## Prior decisions
 
@@ -7053,6 +7067,24 @@ After the cold reading, all (assumed):
 
 - Q: and on the phone, that came after? → A: the same words; «Tell it to go on» writes in the box; signing in is said to be done on the Mac, as it opens a program there (assumed)
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- A failed turn is a `turn-end` with a `why`, so all that treats an end of turn goes on working (assumed).
+- The error's own words go in the text, cut as every line of the activity; they are Claude Code's and are not translated.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Read the failure from the transcript in main | a second source for the state, and a file read each two seconds |
+| A new state | every screen that knows six would have to know seven |
+
+#### Decision log, answers as given (2026-12-28)
+- Q: which state? → A: «needs you», with why; `stopped` is for a process that is gone (assumed)
+- Q: a notice names the work by its branch and the sidebar by its title → A: by its title everywhere, then its Jira key, then its branch (assumed)
+- Q: does Automático go on by itself? → A: no: it would fail again and Claude Code has already retried. Going on when the plan refills is its own change (assumed)
+- Q: in the chat there is a card already → A: the one over the message box is not drawn there (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9589,3 +9621,22 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 | any other `system` with text in `content`, but `turn_duration`, `stop_hook_summary`, `compact_boundary` and `local_command` | `note` | `content` |
 | `attachment` `hook_blocking_error`, `blockingError.blockingError` | `hook`, `bad` | that |
 | `attachment` `hook_system_message` | `hook` | `content` |
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- **W1684** When Claude Code reports `StopFailure`, the hook shall write `needs-you` with `kind: turn-end`, a line in the activity, and `why`: `limit` for `error` `rate_limit`, `login` for `authentication_failed`, `failed` for any other; for `failed` the text carries `last_assistant_message` when there is one, cut as every line of the activity. It prints nothing, and counts neither as a stop that repeats itself nor as a failed command.
+  Proof: src/main/agent-hook-stop.test.ts an agent that Claude fails stops working
+- **W1685** While a wait has one of W1684's `why`, main shall give it before any other of W293, shall not read it as `working` for its subagents (W199), and Automático shall not answer it.
+  Proof: src/main/status-answers.test.ts a turn that Claude failed is a wait, its subagents or not
+  Proof: src/main/status-lifecycle.test.ts automatic does not insist when Claude fails
+- **W1686** The card of such a wait shall head with W1684's text in the person's language, with «Iniciar sesión» for `login`, which opens the Terminal, and says why when it does not open, and «Sigue» for the others; in a row of the sidebar it says it in one short line.
+  Proof: src/renderer/components/agentcard.test.tsx a card says that Claude failed and what to do
+- **W1687** While the chat is in view, Atril shall not draw that card over the message box: the conversation says it (W1677).
+  Proof: src/renderer/chat/events.test.tsx the chat alone says that Claude failed
+- **W1688** While a state holds one of W1684's `why`, only the person's prompt, a permission, or an event of the agent itself other than a `Notification` shall take it out: a subagent's tools and any other `Notification` shall leave it as it was. When the reason changes within the same wait, main shall notify again. The notice of a failed turn, in Atril, in the summary on return and on the Mac, shall say that the work has stopped and why, never that it asks. Ceiling: a test per place.
+  Proof: src/main/agent-hook-stop.test.ts an agent that Claude fails stops working
+  Proof: src/main/status-answers.test.ts a turn that Claude failed is a wait, its subagents or not
+  Proof: src/main/notify.test.ts every type is titled by what it is about
+  Proof: src/renderer/notices/notices.test.ts a notice that Claude failed asks nothing
+  Proof: src/renderer/notices/back.test.tsx each work and MR has one row, by how it is now
+  Proof: src/preload/activity-i18n.test.ts why Claude stopped it is said in english

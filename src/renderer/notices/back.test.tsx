@@ -103,6 +103,11 @@ describe('coming back', () => {
     expect(await show(() => [w('stopped', 1, 'parada'), w('qa', 2, 'falla', { vars: { p: 3, f: 1 } }), w('done', 2, 'fallan'), w('qa', 3, 'fallan', { vars: { p: 3, f: 4 } }), w('stuck', 4, 'atascada'), w('done', 6, 'atascada')])).toEqual({
       'Ha fallado 4': ['Tarea parada Se ha parado', 'Tarea falla 1 falla', 'Tarea fallan 4 fallan', 'Tarea atascada Atascado']
     })
+    // Claude failed it: it asks nothing. What it asked before, no matter.
+    expect(await show(() => [w('ask', 1, 'pide', { detail: 'Se ha parado por un error' }), w('ask', 2, 'pide', { detail: 'Te pregunta: ¿?' }), w('ask', 1, 'recuerda', { detail: 'Te pregunta: ¿?' }), w('ask', 2, 'recuerda', { detail: 'Se ha parado por un error' })])).toEqual({ 'Te esperan 1': ['Tarea recuerda Te pregunta algo'], 'Ha fallado 1': ['feat/pide Se ha parado'] })
+    // It went on since, or it said it with something that asks nothing.
+    const failed = 'Se ha parado por un error'
+    expect(await show(() => [w('done', 1, 'hecha'), w('ask', 2, 'hecha', { detail: failed }), w('done', 1, 'pide', { detail: failed }), w('ask', 2, 'pide', { detail: 'Te pregunta: ¿?' })])).toEqual({ 'Te esperan 1': ['feat/pide Te pregunta algo'], 'Ha terminado 1': ['Tarea hecha Ha terminado su turno'] })
     // Only the last run of QA counts.
     expect(await show(() => [w('qa', 2, 'fallan', { vars: { p: 5, f: 0 } }), w('qa', 3, 'fallan', { vars: { p: 3, f: 4 } })])).toEqual({ 'Ha terminado 1': ['Tarea fallan QA terminada'] })
     // What is finished; a merged work is, whatever its agent says, and one that was stuck and went on.

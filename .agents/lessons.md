@@ -2885,6 +2885,24 @@ Class: should-fix · rare · sticks
 
 A message for «any other failure» named a cause it did not know. What is not known is not said.
 Check: src/renderer/chat/events.test.tsx «what stops the agent says why and how to go on»
+
+## 2026-12-27 · api-stop · 6→7
+Class: blocks · always · sticks
+
+A new reason for an old state was told where I looked and not where the person looks first: the Mac's notice had its own words. Each place that says a state has a case for the new one.
+Check: src/main/notify.test.ts «every type is titled by what it is about»
+
+## 2026-12-27 · api-stop · 6→7
+Class: should-fix · sometimes · sticks
+
+The hook hears the subagents too, with `agent_id`. An event is not the agent's until that is looked at.
+Check: src/main/agent-hook-stop.test.ts «an agent that Claude fails stops working»
+
+## 2026-12-27 · api-stop · 6→7
+Class: should-fix · sometimes · sticks
+
+A state that used to hold a queue back stopped holding it. Who waits on «working» is looked for before a case leaves it.
+Check: src/main/line.test.ts «the line does not spend its tasks while Claude fails»
 ## 2026-12-27 · terminal-helper · 6→7
 Class: blocks · always · sticks
 

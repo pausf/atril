@@ -283,9 +283,13 @@ function TurnEnd({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
   return (
     <>
       <p className="ph-asks">{turnWords(t, wait)}</p>
-      <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
-        {t('Go on')}
-      </button>
+      {wait.why === 'login' ? (
+        <p>{t('It cannot go on until you do: sign in from Atril, on your Mac.')}</p>
+      ) : (
+        <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
+          {t('Go on')}
+        </button>
+      )}
     </>
   )
 }

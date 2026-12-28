@@ -500,6 +500,39 @@ describe('agent card', () => {
     expect(screen.queryByText('Enviando…')).toBeNull()
   })
 
+  it('a card says that Claude failed and what to do', async () => {
+    const user = userEvent.setup()
+    const install = vi.fn<(tool: string) => Promise<{ ok: true } | { error: string }>>().mockResolvedValueOnce({ error: 'No se abre' }).mockResolvedValue({ ok: true })
+    mockApi({}, undefined, { status: { wait: vi.fn(async () => wait), answer }, installTool: install })
+    const base = { kind: 'turn-end' as const, questions: [], next: 0, idle: false }
+    const show = (more: object = {}) => render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, ...more }))
+    const words = { limit: 'Se ha parado: has llegado al límite de Claude', login: 'Se ha parado: Claude necesita que vuelvas a iniciar sesión', failed: 'Se ha parado por un error: API Error' }
+    for (const why of ['limit', 'failed', 'login'] as const) {
+      wait = { ...base, why, text: words[why] }
+      show()
+      await screen.findByText(words[why])
+      expect(buttons()).toEqual([why === 'login' ? 'Iniciar sesión' : 'Sigue'])
+      if (why !== 'login') cleanup()
+    }
+    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+    await screen.findByText('No se abre')
+    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+    await waitFor(() => expect(screen.queryByText('No se abre')).toBeNull())
+    expect(install.mock.calls).toEqual([['claude-login'], ['claude-login']])
+    expect((screen.getByRole('button', { name: 'Iniciar sesión' }) as HTMLButtonElement).disabled).toBe(false)
+    cleanup()
+    // One line in the sidebar; nothing where the conversation says it.
+    for (const [why, short] of [['limit', 'Has llegado al límite de Claude'], ['login', 'Vuelve a iniciar sesión en Claude'], ['failed', 'Claude ha fallado']] as const) {
+      wait = { ...base, why, text: words[why] }
+      show({ compact: true })
+      expect((await screen.findByText(short)).className).toBe('ws-ask only')
+      cleanup()
+    }
+    const { container } = show({ told: true })
+    await act(async () => undefined)
+    expect(container.textContent).toBe('')
+  })
+
   it('a go-on card says why the agent stopped', async () => {
     const user = userEvent.setup()
     const pause = vi.fn(async () => ({ ok: true as const }))

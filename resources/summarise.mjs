@@ -88,6 +88,9 @@ export const guardLine = (stderr) => {
 const lastSaid = (tail) => flat(lastText(tail))
 
 /** @returns {{kind: string, text: string} | null} null when the event leaves no line. */
+/** W1684: why Claude ended the turn; an error it adds tomorrow is just a failure. */
+export const whyFailed = (error) => (error === 'rate_limit' ? 'limit' : error === 'authentication_failed' ? 'login' : 'failed')
+
 export function summarise(event, payload, readTranscriptTail) {
   const p = payload && typeof payload === 'object' ? payload : {}
   switch (event) {
@@ -117,6 +120,13 @@ export function summarise(event, payload, readTranscriptTail) {
       if (/^Claude needs your permission/i.test(message) || p.notification_type === 'permission_prompt') return done('asks', 'Te pregunta: ¿Puede seguir?')
       if (!message) return done('asks', 'Claude te necesita')
       return done('asks', `Te pregunta: ${message}`)
+    }
+    case 'StopFailure': {
+      const why = whyFailed(p.error)
+      if (why === 'limit') return done('fail', 'Se ha parado: has llegado al límite de Claude')
+      if (why === 'login') return done('fail', 'Se ha parado: Claude necesita que vuelvas a iniciar sesión')
+      const said = flat(p.last_assistant_message)
+      return done('fail', said ? `Se ha parado por un error: ${said}` : 'Se ha parado por un error')
     }
     case 'Stop': {
       let said = ''

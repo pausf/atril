@@ -1,4 +1,4 @@
-import { localiseActivity } from './activity-i18n'
+import { claudeFailed, localiseActivity } from './activity-i18n'
 import type { Notice, NoticeKind } from './api'
 
 type T = (text: string, vars?: Record<string, string | number>) => string
@@ -16,6 +16,7 @@ function lineOf(t: T, n: Notice): string {
     case 'agent':
       return t('{branch} needs you', { branch: work })
     case 'ask':
+      if (claudeFailed(n.detail)) return t('{work} has stopped', { work })
       return t('{work} asks you', { work })
     case 'done':
       return t('{work} finished its turn', { work })
@@ -72,5 +73,5 @@ function detailOf(t: T, { kind, detail }: Notice): string | undefined {
 }
 /** What a notice says, on the Mac and on a phone. */
 export function noticeWords(t: T, n: Notice): { tag: string; words: string; detail: string | undefined } {
-  return { tag: isPermission(n) ? t('Asks for permission') : labels(t)[n.kind], words: lineOf(t, n), detail: detailOf(t, n) }
+  return { tag: isPermission(n) ? t('Asks for permission') : labels(t)[claudeFailed(n.detail) ? 'stopped' : n.kind], words: lineOf(t, n), detail: detailOf(t, n) }
 }

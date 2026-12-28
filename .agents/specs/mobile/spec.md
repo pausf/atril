@@ -62,6 +62,10 @@ From the sofa one sees whether something is down, whether the tests pass and how
 
 - Why the agent stopped, and what happened in the conversation, is read from the phone in the same words as on the Mac.
 
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- A turn that Claude failed is read on the phone as what it is, once, with what can be done from there.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -134,6 +138,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 ### Everything the chat can receive (chat-events, 28 dic 2026)
 
 - In: the events of a work's conversation. Out: signing in to Claude from the phone, that opens a program on the Mac; notices for these events.
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- In: the wait of W1684 in the home and in a conversation. Out: signing in to Claude from the phone.
 
 ## Constraints
 
@@ -219,6 +227,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 
 - The phone never learns where the work is, nor the person's home.
 - Nothing wider than 360 px; a press takes 44 px.
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- What opens a program on the Mac is not asked for from the phone.
 
 ## Prior decisions
 
@@ -407,6 +419,10 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 ### Everything the chat can receive (chat-events, 28 dic 2026)
 
 - As on the Mac, «Tell it to go on» writes in the box and sends nothing.
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- The conversation says it, as on the Mac (W1687).
 
 ## Task breakdown
 
@@ -626,4 +642,9 @@ Out: the logs of a pod, launching tests, moving anything on the board, the secur
 
 - **PH67** When the page of a conversation goes to a phone, each event (W1674) shall go with the work's folder left out of its words and its command, and the home as `~`. The phone shall draw events and compactions as W1676 and W1678 say, with presses of at least 44 px; and while one of W1677 is the last thing said or done and nothing is being sent, as a card with what happened, what it means and Claude's words folded: for `login`, that it is signed in from Atril, on the Mac; for the others, unless the plan has yet to refill, and while the box is there and empty and the agent asks nothing, «Tell it to go on», that writes in the box and sends nothing.
   Proof: src/main/phone/ops.test.ts what happened goes to the phone without where the work is
+  Proof: src/renderer/phone/phone.test.tsx what happened in a conversation is said on the phone
+
+### When Claude itself stops (api-stop, 28 dic 2026)
+
+- **PH68** While a wait has one of W1684's `why`, the phone shall say W1684's words, with «Go on», or for `login` that it is signed in from Atril, on the Mac; and in a conversation that ends with that event (PH67) only the event's card shall say it.
   Proof: src/renderer/phone/phone.test.tsx what happened in a conversation is said on the phone

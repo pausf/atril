@@ -70,6 +70,7 @@ describe('notify', () => {
       [notice('ask', { ...work, detail: 'Te pregunta: ¿Uso la tabla del BOE?' }), 'WEB-3535 te pregunta', '¿Uso la tabla del BOE?'],
       [notice('ask', work), 'WEB-3535 te pregunta', 'Claude te necesita'],
       [notice('done', { ...work, detail: 'Claude dice: Plan listo.' }), 'WEB-3535 ha terminado su turno', 'Claude dice: Plan listo.'],
+      [notice('ask', { ...work, detail: 'Se ha parado: has llegado al límite de Claude' }), 'WEB-3535 se ha parado', 'Se ha parado: has llegado al límite de Claude'],
       [notice('stuck', { ...work, detail: 'Atascado en pnpm test' }), 'WEB-3535 está atascado', 'Atascado en pnpm test'],
       [notice('stopped', work), 'WEB-3535 se ha parado', 'Su terminal se ha cerrado.'],
       [notice('idle', { ...work, vars: { m: 15 } }), 'WEB-3535 te espera', 'Desde hace 15 min. Solo te lo recuerdo una vez.'],

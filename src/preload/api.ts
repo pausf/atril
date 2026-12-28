@@ -1156,6 +1156,8 @@ export interface Judged {
 }
 export type WaitKind = 'question' | 'permission' | 'turn-end'
 /** W197–W202: what a needs-you agent waits for, as the card shows it. */
+/** W1684: Claude ended the turn, not the agent. */
+export type ClaudeFailure = 'limit' | 'login' | 'failed'
 export interface AgentWait {
   /** Missing when the hook's text says nothing known (read by its prefix, as before W197). */
   kind?: WaitKind
@@ -1173,7 +1175,7 @@ export interface AgentWait {
   /** W1425: when the wait began, in seconds; the idle reminder keeps it (W195). */
   since?: number
   /** W293: why a turn end shows: the same stop again, or the keep-going cap with the box it is on. */
-  why?: 'loop' | 'cap' | 'stuck'
+  why?: 'loop' | 'cap' | 'stuck' | ClaudeFailure
   box?: string
   /** W293: the agent's own last sentence. */
   said?: string

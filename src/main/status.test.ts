@@ -230,6 +230,12 @@ describe('status notices', () => {
       ['done', 'Claude dice: He terminado el paso.'],
       ['ask', 'Te pregunta: ¿Sigo?']
     ])
+    // One that says nothing is not news either.
+    setHook(ws.session, 'needs-you')
+    await status.refresh()
+    expect(notify).toHaveBeenCalledTimes(2)
+    say(ws.session, 'needs-you', 'Claude dice: Vale.')
+    await status.refresh()
     // Once per such change: back to «dice» then «pregunta» is a new change.
     say(ws.session, 'needs-you', 'Te pregunta: ¿Otra?')
     await status.refresh()

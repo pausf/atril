@@ -878,6 +878,17 @@ it('what happened in a conversation is said on the phone', async () => {
   mac['now'] = now(work('a', { state: 'stopped', alive: false }))
   await later(3000)
   expect([!!card(), go()]).toEqual([true, null])
+  // That Claude failed is said once: here by the conversation, elsewhere by what it waits for.
+  const cards = (): number => document.querySelectorAll('main > .ph-work').length
+  const failed = (why: 'limit' | 'login') => work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', why, text: 'Se ha parado: has llegado al límite de Claude' }) })
+  mac['now'] = now(failed('limit'))
+  await later(3000)
+  expect([cards(), !!go()]).toEqual([1, true])
+  await then(asked, said)
+  expect([cards(), document.querySelector('.ph-asks')!.textContent, !!screen.getByRole('button', { name: 'Sigue' })]).toEqual([1, 'Se ha parado: has llegado al límite de Claude', true])
+  mac['now'] = now(failed('login'))
+  await later(3000)
+  expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/entra desde Atril, en tu Mac\.$/), null])
   // With nothing wrong, what waits is there whatever it is.
   mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', idle: true }) }))
   await then(asked)
