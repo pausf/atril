@@ -18,7 +18,9 @@ interface Program {
 }
 
 /** P44: a name goes after an `=` and in single quotes, so one without them can only be a name. */
-const quoted = (flag: string, name: string): string | null => (/['\p{Cc}]/u.test(name) ? null : `${flag}='${name}'`)
+function quoted(flag: string, name: string): string | null {
+  return (/['\p{Cc}]/u.test(name) ? null : `${flag}='${name}'`)
+}
 
 function flagOf({ args, env }: Program, flags: string[], variable: string): string | undefined {
   const list = args ?? []
@@ -65,7 +67,9 @@ function loudOf(run: Runner, cluster: string): Loud {
   louds.set(run, mine.set(cluster, loud))
   return loud
 }
-const stateOf = (got: object | PodsProblem): KubeState => ('trouble' in got && got.trouble !== 'not-allowed' ? got : 'in')
+function stateOf(got: object | PodsProblem): KubeState {
+  return ('trouble' in got && got.trouble !== 'not-allowed' ? got : 'in')
+}
 
 /** P51: every question to a cluster goes through here; one that may open the browser is asked one thing at a time, and not again after a failure. */
 export async function asked<T extends object>(cluster: string, run: Runner, pressed: boolean, question: () => Promise<T | PodsProblem>): Promise<T | PodsProblem> {
