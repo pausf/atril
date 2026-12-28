@@ -40,14 +40,17 @@ interface Pair {
 }
 type Compared = { at: string; back: boolean; other: boolean; pairs: Pair[]; images: { name: string; from: string; to: string }[] }
 
-const imageOf = (image: string): Image => {
-  const [, path = '', tag = '', digest = ''] = /^([^@]*?)(?::([^:/@]+))?(?:@(?:\w+:)?(\w+))?$/.exec(image) ?? []
-  return { name: path.slice(path.lastIndexOf('/') + 1), tag, digest: digest.slice(0, 12) }
+function imageOf(image: string): Image {
+  const [named, sum = ''] = image.split('@') as [string, string?]
+  // The host may have a port: the tag is after the last part of the path.
+  const [name, tag = ''] = named.slice(named.lastIndexOf('/') + 1).split(':') as [string, string?]
+  return { name, tag, digest: sum.slice(sum.indexOf(':') + 1).slice(0, 12) }
 }
 
 /** The same whatever the order of its keys. */
-const canon = (v: unknown): string =>
-  JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x))
+function canon(v: unknown): string {
+  return JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x))
+}
 
 /** What is left of a template without its images, and without what no person changed. */
 function rest({ metadata, spec }: Template): string {
@@ -82,7 +85,7 @@ export function compare(items: ReplicaSet[], deployment: string): Compared | nul
 }
 
 /** P55: the commit that a tag ends in, if it does. */
-const commitIn = (tag: string): string | undefined => {
+function commitIn(tag: string): string | undefined {
   const hex = /(?:^|[-._])([0-9a-f]{7,40})$/.exec(tag)?.[1]
   return hex && /\d/.test(hex) && /[a-f]/.test(hex) ? hex : undefined
 }
@@ -93,7 +96,7 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
   /** `host/group/name` of the project's origin; empty with none. */
   async function origin(path: string): Promise<string> {
     const r = await git(path, 'remote', 'get-url', 'origin')
-    return r.code === 0 ? hosted(r.stdout.trim(), run) : ''
+    return hosted(r.stdout.trim(), run)
   }
 
   async function commitOf(path: string, named: boolean, { tag }: Image): Promise<string> {
@@ -110,8 +113,9 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     const [host, path] = [place.slice(0, place.indexOf('/')), place.slice(place.indexOf('/'))]
     if (host === 'github.com')
       return (m) => {
-        const n = /^Merge pull request #(\d+)|^.*\(#(\d+)\)$/m.exec(m.split('\n')[0]!)
-        return n ? `https://github.com${path}/pull/${n[1] ?? n[2]}` : undefined
+        const first = m.split('\n')[0]!
+        const n = /^Merge pull request #(\d+)/.exec(first) ?? /\(#(\d+)\)$/.exec(first)
+        return n ? `https://github.com${path}/pull/${n[1]}` : undefined
       }
     const own = (await gitlab()) ?? 'https://gitlab.com'
     const site = ['https://gitlab.com', own].find((s) => new URL(s).hostname === host)
@@ -139,12 +143,12 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     const commits = all.slice(0, MOST).map((m) => {
       const [first, ...body] = m.split('\n')
       const url = address(m)
-      return { title: (/^Merge (pull request|branch) /.test(first!) && body.find((l) => l.trim())) || first!, ...(url && { url }) }
+      return { title: (/^Merge (pull request|branch) /.test(first!) && body.find(Boolean)) || first!, ...(url && { url }) }
     })
     return { project: one.id, commits, more: all.length > MOST }
   }
 
-  async function change(cluster: unknown, ns: unknown, of: unknown, pressed: unknown): Promise<PodChange> {
+  async function change(cluster: unknown, ns: unknown, of: unknown, pressed?: unknown): Promise<PodChange> {
     const [kind, name, more] = String(of).split('/')
     if (![ns, name].every((x) => typeof x === 'string' && NAME.test(x)) || more !== undefined) throw new Error('not a pod') // i18n-ignore
     const to = await known(cluster, run)
@@ -167,12 +171,12 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     const pods = await podsIn(of, String(ns), run, Date.now())
     const pod = 'trouble' in pods ? undefined : pods.find((p) => p.name === name)
     if (!pod) throw new Error(t('The pod could not be read.'))
-    const [{ lines, events }, got] = await Promise.all([podDetail(of, pod, run), change(of, ns, pod.of, false)])
-    const what = got && 'images' in got ? got : undefined
+    const [{ lines, events }, got] = await Promise.all([podDetail(of, pod, run), change(of, ns, pod.of)])
+    const what = (got ?? {}) as Partial<Extract<PodChange, { at: string }>>
     const head = [
       `${pod.name}: ${podState(t, pod)}`,
       `${of} · ${pod.ns} · ${pod.since}`,
-      ...(what?.images ?? []).map((i) => `${i.name}: ${i.from || '—'} → ${i.to || '—'}`),
+      ...(what.images ?? []).map((i) => `${i.name}: ${i.from || '—'} → ${i.to || '—'}`),
       ...(typeof said === 'string' && said ? [blank(said)] : [])
     ]
     const tail = (all: string[], room: number): string[] => {
@@ -191,7 +195,7 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     let text = head.join('\n').slice(0, TEXT - EVENTS)
     if (!('why' in events)) text += part(t('What happened'), clean(events.map((e) => e.text)), EVENTS)
     if (!('why' in lines)) text += part(t('Its last lines'), clean(lines), TEXT - text.length)
-    return { text, ...(what?.found && what.found !== 'nowhere' && { project: what.found.project }) }
+    return { text, ...(what.found && what.found !== 'nowhere' && { project: what.found.project }) }
   }
   return { change, brief }
 }

@@ -7,7 +7,9 @@ const flows = readdirSync('.github/workflows').map((f) => `.github/workflows/${f
 it('GitHub runs the same gates as the Mac', () => {
   const ci = read('.github/workflows/ci.yml')
   expect(ci).toMatch(/^ {2}pull_request:$/m)
-  expect(ci).toMatch(/^ {4}branches: \[main\]$/m)
+  // Once for each change, on machines that GitHub always has: a Mac that never came was a red with nothing wrong.
+  expect(ci).not.toMatch(/^ {2}push:/m)
+  expect(ci).not.toContain('macos')
   for (const step of ['pnpm typecheck', 'pnpm lint', 'pnpm exec vitest run --project ${{ matrix.project }}']) expect(ci).toContain(`- run: ${step}\n`)
   const projects = [...read('vitest.config.ts').matchAll(/test: \{ name: '(\w+)'/g)].map((m) => m[1])
   expect(projects).toHaveLength(2)

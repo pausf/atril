@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, renameSync, statSync, utimesSync, writeFileS
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
-import { chatPage, followChat, serveChat } from './chat'
+import { chatPage, followChat, further, serveChat, tailOf } from './chat'
 import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
 import { until } from '../../test/wait'
@@ -200,6 +200,16 @@ describe('chat', () => {
     const loose = (cursor: object): Promise<ChatStep[]> => did(JSON.stringify({ ...from, at: JSON.parse(last.cursor).at, ...cursor }))
     expect((await loose({ outs: { c0: { out: 5 }, c1: { out: 'o', more: 'x' }, c2: { out: 'o', more: 3 }, c3: null }, ended: [4, 'c4'] })).slice(0, 5).map((s) => [s.out, s.more, s.lost])).toEqual([[undefined, undefined, undefined], ['o', undefined, undefined], ['o', 3, undefined], [undefined, undefined, undefined], [undefined, undefined, true]])
     expect((await loose({ outs: 'no', ended: 5 }))[0]!.out).toBeUndefined()
+  })
+
+  it('only what is still without its command goes to the page before', async () => {
+    // Cut between two words nothing is missing from the first.
+    expect([tailOf('ab cd', 1, 3), tailOf('ab cd', 1, 4)]).toEqual([{ out: ' cd' }, { out: ' cd' }])
+    expect([further({ out: 'x', more: 3 }, 3), further({ out: 'x' }, 0)]).toStrictEqual([{ out: 'x', more: 6 }, { out: 'x' }])
+    const far = Array.from({ length: 600 }, (_, i) => `f${i}`)
+    write(agent(...far.map((id) => bash(id))), ...Array.from({ length: 60 }, (_, i) => text(`t${i}`)), agent(bash('near')), gave('near', 'x'), ...far.map((id) => gave(id, id)))
+    const { outs, ended } = JSON.parse(ok(await chatPage('w1')).cursor)
+    expect([Object.keys(outs), ended]).toEqual([far.slice(0, 5), far.slice(5, 500)])
   })
 
   it('a command that gets its answer comes again', async () => {
@@ -530,6 +540,8 @@ describe('chat', () => {
     // Followed, it says the same, whatever the reason.
     const folder = join(home, 'folder.jsonl')
     mkdirSync(folder)
+    // Some disks say that an empty folder is a file of no bytes.
+    writeFileSync(join(folder, 'x'), '')
     for (const [f, why] of [[file, 'no known line'], [folder, 'EISDIR'], [join(home, 'gone.jsonl'), 'ENOENT']] as const) {
       name(f)
       expect(await chatPage('w1')).toEqual({ unreadable: expect.stringContaining(why) })

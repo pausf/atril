@@ -62,7 +62,7 @@ it('files come into the message', async () => {
   expect(items()).toEqual([])
   await drop(file('notas.txt', 'text/plain'), file('foto.png', 'image/png'), file('carpeta'))
   await waitFor(() => expect(items()).toEqual(['notas.txt', 'foto.png', 'carpeta']))
-  const img = within(list()!).getByRole('img')
+  const img = await within(list()!).findByRole('img')
   expect([img.getAttribute('src'), within(list()!).getAllByRole('listitem').map((l) => l.title)]).toEqual([`data:image/png;base64,${btoa('x')}`, ['notas.txt', 'foto.png', 'carpeta']])
   expect(chat.give.mock.calls).toEqual([[one, new Uint8Array([120])]])
 

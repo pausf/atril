@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,9 +70,10 @@ export function reapTestServers(own?: number): void {
 }
 export const killTmux = (sock: string): void => {
   try {
-    execFileSync('tmux', ['-L', sock, 'kill-server'], { stdio: 'ignore' })
-  } catch {
-    /* no server */
+    execFileSync('tmux', ['-L', sock, 'kill-server'], { stdio: 'ignore', timeout: 5000 })
+  } catch (e) {
+    // No server; or one that does not answer, which would hang this run and every one after it.
+    if ((e as NodeJS.ErrnoException).code === 'ETIMEDOUT') spawnSync('pkill', ['-9', '-f', `tmux -L ${sock} `])
   }
 }
 /** W1327: a pending tmux start of a timed-out test can bring a server up after its afterEach; the file's afterAll kills it. */

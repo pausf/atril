@@ -21,8 +21,8 @@ export function podState(t: T, { state, reason }: Pick<Pod, 'state' | 'reason'>)
 }
 
 /** P7. */
-export const podsTrouble = (t: T, trouble: PodsTrouble, cluster: string): string =>
-  ({
+export function podsTrouble(t: T, trouble: PodsTrouble, cluster: string): string {
+  return ({
     'no-kubectl': t('kubectl is not on this Mac.'),
     'no-cluster': t('kubectl has no cluster yet.'),
     'signed-out': t('Your session in {cluster} has ended.', { cluster }),
@@ -30,6 +30,7 @@ export const podsTrouble = (t: T, trouble: PodsTrouble, cluster: string): string
     'not-allowed': t('Your user may not see the pods of {cluster}.', { cluster }),
     other: t('{cluster} could not be read.', { cluster })
   })[trouble]
+}
 
 /** P22: the title and the words of a `pod` notice, from what it keeps. */
 export function podNews(t: T, name: string, vars: Record<string, string | number | null> = {}): { title: string; body: string } {
@@ -40,11 +41,15 @@ export function podNews(t: T, name: string, vars: Record<string, string | number
 }
 
 /** The name of what is watched, without its kind. */
-export const nameOf = (of: string): string => of.slice(of.indexOf('/') + 1)
+export function nameOf(of: string): string {
+  return of.slice(of.indexOf('/') + 1)
+}
 
 /** P29: where a `pod` notice leads. */
-export const podTarget = ({ vars = {} }: Pick<Notice, 'vars'>): { kind: 'pod' } & PodsAsked => ({
-  kind: 'pod',
-  cluster: String(vars['cluster']),
-  ...(vars['of'] && { ns: String(vars['ns']), of: String(vars['of']) })
-})
+export function podTarget({ vars = {} }: Pick<Notice, 'vars'>): { kind: 'pod' } & PodsAsked {
+  return {
+    kind: 'pod',
+    cluster: String(vars['cluster']),
+    ...(vars['of'] && { ns: String(vars['ns']), of: String(vars['of']) })
+  }
+}

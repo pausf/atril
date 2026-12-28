@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, truncateSync, writeFi
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { DictationId, DictationState } from '../../preload/api'
-import { until } from '../../../test/wait'
+import { turn, until } from '../../../test/wait'
 import { cleanTmp, tmp } from '../test-helpers'
 import { patchUi, readUi } from '../ui'
 import { createModels, MODELS, type Known } from './models'
@@ -39,7 +39,10 @@ function served() {
 }
 const whole = (bytes = BYTES) => vi.fn(async () => new Response(new Uint8Array(bytes)))
 
-const make = (over: Partial<Parameters<typeof createModels>[0]> = {}) => createModels({ fetch: whole() as never, prepare: async () => undefined, using: () => null, changed: (s) => void told.push(s), known: small(), ...over })
+const make = (over: Partial<Parameters<typeof createModels>[0]> = {}) => {
+  const mine = told // what an earlier test says late does not land in the next one's
+  return createModels({ fetch: whole() as never, prepare: async () => undefined, using: () => null, changed: (s) => void mine.push(s), known: small(), ...over })
+}
 const stateOf = (s: DictationState, id: DictationId) => s.models.find((m) => m.id === id)!
 
 it('each model says what it is and whether it is here', async () => {
@@ -50,7 +53,8 @@ it('each model says what it is and whether it is here', async () => {
     ['whisper-small', 'Whisper small', 269_751_136, 'missing'],
     ['whisper-turbo', 'Whisper turbo', 886_381_728, 'missing']
   ])
-  expect([new Set(models.map((m) => m.good)).size, models.map((m) => m.by), chosen]).toEqual([3, ['NVIDIA · CC BY 4.0', undefined, undefined], null])
+  expect(models.map((m) => m.good)).toEqual(['La más rápida, y entiende 25 idiomas', 'La más ligera, y se equivoca más', 'La que menos se equivoca, y tarda más'])
+  expect([models.map((m) => m.by), chosen]).toEqual([['NVIDIA · CC BY 4.0', undefined, undefined], null])
   // Fixed addresses: an https one, at a revision, with the hash it must have.
   for (const m of MODELS) expect([m.url, m.sha]).toEqual([expect.stringMatching(/^https:\/\/huggingface\.co\/handy-computer\/[\w.-]+\/resolve\/[0-9a-f]{40}\/[\w.-]+\.gguf$/), expect.stringMatching(/^[0-9a-f]{64}$/)])
 
@@ -132,17 +136,43 @@ it('a model that does not come says why and leaves nothing', async () => {
     const fetch = whole(bytes)
     const other = make({ fetch: fetch as never })
     await other.download('parakeet', true)
-    expect([(await why(other)).why, inDir(), (await other.state()).chosen]).toEqual(['wrong', [], null])
+    expect([await why(other), inDir(), (await other.state()).chosen]).toEqual([{ why: 'wrong', detail: bytes.length > BYTES.length ? 'Error: longer than it should be' : `Error: SHA-256 ${sha(bytes)}` }, [], null])
     // Asked for again, what it said goes.
     fetch.mockImplementation(() => new Promise(() => undefined))
     expect(stateOf(await other.download('parakeet', true), 'parakeet').failed).toBeUndefined()
   }
+
+  // Cancelled when all of it had come already: it is not kept either.
+  const late = make()
+  await late.download('parakeet', true)
+  await late.cancel()
+  expect([(await why(late)).why, inDir()]).toEqual(['cancelled', []])
 
   // What Atril left halfway when it closed goes when it opens.
   mkdirSync(dir(), { recursive: true })
   writeFileSync(join(dir(), `${MODELS[1]!.file}.part`), 'half')
   make()
   expect(inDir()).toEqual([])
+})
+
+it('how much has come is told at every MB', async () => {
+  const s = served()
+  const m = make({ fetch: s.fetch as never, known: small().map((k) => ({ ...k, size: 4e6 })) })
+  await m.download('parakeet', true)
+  const after: number[] = []
+  let have = 0
+  for (const [n, want] of [[999_999, 1], [1, 2], [999_999, 2], [1, 3]] as const) {
+    s.give(Buffer.alloc(n))
+    have += n
+    await until(async () => stateOf(await m.state(), 'parakeet').have, (x) => x === have)
+    // It is told a little after it has come; then a turn, for one too many.
+    await until(() => told.length, (x) => x >= want)
+    await turn()
+    after.push(told.length)
+  }
+  expect(after).toEqual([1, 2, 2, 3])
+  await m.cancel()
+  await until(async () => stateOf(await m.state(), 'parakeet').failed, (x) => x !== undefined)
 })
 
 it('a model is deleted', async () => {
@@ -159,6 +189,8 @@ it('a model is deleted', async () => {
   hearing = null
   const last = await m.remove('parakeet')
   expect([last.chosen, inDir(), (await readUi()).dictation, told.at(-1)]).toEqual([null, [], undefined, { models: last.models, chosen: null }])
+  // One that somebody deleted by hand.
+  expect(stateOf(await m.remove('whisper-turbo'), 'whisper-turbo').state).toBe('missing')
   // Nothing that is not one of the three.
   for (const id of ['../ui.json', undefined]) for (const f of [m.use, m.remove, (x: DictationId) => m.download(x, true)]) expect(await f(id as DictationId)).toMatchObject({ refused: 'missing' })
 })

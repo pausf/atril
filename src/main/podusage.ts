@@ -25,13 +25,17 @@ export function amount(text: string | undefined): number | undefined {
   const [, digits, suffix, power] = /^(\d+\.?\d*|\.\d+)(?:([numkKMGT]|[KMGT]i)|[eE]([+-]?\d+))?$/.exec(text ?? '') ?? []
   return digits === undefined ? undefined : Number(`${digits}e${power ?? 0}`) * STEPS[suffix ?? '']!
 }
-const whole = (text: string | undefined, by: number): number | undefined => {
+function whole(text: string | undefined, by: number): number | undefined {
   const n = amount(text)
   return n === undefined ? undefined : Math.round(n * by)
 }
 /** In thousandths. */
-const cores = (text: string | undefined): number | undefined => whole(text, 1000)
-const bytes = (text: string | undefined): number | undefined => whole(text, 1)
+function cores(text: string | undefined): number | undefined {
+  return whole(text, 1000)
+}
+function bytes(text: string | undefined): number | undefined {
+  return whole(text, 1)
+}
 
 /** P67: why a cluster gave no measures. */
 function wrongOf(r: RunResult): Wrong {

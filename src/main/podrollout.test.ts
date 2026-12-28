@@ -60,6 +60,10 @@ it('what is being deployed', async () => {
   const own = kube({ '--all-namespaces': no('deployments is forbidden'), '-o': ok({ items }) })
   expect(await rollouts('shop', own.run, NOW)).toEqual(said)
   expect(own.asked).toHaveLength(2)
+  // A warning beside a good answer is no refusal.
+  const warned = kube({ '--all-namespaces': { ...ok({ items }), stderr: 'Warning: x is forbidden' } })
+  expect(await rollouts('shop', warned.run, NOW)).toEqual(said)
+  expect(warned.asked).toHaveLength(1)
   const one = kube({ '--namespace=pay': ok({ items }) })
   expect(await rolloutsIn('shop', 'pay', one.run, NOW)).toEqual(said)
   expect(one.asked).toEqual(['get deployments --namespace=pay -o json --context=shop --request-timeout=15s'])
@@ -75,6 +79,12 @@ it('deployments that cannot be read are none', async () => {
     expect(await rolloutsIn('shop', 'pay', k.run, NOW), why).toBeUndefined()
     expect(k.asked, why).toHaveLength(times)
     expect(await rollouts('shop', k.run, NOW), why).toEqual([])
+  }
+  // Only a refusal is worth asking again for one's own.
+  for (const why of ['something else', 'connection refused']) {
+    const k = kube({ '--all-namespaces': no(why) })
+    await rollouts('shop', k.run, NOW)
+    expect(k.asked, why).toHaveLength(1)
   }
   // Of one namespace, one's own is not another try.
   const k = kube({ '--namespace=pay': no('forbidden') })

@@ -13,7 +13,10 @@ it('the line opens over the icon and closes by itself', () => {
       <input aria-label="other" />
     </>
   )
-  const { rerender } = render(seen())
+  // Come back to while it is being done, it is not in the way.
+  const { rerender, unmount } = render(seen({ busy: true }))
+  expect(document.querySelector('.ctx-tip')).toBeNull()
+  rerender(seen())
   const icon = (): HTMLElement => document.querySelector<HTMLElement>('.ctx-icon')!
   const line = (): string | undefined => document.querySelector('.ctx-tip')?.textContent
   const compact = (): HTMLButtonElement => screen.getByRole('button', { name: /^Compacta(r|ndo…)$/ })
@@ -65,4 +68,12 @@ it('the line opens over the icon and closes by itself', () => {
   expect([line(), compact().disabled]).toEqual(['Llena al 70 %Compactarcuando acabe su turno', true])
   rerender(seen({ reading: null }))
   expect([icon().getAttribute('aria-label'), icon().className, line()]).toEqual(['Compactar la conversación', 'ctx-icon', 'Compactar'])
+
+  // Gone, it hears nothing more.
+  const broken = vi.fn((e: ErrorEvent) => e.preventDefault())
+  window.addEventListener('error', broken)
+  unmount()
+  fireEvent.pointerDown(document.body)
+  window.removeEventListener('error', broken)
+  expect(broken).not.toHaveBeenCalled()
 })

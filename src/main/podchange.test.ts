@@ -30,20 +30,21 @@ const said = (items: ReplicaSet[]) => {
 }
 
 /** kubectl's double over real git; `sets` are the Deployment's versions. */
-function boot(sets: ReplicaSet[] | RunResult, { site, pod = {}, log = ok(''), events = [] }: { site?: string; pod?: object; log?: RunResult; events?: { message: string; lastTimestamp: string }[] } = {}) {
+function boot(sets: ReplicaSet[] | RunResult, { site, pod = {}, log = ok(''), events = [], deaf = false, of = 'ReplicaSet/api-h2', gitLog }: { deaf?: boolean; of?: string; gitLog?: RunResult; site?: string; pod?: object; log?: RunResult; events?: { message: string; lastTimestamp: string }[] } = {}) {
   const asked: string[] = []
   const run = vi.fn<Runner>(async (cmd, args, o) => {
-    if (cmd === 'git') return real(cmd, args, o)
+    if (cmd === 'git') return gitLog && args[2] === 'log' ? gitLog : real(cmd, args, o)
     if (cmd === 'ssh') return ok(`hostname ${args.at(-1) === 'work' ? 'github.com' : args.at(-1)}\n`)
     asked.push(args.join(' '))
     if (args[1] === 'get-contexts' || args[1] === 'current-context') return ok('shop\n')
     if (args[1] === 'replicasets') return Array.isArray(sets) ? ok(JSON.stringify({ items: sets })) : sets
     if (args[0] === 'logs') return log
+    if (args[1] === 'events' && deaf) return { code: 1, stdout: '', stderr: 'events is forbidden' }
     if (args[1] === 'events') return ok(JSON.stringify({ items: events }))
     if (args[1] === 'pods')
       return ok(
         JSON.stringify({
-          items: [{ metadata: { name: 'api-h2-x', namespace: 'pay', creationTimestamp: at(2), labels: { 'pod-template-hash': 'h2' }, ownerReferences: [{ kind: 'ReplicaSet', name: 'api-h2', controller: true }] }, status: { phase: 'Running', containerStatuses: [{ name: 'app', state: { waiting: { reason: 'CrashLoopBackOff' } } }] }, ...pod }]
+          items: [{ metadata: { name: 'api-h2-x', namespace: 'pay', creationTimestamp: at(2), labels: { 'pod-template-hash': 'h2' }, ownerReferences: [{ kind: of.split('/')[0], name: of.split('/')[1], controller: true }] }, status: { phase: 'Running', containerStatuses: [{ name: 'app', state: { waiting: { reason: 'CrashLoopBackOff' } } }] }, ...pod }]
         })
       )
     return ok('{}')
@@ -93,10 +94,20 @@ it('what the last deployment changed', () => {
   const side = { containers: [{ name: 'app', image: 'api:1' }, { name: 'side', image: 'proxy:3' }] }
   expect(said([version(1, 'api:1'), version(2, '', { spec: side })])).toMatchObject({ other: true, images: [{ name: 'proxy', from: '', to: '3' }] })
   expect(said([version(1, '', { spec: side }), version(2, 'api:1')])!.images).toEqual([{ name: 'proxy', from: '3', to: '' }])
+  // One that is nobody's, or that has no number, is before any other; two of the same moment are no way back.
+  const bare = version(1, 'api:0')
+  delete bare.metadata.annotations
+  const orphan = version(9, 'api:9')
+  delete orphan.metadata.ownerReferences
+  const shared = version(3, 'api:3', { created: at(2) })
+  shared.metadata.ownerReferences!.push({ kind: 'Thing', name: 'x' })
+  expect(said([orphan, bare, version(2, 'api:2')])!.images).toEqual([{ name: 'api', from: '0', to: '2' }])
+  expect(said([version(2, 'api:2'), shared])).toMatchObject({ back: false, images: [{ from: '2', to: '3' }] })
   // The digest is what tells two of the same tag, or of none.
   const sum = (c: string): string => `sha256:${c.repeat(64)}`
   expect(said([version(1, `api:latest@${sum('a')}`), version(2, `api:latest@${sum('b')}`)])!.images).toEqual([{ name: 'api', from: 'a'.repeat(12), to: 'b'.repeat(12) }])
   expect(said([version(1, `api@${sum('a')}`), version(2, `api:2@${sum('b')}`)])!.images).toEqual([{ name: 'api', from: 'a'.repeat(12), to: '2' }])
+  expect(said([version(1, 'api'), version(2, `api@${sum('b')}`)])!.images).toEqual([{ name: 'api', from: '', to: 'b'.repeat(12) }])
 })
 
 it('with nothing to compare it says so', async () => {
@@ -173,20 +184,26 @@ it('the changes between two versions', async () => {
   // One that comes with it does not count.
   const beside = { containers: [{ name: 'app', image: 'store:1.1' }, { name: 'side', image: 'proxy:3' }] }
   expect(found(await boot([version(1, 'store:1.0'), version(2, '', { spec: beside })]).change())).toMatchObject({ project: 'store' })
+  const without = { containers: [{ name: 'app', image: 'store:1.0' }, { name: 'side', image: 'proxy:3' }] }
+  expect(found(await boot([version(1, '', { spec: without }), version(2, 'store:1.1')]).change())).toMatchObject({ project: 'store' })
+  // What git cannot say is nowhere; and it is never left waiting for a person.
+  const mute = boot([version(1, 'store:1.0'), version(2, 'store:1.1')], { gitLog: { code: 128, stdout: '', stderr: 'bad' } })
+  expect(found(await mute.change())).toBe('nowhere')
+  for (const [cmd, , o] of mute.run.mock.calls) if (cmd === 'git') expect(o).toMatchObject({ timeoutMs: 10_000, env: { GIT_TERMINAL_PROMPT: '0' } })
 })
 
 it('each change with its MR', async () => {
-  const messages = ['base', 'Merge pull request #7 from acme/x\n\nThe days off', 'feat: totals (#8)', "Merge branch 'x' into 'main'\n\nThe price\n\nSee merge request acme/api!9", 'by hand, see #3', 'Merge branch y']
+  const messages = ['base', 'Merge pull request #17 from acme/x\n\nThe days off', 'feat: totals (#18)', "Merge branch 'x' into 'main'\n\nThe price\n\nSee merge request acme/api!19", 'by hand, see #3', 'Merge branch y', 'undo Merge pull request #4\n\nNot it', 'feat (#5) again\n\nSee merge request acme/api!6 first\nand See merge request acme/api!7']
   const read = async (origin: string, site?: string) => {
     projects = []
     const { hashes } = project('p', origin, messages)
     const f = found(await boot([version(1, `api:${hashes[0]}`), version(2, `api:${hashes.at(-1)}`)], site ? { site } : {}).change())
     return f && f !== 'nowhere' ? f.commits.toReversed().map((c) => [c.title, c.url]) : f
   }
-  const titles = ['The days off', 'feat: totals (#8)', 'The price', 'by hand, see #3', 'Merge branch y']
+  const titles = ['The days off', 'feat: totals (#18)', 'The price', 'by hand, see #3', 'Merge branch y', 'undo Merge pull request #4', 'feat (#5) again']
   const none = titles.map((x) => [x, undefined])
-  const hub = none.map((x, i) => (i < 2 ? [x[0], `https://github.com/acme/api/pull/${7 + i}`] : x))
-  const lab = (site: string) => none.map((x, i) => (i === 2 ? [x[0], `${site}/acme/api/-/merge_requests/9`] : x))
+  const hub = none.map((x, i) => (i < 2 ? [x[0], `https://github.com/acme/api/pull/${17 + i}`] : x))
+  const lab = (site: string) => none.map((x, i) => (i === 2 ? [x[0], `${site}/acme/api/-/merge_requests/19`] : x))
   expect(await read('https://github.com/acme/api.git')).toEqual(hub)
   expect(await read('git@work:acme/api.git')).toEqual(hub)
   expect(await read('https://gitlab.com/acme/api.git')).toEqual(lab('https://gitlab.com'))
@@ -225,6 +242,14 @@ it('a version that is nowhere joins nothing', async () => {
   expect((await ask(':12345678', ':abcdefab')).f).toMatchObject({ project: 'api' })
   for (const [from, to] of [[':1', ':2'], [':12345678', ':2'], [':1', ':abcdefab']] as const) expect((await ask(from, to)).f).toBe('nowhere')
   for (const bad of [':-x', ':.x', `:${'a'.repeat(129)}`, ':a b', '', ':a^b']) expect(await ask(bad, ':abcdefab')).toEqual({ f: 'nowhere', git: 0 })
+  // Nor is it one for an image of another name; nor is a commit with something after it.
+  const other = async (from: string, to: string) => found(await boot([version(1, `web:${from}`), version(2, `web:${to}`)]).change())
+  const [a, b] = [short(hashes[0]!), short(hashes[1]!)]
+  expect(await other(a, b)).toMatchObject({ project: 'api' })
+  for (const [from, to] of [['12345678', b], [a, 'abcdefab'], [`${a}-rc`, b]] as const) expect(await other(from, to)).toBe('nowhere')
+  // Only the `v` in front goes.
+  git(path, 'tag', '1.0-re', hashes[0]!)
+  expect((await ask(':1.0-rev', ':abcdefab')).f).toBe('nowhere')
   // In two projects, none; in one and a half, the whole one.
   const half = project('half', '', ['h'])
   git(half.path, 'fetch', '-q', path, hashes[0]!)
@@ -259,6 +284,27 @@ it('the task says what fell', async () => {
   // With nothing but the pod itself.
   const bare = await boot({ code: 1, stdout: '', stderr: 'forbidden' }, { log: { code: 1, stdout: '', stderr: 'no' } }).brief('shop', 'pay', 'api-h2-x', 7)
   expect(bare).toEqual({ text: `api-h2-x: Se reinicia sin parar\nshop · pay · ${at(2)}` })
+  // What happened may not be had, and the lines are; and the other way round.
+  const half = await boot(sets, { deaf: true, log: ok('only this') }).brief('shop', 'pay', 'api-h2-x', undefined)
+  expect(half.text.split('\n').slice(4)).toEqual(['Sus últimas líneas', 'only this'])
+  // Of what is not a Deployment there is nothing to compare; one that comes or goes has one side; nowhere is no project.
+  expect((await boot(sets, { of: 'StatefulSet/api' }).brief('shop', 'pay', 'api-h2-x', undefined)).text).toBe(bare.text)
+  const beside = { containers: [{ name: 'app', image: 'api:1' }, { name: 'side', image: 'proxy:3' }] }
+  const comes = await boot([version(1, 'old:1', { spec: { containers: [{ name: 'gone', image: 'old:1' }, { name: 'app', image: 'api:1' }] } }), version(2, '', { spec: beside })]).brief('shop', 'pay', 'api-h2-x', undefined)
+  expect(comes.text.split('\n').slice(2).toSorted()).toEqual(['old: 1 → —', 'proxy: — → 3'])
+  expect(Object.keys(await boot([version(1, 'api:1'), version(2, 'api:2')]).brief('shop', 'pay', 'api-h2-x', undefined))).toEqual(['text'])
+  // Full to the last character; one more and its first line goes. A line of all it may have is whole.
+  const room = 2000 - bare.text.length - '\n\nSus últimas líneas'.length
+  const rows = ['f'.repeat(room % 200 + 99), ...Array.from({ length: Math.floor(room / 200) - 1 }, () => 'l'.repeat(199)), 'e'.repeat(99)]
+  const full = async (first: string) => (await boot({ code: 1, stdout: '', stderr: 'no' }, { log: ok([first, ...rows.slice(1)].join('\n')) }).brief('shop', 'pay', 'api-h2-x', undefined)).text
+  const whole = await full(rows[0]!)
+  expect([whole.length, whole.includes(rows[0]!)]).toEqual([2000, true])
+  expect(await full(`${rows[0]!}f`)).not.toContain('f'.repeat(99))
+  const edge = await boot({ code: 1, stdout: '', stderr: 'no' }, { log: ok('x'.repeat(300)) }).brief('shop', 'pay', 'api-h2-x', undefined)
+  expect(edge.text.endsWith(`\n${'x'.repeat(300)}`)).toBe(true)
+  const { run } = boot(sets)
+  const shut: Runner = async (cmd, args, o) => (args[1] === 'pods' ? { code: 1, stdout: '', stderr: 'forbidden' } : run(cmd, args, o))
+  await expect(createPodChange({ run: shut, gitlab: async () => undefined }).brief('shop', 'pay', 'api-h2-x', '')).rejects.toThrow('No he podido leer el pod.')
   await expect(boot(sets).brief('shop', 'pay', 'gone', '')).rejects.toThrow('No he podido leer el pod.')
   for (const bad of ['-x', 7]) await expect(boot(sets).brief('shop', 'pay', bad, '')).rejects.toThrow('not a pod')
 })
