@@ -946,6 +946,10 @@ A command is read, copied and judged without leaving the chat: what was run, how
 
 One can decide on a permission without knowing the command, and is not asked ten times for the same harmless one.
 
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+Reading the chat is enough to know why the agent stopped, what ended behind it and what it was told by others. When it cannot go on, the chat says why in the person's language and gives the one button that fixes it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2011,6 +2015,11 @@ In: `resources/{claude-hook,permission}.mjs`, `src/main/{agent,status}.ts`, `src
 Lands after `chat-console`.
 Out: the permissions of bots, that OpenBot asks in its own way; Claude Code's own rules and modes, that go on as they are; «always» for editing files or for other tools; a rule for a whole project.
 
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- In: the lines of the transcript that W1463 leaves out and are for the person; the arguments of the steps.
+- Out: that the state of the work changes when the API fails (it needs another hook, `StopFailure`: its own change); the messages between agents (the card of the subagents has them); what is told only to Claude; notices of the Mac for these events; going on by itself when the plan refills (another change).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2869,6 +2878,12 @@ its ceiling of lines.
 - What asks before a push in automatic mode (W59) goes on asking.
 - The hook answers nothing when in doubt: the person is asked.
 - Atril's Electron runs the hook as Node: no dependencies.
+
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- The transcript's format is internal and undocumented: each field is checked by its type, and what does not fit gives nothing.
+- Nothing is asked of Claude nor of the network.
+- Claude's own words are data: shown as text, never as markup.
 
 ## Prior decisions
 
@@ -7014,6 +7029,30 @@ After the cold reading, all (assumed):
 - Q: Same, several requests at once → A: when it is not known which is on screen, no command is shown rather than the wrong one (assumed).
 - Q: Same, «always» over the person's own rule of asking for that kind → A: it wins in that work: they said so after it (assumed).
 
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- An event is a message of its own kind, never the agent's: it is not announced, found, kept nor answered as something the agent said.
+- Only an event with nothing said or done after it is a card; once the agent goes on it is history, and one line.
+- What a new Claude Code writes for the person is shown as it comes, and what it writes for Claude is not: told apart by `type: system` with text and without `isMeta`.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a strip above the message box for each problem | the conversation is where the person looks for why it stopped, and a strip loses its place in time |
+| showing every line the transcript has | 68,000 lines of hooks that ran well would bury the conversation |
+| translating Claude's words | they change with each version; the kind is translated and the words are kept as they are |
+
+#### Decision log, answers as given (2026-12-28)
+- Q: which ones? → A: all that say something to the person; what is told only to Claude (files that changed, tools it may use, checks that ran late) stays out (assumed)
+- Q: how loud? → A: only what stops the agent now is a card with a button; the rest is one quiet line, whole when it is opened (assumed)
+- Q: does the button send? → A: no: it writes in the message box, as the quick answers do (assumed)
+- Q: something new that Claude Code adds tomorrow? → A: if it is written for the person it is shown as it comes (assumed)
+
+- Q: what did the cold reader of this contract find? → A: ten gaps, all settled here: the fields to read, W1463 amended, the draft never overwritten, the state after a stop, nothing announced by a page
+
+- Q: and on the phone, that came after? → A: the same words; «Tell it to go on» writes in the box; signing in is said to be done on the Mac, as it opens a program there (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8866,7 +8905,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall go back at most 4 MB of file beside the lines that carry a picture, and 32 MB with them, and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
   Proof: src/main/chat.test.ts a conversation is read from its end
   Proof: src/main/media.test.ts pictures do not leave a page short
-- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters, whether its result was an error and, for a `Bash`, what W1709 says; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
+- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line that is not an API error, and for the plan of an `ExitPlanMode` that has one; `did` for each run of consecutive tool uses other than `AskUserQuestion` and that `ExitPlanMode`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters, whether its result was an error and, for a `Bash`, what W1709 says; `cut` for a compaction; and `event` as W1674 says. A line marked as meta, as a compaction summary or as a side chain, a `user` line whose origin is neither absent nor `human` (but W1674), a line that is not JSON, an unfinished last line and every other line shall give none.
   Proof: src/main/chat.test.ts only what was said and done becomes messages
 - **W1464** Where a person's text holds a `<command-name>` tag and starts with `<command-name>` or `<command-message>`, main shall give it as `person` with the command and its arguments as they were typed, as the exception to W1463's tags.
   Proof: src/main/chat.test.ts a command reads as it was typed
@@ -9019,9 +9058,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Who works for the agent (see-subagents, 25 dic 2026)
 
-- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, with a file of the work named from its folder, and cut after that) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; `model`, the last one named; and `branch` (W1707) when it made one; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens`, a null `model` and no `branch`. One test holds a case per field.
+- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, without the work's folder, taken out before it is cut) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; `model`, the last one named; and `branch` (W1707) when it made one; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens`, a null `model` and no `branch`. One test holds a case per field.
   Proof: src/main/team.test.ts a subagent tells what it was asked, did, said and used
-  Proof: src/main/team.test.ts a step names its file from the folder of the work, however long that is
 - **W1523** While the selected work has listed subagents and its conversation is shown, the conversation shall show one card after the last message whose time is not later than the second the first of them started, by W1513's rule (before all of them when there is none, and not at all while that message is in an earlier page not yet asked for); its title shall be «{n} subagentes a la vez» («1 subagente trabajando») while any runs, «Los subagentes han terminado» («El subagente ha terminado») when none does, and «Subagentes cortados» while the work is stopped and any had not ended, with the total of tokens beside it when it is above 0. One test holds a case per title and place.
   Proof: src/renderer/chat/team.test.ts the card sits where they started and says how many work
 - **W1524** Each row of the card shall show at its left only the state, a sign that turns while it runs, a tick in `--ok` once it ended and a still one in `--sub` when it was cut, without a letter or a face; its description (or its type), its type when the description is shown; at the right its time as F27 writes it («cortado» instead when it was cut) and, under it, its own branch (W1707) with its symbol in `--run-text`, in one line and whole as its title; the state and what the branch is, in words for a screen reader; and one line: while it runs, its last step's name and argument, or «Pensando…» before the first; once it ended, the first non-empty line of what it said without the marks of a heading, a list, a quote, bold or code, or «Ha terminado» when it said nothing; and «cortado» when the work is stopped and it had not ended. The row shall not show its tokens. One test holds a case per line; the colours and what fits are seen in the real app.
@@ -9512,3 +9550,42 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1716** While a work has kinds kept, its «Activity» shall say over the list «Does not ask for» with each kind and «Ask again», which takes it out; closing the work shall delete them, and reopening it as a new one shall start with none.
   Proof: src/renderer/activity.test.ts what is not asked is seen and taken back
   Proof: src/main/close.test.ts closing a work forgets what it was always allowed
+
+### Everything the chat can receive (chat-events, 28 dic 2026)
+
+- **W1674** Main shall make an `event` message, with its `what` and Claude Code's words as `text` (at most 4,000 characters), of each line of the table «What gives an event», and of no other. Ceiling: one test holds a case per row.
+  Proof: src/main/chat-events.test.ts whatever happens becomes an event
+- **W1675** A field of another type than the table's shall give no event. An event with the same `what`, `text` and `command` as the message right before it shall give no other.
+  Proof: src/main/chat-events.test.ts what is for Claude alone is left out
+- **W1676** Where the `compactMetadata` of a compaction has numbers in `preTokens` and `postTokens`, its `cut` shall carry both, and the chat shall say them after «The conversation was summarised here».
+  Proof: src/main/chat-events.test.ts a compaction says how much it freed
+  Proof: src/renderer/chat/events.test.tsx each thing that happens is said in its words
+- **W1677** While an event `limit`, `login`, `slept` or `failed` has no message of the agent, of its tools or of the person after it, nor one being sent, the chat shall show it as a problem: what happened, what it means, and Claude's words folded; for `limit`, when the plan refills, and once that time passes that it can go on. For `login` it shall have the button «Sign in», that opens the Terminal with the sign-in. For `slept`, `failed` and a `limit` whose time has passed, while the message box takes messages (W1619) and has neither words nor files, whatever the agent's state, «Tell it to go on», that writes «Go on from where you left off» in it and sends nothing.
+  Proof: src/renderer/chat/events.test.tsx what stops the agent says why and how to go on
+- **W1678** The chat shall show every other event, and those of W1677 once something follows them, as one line with an icon and its words, in red only what failed in the background, that opens to Claude's words when it does not say them itself; a `recap` as a card with its text; a `ran` with its command and, folded when it has more than eight lines, its output. An event shall carry none of the buttons of a message.
+  Proof: src/renderer/chat/events.test.tsx each thing that happens is said in its words
+- **W1683** When an event of W1677 or a `stopped` arrives as news, the hidden live region of W1488 shall say what happened, once; a page shall announce nothing, the problem of W1677 included. While one of those is the last thing said or done, the working line (W1489) shall not show, whatever the agent's state.
+  Proof: src/renderer/chat/events.test.tsx what stops the agent is heard once
+- **W1679** Events and compactions shall not count as messages for the quick answers (W1651) nor for how long a turn took (W1490). When a `stopped` is the last thing said or done, the quick answers shall be «Go on from where you left off» alone, whatever the agent's state, with W1651's other conditions.
+  Proof: src/renderer/chat/events.test.tsx what is usually answered looks past what happened
+- **W1680** A step whose tool has none of the known arguments, in the chat, in the card of the subagents and in their log alike, shall say the first text it was given; a search on the web says so what was searched.
+  Proof: src/main/chat-events.test.ts a step always says what it was used on
+
+### What gives an event
+
+| Line | `what` | `text` |
+|---|---|---|
+| `type: assistant`, `isApiErrorMessage: true`, with a number in `quotaLimits.resetsAt` or `apiErrorParams.rate_limit_info.resetsAt` (seconds; given as `until`) | `limit` | its text blocks |
+| the same, without it, `error: authentication_failed` | `login` | the same |
+| the same, `apiError: computer_slept` | `slept` | the same |
+| any other `isApiErrorMessage: true` | `failed` | the same |
+| `user` without origin (as the next two), text that starts with `[Request interrupted by user` | `stopped` | none |
+| `user` with origin `task-notification`, or `attachment` `queued_command` with that origin: `<task-notification>` with a `<summary>` | `background`, `bad` when its `<status>` is `failed` | the summary |
+| `user`, `<bash-input>` | `ran`, with its `command` | none |
+| `user`, `<bash-stdout>` and `<bash-stderr>`; `user` or `system`, `<local-command-stdout>` or `<local-command-stderr>`: without colour codes, and neither empty nor «(no content)» | the `ran` right before it when it has no text yet; one of its own otherwise | what was printed |
+| `system` `away_summary` | `recap` | `content` |
+| `system` `scheduled_task_fire` | `scheduled` | `content` |
+| `system` `agents_killed` | `killed` | none |
+| any other `system` with text in `content`, but `turn_duration`, `stop_hook_summary`, `compact_boundary` and `local_command` | `note` | `content` |
+| `attachment` `hook_blocking_error`, `blockingError.blockingError` | `hook`, `bad` | that |
+| `attachment` `hook_system_message` | `hook` | `content` |
