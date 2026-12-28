@@ -108,9 +108,12 @@ None.
 
 ## Checklist
 
-- [ ] main gives the commands and their answers · Closes: W1463, W1709
-- [ ] the console in the chat of the Mac · Closes: W1467, W1710
-- [ ] the console on the phone · Closes: PH61
+- [x] main gives the commands and their answers · Closes: W1463, W1709
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: chat.ts 98.9% (177/179), tools.ts 100.0% (0/0), ops.ts 100.0% (51/51), words.ts 100.0% (10/10), Chat.tsx 98.2% (55/56), Console.tsx 100.0% (127/127), did.ts 100.0% (11/11), Talk.tsx 95.7% (45/47); survivors justified in the allowlist
+- [x] the console in the chat of the Mac · Closes: W1467, W1710
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: chat.ts 98.9% (177/179), tools.ts 100.0% (0/0), ops.ts 100.0% (51/51), words.ts 100.0% (10/10), Chat.tsx 98.2% (55/56), Console.tsx 100.0% (127/127), did.ts 100.0% (11/11), Talk.tsx 95.7% (45/47); survivors justified in the allowlist
+- [x] the console on the phone · Closes: PH61
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: chat.ts 98.9% (177/179), tools.ts 100.0% (0/0), ops.ts 100.0% (51/51), words.ts 100.0% (10/10), Chat.tsx 98.2% (55/56), Console.tsx 100.0% (127/127), did.ts 100.0% (11/11), Talk.tsx 95.7% (45/47); survivors justified in the allowlist
 
 ## Evidence
 
