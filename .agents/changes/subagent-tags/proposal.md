@@ -107,6 +107,9 @@ The proofs above, red first; the app driven with one subagent of each kind, ligh
 
 ## Checklist
 
-- [ ] Main tells the branch · Closes: W1707, W1522
-- [ ] The card and the tab · waits on box 1 · Closes: W1524, W1526
-- [ ] The phone, and the user map · waits on box 1 · Closes: PH55, PH56
+- [x] Main tells the branch · Closes: W1707, W1522
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (20/20), subagents.ts 92.3% (12/13), team.ts 100.0% (62/62), worktrees.ts 95.2% (20/21), Team.tsx 100.0% (23/23), Team.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] The card and the tab · waits on box 1 · Closes: W1524, W1526
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (20/20), subagents.ts 92.3% (12/13), team.ts 100.0% (62/62), worktrees.ts 95.2% (20/21), Team.tsx 100.0% (23/23), Team.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] The phone, and the user map · waits on box 1 · Closes: PH55, PH56
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (20/20), subagents.ts 92.3% (12/13), team.ts 100.0% (62/62), worktrees.ts 95.2% (20/21), Team.tsx 100.0% (23/23), Team.tsx 100.0% (5/5); survivors justified in the allowlist
