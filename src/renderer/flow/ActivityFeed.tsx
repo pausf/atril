@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ActivityKind, ActivityLine } from '../../preload/api'
 import { Icon, type IconName } from '../components/Icon'
 import { useT, type T } from '../ui'
@@ -48,18 +48,64 @@ export function ActivityFeed({ workspaceId }: { workspaceId: string | null }) {
   }, [])
 
   if (!workspaceId) return <div className="empty">{t('Pick a workspace to see what its agent is doing.')}</div>
-  if (lines.length === 0) return <div className="empty">{t('No activity yet: it shows up when the agent does something.')}</div>
   return (
-    <ul className="feed" aria-label={t('Agent activity, most recent first')}>
-      {lines.map((l, i) => (
-        <li className={`act ${l.kind}`} key={`${l.at}-${i}`}>
-          <Icon name={ACTIVITY_ICON[l.kind]} size={16} />
-          <span className="act-text">{localiseActivity(l.text, t)}</span>
-          <time className="act-at" dateTime={new Date(l.at * 1000).toISOString()}>
-            {ago(t, l.at, now)}
-          </time>
-        </li>
-      ))}
-    </ul>
+    <>
+      <Allowed key={workspaceId} workspaceId={workspaceId} lines={lines} />
+      {lines.length === 0 ? (
+        <div className="empty">{t('No activity yet: it shows up when the agent does something.')}</div>
+      ) : (
+        <ul className="feed" aria-label={t('Agent activity, most recent first')}>
+          {lines.map((l, i) => (
+            <li className={`act ${l.kind}`} key={`${l.at}-${i}`}>
+              <Icon name={ACTIVITY_ICON[l.kind]} size={16} />
+              <span className="act-text">{localiseActivity(l.text, t)}</span>
+              <time className="act-at" dateTime={new Date(l.at * 1000).toISOString()}>
+                {ago(t, l.at, now)}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+/** W1716: what the person said «always» to in this work, and the way back. */
+function Allowed({ workspaceId, lines }: { workspaceId: string; lines: ActivityLine[] }) {
+  const t = useT()
+  const [kinds, setKinds] = useState<string[]>([])
+  const [failed, setFailed] = useState('')
+  const [taken, setTaken] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let live = true
+    void window.atril.status.allowed(workspaceId).then((k) => live && setKinds(k))
+    return () => {
+      live = false
+    }
+  }, [workspaceId, lines, taken])
+  if (kinds.length === 0) return null
+  const again = async (kind: string): Promise<void> => {
+    // The button pressed goes away: the focus stays here.
+    box.current!.focus()
+    const r = await window.atril.status.askAgain(workspaceId, kind)
+    setFailed('error' in r ? r.error : '')
+    setTaken((n) => n + 1)
+  }
+  return (
+    <div ref={box} className="allowed" role="group" tabIndex={-1} aria-label={t('Does not ask for')}>
+      <p>{t('Does not ask for')}</p>
+      <ul>
+        {kinds.map((kind) => (
+          <li key={kind}>
+            <code>{kind}</code>
+            <button type="button" className="btn" aria-label={t('Ask again for {kind}', { kind })} onClick={() => void again(kind)}>
+              {t('Ask again')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {failed && <p role="alert">{failed}</p>}
+    </div>
   )
 }

@@ -10,6 +10,7 @@ export const SLOW = [
   'src/main/named.test.ts',
   'src/main/worktrees.test.ts',
   'src/main/checkpoint.test.ts',
+  'src/main/close.test.ts',
   'src/main/code.test.ts',
   'src/main/media.test.ts',
   'src/main/open-project.test.ts',

@@ -17,6 +17,8 @@ import { unmarked, isRecommended } from '../preload/recommended'
 import { takesText } from '../preload/takes-text'
 import { kindOf } from './notices'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
+import { judgeTool } from '../../resources/permission.mjs'
+import { keepAllowed } from './allowed'
 import { stageOf } from './flow/stage'
 
 export const stateDir = (): string => join(atrilHome(), 'state')
@@ -37,6 +39,7 @@ interface HookFile {
   kind?: unknown
   questions?: unknown
   permission?: unknown
+  several?: unknown
   idle?: unknown
   turn?: unknown
   waiting?: unknown
@@ -195,17 +198,27 @@ export async function waitOf(session: string): Promise<AgentWait | null> {
   const end = await finished(session, file)
   if (end ? !end.early : file.state !== 'needs-you') return null
   const kind = end ? 'turn-end' : kindOfWait(file)
-  const p = file.permission as { tool?: unknown; summary?: unknown } | undefined
   return {
     ...(kind && { kind }),
     ...(typeof file.text === 'string' && file.text && { text: plainWait(file.text) }),
     questions: questionsOf(file),
     next: nextQuestion(session, file),
-    ...(kind === 'permission' && typeof p?.tool === 'string' && p.tool && { permission: { tool: p.tool, ...(typeof p.summary === 'string' && p.summary && { summary: p.summary }) } }),
+    ...(kind === 'permission' && askedFor(file)),
     idle: file.idle === true,
     ...(typeof file.at === 'number' && { since: file.at }),
     ...(kind === 'turn-end' && reasonOf(file))
   }
+}
+
+/** W198, W1712–W1714: what a permission is for and what it does; when several wait, only that. */
+function askedFor(file: HookFile): Pick<AgentWait, 'permission' | 'several' | 'judged'> {
+  if (file.several === true) return { several: true }
+  const p = file.permission as { tool?: unknown; summary?: unknown } | undefined
+  const tool = str(p?.tool)
+  const summary = str(p?.summary)
+  if (!tool) return {}
+  const judged = judgeTool(tool, summary)
+  return { permission: { tool, ...(summary && { summary }) }, ...(judged && { judged }) }
 }
 
 /** W293: why a turn end shows, read from the hook's W291–W292 fields. */
@@ -322,6 +335,7 @@ const isChoice = (c: unknown): c is QuickChoice => {
   const keys = Object.keys(c).sort().join(',')
   if (keys === 'option,question') return Number.isInteger(v['option']) && Number.isInteger(v['question'])
   if (keys === 'other,question') return typeof v['other'] === 'string' && Number.isInteger(v['question'])
+  if (keys === 'always') return typeof v['always'] === 'string'
   return (keys === 'allow' || keys === 'deny' || keys === 'continue') && v[keys] === true
 }
 
@@ -342,10 +356,20 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
   const file = await hookFile(ws.session)
   // W1161: a `done` before the checklist is a turn end the person (or Automático) answers.
   const waits = file.state === 'needs-you' || (await finished(ws.session, file))?.early === true
-  if (!waits || isAnswered(ws.session, file)) return { error: t('That agent is no longer waiting for an answer.') }
+  const late = { error: t('That agent is no longer waiting for an answer.') }
+  if (!waits || isAnswered(ws.session, file)) return late
   const sent = (ok: boolean): QuickAnswer => (ok ? { ok: true } : gone())
   // The Enter of these words would choose for the person.
   if ('continue' in choice) return (await overPrompt(ws.session)) ? noOption : sent(await say(ws, CONTINUE, run))
+  if ('always' in choice) {
+    // W1715: judged again here; who asks never decides what is safe.
+    if (kindOfWait(file) !== 'permission') return late
+    const { permission, judged } = askedFor(file)
+    if (permission?.summary && permission.summary !== choice.always) return late
+    if (!judged?.kind) return { error: t('This one is always asked: you can allow it just this time.') }
+    if (!(await keepAllowed(ws.session, judged.kind))) return { error: t("I could not keep it in Atril's folder, so I allowed nothing. You can allow it just this time.") }
+    return sent(await sendKey(ws.paneId, '1', run))
+  }
   if ('allow' in choice || 'deny' in choice) {
     if (kindOfWait(file) !== 'permission') return noOption
     // «1» is «Sí» in Claude Code's permission prompt; Escape refuses it.
@@ -394,7 +418,7 @@ export async function answerLanded(id: string, choice: QuickChoice, run: Runner 
     const r = await answerAgent(id, choice, run)
     if (!('ok' in r) || !ws || !asked || !before) return r
     // W460: Allow and a call's last question start work the hook will not report; Deny (Escape interrupts, no Stop follows), an earlier question and a go-on do not (W463).
-    const final = 'allow' in choice || (('option' in choice || 'other' in choice) && choice.question + 1 >= questionsOf(asked).length)
+    const final = 'allow' in choice || 'always' in choice || (('option' in choice || 'other' in choice) && choice.question + 1 >= questionsOf(asked).length)
     const landed = (file: HookFile): QuickAnswer => {
       typed.delete(ws.session)
       // Only while the file still shows the answered wait: a hook that already moved on needs no memory.
@@ -648,7 +672,12 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
         }
         const wait = next === 'needs-you' ? waits.get(ws.id) : undefined
         if (!wait) continue
-        const { text } = await hookFile(ws.session)
+        const { text, at = 0 } = await hookFile(ws.session)
+        // W1712: another wait straight after the last: what is on screen reads it again.
+        if (at !== since.get(ws.id)) {
+          since.set(ws.id, at)
+          onChange(ws.id, next)
+        }
         const now_ = typeof text === 'string' ? plainWait(text) : undefined
         // W176: a question after an end of turn, in the same wait, is news.
         if (seeded && wait.text?.startsWith('Claude dice: ') && now_?.startsWith('Te pregunta: ')) notify(ws, 'ask', now_)

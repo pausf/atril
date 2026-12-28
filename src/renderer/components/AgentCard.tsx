@@ -4,6 +4,7 @@ import { unmarked, isRecommended } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
 import { useT } from '../ui'
 import { Icon } from './Icon'
+import { Permission, permissionNote } from './Permission'
 import { bare, CELL, wireframe, type Wireframe } from './wireframe'
 import { ReplyProblem } from './Problem'
 import { turnWords } from './turnWords'
@@ -55,9 +56,13 @@ interface Button {
   description?: string
   recommended?: boolean
   preview?: string
-  /** W201: a key that is not its number (deny is Esc, as in Claude Code's own menu); no number key presses it. */
-  key?: string
+  /** W201: the key of a permission's button, as in Claude Code's own menu, whatever its place; '' for none. */
+  key?: '1' | 'Esc' | ''
+  /** W201: the one in colour, and the one that only stands out. */
+  look?: 'main' | 'also'
 }
+
+const copy = (text: string): Promise<boolean> => navigator.clipboard.writeText(text).then(() => true, () => false)
 
 /** W644: the field behind «Other…»; Enter or «Send» sends, Escape or «Cancel» closes, nothing while an answer is on its way (W649). */
 function OtherField({ text, busy, onText, onSend, onClose }: { text: string; busy: boolean; onText: (text: string) => void; onSend: () => void; onClose: () => void }) {
@@ -152,19 +157,23 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     window.addEventListener(ANSWERED, on)
     return () => window.removeEventListener(ANSWERED, on)
   }, [workspaceId])
-  const seen = useRef<{ at: number | undefined; next: number } | null>(null)
+  // W1713: a second request may come in the same second as the first, so with the same `activityAt`.
+  useEffect(() => window.atril.activity.onChange((of) => of === workspaceId && setAnswers((n) => n + 1)), [workspaceId])
+  // W1712: one may also take the place of another with no line of its own.
+  useEffect(() => window.atril.status.onChange((of) => of === workspaceId && setAnswers((n) => n + 1)), [workspaceId])
+  const seen = useRef<{ at: number | undefined; since: number | undefined; next: number } | null>(null)
   useEffect(() => {
     let live = true
     void window.atril.status.wait(workspaceId).then((w) => {
       if (!live) return
       setWait(w)
-      // «Enviado» stays until something new is asked: a new line, or the next question of the call.
+      // «Enviado» stays until something new is asked: a new line, another wait, or the next question of the call.
       // A failed answer moves nothing (W648), so it keeps the field and its text; a new question or the end of the wait closes it.
-      if (seen.current?.at !== activityAt || seen.current?.next !== w?.next) {
+      if (seen.current?.at !== activityAt || seen.current?.since !== w?.since || seen.current?.next !== w?.next) {
         setResult(null)
         setOther(null)
       }
-      seen.current = { at: activityAt, next: w?.next ?? 0 }
+      seen.current = { at: activityAt, since: w?.since, next: w?.next ?? 0 }
     })
     return () => {
       live = false
@@ -222,14 +231,14 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
         <span className="quick-sent">{t('Sent')}</span>
       </div>
     )
-  let head: string
+  let head: string | undefined
   let buttons: Button[] = []
   if (wait.kind === 'permission') {
-    const p = wait.permission
-    head = p?.summary ? t('Wants to run {summary}', { summary: p.summary }) : p ? t('Wants to use {tool}', { tool: p.tool }) : t('Wants permission to go on')
+    const careful = wait.judged?.verdict === 'careful'
     buttons = [
-      { label: t('Allow'), choice: { allow: true } },
-      { label: t('Deny'), choice: { deny: true }, key: 'Esc' }
+      { label: t('Deny'), choice: { deny: true }, key: 'Esc' },
+      ...(wait.judged?.kind ? [{ label: t('Always allow'), choice: { always: wait.permission!.summary! }, key: '' as const, look: 'also' as const }] : []),
+      { label: careful ? t('Allow this time') : t('Allow'), choice: { allow: true }, key: '1', ...(!careful && { look: 'main' as const }) }
     ]
   } else if (question) {
     head = question.question
@@ -270,20 +279,21 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const onKey = (e: KeyboardEvent): void => {
     // W649: the field is text; a digit typed in it is a word, never an option.
     if (busy || e.target instanceof HTMLInputElement) return
-    const named = e.key === 'Escape' ? buttons.find((b) => b.key === 'Esc') : undefined
+    const named = buttons.find((b) => b.key && b.key === (e.key === 'Escape' ? 'Esc' : e.key))
     if (named) {
       e.preventDefault()
       return press(named.choice)
     }
     const n = Number(e.key)
     if (!Number.isInteger(n) || n < 1 || n > buttons.length + (canOther ? 1 : 0)) return
-    if (n <= buttons.length && buttons[n - 1]!.key) return
+    if (n <= buttons.length && buttons[n - 1]!.key !== undefined) return
     e.preventDefault()
     if (n > buttons.length) return write()
     press(buttons[n - 1]!.choice)
   }
 
   const stop = question ? wait.stop : undefined
+  const note = permissionNote(t, wait.judged)
 
   return (
     <>
@@ -309,9 +319,9 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
             )}
           </div>
         )}
-        <p className="ask-q">{head}</p>
+        {wait.kind === 'permission' ? <Permission key={wait.permission?.summary} wait={wait} copy={copy} /> : <p className="ask-q">{head}</p>}
         {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
-        <div className={drawn.length > 0 && widest <= SIDE_BY_SIDE ? 'ask-cmp' : question ? 'ask-opts' : 'ask-acts'} style={{ '--w': widest } as CSSProperties}>
+        <div className={drawn.length > 0 && widest <= SIDE_BY_SIDE ? 'ask-cmp' : question ? 'ask-opts' : wait.kind === 'permission' ? 'ask-acts perm-acts' : 'ask-acts'} style={{ '--w': widest } as CSSProperties}>
           <div className="ask-list">
             {buttons.map((b, i) => {
               const mine = chosen === JSON.stringify(b.choice)
@@ -320,13 +330,13 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
                 <button
                   key={i}
                   type="button"
-                  className={`ask-opt${b.recommended ? ' rec' : ''}${mine ? ' picked' : chosen ? ' faded' : ''}`}
+                  className={`ask-opt${b.recommended ? ' rec' : ''}${b.look ? ` ${b.look}` : ''}${mine ? ' picked' : chosen ? ' faded' : ''}`}
                   disabled={busy}
                   aria-label={b.label}
                   aria-describedby={[b.recommended && `${id}-${i}-rec`, b.description && `${id}-${i}-about`, look && `${id}-${i}-look`].filter(Boolean).join(' ') || undefined}
                   onClick={() => press(b.choice)}
                 >
-                  <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>
+                  {(mine || b.key !== '') && <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>}
                   <span className="ask-text">
                     <span className="ask-label">{b.label}</span>
                     {b.recommended && <span className="ask-rec" id={`${id}-${i}-rec`}>{t('Recommended')}</span>}
@@ -363,6 +373,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
             <p className="ask-note">{t('Answer in writing below')}</p>
           </>
         )}
+        {note && <p className="ask-note">{note}</p>}
         {wait.idle && <p className="ask-note">{t('It has been waiting for you a while')}</p>}
         {sending && <span className="quick-sent">{t('Sending…')}</span>}
         {result?.text && result.sent && <span className="quick-sent">{result.text}</span>}

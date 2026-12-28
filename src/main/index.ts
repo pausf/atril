@@ -11,6 +11,7 @@ import { serveCode } from './code'
 import { serveBack } from './checkpoint'
 import { createCost } from './cost'
 import { readHistory } from './history'
+import { serveAnswers } from './answers'
 import { serveSpend } from './spend'
 import { startAutomations } from './automations-start'
 import { startBots } from './bots'
@@ -27,7 +28,7 @@ import { smallPicture } from './small-picture'
 import { createQaDone, qaBug } from './qa-report'
 import { runFix } from './qa-fix'
 import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './notices'
-import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent, compactAgent } from './status'
+import { agentState, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
 import { readDocs, saveDoc } from './flow/document'
@@ -67,7 +68,7 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { serveJira } from './flow/comment'
-import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
+import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, StartIssue, StartRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { servePlaces } from './jira/place'
@@ -1012,9 +1013,7 @@ app.whenReady().then(async () => {
     const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)
     return ws ? waitWithStop(ws, run) : null
   })
-  ipcMain.handle('atril:status:compose', (_e, id: unknown, text: unknown) => composeAgent(String(id), typeof text === 'string' ? text : '', run))
-  // answerAgent checks the shape itself: the window's value is never trusted. W339: ok only once the answer landed.
-  ipcMain.handle('atril:status:answer', (_e, id: unknown, choice: unknown) => answerLanded(String(id), choice as QuickChoice, run))
+  serveAnswers(ipcMain, run)
   // The mark is not watched: refresh at once so the row says «en pausa» without waiting for the poll.
   const paused = async (r: Promise<QuickAnswer>): Promise<QuickAnswer> => r.finally(() => void status.refresh())
   ipcMain.handle('atril:status:pause', (_e, id: unknown) => paused(pauseAgent(String(id), run)))

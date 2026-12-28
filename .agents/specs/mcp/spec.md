@@ -18,6 +18,10 @@ Another AI of the person's, or a robot, uses Atril from outside: what Atril does
 - When it wants to merge or to comment, Atril shows me what and with which words; it happens when I say yes, and not before.
 - With the second switch off it can only look, as before.
 
+### What a permission does (permission-facts, 28 dic 2026)
+
+- Another AI knows what is asked for and what is no longer asked.
+
 ## Scope boundaries
 
 ### Another AI uses Atril (mcp-door, 27 dic 2026)
@@ -31,6 +35,10 @@ Out: whatever changes something (next change); getting in from another device; t
 In: a tool for each channel of `ACTS_NEXT`; the second switch; the leave, its band and its notice.
 
 Out: always-allow; leave from the phone or from the Mac's notice itself; choosing the tools one by one; saving tokens from outside; handing over files' bytes.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- In: reading and taking back. Out: saying «always», which is for the person.
 
 ## Constraints
 
@@ -49,6 +57,10 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 - What the band calls a thing comes from Atril, never from who asks: names and titles are read, not taken from the arguments.
 - Nothing of what a tool brings is drawn as anything but text.
 - No Claude call that the same button of the window would not make.
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- Who asks from outside never decides what is safe: main judges again.
 
 ## Prior decisions
 
@@ -117,6 +129,10 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 - Q: which need leave? → A: the list is MC14's, by name (assumed)
 - Q: the same call twice? → A: while the first waits, the same tool with the same arguments is the same request (assumed)
 - Q: files' bytes (`chat:give`)? → A: left out: a path in the message tells the agent the same (assumed)
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- One file of rules for all.
 
 ## Task breakdown
 
@@ -187,3 +203,8 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 - **MC23** While an agent waits for a permission or an answer, nothing another AI says through a tool that needs no leave shall choose for the person: to go on shall be refused, what `fix_checks`, `fix_thread` and `fix_lines` send shall go as W1572 says, and a test asked again shall be refused while the tests' agent shows a prompt.
   Proof: src/main/status-free-text.test.ts nothing Atril types chooses for the person
   Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
+
+### What a permission does (permission-facts, 28 dic 2026)
+
+- **MC24** Another AI shall read the verdict and the facts in `work_question`; `allow_agent` shall go on allowing once and asking for leave, and saying «always» shall be left out, with why: it is for the person to stop being asked. `list_allowed` and `ask_again` shall read and take out what is kept.
+  Proof: src/main/mcp/tools.test.ts what is always allowed is read and taken back from outside

@@ -6,9 +6,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentWait, QuickAnswer } from '../../preload/api'
+import { judgeTool } from '../../../resources/permission.mjs'
 import { AgentCard } from './AgentCard'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { Icon, type IconName } from './Icon'
 import { NavigationContext } from '../settings/navigation'
 
 // The terminal under the strip: jsdom cannot run xterm.
@@ -44,6 +46,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** Which of these is drawn there. */
+const sign = (at: Element): string | undefined => {
+  const has = at.querySelector('svg')?.innerHTML
+  return (['check', 'warning', 'shield', 'a-edit'] as IconName[]).find((name) => {
+    const { container, unmount } = render(createElement(Icon, { name }))
+    const same = container.querySelector('svg')!.innerHTML === has
+    unmount()
+    return same
+  })
+}
 const card = (): HTMLElement => screen.getByRole('group')
 const buttons = (): string[] => within(card()).queryAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '')
 
@@ -84,7 +96,7 @@ describe('agent card', () => {
     cleanup()
     wait = { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false }
     render(createElement(AgentCard, { workspaceId: 'w3', activityAt: 1 }))
-    await screen.findByText('Quiere ejecutar ls')
+    await screen.findByText('Quiere ejecutar un comando')
     card().focus()
     answer.mockClear()
     await user.keyboard('2')
@@ -93,7 +105,7 @@ describe('agent card', () => {
     expect(answer).toHaveBeenLastCalledWith('w3', { deny: true })
     cleanup()
     render(createElement(AgentCard, { workspaceId: 'w4', activityAt: 1 }))
-    await screen.findByText('Quiere ejecutar ls')
+    await screen.findByText('Quiere ejecutar un comando')
     card().focus()
     await user.keyboard('1')
     expect(answer).toHaveBeenLastCalledWith('w4', { allow: true })
@@ -114,7 +126,7 @@ describe('agent card', () => {
       if (!el) throw new Error('no strip')
       return el
     })
-    await within(strip).findByText('Quiere ejecutar ls')
+    await within(strip).findByText('Quiere ejecutar un comando')
     await user.click(within(strip).getByRole('button', { name: 'Permitir' }))
     expect(api.statusApi.answer).toHaveBeenLastCalledWith('aaaaaaa1', { allow: true })
   })
@@ -193,7 +205,7 @@ describe('agent card', () => {
     await waitFor(() => expect(uno.hidden).toBe(true))
     await user.click(line('PF-3')!)
     await waitFor(() => expect(uno.hidden).toBe(false))
-    await waitFor(() => expect(document.querySelector('.term-ask')?.textContent).toContain('Quiere ejecutar ls'))
+    await waitFor(() => expect(document.querySelector('.term-ask')?.textContent).toContain('Quiere ejecutar un comando'))
     expect(item('PF-3').querySelector('.ws-row')?.getAttribute('aria-pressed')).toBe('true')
   })
 
@@ -286,10 +298,11 @@ describe('agent card', () => {
     const perm = (permission?: AgentWait['permission']): AgentWait => ({ kind: 'permission', questions: [], next: 0, ...(permission && { permission }), idle: false })
     wait = perm({ tool: 'Bash', summary: 'git push origin <b>main</b>' })
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
-    await screen.findByText('Quiere ejecutar git push origin <b>main</b>')
-    expect(buttons()).toEqual(['Permitir', 'Denegar'])
+    await screen.findByText('Quiere ejecutar un comando')
+    expect(screen.getByText('git push origin <b>main</b>')).toBeTruthy()
+    expect(buttons()).toEqual(['Copiar', 'Denegar', 'Permitir'])
     // W201: the keys shown are Claude Code's own: 1 allows, Esc denies.
-    expect([...card().querySelectorAll('.ask-opt kbd')].map((k) => k.textContent)).toEqual(['1', 'Esc'])
+    expect([...card().querySelectorAll('.ask-opt kbd')].map((k) => k.textContent)).toEqual(['Esc', '1'])
     await user.click(screen.getByRole('button', { name: 'Permitir' }))
     expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
     cleanup()
@@ -302,7 +315,153 @@ describe('agent card', () => {
     wait = perm()
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
     expect(await screen.findByText('Quiere permiso para seguir')).toBeTruthy()
-    expect(buttons()).toEqual(['Permitir', 'Denegar'])
+    expect(buttons()).toEqual(['Denegar', 'Permitir'])
+  })
+
+  it('a permission says what it does and how safe it looks', async () => {
+    const user = userEvent.setup()
+    const show = async (tool: string, summary: string, idle = false): Promise<void> => {
+      cleanup()
+      const judged = judgeTool(tool, summary)
+      wait = { kind: 'permission', questions: [], next: 0, permission: { tool, summary }, ...(judged && { judged }), idle }
+      render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+      await screen.findByRole('button', { name: 'Denegar' })
+    }
+    const title = (): (string | null)[] => {
+      const p = card().querySelector('.perm-title')!
+      return [p.textContent, p.className, String(sign(p))]
+    }
+    const facts = (): string[] => [...card().querySelectorAll('.perm-facts li')].map((li) => `${sign(li)} ${li.className}: ${li.textContent}`)
+    const notes = (): (string | null)[] => [...card().querySelectorAll('.ask-note')].map((p) => p.textContent)
+    const acts = (): string[] => [...card().querySelectorAll('.ask-opt')].map((b) => `${b.querySelector('kbd')?.textContent ?? '-'} ${b.getAttribute('aria-label')}${b.classList.contains('main') ? ' in colour' : ''}`)
+
+    await show('Bash', 'pnpm test --run --coverage')
+    expect(title()).toEqual(['Parece seguro', 'perm-title safe', 'shield'])
+    expect(facts()).toEqual(['check good: No debería cambiar tu código', 'check good: No debería salir a internet', 'a-edit neutral: Escribe en la carpeta de cobertura'])
+    expect(acts()).toEqual(['Esc Denegar', '- Permitir siempre', '1 Permitir in colour'])
+    expect(notes()).toEqual(['«Siempre» vale para «pnpm test» y solo en este trabajo.'])
+    // No key gives it: 2 and 3 do nothing, 1 allows and Escape denies.
+    card().focus()
+    await user.keyboard('23')
+    expect(answer).not.toHaveBeenCalled()
+    await user.keyboard('1')
+    expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
+    await show('Bash', 'pnpm test --run --coverage')
+    card().focus()
+    await user.keyboard('{Escape}')
+    expect(answer).toHaveBeenLastCalledWith('w1', { deny: true })
+    // Always, with which command; one that was not kept says why.
+    await show('Bash', 'pnpm test --run --coverage')
+    answer.mockResolvedValueOnce({ error: 'No he podido guardarlo' })
+    await user.click(screen.getByRole('button', { name: 'Permitir siempre' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { always: 'pnpm test --run --coverage' })
+    expect((await screen.findByRole('alert')).textContent).toContain('No he podido guardarlo')
+
+    // What cannot be undone: this time, never in colour, and never always.
+    await show('Bash', 'git push --force origin main')
+    expect(title()).toEqual(['Cuidado', 'perm-title careful', 'warning'])
+    expect(facts()).toEqual(['warning bad: Sale a internet: sube tus commits', 'warning bad: Sobrescribe lo que hay allí, y no se puede deshacer'])
+    expect(acts()).toEqual(['Esc Denegar', '1 Permitir esta vez'])
+    expect(notes()).toEqual(['Este se pregunta siempre.'])
+    await user.click(screen.getByRole('button', { name: 'Permitir esta vez' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
+
+    // What Atril does not know, it says.
+    await show('Bash', 'make all')
+    expect([title(), facts(), notes()]).toEqual([['Quiere ejecutar un comando', 'perm-title', 'undefined'], [], []])
+    expect(screen.getByText('Atril no conoce este comando')).toBeTruthy()
+    expect(card().querySelector('.perm-facts')).toBeNull()
+    expect(card().querySelector('.ask-list')!.parentElement!.className).toBe('ask-acts perm-acts')
+    expect(acts()).toEqual(['Esc Denegar', '1 Permitir in colour'])
+    await show('Bash', 'npm i')
+    expect(facts()).toEqual(['a-edit neutral: Sale a internet'])
+    expect(screen.queryByText('Atril no conoce este comando')).toBeNull()
+    await show('Edit', '/r/src/cart.ts')
+    expect([title()[0], facts()]).toEqual(['Quiere usar Edit', ['a-edit neutral: Cambia cart.ts']])
+    expect(screen.queryByText('Atril no conoce este comando')).toBeNull()
+
+    // The whole command, line by line, and copied as it is.
+    const long = 'cat a \\\n  | sort # both\nls'
+    await show('Bash', long, true)
+    expect(card().querySelector('.perm-cmd pre')!.textContent).toBe(long)
+    const write = vi.spyOn(navigator.clipboard, 'writeText')
+    await user.click(screen.getByRole('button', { name: 'Copiar' }))
+    expect(write).toHaveBeenLastCalledWith(long)
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy()
+    write.mockRejectedValueOnce(new Error('no'))
+    await user.click(screen.getByRole('button', { name: 'Copiado' }))
+    expect(await screen.findByRole('button', { name: 'No se ha copiado' })).toBeTruthy()
+    expect(notes()).toEqual(['Lleva un rato esperándote'])
+  })
+
+  it('the card looks again only when there is news of its work', async () => {
+    const user = userEvent.setup()
+    const asked = vi.fn<(id: string) => Promise<AgentWait | null>>(async () => wait)
+    const api = mockApi({}, undefined, { status: { wait: asked, answer } })
+    wait = { kind: 'turn-end', questions: [], next: 0, idle: false }
+    const el = (workspaceId: string, activityAt = 1) => createElement(AgentCard, { workspaceId, activityAt })
+    const { rerender } = render(el('w1'))
+    await screen.findByRole('button', { name: 'Sigue' })
+    expect(card().querySelector('.ask-list')!.parentElement!.className).toBe('ask-acts')
+    const looks = async (does: () => void): Promise<string[]> => {
+      asked.mockClear()
+      await act(async () => does())
+      return asked.mock.calls.map(([id]) => id)
+    }
+    for (const [mine, other] of [['w1', 'w2'], ['w2', 'w1']] as const) {
+      await act(async () => rerender(el(mine)))
+      for (const tell of [(id: string) => api.pushActivity(id, []), (id: string) => api.pushState(id, 'needs-you')]) {
+        expect(await looks(() => tell(other))).toEqual([])
+        // Each time, and not only the first.
+        for (let i = 0; i < 3; i++) expect(await looks(() => tell(mine))).toEqual([mine])
+      }
+    }
+
+    // A new line, or the next question of the call, is asked anew.
+    await user.click(screen.getByRole('button', { name: 'Sigue' }))
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+    await act(async () => rerender(el('w2', 2)))
+    expect(screen.queryByText('Enviado')).toBeNull()
+    const questions = [q('¿Uno?', [['A']]), q('¿Dos?', [['B']])]
+    wait = { kind: 'question', questions, next: 0, idle: false }
+    await act(async () => api.pushState('w2', 'needs-you'))
+    answer.mockImplementationOnce(async () => {
+      wait = { kind: 'question', questions, next: 1, idle: false }
+      return { ok: true }
+    })
+    await user.click(screen.getByRole('button', { name: 'A' }))
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'B' })).disabled).toBe(false)
+    expect(screen.queryByText('Enviado')).toBeNull()
+  })
+
+  it('several permissions at once do not show the wrong one', async () => {
+    const user = userEvent.setup()
+    const one: AgentWait = { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'pnpm test' }, judged: judgeTool('Bash', 'pnpm test')!, idle: false }
+    const several: AgentWait = { kind: 'permission', questions: [], next: 0, several: true, idle: false }
+    const api = mockApi({}, undefined, { status: { wait: vi.fn(async () => wait), answer } })
+    wait = one
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('pnpm test')
+    // The second one comes in the same second, so its line has the same time.
+    wait = several
+    act(() => api.pushActivity('w2', []))
+    act(() => api.pushActivity('w1', []))
+    expect(await screen.findByText('Pide varios permisos a la vez: en el terminal se ve cuál va primero')).toBeTruthy()
+    expect(screen.queryByText('pnpm test')).toBeNull()
+    expect(card().querySelector('.perm-facts, .perm-cmd, .ask-note')).toBeNull()
+    expect(buttons()).toEqual(['Denegar', 'Permitir'])
+    await user.click(screen.getByRole('button', { name: 'Permitir' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+    // The other one ends, and it has no line for it: only the state says it.
+    wait = { ...one, since: 9 }
+    act(() => api.pushState('w2', 'needs-you'))
+    expect(screen.queryByText('pnpm test')).toBeNull()
+    act(() => api.pushState('w1', 'needs-you'))
+    expect(await screen.findByText('pnpm test')).toBeTruthy()
+    // It is asked anew: what was given to the one before is not given to it.
+    expect(screen.queryByText('Enviado')).toBeNull()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Permitir' }).disabled).toBe(false)
   })
 
   it('the card says sending until the answer lands and offers to send again', async () => {
@@ -312,12 +471,12 @@ describe('agent card', () => {
     answer.mockImplementation(() => new Promise<QuickAnswer>((done) => replies.push(done)))
     wait = { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'gh pr create' }, idle: false }
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
-    await screen.findByText('Quiere ejecutar gh pr create')
+    await screen.findByText('gh pr create')
 
     await user.click(screen.getByRole('button', { name: 'Permitir' }))
     expect(await screen.findByText('Enviando…')).toBeTruthy()
     expect(screen.queryByText('Enviado')).toBeNull()
-    expect(within(card()).getAllByRole('button').every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+    expect([...card().querySelectorAll<HTMLButtonElement>('.ask-opt')].every((b) => b.disabled)).toBe(true)
     card().focus()
     await user.keyboard('1')
     expect(answer).toHaveBeenCalledTimes(1)
@@ -514,7 +673,7 @@ describe('agent card', () => {
     // W646: a multiSelect, a permission, a turn end and a question in prose have no Other…, and the keys are as before.
     const cases: [string, AgentWait, string[]][] = [
       ['¿Cuáles?', { kind: 'question', questions: [q('¿Cuáles?', [['A'], ['B']], true)], next: 0, idle: false }, []],
-      ['Quiere ejecutar ls', { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false }, ['Permitir', 'Denegar']],
+      ['Quiere ejecutar un comando', { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false }, ['Copiar', 'Denegar', 'Permitir']],
       ['Ha terminado: listo.', { kind: 'turn-end', text: 'Claude dice: listo.', questions: [], next: 0, idle: false }, ['Sigue']],
       ['¿Hago push?', { kind: 'question', text: 'Te pregunta: ¿Hago push?', questions: [{ question: '¿Hago push?', header: '', options: [], multiSelect: false }], next: 0, idle: false }, []]
     ]
@@ -534,7 +693,7 @@ describe('agent card', () => {
     // On a permission 1 still allows, 2 sends nothing and Escape denies (W76).
     wait = cases[1]![1]
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
-    await screen.findByText('Quiere ejecutar ls')
+    await screen.findByText('Quiere ejecutar un comando')
     card().focus()
     await user.keyboard('2')
     expect(answer).not.toHaveBeenCalled()

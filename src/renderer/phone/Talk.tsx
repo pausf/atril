@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon'
 import { runsWords } from '../effort'
 import { useT } from '../ui'
 import { Answer, Changed } from './Answer'
+import { copied } from './copied'
 import { MacContext, refusal, useFollowed } from './mac'
 import { useDraft, useGoing, useStill, useWhy } from './screen'
 
@@ -147,26 +148,6 @@ function joined(was: ChatPage | null, last: ChatPage): ChatPage {
   const ids = new Set(last.messages.map((m) => m.id))
   const from = was.messages.findIndex((m) => ids.has(m.id))
   return from < 1 ? last : { ...was, messages: [...was.messages.slice(0, from), ...last.messages] }
-}
-
-/** PH61: over plain http the page has no clipboard, but what is selected can be copied. */
-async function copied(text: string): Promise<boolean> {
-  const was = document.activeElement as HTMLElement
-  const field = document.createElement('textarea')
-  field.value = text
-  field.readOnly = true
-  field.className = 'ph-only'
-  document.body.append(field)
-  field.focus({ preventScroll: true })
-  field.select()
-  try {
-    return document.execCommand('copy')
-  } catch {
-    return false
-  } finally {
-    field.remove()
-    was.focus()
-  }
 }
 
 const Message = memo(

@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, ChatMessage, ChatPage } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
+import { judge } from '../../../resources/permission.mjs'
 import { ask, type Key, type Said } from './ask'
 import { Phone } from './Phone'
 
@@ -136,7 +137,7 @@ it('what waits goes first', async () => {
   expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['shop-web · terminado · listo', 'shop-web', 'shop-web', 'shop-web · parado', 'mail'])
   expect(titles('Work old')).toEqual(['Work old1 de 2'])
   expect(titles('Trabajos')).toEqual(['Work donehace 50 min', 'Work fastahora', 'Work runhace 9 min', 'Work gonehace 3 min', 'Work idlehace 1 h'])
-  expect(screen.getByText('Quiere usar Bash')).toBeTruthy()
+  expect(screen.getByText('Quiere ejecutar un comando')).toBeTruthy()
   expect(screen.getByText('npm i').tagName).toBe('PRE')
   expect(screen.getByText('Edits cart.ts').tagName).toBe('P')
   expect(screen.getByText('shop-web · parado')).toBeTruthy()
@@ -427,7 +428,7 @@ it('a question is answered from the list', async () => {
   mac['now'] = waiting(may)
   await boot()
   expect(screen.getByText(/npm test/).textContent).toBe('npm i\nnpm test')
-  expect(buttons()).toEqual(['Denegar', 'Permitir'])
+  expect(buttons()).toEqual(['Copiar', 'Permitir', 'Denegar'])
   await press('Permitir')
   expect(calls('answer').at(-1)).toEqual(['a', may, { allow: true }])
   cleanup()
@@ -452,6 +453,51 @@ it('a question is answered from the list', async () => {
   mac['now'] = now(work('a', { state: 'needs-you' }))
   await boot()
   expect(buttons()).toEqual([])
+})
+
+it('a permission says on the phone what it does', async () => {
+  mac['answer'] = { ok: { ok: true } }
+  const asks = (summary: string, over: Partial<AgentWait> = {}) => wait({ kind: 'permission', since: ago(1), permission: { tool: 'Bash', summary }, judged: judge(summary), ...over })
+  const show = async (w: AgentWait) => {
+    cleanup()
+    mac['now'] = waiting(w)
+    await boot()
+  }
+  const facts = () => [...document.querySelectorAll('.perm-facts li')].map((li) => `${li.className}: ${li.textContent}`)
+  const main = () => [...document.querySelectorAll('.ph-b.main')].map((b) => b.textContent)
+  const under = () => [...document.querySelectorAll('.ph-two .ph-b')].map((b) => b.textContent)
+
+  const safe = asks('pnpm test --run')
+  await show(safe)
+  expect(screen.getByText('Parece seguro').className).toBe('perm-title safe')
+  expect(facts()).toEqual(['good: No debería cambiar tu código', 'good: No debería salir a internet'])
+  expect([buttons(), main(), under()]).toEqual([['Copiar', 'Permitir', 'Denegar', 'Permitir siempre'], ['Permitir'], ['Denegar', 'Permitir siempre']])
+  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.').className).toBe('perm-note')
+  await press('Permitir siempre')
+  expect(calls('answer').at(-1)).toEqual(['a', safe, { always: 'pnpm test --run' }])
+  await show(safe)
+  await press('Permitir')
+  expect(calls('answer').at(-1)![2]).toEqual({ allow: true })
+
+  await show(asks('git push -f'))
+  expect(screen.getByText('Cuidado').className).toBe('perm-title careful')
+  expect(facts()).toEqual(['bad: Sale a internet: sube tus commits', 'bad: Sobrescribe lo que hay allí, y no se puede deshacer'])
+  expect([buttons(), main(), under()]).toEqual([['Copiar', 'Denegar', 'Permitir esta vez'], [], ['Denegar', 'Permitir esta vez']])
+  expect(screen.getByText('Este se pregunta siempre.')).toBeTruthy()
+  await press('Permitir esta vez')
+  expect(calls('answer').at(-1)![2]).toEqual({ allow: true })
+
+  await show(asks('make all'))
+  expect(screen.getByText('Quiere ejecutar un comando')).toBeTruthy()
+  expect(screen.getByText('Atril no conoce este comando')).toBeTruthy()
+  expect(document.querySelector('.perm-note, .perm-facts')).toBeNull()
+  expect([main(), under()]).toEqual([['Permitir'], ['Denegar']])
+
+  // Several at once: nobody knows which, so it is not for the phone.
+  await show(wait({ kind: 'permission', several: true }))
+  expect(screen.getByText('Quiere permiso para seguir')).toBeTruthy()
+  expect(screen.getByText(/míralo en tu Mac para permitirlo/)).toBeTruthy()
+  expect(buttons()).toEqual(['Denegar'])
 })
 
 it("the person's own words say they are on their way", async () => {

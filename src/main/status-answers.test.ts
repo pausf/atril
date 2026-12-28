@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
@@ -238,6 +238,86 @@ describe('answers', () => {
     }
     expect(sent).toEqual([])
   }, 30_000)
+
+  it('always is kept for this work, and only for what looks safe', async () => {
+    const { answerAgent, answerLanded, waitOf } = await import('./status')
+    const { allowed, askAgain } = await import('./allowed')
+    const a = await open(['cat'], 'feat/al')
+    const { run, sent } = await spied()
+    const kept = join(home, 'allowed', a.session)
+    const ask = (summary: string | undefined, tool = 'Bash', more: object = {}) => wait(a.session, { kind: 'permission', permission: { tool, ...(summary && { summary }) }, ...more })
+    const ASKED = { error: 'Este se pregunta siempre: puedes permitirlo solo esta vez.' }
+
+    // Nothing kept yet: there is nothing to take back, and nothing is written.
+    expect(await askAgain(a.id, 'pnpm test')).toEqual({ ok: true })
+    expect(existsSync(kept)).toBe(false)
+    // A permission with no tool says nothing of it, and one left from before is not a question's.
+    wait(a.session, { kind: 'permission', permission: { summary: 'ls' } })
+    expect(await waitOf(a.session)).not.toHaveProperty('permission')
+    wait(a.session, { kind: 'question', questions: [q('¿?', ['A'])], permission: { tool: 'Bash', summary: 'ls' } })
+    expect(await waitOf(a.session)).not.toHaveProperty('permission')
+    // The card gets what it does, judged here.
+    ask('pnpm run test --run')
+    expect(await waitOf(a.session)).toMatchObject({ permission: { tool: 'Bash', summary: 'pnpm run test --run' }, judged: { verdict: 'safe', kind: 'pnpm test' } })
+    expect(await allowed(a.id)).toEqual([])
+    expect(await answerAgent(a.id, { always: 'pnpm run test --run' }, run)).toEqual({ ok: true })
+    expect(sent.map((x) => x.at(-1))).toEqual(['1', 'Enter'])
+    expect(readFileSync(kept, 'utf8')).toBe('pnpm test\n')
+    // Once each, in their order.
+    for (const command of ['git diff --stat', 'pnpm test']) {
+      ask(command)
+      expect(await answerAgent(a.id, { always: command }, run)).toEqual({ ok: true })
+    }
+    expect(await allowed(a.id)).toEqual(['pnpm test', 'git diff'])
+
+    // Anything else is neither kept nor allowed.
+    sent.length = 0
+    for (const [summary, tool, more] of [['git push'], ['pnpm lint; ls'], ['ls'], ['/x/pnpm lint', 'Edit'], ['pnpm lint', 'WebFetch'], [undefined], ['pnpm lint', 'Bash', { several: true }]] as [string | undefined, string?, object?][]) {
+      ask(summary, tool, more)
+      expect(await answerAgent(a.id, { always: summary ?? 'pnpm lint' }, run), String(summary)).toEqual(ASKED)
+    }
+    // Another command than the one it waits for, or no permission at all.
+    ask('pnpm lint')
+    expect(await answerAgent(a.id, { always: 'pnpm typecheck' }, run)).toEqual(NOT_WAITING)
+    wait(a.session, { kind: 'question', questions: [q('¿?', ['A'])] })
+    expect(await answerAgent(a.id, { always: 'pnpm lint' }, run)).toEqual(NOT_WAITING)
+    for (const choice of [{ always: true }, { always: 1 }, { always: 'pnpm lint', allow: true }, { always: undefined }]) expect(await answerAgent(a.id, choice as never, run)).toEqual(NO_OPTION)
+    expect(await answerAgent('nobody', { always: 'pnpm lint' }, run)).toHaveProperty('error')
+    // It cannot be kept: it says so and allows nothing.
+    ask('pnpm lint')
+    chmodSync(kept, 0o400)
+    expect(await answerAgent(a.id, { always: 'pnpm lint' }, run)).toEqual({ error: 'No he podido guardarlo en la carpeta de Atril, así que no he permitido nada. Puedes permitirlo solo esta vez.' })
+    expect(await askAgain(a.id, 'git diff')).toEqual({ error: 'No he podido quitarlo de la carpeta de Atril: se sigue permitiendo solo.' })
+    chmodSync(kept, 0o600)
+    expect(sent).toEqual([])
+    expect(await allowed(a.id)).toEqual(['pnpm test', 'git diff'])
+
+    // Landed, it reads as working at once, like «Allow».
+    ask('pnpm lint', 'Bash', { at: 9 })
+    expect(await answerLanded(a.id, { always: 'pnpm lint' }, run, FAST)).toEqual({ ok: true })
+    expect(await waitOf(a.session)).toBeNull()
+
+    // Taken back, one at a time; what is not there is not asked for anyway.
+    for (const kind of ['pnpm test', 'pnpm test', 'pnpm']) expect(await askAgain(a.id, kind)).toEqual({ ok: true })
+    expect(await allowed(a.id)).toEqual(['git diff', 'pnpm lint'])
+    expect(await allowed('nobody')).toEqual([])
+    expect(await askAgain('nobody', 'git diff')).toEqual({ ok: true })
+
+    // What the card says of the others.
+    ask('git push')
+    expect((await waitOf(a.session))?.judged?.verdict).toBe('careful')
+    ask('/x/cart.ts', 'Edit')
+    expect((await waitOf(a.session))?.judged?.facts[0]?.with).toEqual({ file: 'cart.ts' })
+    ask(undefined, 'WebFetch')
+    expect(await waitOf(a.session)).not.toHaveProperty('judged')
+    ask('git push', 'Bash', { several: true })
+    const several = await waitOf(a.session)
+    expect(several).toMatchObject({ kind: 'permission', several: true })
+    expect(several).not.toHaveProperty('permission')
+    expect(several).not.toHaveProperty('judged')
+    // Allowed for the one on screen, as ever.
+    expect(await answerAgent(a.id, { allow: true }, run)).toEqual({ ok: true })
+  }, 60_000)
 
   it('entering done adds one done notice', async () => {
     const { createStatus, leftWait } = await import('./status')

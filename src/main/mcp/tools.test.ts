@@ -46,6 +46,22 @@ it('what asks for leave', () => {
   expect(ACTS.flatMap((t) => (t.leave && !ES[t.leave] ? [t.leave] : []))).toEqual([])
 })
 
+it('what is always allowed is read and taken back from outside', () => {
+  const look = (name: string) => LOOKS.find((t) => t.name === name)!
+  expect([look('work_question').channel, look('work_question').say]).toEqual(['atril:status:wait', expect.stringMatching(/permission.*judged/)])
+  expect([look('list_allowed').channel, look('list_allowed').args.map(([n]) => n)]).toEqual(['atril:status:allowed', ['work']])
+  const again = tool('ask_again')
+  // It only makes Atril ask more: no leave.
+  expect([again.channel, again.args.map(([n]) => n), again.leave]).toEqual(['atril:status:askAgain', ['work', 'kind'], undefined])
+  // «Always» is not offered by any way in, and the one that allows says why.
+  expect(tool('allow_agent').say).toMatch(/once.*“Always” is left out: .*person/)
+  const answers = ACTS.filter((t) => t.channel === 'atril:status:answer')
+  expect(answers.map((t) => t.name).sort()).toEqual(['allow_agent', 'answer_question', 'refuse_agent'])
+  expect(JSON.stringify(answers.map((t) => t.args))).not.toMatch(/"always"/)
+  const shapes = (answers.find((t) => t.name === 'answer_question')!.args[1]![1] as unknown as { oneOf: { additionalProperties: boolean }[] }).oneOf
+  expect(shapes.map((s) => s.additionalProperties)).toEqual([false, false, false])
+})
+
 it('nobody starts an agent in auto mode from outside', () => {
   const inside = (k: unknown): [string, Record<string, unknown>][] =>
     typeof k !== 'object' || k === null ? [] : Object.entries(k).flatMap(([name, v]) => [...(typeof v === 'object' && v !== null && !Array.isArray(v) ? [[name, v] as [string, Record<string, unknown>]] : []), ...inside(v)])

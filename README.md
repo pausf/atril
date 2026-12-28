@@ -60,7 +60,7 @@ Each agent is a real Claude Code session in tmux: it goes on if you close Atril,
 
 ## What it does
 
-- **Work.** One row per work with its state in words: working, waiting for you, done. You talk to the agent in a chat that shows its pictures, code and test runs, and open files, pages and code in tabs beside it.
+- **Work.** One row per work with its state in words: working, waiting for you, done. You talk to the agent in a chat that shows its pictures, code and test runs, and open files, pages and code in tabs beside it. Before it runs something that needs your leave, it says what that does.
 - **Tasks and board.** Start from a Jira task, from an idea of your own, or from a project you open from disk, GitHub or GitLab. The board shows every task in four columns.
 - **Merge requests.** GitHub and GitLab together: what waits for you, threads, checks, code, a score of how critical each one is, review drafts, and merging.
 - **QA.** Each work's criteria tried in a browser, an iOS simulator or an Android emulator, with its screenshots.
