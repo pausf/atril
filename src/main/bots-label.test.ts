@@ -27,6 +27,8 @@ it('claude is asked once and only a known icon counts', async () => {
   expect(run).toHaveBeenCalledTimes(1)
   await label('Mira los pods de noche')
   expect(run).toHaveBeenCalledTimes(2)
+  expect(await label('Avísame si falla un pago')).toEqual(PAY)
+  expect(run).toHaveBeenCalledTimes(2)
 
   // Nor while it is being answered.
   const slow = claude()

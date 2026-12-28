@@ -22,7 +22,7 @@ const instruction = (): string =>
 
 /** BT24: Claude's label for a new bot; `null` when it gives none that is of use. */
 export function createLabeller({ run }: { run: Runner }): (text: unknown) => Promise<BotLabel | null> {
-  let last: { text: string; answer: Promise<BotLabel | null> } | undefined
+  const answers = new Map<string, Promise<BotLabel | null>>()
 
   async function work(text: string): Promise<BotLabel | null> {
     const r = await run('claude', oneShot('haiku', schema(), instruction()), { input: text, timeoutMs: CLAUDE_MS, secret: true })
@@ -35,12 +35,14 @@ export function createLabeller({ run }: { run: Runner }): (text: unknown) => Pro
   return async (raw) => {
     const text = typeof raw === 'string' ? raw.trim().slice(0, MOST) : ''
     if (text.length < LEAST || text.includes('\0')) return null
-    if (last?.text !== text) last = { text, answer: work(text) }
-    const mine = last
-    return mine.answer.catch(() => {
-      // It never answered: the person may ask again.
-      if (last === mine) last = undefined
-      return null
-    })
+    const answer =
+      answers.get(text) ??
+      work(text).catch(() => {
+        // It never answered: the person may ask again.
+        answers.delete(text)
+        return null
+      })
+    answers.set(text, answer)
+    return answer
   }
 }

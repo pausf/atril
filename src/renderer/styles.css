@@ -12035,13 +12035,13 @@ button.skct[aria-pressed='true'] {
 .side-bots button[aria-current] {
   background: var(--chip);
 }
-.side-bots button > span {
+.side-bots button > span:has(> b) {
   flex: 1;
   min-width: 0;
   display: grid;
   line-height: 1.3;
 }
-.side-bots button > span > * {
+.side-bots button > span > :is(b, small) {
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -12062,7 +12062,7 @@ button.skct[aria-pressed='true'] {
 }
 .bot-cares .bot-icon {
   flex: none;
-  color: var(--face);
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
 }
 .bot-cares span {
   min-width: 0;
@@ -12582,7 +12582,7 @@ button.skct[aria-pressed='true'] {
   border: 1px solid var(--faint);
   border-radius: 10px;
   background: none;
-  color: var(--face);
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
   cursor: pointer;
 }
 .bot-labels {

@@ -60,7 +60,7 @@ One writes «tell me if a payment fails», presses «Create bot», makes it in O
   Proof: src/renderer/bots/newbot.test.tsx what the person chose is not gone over
 - **BT25** «+» beside «Bots» of the sidebar, and «New bot» of the screen «Bots», shall open a dialog with a face, that a press changes for another, its name, what it is wanted to do, label and icon. «Create bot», off without a name or without what to do, shall make main keep it as the one that waits, copy what it has to do, open OpenBot and show what is left: «Create it in OpenBot with this name», with the name and «Copy», and «paste its instructions: they are copied», and «Let Atril in», with where, «Open OpenBot» and «Forget it». Without OpenBot installed, «New bot» shall not be there and the screen shall be BT9's. With one already waiting, «+» shall show that one.
   Proof: src/renderer/bots/newbot.test.tsx a bot is asked for and what is left is said
-- **BT26** Main shall keep the id of every bot it has met. While one waits, when a look (BT4) finds one never met before with that name, whatever its capitals and spaces around, main shall give it the face, the label and the icon, write the instructions only if it has none, stop waiting, and leave one notice «{name} is ready»; what OpenBot refuses shall be said in it and the rest shall stay done. Never met but with another name, the one that waits shall ask «Is it {name}?», with «Yes», that does the same and sends its name, and «No», that is remembered for that bot. A bot already met shall never be touched. Looks shall be every 5 s while one waits, for an hour at most, then as usual. It shall survive closing Atril.
+- **BT26** Main shall keep the id of every bot it has met. While one waits, when a look (BT4) finds one never met before with that name, whatever its capitals and spaces around, main shall give it the face, the label and the icon, write the instructions only if it has none, stop waiting, and leave one notice «{name} is ready»; what OpenBot refuses shall be said in it and the rest shall stay done, and the instructions shall be kept and tried again at each look until OpenBot has them, or some of its own. Never met but with another name, the one that waits shall ask «Is it {name}?», with «Yes», that does the same and sends its name, and «No», that is remembered for that bot. A bot already met shall never be touched. Looks shall be every 5 s while one waits, for an hour at most, then as usual. It shall survive closing Atril.
   Proof: src/main/bots.test.ts the new bot is recognised and dressed, once
   Proof: src/main/bots.test.ts what it already had is not gone over, nor a bot that was there
 - **BT11** (amended) While there are bots, one waits to be made (BT25) or OpenBot is installed, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with «+» in its heading and one row for each bot: its icon (BT12), its name, under it what it takes care of with its icon (BT23) when it has any, and, in words, «Te necesita» or «Trabajando…» when so; and at the end the one that waits, with «Not in OpenBot yet», or «Is it this one?» when BT26 asks. A press shall open «Bots» on that bot, from any screen, or on what is left to do for the one that waits, and the row of the one on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; otherwise it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen, with «New bot». The conversation shall be headed by the bot's icon, its name, what it takes care of and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
@@ -101,6 +101,19 @@ Driven with the fake OpenBot, that lets in a new bot half way, light and dark, 9
 ### Complexity deliberately kept
 
 None.
+
+## Review findings
+
+A cold reader, 28 Dec: twelve proofs green, seven findings, all fixed.
+- The instructions were lost when OpenBot failed as they were written, or when Atril closed just then: they are kept until it has them.
+- An icon chosen without a label was thrown away: it brings its own name.
+- The focus left the window when what had it went: it goes back inside, in every dialog.
+- A bot asked about for one could be taken for the next one asked for: whoever is there when it is asked for is met.
+- Claude's word could come before the bot it was for, and be lost: the last one is kept.
+- A text asked about, changed and written again was asked about twice: each keeps its answer.
+- A test's name said more than the test did.
+
+Seen in the app: a rule for the words of a row also took the faces, and moved them from their place; and an icon in a dark face's colour could hardly be seen at night.
 
 ## Checklist
 

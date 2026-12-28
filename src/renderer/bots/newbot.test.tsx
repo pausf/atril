@@ -102,7 +102,7 @@ it('what the person chose is not gone over', async () => {
   expect([label().value, screen.queryByRole('alert'), hint()]).toEqual(['Pagos', null, 'Elegir otra vez'])
 })
 
-it('an answer that comes after another was asked for is left behind', async () => {
+it('while claude is choosing it is not asked again', async () => {
   const { user, b } = await form()
   const [one, first] = later<BotLabel | null>()
   const [two, second] = later<BotLabel | null>()
@@ -117,6 +117,25 @@ it('an answer that comes after another was asked for is left behind', async () =
   await user.click(dialog().getByRole('button', { name: 'Elegir otra vez' }))
   await second({ label: 'Pods', icon: 'container' })
   expect(label().value).toBe('Pods')
+})
+
+it('the focus stays in the window when what had it goes', async () => {
+  const { user, onClose, b, to } = await form()
+  await user.type(wish(), 'Una cosa cualquiera')
+  await user.tab()
+  await user.click(dialog().getByRole('button', { name: 'Cambiar el icono' }))
+  dialog().getByRole('button', { name: 'Tienda' }).focus()
+  await user.keyboard('{Enter}')
+  expect(document.activeElement).toBe(dialog().getByRole('button', { name: 'Cambiar el icono' }))
+  b.guess.mockReturnValueOnce(new Promise(() => undefined))
+  dialog().getByRole('button', { name: 'Elegir otra vez' }).focus()
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')))
+  name().focus()
+  to(LYNX)
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')))
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledTimes(1)
 })
 
 it('a face for the new bot is changed by a press', async () => {

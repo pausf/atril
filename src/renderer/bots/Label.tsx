@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import type { Bot } from '../../preload/api'
 import { faceOf, type FaceColour } from '../../preload/bot-faces'
 import { byText, iconFor, iconNames, ICONS, LABEL_MOST, searched, type BotLabel, type OwnLabel } from '../../preload/bot-labels'
@@ -42,6 +42,7 @@ export type Chosen = OwnLabel & { picked?: true }
 export function Label({ shown, chosen, of, colour, note, onChoose }: { shown: BotLabel; chosen: Chosen; of: string; colour: FaceColour; note?: ReactNode; onChoose: (to: Chosen) => void }) {
   const t = useT()
   const id = useId()
+  const opener = useRef<HTMLButtonElement>(null)
   const [typed, setTyped] = useState('')
   const [all, setAll] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -58,7 +59,7 @@ export function Label({ shown, chosen, of, colour, note, onChoose }: { shown: Bo
         {note}
       </div>
       <div className="bot-label-box">
-        <button type="button" className={`face-${colour}`} aria-label={t('Change the icon')} title={t('Change the icon')} aria-expanded={picking} onClick={() => setPicking(!picking)}>
+        <button ref={opener} type="button" className={`face-${colour}`} aria-label={t('Change the icon')} title={t('Change the icon')} aria-expanded={picking} onClick={() => setPicking(!picking)}>
           <LabelIcon icon={shown.icon} size={20} />
         </button>
         <input
@@ -95,6 +96,7 @@ export function Label({ shown, chosen, of, colour, note, onChoose }: { shown: Bo
                 onClick={() => {
                   onChoose({ ...chosen, icon, picked: true })
                   setPicking(false)
+                  opener.current!.focus()
                 }}
               >
                 <LabelIcon icon={icon} size={20} />

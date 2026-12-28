@@ -1416,7 +1416,7 @@ select {
   border: 0;
   border-radius: 14px;
   background: var(--fill);
-  color: var(--face);
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
   touch-action: manipulation;
 }
 .bot-labels {
@@ -1495,7 +1495,7 @@ select {
 }
 .bot-cares .bot-icon {
   flex: none;
-  color: var(--face);
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
 }
 .bot-cares span {
   min-width: 0;

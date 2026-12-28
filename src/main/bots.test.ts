@@ -669,7 +669,7 @@ it('what openbot refuses of the new bot is said, and the rest stays done', async
   await b.create(LYNX)
   lets(f, 'agent-lynx', 'Lince')
   await b.look()
-  const rules = 'No se han escrito sus instrucciones: OpenBot ha dicho que no: no •••'
+  const rules = 'Sus instrucciones aún no están escritas, y Atril seguirá probando: OpenBot ha dicho que no: no •••'
   expect(tell.mock.calls.at(-1)).toEqual([{ id: 'agent-lynx', name: 'Lince' }, `Lince ya está listo. ${rules}`])
   expect(bots(await b.get())[2]!.face).toEqual(LYNX.face)
   await b.create({ ...LYNX, name: 'Vega' })
@@ -677,6 +677,59 @@ it('what openbot refuses of the new bot is said, and the rest stays done', async
   await b.look()
   await b.isNew('agent-x', true)
   expect(tell.mock.calls.at(-1)).toEqual([{ id: 'agent-x', name: 'Equis' }, `Vega ya está listo. No se ha cambiado su nombre: OpenBot ha dicho que no: no •••. ${rules}`])
+})
+
+it('what a new bot has to do is kept until openbot has it', async () => {
+  let no: number | undefined = 500
+  const f = await openbot((url, seen) => (url.endsWith('/instructions') && (seen.at(-1) as { method: string }).method === 'POST' ? no : undefined))
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  expect([await next(b), tell.mock.calls.length]).toEqual([undefined, 1])
+  no = undefined
+  // Another Atril, later: it is written, and nothing more is said.
+  const after = set()
+  await after.b.look()
+  expect([await after.b.instructions('agent-lynx'), after.tell.mock.calls]).toEqual([{ text: LYNX.text }, []])
+  // Once: what comes after is the person's.
+  const written = f.seen.length
+  await after.b.look()
+  expect(f.seen.slice(written).filter((x) => x.method === 'POST')).toEqual([])
+  // One it already had stays, and it is not tried again.
+  no = 500
+  await after.b.create({ ...LYNX, name: 'Vega' })
+  lets(f, 'agent-vega', 'Vega', { text: 'Lo suyo.' })
+  await after.b.look()
+  no = undefined
+  await after.b.look()
+  await after.b.look()
+  expect([await after.b.instructions('agent-vega'), JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).owed]).toEqual([{ text: 'Lo suyo.' }, {}])
+})
+
+it('a bot asked about for one is not taken for the next', async () => {
+  const f = await openbot()
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-x', 'Equis')
+  await b.look()
+  await b.forgetNew()
+  await b.create({ ...LYNX, name: 'Equis' })
+  await b.look()
+  expect([(await next(b))!.name, (await next(b))!.is, tell.mock.calls]).toEqual(['Equis', undefined, []])
+})
+
+it("claude's word that comes just before the bot is not lost", async () => {
+  await openbot()
+  const { b } = set()
+  await b.guessed(LYNX.text, { label: 'Cobros', icon: 'coins' })
+  await b.create({ ...LYNX, text: 'Otra cosa' })
+  expect((await next(b))!.label).toBe('')
+  await b.forgetNew()
+  await b.create(LYNX)
+  expect(await next(b)).toMatchObject({ label: 'Cobros', icon: 'coins' })
 })
 
 it('two noes of openbot read as sentences', async () => {
@@ -687,13 +740,13 @@ it('two noes of openbot read as sentences', async () => {
   lets(f, 'agent-x', 'Equis')
   await b.look()
   await b.isNew('agent-x', true)
-  expect(tell.mock.calls[0]![1]).toBe('Lince ya está listo. No se ha cambiado su nombre: Ese bot ya no deja entrar a Atril. No se han escrito sus instrucciones: Ese bot ya no deja entrar a Atril')
+  expect(tell.mock.calls[0]![1]).toBe('Lince ya está listo. No se ha cambiado su nombre: Ese bot ya no deja entrar a Atril. Sus instrucciones aún no están escritas, y Atril seguirá probando: Ese bot ya no deja entrar a Atril')
 })
 
 it('what claude says later goes to the one that waits', async () => {
   await openbot()
   const { b, changed } = set()
-  await b.guessed(LYNX.text, { label: 'Cobros', icon: 'coins' })
+  await b.guessed('Algo de antes', { label: 'Cobros', icon: 'coins' })
   expect(await next(b)).toBeUndefined()
   await b.create({ ...LYNX, icon: 'bug' })
   changed.mockClear()

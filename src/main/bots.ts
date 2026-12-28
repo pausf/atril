@@ -39,6 +39,8 @@ interface Stored {
   met: string[]
   /** The one that waits to be made in OpenBot. */
   next?: Wanted
+  /** BT26: what each new one has to do, until OpenBot has it. */
+  owed: Record<string, unknown>
 }
 type Wanted = BotDraft & Pick<NextBot, 'face'> & { at: number }
 type Obj = Record<string, unknown>
@@ -63,7 +65,7 @@ class Refused extends Error {
 }
 
 const file = (): string => join(atrilHome(), 'bots.json')
-const nothing = (): Stored => ({ talks: {}, told: [], faces: {}, labels: {}, met: [] })
+const nothing = (): Stored => ({ talks: {}, told: [], faces: {}, labels: {}, met: [], owed: {} })
 const going = (turns: Turn[] | undefined): Turn[] => (turns ?? []).filter((x) => !ENDED.includes(x.state))
 
 /** BT5: a choice with several picks comes as a list written inside its question. */
@@ -130,6 +132,8 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
   let seen: { id: string; name: string; waits: BotWait[] }[] = []
   let why: Exclude<Bots, { state: 'ok' }> | undefined
   let watched = false
+  /** BT24: it may come just before the one it is for. */
+  let lastGuess: { text: string; guess: BotLabel } | undefined
 
   const read = (): Promise<Stored> =>
     (state ??= readFile(file()).then(
@@ -139,7 +143,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
           const [talks, faces] = [obj(s.talks) as Stored['talks'], obj(s.faces)]
           const next = toWanted(s.next, Number(s.next?.at))
           // An older Atril kept none: those it had something of were there.
-          return { talks, told: Array.isArray(s.told) ? s.told : nothing().told, faces, labels: obj(s.labels), met: Array.isArray(s.met) ? s.met : Object.keys({ ...talks, ...faces }), ...(next && { next }) }
+          return { talks, told: Array.isArray(s.told) ? s.told : nothing().told, faces, labels: obj(s.labels), owed: obj(s.owed), met: Array.isArray(s.met) ? s.met : Object.keys({ ...talks, ...faces }), ...(next && { next }) }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
           return nothing()
@@ -231,6 +235,17 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell(n.bot, n.answer ?? standing(t, { state: n.to, ...(n.error && { error: n.error }) })!)
   }
 
+  /** BT26: what a new one has to do, written there; why not, when it is not. */
+  async function pay(id: string, text: unknown): Promise<string> {
+    try {
+      await call(at(id, 'instructions'), { text, expected: '' })
+    } catch (err) {
+      // BT14: it has some of its own, and they stay.
+      if (!(err instanceof Refused && err.status === 409)) return (await said(err)).error
+    }
+    await change((s) => void delete s.owed[id], true)
+    return ''
+  }
   /** BT26: the one that was asked for, as it was asked for; whoever comes first, once. `rename`: it goes by another name there. */
   async function dress(bot: { id: string; name: string }, rename: boolean): Promise<BotResult> {
     const next = await change((s) => {
@@ -241,18 +256,15 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       s.faces[bot.id] = n.face
       // With no word that matches, its name may still say something.
       if (label.label || n.label === '') s.labels[bot.id] = label
+      // On disk until it is written there: it is nowhere else.
+      s.owed[bot.id] = n.text
       delete s.next
       return n
     })
     if (!next) return { error: t('That no longer waits for an answer.') }
-    const tried = (path: string, body: Obj, no: (why: string) => string): Promise<string> =>
-      call(at(bot.id, path), body).then(
-        () => '',
-        // BT14: it has some of its own, and they stay.
-        async (err: unknown) => (path === 'instructions' && err instanceof Refused && err.status === 409 ? '' : no((await said(err)).error))
-      )
-    const name = rename ? await tried('profile', { name: next.name }, (why) => t('Its name was not changed: {why}', { why })) : ''
-    const rules = await tried('instructions', { text: next.text, expected: '' }, (why) => t('Its instructions were not written: {why}', { why }))
+    const name = rename ? await call(at(bot.id, 'profile'), { name: next.name }).then(() => '', async (err: unknown) => t('Its name was not changed: {why}', { why: (await said(err)).error })) : ''
+    const no = await pay(bot.id, next.text)
+    const rules = no && t('Its instructions are not written yet, and Atril goes on trying: {why}', { why: no })
     tell({ id: bot.id, name: rename && !name ? next.name : bot.name }, [t('{name} is ready@@bot', { name: next.name }), name, rules].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. '))
     return { ok: true }
   }
@@ -272,6 +284,8 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       const found = await agents()
       seen = await Promise.all(found.map(async (b) => ({ ...b, waits: waitsOf(await call(at(b.id, 'pending'))) })))
       why = seen.length === 0 ? { state: 'off' } : undefined
+      const { owed } = await read()
+      for (const { id } of seen) if (owed[id]) await pay(id, owed[id])
       await meet()
       const { told } = await read()
       const waiting = seen.flatMap((b) => b.waits.map((w) => ({ b, w })))
@@ -451,8 +465,11 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       if (why?.state === 'missing' && !why.installed) return { error: t('OpenBot is not on this Mac: install it first.') }
       const before = await change((s) => {
         const { next } = s
-        s.next ??= wanted
-        return next
+        if (next) return next
+        s.next = { ...(lastGuess?.text === wanted.text && { guess: lastGuess.guess }), ...wanted }
+        // Whoever is already there is not the one that comes.
+        s.met = [...new Set([...s.met, ...seen.map((b) => b.id)])]
+        return undefined
       })
       return before ? { error: t('“{name}” still waits for you to make it: forget it before you ask for another.', { name: before.name }) } : { ok: true }
     },
@@ -464,7 +481,8 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     },
     /** BT24: what Claude said of a text, for the one that waits with it. */
     guessed: async (text: string, guess: BotLabel): Promise<void> => {
-      if ((await read()).next?.text === text) await change((s) => void (s.next && (s.next.guess = guess)))
+      lastGuess = { text, guess }
+      if ((await read()).next?.text === text) await change((s) => void (s.next?.text === text && (s.next.guess = guess)))
     },
     /** BT26: whether it is the one that waits. */
     isNew: async (botId: unknown, yes: unknown): Promise<BotResult> => {

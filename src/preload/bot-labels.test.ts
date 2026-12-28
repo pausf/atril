@@ -54,4 +54,7 @@ it('what the person chose goes first, then what Claude said', () => {
   expect(filled(es, { label: '' }, guess, 'un pago')).toEqual({ label: '', icon: 'coins' })
   expect(filled(es, { icon: 'bug' }, guess, 'un pago')).toEqual({ label: 'Cobros', icon: 'bug' })
   expect(filled(es, {}, undefined, 'Ada')).toEqual({ label: '', icon: 'bot' })
+  // An icon by itself brings its name, unless the person wants none.
+  expect(filled(es, { icon: 'bug' }, undefined, 'Ada')).toEqual({ label: 'Errores', icon: 'bug' })
+  expect(filled(es, { label: '', icon: 'bug' }, undefined, 'Ada')).toEqual({ label: '', icon: 'bug' })
 })

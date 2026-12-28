@@ -125,7 +125,8 @@ export function labelFor(t: T, text: string): BotLabel | undefined {
 /** What the person chose, then what Claude said, then the words that match. */
 export function filled(t: T, own: OwnLabel, guess: BotLabel | undefined, text: string): BotLabel {
   const rest = guess ?? labelFor(t, text)
-  return { label: own.label ?? rest?.label ?? '', icon: own.icon ?? rest?.icon ?? 'bot' }
+  // An icon by itself says what it is.
+  return { label: own.label ?? rest?.label ?? (own.icon ? iconNames(t)[own.icon]! : ''), icon: own.icon ?? rest?.icon ?? 'bot' }
 }
 
 /** Only a label that fits and an icon there is; without one, that of its words. An empty label is one too: it has neither. */

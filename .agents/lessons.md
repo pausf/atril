@@ -3264,3 +3264,21 @@ Class: blocks · sometimes · sticks
 
 The window is told of a change of state and not of what waits, so a second permission straight after the first left the first command on its card. Driving the app with one wait after another shows it; the time of the wait is what tells one from the next.
 Check: src/main/status.test.ts «a wait that takes the place of another is told»
+
+## 2026-12-28 · bot-new · 6→7
+Class: blocks · rare · sticks
+
+What the person wrote was taken off the disk before the other program had it, so a failure in between lost it. It leaves the disk when the other side has answered.
+Check: src/main/bots.test.ts «what a new bot has to do is kept until openbot has it»
+
+## 2026-12-28 · bot-new · 6→7
+Class: should-fix · always · sticks
+
+A button that goes when it is pressed takes the focus with it, and the window no longer hears Escape. Drive each dialog by keyboard to its end.
+Check: src/renderer/bots/newbot.test.tsx «the focus stays in the window when what had it goes»
+
+## 2026-12-28 · bot-new · 6→7
+Class: should-fix · rare · sticks
+
+One that was asked about for a request was still new for the next. What decides «new» is fixed when the request is made.
+Check: src/main/bots.test.ts «a bot asked about for one is not taken for the next»

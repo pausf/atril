@@ -2795,7 +2795,7 @@ export const ES: Record<string, string> = {
   'AI': 'IA',
   'Other': 'Otro',
   'Its name was not changed: {why}': 'No se ha cambiado su nombre: {why}',
-  'Its instructions were not written: {why}': 'No se han escrito sus instrucciones: {why}',
+  'Its instructions are not written yet, and Atril goes on trying: {why}': 'Sus instrucciones aún no están escritas, y Atril seguirá probando: {why}',
   '{name} is ready@@bot': '{name} ya está listo',
   "The label has {n} characters at most and one of Atril's icons.": 'La etiqueta tiene {n} caracteres como mucho y uno de los iconos de Atril.',
   'Give it a name of {n} characters at most, what you want it to do and, if you like, a label of {label}.': 'Dale un nombre de {n} caracteres como mucho, qué quieres que haga y, si quieres, una etiqueta de {label}.',
