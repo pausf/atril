@@ -144,12 +144,15 @@ function read(r: RunResult, now: number): Pod[] {
   return (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
 }
 
+/** Those of one namespace, for who is already in its turn to ask (P51). */
+export async function podsOf(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+  const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
+  return r.code === 0 ? read(r, now) : wrong(r)
+}
+
 /** P18: those of one namespace, of a cluster already known. */
-export async function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
-  return asked(cluster, run, false, async () => {
-    const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
-    return r.code === 0 ? read(r, now) : wrong(r)
-  })
+export function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+  return asked(cluster, run, false, () => podsOf(cluster, ns, run, now))
 }
 
 export async function pods(cluster: unknown, run: Runner, now = Date.now(), pressed = false): Promise<PodList> {

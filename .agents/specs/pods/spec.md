@@ -47,6 +47,12 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - If it gets stuck, the line says so in red and since when; if I watch it, Atril tells me on the Mac.
 - When it ends, the line says it for a while and goes.
 
+### Logs of a service (pods-logs, 29 dic 2026)
+
+- From a pod I press once and see what fails in the whole service: each error once, how many times, in how many pods and when it was last seen.
+- I write a word and see the lines of every pod that have it, in order, with which pod said each.
+- If something could not be read, or there was more than fits, it says so.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -90,6 +96,12 @@ Out: latency, errors and requests (the cluster does not measure them); the machi
 In: Deployments; going, stuck, paused and just ended; the line in the «Pods» screen; the notice of a stuck one that is watched; an MCP tool.
 
 Out: StatefulSets and DaemonSets, which have no such condition; pausing, resuming or going back; a history of deployments; which version each pod has; Argo Rollouts and other kinds of their own; how long is left.
+
+### Logs of a service (pods-logs, 29 dic 2026)
+
+In: the pods there now of what a pod belongs to (`of`), with what their containers said before their last restart; errors grouped; search by text; an MCP tool.
+
+Out: logs of pods that are gone; following them live; searching several services at once; regular expressions; saving or exporting; asking Claude about a group; hiding what looks like a key, since the screen already shows a pod's lines as they are.
 
 ## Constraints
 
@@ -141,6 +153,12 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
 - One more question to kubectl, `get deployments`, with the limits of the others.
 - Of a Deployment only its name, its namespace, its numbers and that condition leave main; never its template, which can hold keys, nor the condition's message.
 - It is asked only while the screen is looked at, or for a namespace with a watched Deployment.
+- No Claude call.
+
+### Logs of a service (pods-logs, 29 dic 2026)
+
+- Only `kubectl logs` and `get pods`, with the limits of the others; three at a time.
+- Nothing is kept on disk.
 - No Claude call.
 
 ## Prior decisions
@@ -324,6 +342,31 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
 - Q: is there a notice when one ends well? → A: no: the screen says it for 5 minutes; a notice is for what needs you (assumed)
 - Q: and if the new pods are down? → A: the notice of the fall was already sent, and being stuck adds none, not even if it is well again and still stuck; one that falls after being stuck has the notice of its fall too, which says why (assumed, after the cold review)
 - Q: is the new version named? → A: not in the line: «Qué cambió», one press away, already says it (assumed)
+
+### Logs of a service (pods-logs, 29 dic 2026)
+
+- An error is told by its words, not by a format: each service writes in its own (assumed, 2026-12-27). Ceiling: one that says its errors in other words is seen by searching.
+- Ten pods, 2,000 lines of each container and 10,000 in all, the last ones (assumed, 2026-12-27). Ceiling: a service that writes more than that in the time asked; it is said, and a shorter time shows them whole.
+- A Python trace is before its error, not after: its error is grouped without it (assumed, 2026-12-27). Ceiling: searching shows it.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `kubectl logs -l <selector>` | the selector is of the Deployment, that not everybody may read, and a StatefulSet's or a CronJob's is elsewhere |
+| searching in main at each letter | a trip and, without keeping them, a question to the cluster at each letter |
+| Claude groups them | it costs, and what repeats is a matter of counting |
+| the last lines of the detail for all pods | 40 lines do not tell what repeats |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: where is it asked for? → A: in a pod's detail, beside «Lo último que ha dicho», with «Buscar en todo {name}»; it opens in the detail's own place, with «Volver» (assumed)
+- Q: how far back? → A: 15 minutes, an hour or six hours, an hour at first (assumed)
+- Q: what is seen first? → A: the errors, grouped; with no errors, or as soon as something is written in the search, the lines (assumed)
+- Q: when are two errors the same? → A: when they only differ in what changes from one time to another: numbers, dates, identifiers, addresses and the pod's own name; the words between quotes stay, as they usually are the name of what failed (assumed)
+- Q: does each search ask the cluster again? → A: no: it is asked once, and searched here; «Volver a leer» asks again (assumed)
+- Q: and what a pod said before it restarted? → A: also, when one of its containers has restarted: that is usually where the error is (assumed)
+- Q: does it move by itself? → A: no: a text being read does not run away (assumed)
 
 ## Task breakdown
 
@@ -533,3 +576,31 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
   Proof: src/main/podwatch.test.ts deployments are only asked where one is watched
 - **P81** Through MCP, `list_rollouts` shall answer the same, as the tools that look.
   Proof: src/main/mcp/tools.test.ts another AI follows a deployment
+
+### Logs of a service (pods-logs, 29 dic 2026)
+
+- **P82** When the lines of a service are asked for, with its cluster, namespace, `of` and one of 15, 60 or 360 minutes, main shall read the pods of that namespace and, that done, ask three at a time for the lines of the ten newest with that `of`, of all their containers, with their dates, in that time and the last 2,000 of each container; and, of those with a container that has restarted, also what it said before, in the same time and number. A container that cannot be read shall not take the others. All of it is one question to the cluster (P51), that counts as pressed when it comes from the window; it has failed when the pods could not be read or the session has ended, and then no more is asked: that the lines of some pod do not come says nothing of the cluster. Anything else in those four shall be refused with no command run.
+  Proof: src/main/podlogs.test.ts the lines of every pod of a service
+  Proof: src/main/podlogs.test.ts it is one question that a press repeats
+  Proof: src/main/podlogs.test.ts a session that ends stops the rest, and only that is of the cluster
+  Proof: src/preload/index.test.ts reading the lines of a service again is a press
+- **P83** Main shall answer the lines in the order of their dates, each with its date, its pod and its text, with no colour codes and 2,000 characters at most; the last 10,000; how many pods there are and how many were read; whether lines were left out, of one container or of all; and why the ones that failed could not be read, once each reason. What comes with no date is no line, but why there are none. One that has not begun, or has nothing from before, has said nothing: it is no failure. If there were pods and nothing of any could be read, then it shall answer the trouble, as the list does (P7). Ceiling: one test holds a case per clause.
+  Proof: src/main/podlogs.test.ts what a service said in order
+  Proof: src/main/podlogs.test.ts what cannot be read does not take the rest
+  Proof: src/main/podlogs.test.ts what kubectl says in place of the lines is why they are missing
+  Proof: src/main/podlogs.test.ts one that cannot be read now is still told by what it said before
+- **P84** A line that says its level (`level`, `severity`, `lvl` or `levelname`, in JSON or as `level=` among others with an `=` at its beginning) shall count as an error only when that level is error or worse, in words or in the numbers of pino and Monolog. One that does not shall when it has the word `error`, `fatal` or `panic`, or `CRITICAL`, `ALERT` or `EMERGENCY` in capitals, alone and not in a path, or a name with a capital that ends in `Exception` or `Error`; not when it says there are none (`0 errors`, `no error`, `error=0`, `error: null`), which a sentence that begins with those words does not (`error: null value in…`). A line is read whole before it is cut. The lines after it of the same container that begin with a blank or with `Caused by:` shall be its trace, and count as no other error.
+  Proof: src/main/podlogs.test.ts what counts as an error
+- **P85** Main shall group the errors that say the same once the pod's name, dates, identifiers, addresses and numbers are taken out, between quotes too, and answer of each group the last one: what it says (its `msg` or `message` when it is JSON), its text whole and its trace of 30 lines at most; how many times, in how many pods, and when it was first and last seen; the ones that happen most, first, and at the same number the most recent. 50 groups at most, and how many different ones there were.
+  Proof: src/main/podlogs.test.ts the same error is one
+- **P86** In a pod's detail, «Buscar en todo {name}» shall open, in the detail's place, the lines of what it belongs to: the time asked, an hour at first, the box to search and the errors grouped; pressing a group shall unfold its text and its trace. With no errors it shall say so and show the last 500 lines. «Volver», and Escape, shall bring the detail back, that was only hidden, with the focus where it was. Only a person's choice of another pod or cluster, or a notice, shall close it: not a pod that goes or gets well, nor the last one.
+  Proof: src/renderer/pods/logs.test.tsx the errors of a service
+  Proof: src/renderer/pods/logs.test.tsx only a choice closes the search
+  Proof: src/renderer/pods/logs.test.tsx with no errors its lines are shown
+- **P87** While something is written in the box, the lines that have it shall be shown, whatever its case, with what was found marked, each with its time and its pod, the last 500, and how many there are; asking the cluster nothing. Another time, or «Volver a leer», shall ask again, keeping what is written; an answer that comes late, of another time or another pod, shall be ignored.
+  Proof: src/renderer/pods/logs.test.tsx a word is searched in every pod
+- **P88** The screen shall say what is missing: pods not read and why, that there were more lines than those shown, and more errors than those listed; and when nothing could be read, why, with what can be done (P7).
+  Proof: src/renderer/pods/logs.test.tsx what is missing is said
+- **P89** Through MCP, `search_logs` shall answer the same with only the last 200 lines, or the last 200 that have a text; what is missing first, then the groups, then the lines, so that if it is cut (MC5) it is by the lines; as the tools that look.
+  Proof: src/main/mcp/tools.test.ts another AI searches the logs of a service
+  Proof: src/main/podlogs.test.ts another AI gets the last ones that have a text

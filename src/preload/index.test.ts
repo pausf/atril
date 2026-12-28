@@ -50,3 +50,8 @@ it('the conversation crosses with its work, and stops being heard', async () => 
   off()
   expect(bus.removeListener.mock.lastCall).toEqual(['atril:chat:news', listener])
 })
+
+it('reading the lines of a service again is a press', async () => {
+  await atril().pods.logs('shop', 'pay', 'Deployment/api', 60)
+  expect(invoke.mock.lastCall).toEqual(['atril:pods:logs', 'shop', 'pay', 'Deployment/api', 60, undefined, true])
+})

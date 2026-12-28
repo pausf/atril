@@ -3061,6 +3061,36 @@ Class: nit · rare · sticks
 
 A test of «meanwhile» held the wrong question, and what it watched never happened. Before letting go, prove that the one held has been asked.
 Check: src/main/podwatch.test.ts «deployments are only asked where one is watched»
+
+## 2026-12-27 · pods-logs · 6→7
+Class: should-fix · sometimes · sticks
+
+What tells an error was tried with examples of my own making, all alike. Before trusting a pattern over what others write, try it with real lines of each program it will meet: Postgres, Java, PHP, Python, kubelet.
+Check: src/main/podlogs.test.ts «what counts as an error»
+
+## 2026-12-27 · pods-logs · 6→7
+Class: should-fix · sometimes · sticks
+
+A program's own words came in the place of its data, and were read as data. What does not have the shape of a line is not a line: it is why there is none.
+Check: src/main/podlogs.test.ts «what kubectl says in place of the lines is why they are missing»
+
+## 2026-12-27 · pods-logs · 6→7
+Class: should-fix · sometimes · sticks
+
+A list was cut at 50 without saying so, when the lines beside it did say it. Every limit has its sentence.
+Check: src/renderer/pods/logs.test.tsx «what is missing is said»
+
+## 2026-12-27 · pods-logs · 6→7
+Class: should-fix · sometimes · sticks
+
+A button that goes off or away when pressed takes the focus out of the panel, and Escape with it. After what it answered, the focus goes back in.
+Check: src/renderer/pods/logs.test.tsx «a word is searched in every pod»
+
+## 2026-12-27 · pods-logs · 6→7
+Class: should-fix · rare · sticks
+
+A panel hung from a list, and went when the list was empty. What the person opened is not inside the condition of something else.
+Check: src/renderer/pods/logs.test.tsx «only a choice closes the search»
 ## 2026-12-27 · worktree-rows · 6→7
 Class: should-fix · rare · sticks
 
@@ -3497,3 +3527,9 @@ Class: should-fix · always · sticks
 
 Requests were merged for days without looking at GitHub's checks, which were red each time. Green here is not green there: whoever merges waits for both.
 Check: none — `main` is not protected; protecting it is a setting of the repo
+
+## 2026-12-28 · pods-logs · 6→7
+Class: should-fix · sometimes · sticks
+
+In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
+Check: src/main/podlogs.test.ts «what a service said in order»
