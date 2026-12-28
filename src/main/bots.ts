@@ -2,10 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
+import type { Bot, BotDraft, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait, NextBot } from '../preload/api'
+import { createDrawer } from './bots-draw'
+import { createLabeller } from './bots-label'
 import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
-import { toFace } from '../preload/bot-faces'
+import { faceOf, toFace } from '../preload/bot-faces'
+import { filled, LABEL_MOST, labelFor, toLabel, type BotLabel } from '../preload/bot-labels'
 import { appDirs, atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
@@ -13,6 +16,8 @@ const KEEP = 200
 const TIMEOUT_MS = 10_000
 const LOOK_MS = 5000
 const REST_MS = 60_000
+/** BT26: how long a bot that is being made is looked for so often. */
+const HOUR_MS = 3_600_000
 const MOST = 100_000
 const SHORT = 80
 const LONG = 2000
@@ -28,7 +33,16 @@ interface Stored {
   told: string[]
   /** As kept: read through `toFace`, so a damaged one counts as none. */
   faces: Record<string, unknown>
+  /** BT23: the same, through `toLabel`. */
+  labels: Record<string, unknown>
+  /** BT26: every bot there has been. */
+  met: string[]
+  /** The one that waits to be made in OpenBot. */
+  next?: Wanted
+  /** BT26: what each new one has to do, until OpenBot has it. */
+  owed: Record<string, unknown>
 }
+type Wanted = BotDraft & Pick<NextBot, 'face'> & { at: number }
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
@@ -51,7 +65,7 @@ class Refused extends Error {
 }
 
 const file = (): string => join(atrilHome(), 'bots.json')
-const nothing = (): Stored => ({ talks: {}, told: [], faces: {} })
+const nothing = (): Stored => ({ talks: {}, told: [], faces: {}, labels: {}, met: [], owed: {} })
 const going = (turns: Turn[] | undefined): Turn[] => (turns ?? []).filter((x) => !ENDED.includes(x.state))
 
 /** BT5: a choice with several picks comes as a list written inside its question. */
@@ -89,6 +103,20 @@ export function scheduleOf(raw: unknown): BotSchedule | undefined {
   return s['kind'] === 'weekly' && whole(s['weekday'], 6) ? { kind: 'weekly', weekday: s['weekday'], time } : undefined
 }
 
+/** BT25: what was asked for, or nothing when it is not whole. */
+function toWanted(raw: unknown, at: number): Wanted | undefined {
+  const r = obj(raw)
+  const [name, text] = [str(r['name'])?.trim(), str(r['text'])?.trim()]
+  if (!name || !text || name.length > SHORT || text.length > RULES) return undefined
+  const { label, icon } = r
+  const [words, drawn] = [toLabel({ label }), toLabel({ label: '', icon })]
+  if ((label !== undefined && !words) || !drawn) return undefined
+  const guess = toLabel(r['guess'])
+  return { name, text, face: toFace(r['face']) ?? faceOf(name), ...(words && { label: words.label }), ...(icon !== undefined && { icon: drawn.icon }), ...(guess && { guess }), at }
+}
+const labelled = (n: Wanted): BotLabel => filled(t, n, n.guess, n.text)
+const alike = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+
 interface Deps {
   /** Where an app may be installed. */
   apps?: string[]
@@ -104,13 +132,18 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
   let seen: { id: string; name: string; waits: BotWait[] }[] = []
   let why: Exclude<Bots, { state: 'ok' }> | undefined
   let watched = false
+  /** BT24: it may come just before the one it is for. */
+  let lastGuess: { text: string; guess: BotLabel } | undefined
 
   const read = (): Promise<Stored> =>
     (state ??= readFile(file()).then(
       async (raw) => {
         try {
           const s = JSON.parse(String(raw)) as Partial<Stored>
-          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : nothing().told, faces: obj(s.faces) }
+          const [talks, faces] = [obj(s.talks) as Stored['talks'], obj(s.faces)]
+          const next = toWanted(s.next, Number(s.next?.at))
+          // An older Atril kept none: those it had something of were there.
+          return { talks, told: Array.isArray(s.told) ? s.told : nothing().told, faces, labels: obj(s.labels), owed: obj(s.owed), met: Array.isArray(s.met) ? s.met : Object.keys({ ...talks, ...faces }), ...(next && { next }) }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
           return nothing()
@@ -124,14 +157,14 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       state = undefined
       throw err
     }))
-  const change = <T>(fn: (s: Stored) => T): Promise<T> => {
+  const change = <T>(fn: (s: Stored) => T, quiet = false): Promise<T> => {
     const next = queue.then(async () => {
       const s = await read()
       const out = fn(s)
       await mkdir(atrilHome(), { recursive: true })
       await writeFile(`${file()}.tmp`, JSON.stringify(s), { mode: 0o600 })
       await rename(`${file()}.tmp`, file())
-      changed()
+      if (!quiet) changed()
       return out
     })
     queue = next.catch(() => undefined)
@@ -202,6 +235,48 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell(n.bot, n.answer ?? standing(t, { state: n.to, ...(n.error && { error: n.error }) })!)
   }
 
+  /** BT26: what a new one has to do, written there; why not, when it is not. */
+  async function pay(id: string, text: unknown): Promise<string> {
+    try {
+      await call(at(id, 'instructions'), { text, expected: '' })
+    } catch (err) {
+      // BT14: it has some of its own, and they stay.
+      if (!(err instanceof Refused && err.status === 409)) return (await said(err)).error
+    }
+    await change((s) => void delete s.owed[id], true)
+    return ''
+  }
+  /** BT26: the one that was asked for, as it was asked for; whoever comes first, once. `rename`: it goes by another name there. */
+  async function dress(bot: { id: string; name: string }, rename: boolean): Promise<BotResult> {
+    const next = await change((s) => {
+      const n = s.next
+      if (!n || s.met.includes(bot.id)) return undefined
+      const label = labelled(n)
+      s.met.push(bot.id)
+      s.faces[bot.id] = n.face
+      // With no word that matches, its name may still say something.
+      if (label.label || n.label === '') s.labels[bot.id] = label
+      // On disk until it is written there: it is nowhere else.
+      s.owed[bot.id] = n.text
+      delete s.next
+      return n
+    })
+    if (!next) return { error: t('That no longer waits for an answer.') }
+    const name = rename ? await call(at(bot.id, 'profile'), { name: next.name }).then(() => '', async (err: unknown) => t('Its name was not changed: {why}', { why: (await said(err)).error })) : ''
+    const no = await pay(bot.id, next.text)
+    const rules = no && t('Its instructions are not written yet, and Atril goes on trying: {why}', { why: no })
+    tell({ id: bot.id, name: rename && !name ? next.name : bot.name }, [t('{name} is ready@@bot', { name: next.name }), name, rules].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. '))
+    return { ok: true }
+  }
+  /** BT26: who was never here before: the one that waits, or somebody to ask about. */
+  async function meet(): Promise<void> {
+    const { met, next } = await read()
+    const fresh = seen.filter((b) => !met.includes(b.id))
+    const one = next && fresh.find((b) => alike(b.name, next.name))
+    if (one) await dress(one, false)
+    else if (!next && fresh.length > 0) await change((s) => void s.met.push(...fresh.map((b) => b.id)), true)
+  }
+
   /** BT4: one look at everything. */
   async function look(): Promise<void> {
     const before = JSON.stringify([seen, why])
@@ -209,6 +284,9 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       const found = await agents()
       seen = await Promise.all(found.map(async (b) => ({ ...b, waits: waitsOf(await call(at(b.id, 'pending'))) })))
       why = seen.length === 0 ? { state: 'off' } : undefined
+      const { owed } = await read()
+      for (const { id } of seen) if (owed[id]) await pay(id, owed[id])
+      await meet()
       const { told } = await read()
       const waiting = seen.flatMap((b) => b.waits.map((w) => ({ b, w })))
       const fresh = waiting.filter(({ w }) => !told.includes(w.id))
@@ -286,8 +364,8 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
   let last = -Infinity
   /** BT4: every 5 s while it matters, every minute otherwise. */
   const tick = async (): Promise<void> => {
-    const { talks } = await read()
-    const busy = watched || seen.some((b) => going(talks[b.id]).length > 0)
+    const { talks, next } = await read()
+    const busy = watched || (next && now() - next.at < HOUR_MS) || seen.some((b) => going(talks[b.id]).length > 0)
     if (now() - last < (busy ? LOOK_MS : REST_MS)) return
     last = now()
     await lookOnce()
@@ -298,13 +376,17 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     look: lookOnce,
     get: async (): Promise<Bots> => {
       if (why === undefined && seen.length === 0) await lookOnce()
-      if (why) return why
-      const { talks, faces } = await read()
-      const face = (id: string): Pick<Bot, 'face'> => {
+      // Its file may be what cannot be read.
+      const { talks, faces, labels, met, next } = await read().catch(nothing)
+      const is = next && seen.find((b) => !met.includes(b.id) && !alike(b.name, next.name))
+      const wanted = next && { next: { name: next.name, text: next.text, face: next.face, ...labelled(next), ...(is && { is: { id: is.id, name: is.name } }) } }
+      if (why) return { ...why, ...wanted }
+      const looks = (id: string, name: string): Pick<Bot, 'face' | 'label' | 'icon'> => {
         const kept = toFace(faces[id])
-        return kept ? { face: kept } : {}
+        const label = toLabel(labels[id]) ?? labelFor(t, name)
+        return { ...(kept && { face: kept }), ...(label?.label && label) }
       }
-      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, ...face(b.id), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
+      return { state: 'ok', ...wanted, bots: seen.map((b): Bot => ({ ...b, ...looks(b.id, b.name), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
     },
     watch: (on: unknown): void => {
       watched = on === true
@@ -364,6 +446,56 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       })
       return { ok: true }
     },
+    label: async (botId: unknown, raw: unknown): Promise<BotResult> => {
+      const id = known(botId)
+      if (!id) return gone()
+      const label = toLabel(raw)
+      if (!label) return { error: t("The label has {n} characters at most and one of Atril's icons.", { n: LABEL_MOST }) }
+      await change((s) => {
+        s.labels[id] = label
+      })
+      return { ok: true }
+    },
+    /** BT25: one at a time: that is how it is known which one it is. */
+    create: async (raw: unknown): Promise<BotResult> => {
+      const wanted = toWanted(raw, now())
+      if (!wanted) return { error: t('Give it a name of {n} characters at most, what you want it to do and, if you like, a label of {label}.', { n: SHORT, label: LABEL_MOST }) }
+      // It may have been installed since the last look, up to a minute ago.
+      if (seen.length === 0) await lookOnce()
+      if (why?.state === 'missing' && !why.installed) return { error: t('OpenBot is not on this Mac: install it first.') }
+      const before = await change((s) => {
+        const { next } = s
+        if (next) return next
+        s.next = { ...(lastGuess?.text === wanted.text && { guess: lastGuess.guess }), ...wanted }
+        // Whoever is already there is not the one that comes.
+        s.met = [...new Set([...s.met, ...seen.map((b) => b.id)])]
+        return undefined
+      })
+      return before ? { error: t('“{name}” still waits for you to make it: forget it before you ask for another.', { name: before.name }) } : { ok: true }
+    },
+    forgetNew: async (): Promise<BotResult> => {
+      await change((s) => {
+        delete s.next
+      })
+      return { ok: true }
+    },
+    /** BT24: what Claude said of a text, for the one that waits with it. */
+    guessed: async (text: string, guess: BotLabel): Promise<void> => {
+      lastGuess = { text, guess }
+      if ((await read()).next?.text === text) await change((s) => void (s.next?.text === text && (s.next.guess = guess)))
+    },
+    /** BT26: whether it is the one that waits. */
+    isNew: async (botId: unknown, yes: unknown): Promise<BotResult> => {
+      const bot = seen.find((b) => b.id === botId)
+      if (!bot) return gone()
+      if (yes !== true) {
+        await change((s) => void s.met.push(bot.id))
+        return { ok: true }
+      }
+      const r = await dress(bot, true)
+      await lookAgain()
+      return r
+    },
     /** BT13: only what is written. */
     profile: async (botId: unknown, raw: unknown): Promise<BotResult> => {
       const id = known(botId)
@@ -419,15 +551,34 @@ export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open
   ipc.handle('atril:bots:turn-routine', (_e, id: unknown, routine: unknown, on: unknown) => b.turnRoutine(id, routine, on))
   ipc.handle('atril:bots:run-routine', (_e, id: unknown, routine: unknown, name: unknown) => b.runRoutine(id, routine, name))
   ipc.handle('atril:bots:face', (_e, id: unknown, face: unknown) => b.setFace(id, face))
+  ipc.handle('atril:bots:label', (_e, id: unknown, to: unknown) => b.label(id, to))
+  ipc.handle('atril:bots:forget-new', () => b.forgetNew())
+  ipc.handle('atril:bots:is-new', (_e, id: unknown, yes: unknown) => b.isNew(id, yes))
   ipc.handle('atril:bots:profile', (_e, id: unknown, to: unknown) => b.profile(id, to))
   ipc.handle('atril:bots:instructions', (_e, id: unknown) => b.instructions(id))
   ipc.handle('atril:bots:instruct', (_e, id: unknown, text: unknown, expected: unknown) => b.instruct(id, text, expected))
   ipc.handle('atril:bots:open', (_e, download: unknown) => open(download === true))
 }
 
-export function startBots(ipc: Pick<IpcMain, 'handle' | 'on'>, { run, browse, tell, push, still }: { run: Runner; browse: (url: string) => Promise<void>; tell: Deps['tell']; push: () => void; still: boolean }): BotsMain {
+export function startBots(ipc: Pick<IpcMain, 'handle' | 'on'>, { run, browse, copy, tell, push, still }: { run: Runner; browse: (url: string) => Promise<void>; copy: (text: string) => void; tell: Deps['tell']; push: () => void; still: boolean }): BotsMain {
   const bots = createBots({ tell, changed: push })
   serveBots(ipc, bots, (download) => openOpenBot(run, browse, download))
+  const draw = createDrawer({ run })
+  ipc.handle('atril:bots:draw', (_e, phrase: unknown) => draw(phrase))
+  const label = createLabeller({ run })
+  ipc.handle('atril:bots:guess', async (_e, raw: unknown) => {
+    const guess = await label(raw)
+    if (guess) await bots.guessed(String(raw).trim(), guess)
+    return guess
+  })
+  ipc.handle('atril:bots:new', async (_e, raw: unknown) => {
+    const r = await bots.create(raw)
+    if ('error' in r) return r
+    copy(String(obj(raw)['text']).trim())
+    // It waits all the same: there is a button that opens OpenBot.
+    await openOpenBot(run, browse, false).catch(() => undefined)
+    return r
+  })
   if (!still) bots.start()
   return bots
 }

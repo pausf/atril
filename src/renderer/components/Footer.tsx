@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { UsageResult, UsageWindow, WorkspaceView } from '../../preload/api'
 import { SpendCard } from '../Spend'
-import { useLocale, useT, type T } from '../ui'
+import { leftOf, resetLabel } from '../quota'
+import { useLocale, useT } from '../ui'
 
 /** W1518: what is left of a window, said in words too when it is little. */
 function Left({ name, of }: { name: string; of: UsageWindow }) {
   const t = useT()
   const when = resetLabel(t, useLocale(), of.resetsAt)
-  const n = Math.min(100, Math.max(0, 100 - of.pct))
+  const n = leftOf(of)
   const refills = when ? t('refills {when}', { when }) : undefined
   return (
     <span className={`quota${n <= 10 ? ' bad' : n <= 25 ? ' low' : ''}`} title={refills}>
@@ -19,20 +20,6 @@ function Left({ name, of }: { name: string; of: UsageWindow }) {
       {refills && <small>{refills}</small>}
     </span>
   )
-}
-
-// "hoy 14:00", "mañana 09:00", "el jueves 09:00": relative while it is near, a weekday after.
-export function resetLabel(t: T, locale: string, iso: string | null, now = new Date()): string | null {
-  if (!iso) return null
-  const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return null
-  // The endpoint resets at hh:59:59.x; show the hour the window really reopens.
-  at.setTime(Math.round(at.getTime() / 60_000) * 60_000)
-  const time = at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000)
-  if (days === 0) return t('today {time}', { time })
-  if (days === 1) return t('tomorrow {time}', { time })
-  return t('on {day} {time}', { day: at.toLocaleDateString(locale, { weekday: 'long' }), time })
 }
 
 export function Footer({ works, onOpen }: { works: WorkspaceView[]; onOpen: (id: string) => void }) {

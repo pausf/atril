@@ -115,7 +115,7 @@ describe('tmux', () => {
     const tmux = await import('./tmux')
     const pane = await tmux.newSession('roro', tmp(), ['cat'])
     // `script` gives the client the tty it needs; the sleep keeps its stdin open while the test runs.
-    const watcher = spawn('sh', ['-c', `sleep 30 | script -q /dev/null tmux -L ${sock} attach -r -t =atril-roro`], { stdio: 'ignore', detached: true })
+    const watcher = spawn('sh', ['-c', `sleep 30 | script -q /dev/null tmux -L ${sock} attach -r -t =atril-roro`], { stdio: 'ignore', detached: true, env: { ...process.env, TERM: 'xterm-256color' } })
     try {
       const clients = (): string => tmuxOut(sock, 'list-clients', '-F', '#{client_readonly}').trim()
       await until(clients, (v) => v === '1')

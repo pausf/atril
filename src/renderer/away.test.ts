@@ -59,8 +59,8 @@ describe('while you were away', () => {
     const c = card()!
     expect(within(c).getByText('Mientras no estabas')).toBeTruthy()
     // Right under the header and its notes, before the panes.
-    expect(c.parentElement!.matches('main.center')).toBe(true)
-    expect(c.previousElementSibling!.classList.contains('wnotes')).toBe(true)
+    expect(c.parentElement!.matches('main.center .talk-side')).toBe(true)
+    expect([c.previousElementSibling, document.querySelector('.wnotes ~ .room')!.contains(c)]).toEqual([null, true])
     expect(c.nextElementSibling!.classList.contains('panes')).toBe(true)
     expect(c.textContent).toContain('desde hace 2 h')
     expect(c.textContent).toContain('2 casillas cerradas')
