@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-watch` (P16–P31): pods watch
+`pods-why` (P32–P42, PH69): pods why
 
 ## Next
 
