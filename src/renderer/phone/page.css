@@ -481,6 +481,9 @@ p.ch-ev,
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.ph-work details p {
+  white-space: pre-wrap;
+}
 .ch-ev summary::after {
   content: '›';
   margin-left: auto;

@@ -138,7 +138,7 @@ None.
 ## Checklist
 
 - [ ] why a pod is down, by hand and from outside · Closes: P32, P33, P34, P35, P36, P37, P41
-- [ ] a fall that is watched is looked at by itself · waits on box 1 · Closes: P38, P39, P40, P42
+- [ ] a fall that is watched is looked at by itself · waits on box 1 · Closes: P38, P39, P40, P42, PH69
 
 ## Contract review
 

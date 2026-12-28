@@ -3,7 +3,7 @@ import type { AgentWait } from '../../preload/api'
 import type { T } from '../ui'
 
 /** W1684: Claude ended the turn, not the agent. */
-export function claudeStopped({ why }: AgentWait): boolean {
+function claudeStopped({ why }: AgentWait): boolean {
   return why === 'limit' || why === 'login' || why === 'failed'
 }
 /** An end of turn, or a wait the hook did not name: why it stopped (W293), else what it said. */
