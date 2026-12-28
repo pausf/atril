@@ -2057,6 +2057,32 @@ export interface PodWatch {
 }
 /** P32: what it looks like and what to look at first; or why there is no answer. */
 export type PodWhy = { looks: string; first: string } | { error: string; detail: string }
+/** P55: what there is between two versions, in the one project that has both. */
+export interface PodCommits {
+  project: string
+  commits: { title: string; url?: string }[]
+  more: boolean
+}
+/** P52, P53: the last deployment against the one before; null for what is not a Deployment. */
+export type PodChange =
+  | {
+      at: string
+      /** It went back to an earlier version: `at` says nothing. */
+      back: boolean
+      /** Something else changed too: never what (P54). */
+      other: boolean
+      images: { name: string; from: string; to: string }[]
+      /** `nowhere`: no single project here has both; missing when it was not looked up. */
+      found?: PodCommits | 'nowhere'
+    }
+  | { alone: true }
+  | { why: string }
+  | null
+/** P60: what to write in a new task. */
+export interface PodBrief {
+  project?: string
+  text: string
+}
 /** The person's Kubernetes clusters, read with their own kubectl: it only asks (P1). */
 export interface PodsApi {
   clusters(): Promise<Clusters>
@@ -2074,6 +2100,10 @@ export interface PodsApi {
   turnWhy(on: boolean): Promise<PodWatch>
   /** P32: sends what the pod said to Claude. */
   why(cluster: string, ns: string, name: string): Promise<PodWhy>
+  /** P52: `of` as in `Pod`. */
+  change(cluster: string, ns: string, of: string, pressed: boolean): Promise<PodChange>
+  /** P60: `said`, what Claude answered, if it did. */
+  brief(cluster: string, ns: string, name: string, said?: string): Promise<PodBrief>
   /** The page that says how to install kubectl. */
   install(): Promise<void>
 }

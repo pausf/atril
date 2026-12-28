@@ -124,6 +124,8 @@ export const LOOKS: Tool[] = [
       additionalProperties: true
     }
   }),
+  tool('pod_change', 'pods:change', 'What the last deployment of a pod changed: its versions and, when a project here has them, the commits between with their MRs.', { cluster: CLUSTER, ns: text('Its namespace'), of: text('Its `of` in list_pods') }),
+  tool('pod_brief', 'pods:brief', 'A pod that is down told in a text for a new task, without what looks like a key.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name'), said: { type: 'string', description: 'What is known already of why it fell', or: undefined } }),
   tool('list_notices', 'notices:list', 'The notices, the newest first.'),
   tool('notice_settings', 'notify:get', 'Which notices reach the Mac, and when.'),
   tool('check_tools', 'doctor', 'Which tools of the Mac that Atril needs are installed.'),

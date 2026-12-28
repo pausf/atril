@@ -8,6 +8,7 @@ export const SLOW = [
   'scripts/build-libretto-bin.test.ts',
   'src/main/checkpoint-git.test.ts',
   'src/main/named.test.ts',
+  'src/main/podchange.test.ts',
   'src/main/worktrees.test.ts',
   'src/main/checkpoint.test.ts',
   'src/main/close.test.ts',

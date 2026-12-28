@@ -1,6 +1,6 @@
 # Pods
 
-Governs: src/main/pods* src/renderer/pods/**
+Governs: src/main/pod* src/renderer/pods/**
 
 What runs in the person's Kubernetes clusters, read with their own `kubectl`: what is down, since when and what it last said. Atril only asks; it never changes anything in a cluster.
 
@@ -31,6 +31,11 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - With my session ended, one press in «Pods» opens the sign-in, and when I finish the pods come back with no more presses.
 - In Ajustes › Kubernetes I see my clusters, which one Atril shows, and how each one is.
 
+### What changed before a pod fell (pods-changed, 28 dic 2026)
+
+- Beside a pod of a Deployment I read when its last deployment was, which version it went from and to, and the changes in between, each with its MR one press away, in the browser.
+- From a pod that is down, one press opens a new task in its project with what happened already written.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -56,6 +61,12 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 In: the section in Settings; signing in from there and from «Pods»; checking one; choosing the one shown; signing in through MCP too.
 
 Out: adding or editing a cluster; installing the program of a provider (its own message says what is missing); a kubeconfig apart from kubectl's own; signing out.
+
+### What changed before a pod fell (pods-changed, 28 dic 2026)
+
+In: the last change of a Deployment; its images, before and after; the commits between them when a project of Atril has both; the new task filled in.
+
+Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only that something else did: a template can hold keys); older deployments; going back a version, or anything that writes; fetching a project; sending what changed to Claude with «Que Claude mire por qué».
 
 ## Constraints
 
@@ -87,6 +98,14 @@ Out: adding or editing a cluster; installing the program of a provider (its own 
 - What P1 allows, and no more: `config view` without `--raw` joins it, for one context, and of its answer only the program, its arguments and `AWS_PROFILE` are read; none of it goes to the window, a file or a message.
 - What goes to the Terminal is one of four commands written here, with at most one name in it, quoted.
 - Without a press, a cluster is asked at most once with its session ended, for until then there is no way to know.
+
+### What changed before a pod fell (pods-changed, 28 dic 2026)
+
+- One more question to kubectl, `get replicasets`, of one namespace, with the limits of the others.
+- No value of a template leaves main: names of containers, images, and whether the rest is the same.
+- What comes from an image's tag never becomes a flag of git.
+- git is only read, in folders of projects that Atril already has.
+- The text of the task goes to an agent: it is blanked as what is sent to Claude (P33).
 
 ## Prior decisions
 
@@ -194,13 +213,40 @@ Out: adding or editing a cluster; installing the program of a provider (its own 
 - Q: and «Pods», which asks every 10 s, and what is watched, every 30? → A: main holds the door for all: a cluster whose program may open the browser, and that has failed once, is not asked again without a press; what it said is given again (assumed)
 - Q: and adding a cluster? → A: with the page of kubectl that says how; each team has its own way (assumed)
 
+### What changed before a pod fell (pods-changed, 28 dic 2026)
+
+- What changed is read from the ReplicaSets that Kubernetes keeps, not noted down by Atril (assumed, 2026-12-27). Ceiling: a Deployment that keeps no old ones (`revisionHistoryLimit: 0`) has nothing to compare, and the section says it.
+- An image is joined to a project by its tag in the local git, with no table to fill in (assumed, 2026-12-27). Ceiling: tags that are neither a commit nor a git tag, such as `latest` or a build number, join nothing; then, a table of which image is of which project, as a change of its own.
+- That something other than the image changed is said, and never what: templates hold variables with keys (assumed, 2026-12-27).
+- The change is shown, never blamed (assumed, 2026-12-27).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| noting each version as Atril sees it | knows nothing of what was deployed with Atril closed |
+| the annotation `change-cause` | almost nobody fills it in |
+| asking the forge for the commits | needs a token and the project's name, which the image does not say |
+| a table image → project in Settings | one more thing to fill in; it can come where the tag is not enough |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: where does «what changed» come from? → A: from the two latest ReplicaSets of the pod's Deployment: Kubernetes keeps them, and no history of Atril's own is needed (assumed)
+- Q: and StatefulSets, DaemonSets and CronJobs? → A: not in this one: their history is in another kind of object, which holds whole templates in another shape; the section is not shown for them (assumed)
+- Q: how is an image joined to a project? → A: by its tag, looked up in the git of the projects Atril already has, on this Mac: a commit is recognised in any of them; a version only in the project with the image's name, because `v1.2.0` exists in many (assumed)
+- Q: and if the project here is behind? → A: nothing is fetched: it says the version is not in the projects of this Mac (assumed)
+- Q: is the change blamed for the fall? → A: no: it says what changed and when, and the person joins them (assumed)
+- Q: where does an MR of a deployed change open? → A: in the browser: it is merged, and Atril's MR screen only has the open ones (assumed, after the cold review)
+- Q: and if several containers run the same image? → A: it is one change: each pair of before and after counts once, not each container (assumed, after the cold review)
+- Q: does «Crear tarea» start the agent? → A: no: it opens «Nueva tarea» filled in, to be read before it starts, as from a bot's answer (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events` or `logs`, each of the last three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets` or `logs`, each of the last four with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -323,3 +369,29 @@ Out: adding or editing a cluster; installing the program of a provider (its own 
   Proof: src/renderer/settings/kube.test.tsx it notices the sign-in by itself
 - **P50** Through MCP, `sign_in_cluster` shall do as P44, asking for permission; what the section reads shall be left out, for `list_pods` says it.
   Proof: src/main/mcp/tools.test.ts another AI asks to sign in to a cluster
+
+### What changed before a pod fell (pods-changed, 28 dic 2026)
+
+- **P52** When the window asks what changed for a pod whose owner (P16) is a Deployment, main shall answer, from the two of its ReplicaSets with the highest `deployment.kubernetes.io/revision`: when the newest was created; each container, init ones included, whose image is another, with the image before and after (empty when the container is new or gone); whether anything else of the template changed, apart from the label `pod-template-hash` and the mark that `kubectl rollout restart` leaves; and `back` when the newest was created before the other, which is a return to an earlier version, whose moment is not known.
+  Proof: src/main/podchange.test.ts what the last deployment changed
+- **P53** If the Deployment has a single ReplicaSet, then main shall answer that there is no earlier version to compare with; if the ReplicaSets cannot be read, then why, in kubectl's words; and of an owner of another kind, null with nothing asked of the cluster.
+  Proof: src/main/podchange.test.ts with nothing to compare it says so
+- **P54** Main shall answer nothing of a template but what P52 names: no variable, argument, annotation or volume.
+  Proof: src/main/podchange.test.ts no value of a template leaves main
+- **P55** When, not being `back`, the containers whose image changed and that were there before and after make a single pair of images, main shall look up the tags of both, a digest left out, in the projects of Atril: a tag that is, or ends after a `-`, `.` or `_` in, 7 to 40 hexadecimal digits with a letter and a digit among them, as a commit in any project; any other, as the git tag of that name, with or without a `v` before it, only in the projects whose id or whose remote's last part is the last part of the image's name. If exactly one project has both, whatever others have only one of them, then main shall answer that project and the first-parent commits that the new one has and the old one has not, the latest first, 20 at most and whether there are more, each with its title.
+  Proof: src/main/podchange.test.ts the changes between two versions
+- **P56** Of each of those commits, main shall answer the address of its MR when its message carries it as its forge writes it: in a project whose remote is GitHub, `Merge pull request #n`, or a title that ends in `(#n)`; in one whose remote is the GitLab that Atril is connected to or gitlab.com, a line that ends in `!n` after `See merge request`; and none in any other. Of a merge commit, the title is the first line of its body that is not empty.
+  Proof: src/main/podchange.test.ts each change with its MR
+- **P57** If a tag is not a plain image tag (letters, digits, `_`, `.`, `-`, 128 at most, not starting by `.` or `-`), or no project or more than one has both, then main shall answer the versions without a project, and git shall have been given no text of the image that starts by `-`.
+  Proof: src/main/podchange.test.ts a version that is nowhere joins nothing
+- **P58** The pod's detail shall have, over why it fell, «Qué cambió»: the time of the last deployment, each pair of images once, as the image's name with the tag before and after — with the first 12 digits of the digest when the tags are missing or the same —, and «También cambió su configuración» when P52 says so, «Cambió su configuración» when no image did, and «Se reinició sin cambiar nada» when nothing else did either. With `back`, it shall say that it went back to an earlier version, and no time; with nothing to compare, that; when it could not be read, that, with kubectl's words folded and its own «Volver a comprobar», which counts as a press for P51. For another kind of owner there is no section.
+  Proof: src/renderer/pods/changed.test.tsx what changed is beside what fell
+- **P59** The window shall ask what changed once for each pod opened, and again only when the pod's detail is of another pod or the person presses «Volver a comprobar»; an answer about a pod no longer open is dropped.
+  Proof: src/renderer/pods/changed.test.tsx it is asked once for each pod
+- **P62** Under the versions, the section shall list the changes of P55, the first 5 and the rest one press away, with «y más» when there are more than 20; one with an MR shall open it in the browser. If the project has both versions and no change between them, then it shall say that the new one is not ahead of the old one; if no single project has both, that this version is in none of the projects of this Mac.
+  Proof: src/renderer/pods/changed.test.tsx the changes are under the versions
+- **P60** Where a pod is down, its detail shall have «Crear tarea», which opens the new task with the project of P55 chosen, or none, and with a text that main writes: what fell, in which cluster and namespace, its reason and since when; the versions before and after; what Claude said, when the window or the other AI passes it; its last events, the latest that fit in 700 characters; and its last lines, the latest that fit in what is left of 2,000 in all; of each line 300 characters at most. What Claude, the events and the lines say is blanked as in P33 before it is cut; the names, the state and the versions are not. If the person has gone to another pod before it is written, then nothing shall open. While it is being written the button waits; if it fails, it says so and can be pressed again.
+  Proof: src/main/podchange.test.ts the task says what fell
+  Proof: src/renderer/pods/changed.test.tsx from a fall to a task
+- **P61** The MCP shall have `pod_change` and `pod_brief`, both of the ones that only look, with the answers of P52–P57 and P60.
+  Proof: src/main/mcp/tools.test.ts another AI asks what changed and what to tell

@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { clusters, podDetail, podOf, pods, servePods, troubleOf } from './pods'
+import { createPodChange } from './podchange'
 import type { Runner, RunResult } from './run'
 
 const NOW = Date.parse('2026-12-26T12:00:00Z')
@@ -35,6 +36,7 @@ it('kubectl is only ever asked', async () => {
   await pods('-odd', run)
   await podDetail('shop', { ...ASK, before: true, verb: '--delete' }, run)
   await podDetail('shop', { ...ASK, container: '' }, run)
+  await createPodChange({ run, gitlab: async () => undefined }).change('shop', 'pay', 'Deployment/api', { flag: '--force' })
   expect(run.mock.calls.every(([cmd, , opts]) => cmd === 'kubectl' && opts?.timeoutMs === 20_000)).toBe(true)
   const asked = run.mock.calls.map(([, args]) => args.join(' '))
   expect([...new Set(asked)]).toEqual([
@@ -44,7 +46,8 @@ it('kubectl is only ever asked', async () => {
     'get pods --all-namespaces -o json --context=-odd --request-timeout=15s',
     'config view --minify --context=shop -o json',
     'get events --namespace=pay --field-selector=involvedObject.kind=Pod,involvedObject.name=api-1 -o json --context=shop --request-timeout=15s',
-    'logs api-1 --namespace=pay --container=app --tail=40 --previous --context=shop --request-timeout=15s'
+    'logs api-1 --namespace=pay --container=app --tail=40 --previous --context=shop --request-timeout=15s',
+    'get replicasets --namespace=pay -o json --context=shop --request-timeout=15s'
   ])
 })
 
