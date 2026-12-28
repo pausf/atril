@@ -420,3 +420,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Lists.tsx | ArrayDeclaration | [] — neither of them changes while the list is open; an equivalent mutant
 - src/renderer/phone/Lists.tsx | ArrayDeclaration | ["Stryker was here"] — what is not read yet is not drawn: «Reading…» is in its place; an equivalent mutant
 - src/renderer/phone/NewTask.tsx | StringLiteral | "Stryker was here!" — no project has that name, as none has the empty one; an equivalent mutant
+- src/renderer/settings/Kube.tsx | EqualityOperator | Date.now() - at <= MOST_MS — two minutes to the millisecond; an equivalent mutant

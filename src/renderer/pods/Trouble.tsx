@@ -35,7 +35,7 @@ export function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: st
   const first = install ? { fix: t('How to install it'), onFix: () => void window.atril.pods.install() } : way ? { fix: t('Sign in'), onFix: signIn } : undefined
   return (
     <>
-      <Problem what={podsTrouble(t, trouble, cluster)} cant={signing ?? cant} {...(first ? { ...first, alt: t('Check again'), onAlt: again } : { fix: t('Check again'), onFix: again })} detail={of.detail} />
+      <Problem what={podsTrouble(t, trouble, cluster || 'kubectl')} cant={signing ?? cant} {...(first ? { ...first, alt: t('Check again'), onAlt: again } : { fix: t('Check again'), onFix: again })} detail={of.detail} />
       {refused && <Problem what={t('The sign-in could not be opened.')} detail={refused} />}
     </>
   )

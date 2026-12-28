@@ -23,7 +23,7 @@ const HERE: PodList = { pods: [{ ns: 'pay', name: 'api', of: 'Deployment/api', b
 async function boot(wrong: PodsProblem) {
   mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
   const { pods } = window.atril
-  vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
+  vi.mocked(pods.clusters).mockResolvedValue({ names: ['shop', 'test'], current: 'shop' })
   vi.mocked(pods.list).mockResolvedValue(wrong)
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
@@ -64,6 +64,21 @@ it('one that may open the browser is checked with a press', async () => {
   // Only the press is one.
   const pressed = vi.mocked(pods.list).mock.calls.map(([, p]) => p)
   expect([pressed.filter(Boolean).length, pressed.length > 1]).toEqual([1, true])
+})
+
+it('signing in to one is not signing in to another', async () => {
+  const { user, pods } = await boot({ ...ENDED, way: 'back' })
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+  await screen.findByText('Termina en la Terminal: vuelve solo.')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'test')
+  await screen.findByText('Tu sesión en test ha caducado.')
+  expect(screen.getByText('Entras desde la Terminal: Atril no ve tu contraseña.')).toBeTruthy()
+  // While a second try is on its way, what went wrong before is not said.
+  vi.mocked(pods.signIn).mockRejectedValueOnce(new Error('no Terminal')).mockReturnValueOnce(new Promise(() => undefined))
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+  await screen.findByText('no Terminal')
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+  expect(screen.queryByText('no Terminal')).toBeNull()
 })
 
 it('with no way in it says who gives it', async () => {
