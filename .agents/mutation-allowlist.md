@@ -417,3 +417,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Work.tsx | EqualityOperator | side !== 'changes' — only that it changes is looked at, and both change at once; an equivalent mutant
 - src/renderer/phone/mac.ts | ArrayDeclaration | [] — each work and each bot has its own screen, where none of them changes; an equivalent mutant
 - src/renderer/components/CompactIcon.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/main/dictation/hear.ts | CallExpression | ; — forgetting one that has ended: giving it up later does nothing; an equivalent mutant
+- src/renderer/dictation/Dictate.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/dictation/Dictate.tsx | ArrayDeclaration | [] — each recording has its own panel, where it does not change; an equivalent mutant
+- src/renderer/dictation/Dictate.tsx | OptionalChaining | now.current.to — pressed after it was given up it ends there too, by an error nobody sees; the same for the person
+- src/renderer/dictation/models.ts | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
