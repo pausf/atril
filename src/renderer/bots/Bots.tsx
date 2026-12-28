@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { Bot, BotResult, Bots as Data } from '../../preload/api'
+import { canMake } from '../../preload/bot-labels'
 import { Markdown } from '../chat/Markdown'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -8,6 +9,7 @@ import { useT } from '../ui'
 import { BotFace, Drawn } from './BotFace'
 import { busy } from './BotRows'
 import { EditBot } from './EditBot'
+import { Cares } from './Label'
 import { Routines } from './Routines'
 import { Wait } from './Wait'
 
@@ -44,7 +46,7 @@ function Steps({ installed, onOpen, onDownload }: { installed: boolean; onOpen: 
 }
 
 /** `shown`: V27, the bot a notice or its row in the sidebar is about; a new object each time. `listed`: BT11, the sidebar is beside it. */
-export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string }; listed: boolean; onShown: (id: string) => void; onTask: (text: string) => void }) {
+export function Bots({ shown, listed, onShown, onNew, onTask }: { shown: { id?: string }; listed: boolean; onShown: (id: string) => void; onNew: () => void; onTask: (text: string) => void }) {
   const t = useT()
   const [data, setData] = useState<Data | null>(null)
   const [picked, setPicked] = useState(shown.id)
@@ -114,6 +116,11 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
             {t('Open OpenBot')}
           </button>
         )}
+        {data && canMake(data) && (
+          <button type="button" className="btn" onClick={onNew}>
+            {t('New bot')}
+          </button>
+        )}
       </ScreenHeader>
       {failed && <Problem what={failed.error} detail={failed.detail ?? ''} {...(failed.inOpenBot ? { fix: t('Open OpenBot'), onFix: openBot } : {})} onClose={() => setFailed(null)} />}
       {(data?.state === 'missing' || data?.state === 'off') && <Steps installed={data.state === 'off' || !!data.installed} onOpen={openBot} onDownload={download} />}
@@ -133,6 +140,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
                 <BotFace bot={b} />
                 <span>
                   <b>{b.name}</b>
+                  <Cares bot={b} />
                   <small className={b.waits.length ? 'waits' : undefined}>{b.waits.length ? t('Needs you') : busy(b) ? t('Working…') : t('Free@@bot')}</small>
                 </span>
               </button>
@@ -142,6 +150,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
             <header>
               <BotFace bot={bot} size={34} />
               <h2>{bot.name}</h2>
+              <Cares bot={bot} />
               <button type="button" className="btn" onClick={() => setEditing(bot)}>
                 {t('Edit@@action')}
               </button>

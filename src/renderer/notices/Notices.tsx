@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Notice, NoticeKind } from '../../preload/api'
-import { localiseActivity } from '../../preload/activity-i18n'
+import { labels, noticeWords } from '../../preload/notice-words'
 import { ago } from '../flow/ActivityFeed'
-import { useT, type T } from '../ui'
+import { useT } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
@@ -51,65 +51,6 @@ export function noticeTarget(n: Notice): NoticeTarget | null {
   if (!n.workspaceId) return null
   return n.kind === 'qa' ? { kind: 'qa', id: n.workspaceId } : { kind: 'workspace', id: n.workspaceId }
 }
-
-/** W1196: a permission arrives as an `ask` whose stored detail is Claude Code's own permission line (as activity-i18n reads it). */
-export const PERMISSION = 'Te pregunta: Claude needs your permission' // i18n-ignore: matches the stored hook text, never shown
-const isPermission = (n: Notice): boolean => n.kind === 'ask' && (n.detail?.startsWith(PERMISSION) ?? false)
-
-/** V14: a work's notice reads as a sentence about it; an MR's shows its title. */
-function line(t: T, n: Notice): string {
-  const work = n.title
-  switch (n.kind) {
-    case 'agent':
-      return t('{branch} needs you', { branch: work })
-    case 'ask':
-      return t('{work} asks you', { work })
-    case 'done':
-      return t('{work} finished its turn', { work })
-    case 'stuck':
-      return t('{work} is stuck', { work })
-    case 'stopped':
-      return t('{work} has stopped', { work })
-    case 'idle':
-      return t('{work} is waiting for you', { work })
-    case 'radar':
-      return t('{work} clashes with another work', { work })
-    case 'qa':
-      return t('QA finished in {work}', { work })
-    case 'quota':
-      if (n.vars?.['share'] !== undefined) return t('{work} has spent its share of the week', { work: String(n.vars['work']) })
-      return t('Claude quota at 80 %')
-    case 'leave':
-      return t(n.title)
-    default:
-      return n.title
-  }
-}
-
-/** What each kind is called, here and in the card of an absence (V23). */
-export const labels = (t: T): Record<NoticeKind, string> => ({
-  review: t('Review requested'),
-  comment: t('New comment'),
-  ci: t('CI is failing'),
-  following: t('New MR in what you follow'),
-  opened: t('You opened an MR'),
-  gone: t('No longer open'),
-  agent: t('Agent'),
-  cipass: t('CI passes again'),
-  merged: t('MR merged'),
-  closed: t('MR closed'),
-  ask: t('Asks you something'),
-  done: t('Finished its turn'),
-  stuck: t('Stuck'),
-  stopped: t('Has stopped'),
-  idle: t('Waiting for you'),
-  radar: t('Clashes with another work'),
-  qa: t('QA finished'),
-  quota: t('Claude quota'),
-  auto: t('Automation'),
-  bot: t('Bot'),
-  leave: t('Another AI asks for permission')
-})
 
 /** `open` answers with what to say when the notice's MR or workspace is gone, else null. */
 export function Notices({ notices, open }: { notices: NoticesState; open: (to: NoticeTarget) => string | null }) {
@@ -169,14 +110,14 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
       {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
-          const detail = !n.detail ? null : n.kind === 'bot' ? n.detail : n.kind === 'auto' ? n.detail.split('\n').join(' · ') : n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck' ? localiseActivity(n.detail, t) : null
+          const { tag, words, detail } = noticeWords(t, n)
           const ws = closable[n.id]
           return (
             <li key={n.id}>
               <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
-                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : label[n.kind]}</span>
+                <span className={`tag k-${n.kind}`}>{tag}</span>
                 <span className="s" title={n.title}>
-                  {line(t, n)}
+                  {words}
                   {detail && <span className="detail">{detail}</span>}
                 </span>
                 <span className="age">{ago(t, n.at / 1000, Date.now())}</span>

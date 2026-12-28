@@ -78,9 +78,9 @@ const settle = async (ms = 0): Promise<void> => void (await act(() => vi.advance
 const card = (): HTMLElement | null => document.querySelector('.team')
 const title = (): string | null | undefined => card()?.querySelector('header')?.textContent?.replace(/\u00a0/g, ' ')
 const order = (): string[] => [...document.querySelectorAll('.ch-in > .md, .ch-in > .team')].map((e) => (e.className === 'team' ? 'TEAM' : (e.textContent ?? '')))
-const rows = (): string[][] => [...card()!.querySelectorAll('.tm-row')].map((r) => [...r.querySelectorAll('b, .tm-name small, .tm-now, .tm-num')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' ')))
+const rows = (): string[][] => [...card()!.querySelectorAll('.tm-row')].map((r) => [...r.querySelectorAll('.tm-name b, .tm-name small, .tm-now, .tm-num')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' ')))
 const tab = (): HTMLElement | null => screen.queryByRole('tab', { name: 'Subagentes' })
-const panel = (): HTMLElement => screen.getByRole('tabpanel')
+const panel = (): HTMLElement => within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel')
 const lines = (): string[] => [...panel().querySelectorAll('h3, .tm-ask, .tm-steps li, .md, .empty, dt, dd')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' '))
 const picked = (): (string | null)[] => within(screen.getByRole('group', { name: 'Elegir un subagente' })).getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('title'))
 
@@ -139,25 +139,37 @@ describe('the subagents', () => {
   it('each row says what it does now, and then what it answered', async () => {
     await open()
     expect(rows()).toEqual([
-      ['Buscar la cookie', 'Explore', 'Grep cookie', '1 min 20 s41,2 mil'],
+      ['Buscar la cookie', 'Explore', 'Grep cookie', '1 min 20 s'],
       ['Plan', 'Pensando…', '1 min 10 s'],
-      ['Probar Safari', 'tester', 'Prueba lista', '45 s900'],
+      ['Probar Safari', 'tester', 'Prueba lista', '45 s'],
       ['mute', 'Ha terminado', '5 s']
     ])
-    const looks = (): (string | boolean)[][] => [...card()!.querySelectorAll('.tm-row')].map((r) => [r.className, r.querySelector('.tm-face')!.className, r.querySelector('.tm-run') !== null])
-    expect(looks()).toEqual([['tm-row live', 'tm-face f0', true], ['tm-row live', 'tm-face f1', true], ['tm-row', 'tm-face f2 ok', false], ['tm-row', 'tm-face f0 ok', false]])
+    const looks = (): string[] => [...card()!.querySelectorAll('.tm-row')].map((r) => r.querySelector('.tm-sign')!.className)
+    expect(looks()).toEqual(['tm-sign working', 'tm-sign working', 'tm-sign done', 'tm-sign done'])
     // The colour and the tick, in words for a screen reader.
     const heard = (): string[] => [...card()!.querySelectorAll('.tm-name .sr-only')].map((e) => e.textContent ?? '')
     expect(heard()).toEqual([', trabajando', ', trabajando', ', ha terminado', ', ha terminado'])
     expect(['1. Uno', '2) Dos', '+ Tres', '* Cuatro', '> Cinco', '\n## **Seis**', '10 siete', '', '12. Doce', '  suelto ', 'uno - dos', 'uno- dos'].map(plain)).toEqual(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', '10 siete', undefined, 'Doce', 'suelto', 'uno - dos', 'uno- dos'])
     await settle(1000)
-    expect(rows()[0]![3]).toBe('1 min 21 s41,2 mil')
+    expect(rows()[0]![3]).toBe('1 min 21 s')
     await open({ stopped: true })
-    expect(rows().map((r) => r.slice(-2))).toEqual([['cortado', 'cortado41,2 mil'], ['cortado', 'cortado'], ['Prueba lista', '45 s900'], ['Ha terminado', '5 s']])
-    expect(looks()).toEqual([['tm-row', 'tm-face f0 cut', false], ['tm-row', 'tm-face f1 cut', false], ['tm-row', 'tm-face f2 ok', false], ['tm-row', 'tm-face f0 ok', false]])
+    expect(rows().map((r) => r.slice(-2))).toEqual([['cortado', 'cortado'], ['cortado', 'cortado'], ['Prueba lista', '45 s'], ['Ha terminado', '5 s']])
+    expect(looks()).toEqual(['tm-sign stopped', 'tm-sign stopped', 'tm-sign done', 'tm-sign done'])
     // Before anything is known of one that ended, and a step that names nothing.
     await open({ entries: [ended(E[1]!), E[0]!], team: [member('a1', { steps: [step('Grep')] })] })
     expect(rows().map((r) => r[r.length - 2])).toEqual(['Ha terminado', 'Grep'])
+  })
+
+  it('each row has its state, its time and its branch', async () => {
+    const { user } = await open({ team: [member('a1', { branch: 'feat/cookie', tokens: 900 }), member('a2'), member('a3'), member('a4')] })
+    expect(rows().map((r) => r.at(-1))).toEqual(['1 min 20 sRama feat/cookie', '1 min 10 s', '45 s', '5 s'])
+    expect(card()!.querySelector('.tm-branch')!.getAttribute('title')).toBe('feat/cookie')
+    expect(card()!.querySelectorAll('.tm-branch svg')).toHaveLength(1)
+    // Only what works turns.
+    expect([...card()!.querySelectorAll('.tm-sign svg')].map((s) => s.classList.contains('spin'))).toEqual([true, true, false, false])
+    await user.click(tab()!)
+    await user.click(within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: /^Buscar la cookie/ }))
+    expect(lines().slice(-4)).toEqual(['Tokens', '900', 'Rama', 'feat/cookie'])
   })
 
   it('the team is asked only while somebody looks', async () => {
@@ -266,7 +278,7 @@ describe('the subagents', () => {
     expect(picked()).toEqual(['Plan'])
     act(() => api.pushSubagents('aaaaaaa1', E))
     const pick = within(screen.getByRole('group', { name: 'Elegir un subagente' }))
-    expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['EBuscar la cookie, trabajando', 'PPlan, trabajando', 'Probar Safari, ha terminado', 'mute, ha terminado'])
+    expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['Buscar la cookie, trabajando', 'Plan, trabajando', 'Probar Safari, ha terminado', 'mute, ha terminado'])
     await user.click(pick.getByRole('button', { name: /^Buscar la cookie/ }))
     expect(lines()).toEqual(['Le ha pedido', 'Busca dónde se usa', 'Lo que hace', 'Bash pnpm test ha fallado', 'Grep cookie', 'Detalles', 'Tipo', 'Explore', 'Modelo', 'claude-haiku-5-5', 'Tiempo', expect.stringMatching(/^1 min 2\d s$/), 'Tokens', '41,2 mil'])
     expect([...panel().querySelectorAll('.tm-steps li')].map((l) => l.className)).toEqual(['bad', 'now'])

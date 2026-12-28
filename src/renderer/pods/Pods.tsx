@@ -1,43 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Clusters, Pod, PodDetail, PodsProblem, PodState } from '../../preload/api'
+import { podText, troubleText } from '../../preload/pod-words'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
-import { useT, type T } from '../ui'
+import { useT } from '../ui'
 
 const AGAIN_MS = 10_000
 const idOf = (p: Pod): string => `${p.ns}/${p.name}`
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 
-const stateText = (t: T, { state, reason }: Pod): string => {
-  if (state === 'well') return t('Well@@pod')
-  if (state === 'finished') return t('Finished@@pod')
-  if (state === 'leaving') return t('Closing@@pod')
-  const known: Record<string, string> = {
-    CrashLoopBackOff: t('It restarts over and over'),
-    ImagePullBackOff: t('It cannot get its image'),
-    ErrImagePull: t('It cannot get its image'),
-    CreateContainerConfigError: t('Some setting is missing'),
-    OOMKilled: t('It ran out of memory'),
-    Error: t('It ended with an error'),
-    Evicted: t('Its machine threw it out'),
-    Unschedulable: t('No machine has room for it')
-  }
-  return known[reason] ?? (reason || (state === 'down' ? t('It does not get ready') : t('Starting@@pod')))
-}
-
 /** P7, P12: what happens, what it stops and the one button. */
 function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; onAgain: () => void }) {
   const t = useT()
-  const what = {
-    'no-kubectl': t('kubectl is not on this Mac.'),
-    'no-cluster': t('kubectl has no cluster yet.'),
-    'signed-out': t('Your session in {cluster} has ended.', { cluster }),
-    silent: t('{cluster} does not answer.', { cluster }),
-    'not-allowed': t('Your user may not see the pods of {cluster}.', { cluster }),
-    other: t('{cluster} could not be read.', { cluster })
-  }[of.trouble]
   const cant = {
     'no-kubectl': t('Atril reads the pods with it. Install it and come back.'),
     'no-cluster': t('Add one the way your team does it, and it will show here.'),
@@ -49,7 +25,7 @@ function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; o
   const install = of.trouble === 'no-kubectl'
   return (
     <Problem
-      what={what}
+      what={troubleText(t, of.trouble, cluster)}
       cant={cant}
       fix={install ? t('How to install it') : t('Check again')}
       onFix={install ? () => void window.atril.pods.install() : onAgain}
@@ -67,7 +43,7 @@ function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
     <aside className="pod-detail" aria-label={pod.name}>
       <h2>{pod.name}</h2>
       <p className="m">
-        {[pod.ns, stateText(t, pod), at(pod.since)].join(' · ')}
+        {[pod.ns, podText(t, pod), at(pod.since)].join(' · ')}
       </p>
       <h3>{t('Its last lines')}</h3>
       {!got ? (
@@ -187,7 +163,7 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
       <button type="button" className={`pod ${p.state}`} aria-current={p === pod || undefined} onClick={() => setPicked(idOf(p))}>
         <i aria-hidden="true" />
         <b>{p.name}</b>
-        <span>{stateText(t, p)}</span>
+        <span>{podText(t, p)}</span>
         <small>{p.restarts === 1 ? t('1 restart') : p.restarts > 1 ? t('{n} restarts', { n: p.restarts }) : ''}</small>
         <time>{ago(t, Date.parse(p.since) / 1000, now)}</time>
       </button>

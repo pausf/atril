@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, safeStorage, shell } from 'electron'
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
@@ -11,19 +11,24 @@ import { serveCode } from './code'
 import { serveBack } from './checkpoint'
 import { createCost } from './cost'
 import { readHistory } from './history'
+import { serveAnswers } from './answers'
 import { serveSpend } from './spend'
 import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { servePods } from './pods'
+import { serveDictation } from './dictation/serve'
 import { heard, serveDoor } from './mcp/door'
+import { network } from './phone/network'
+import { servePhones } from './phone/server'
+import phonePage, { icon } from 'virtual:phone-page'
 import { launchQa } from './qa'
 import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
 import { createQaDone, qaBug } from './qa-report'
 import { runFix } from './qa-fix'
 import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './notices'
-import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent, compactAgent } from './status'
+import { agentState, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
 import { readDocs, saveDoc } from './flow/document'
@@ -63,13 +68,12 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { serveJira } from './flow/comment'
-import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
+import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, StartIssue, StartRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { servePlaces } from './jira/place'
 import { createSplitter, serveSplit } from './jira/split'
 import { proposeStart, start } from './jira/start'
-import type { Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
 import { registerSkills } from './skills/ipc'
 import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
@@ -85,6 +89,7 @@ import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
 import { createClosing } from './cleanup'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, codeOf, panelBoxDiff, panelBoxes, workBase } from './workspaces'
+import { serveTrees } from './worktrees'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
@@ -492,6 +497,8 @@ app.whenReady().then(async () => {
   if (!SNAPSHOT) mrPoll.start()
   const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'notices'
   const closable = (a: Notice): Promise<string | undefined> => workOfNotice(run, a)
+  serveDictation(ipcMain)
+  servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage, icon: Buffer.from(icon, 'base64') }, (cb) => powerMonitor.on('resume', cb))
   const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion(), tell: (a) => tell(notices.onLeave(a)), changed: (shown) => (void notices.left(shown), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:leave:changed', shown))) })
   const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
@@ -816,6 +823,7 @@ app.whenReady().then(async () => {
   sweep = closer.sweep
   ipcMain.handle('atril:ws:remove', (_e, id: string) => closer.close(id))
   ipcMain.handle('atril:ws:cleanup', (_e, id: unknown) => sweep(String(id)))
+  serveTrees(ipcMain, run, (path) => shell.showItemInFolder(path))
   ipcMain.handle('atril:ws:forget', async (_e, id: unknown) => {
     pty.detach(String(id))
     flow.forget(String(id))
@@ -958,10 +966,11 @@ app.whenReady().then(async () => {
   // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
   const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())
+  ipcMain.handle('atril:usage:last', () => fakeUsage ?? usage.last())
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
   if (!fakeUsage) usage.start()
   const autos = startAutomations(ipcMain, {
-    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), tell: (bot, text) => tell(notices.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
+    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), copy: (text) => clipboard.writeText(text), tell: (bot, text) => tell(notices.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
     lists: async () => lastMrs?.lists ?? (await listAllMrs()),
     usage: () => fakeUsage ?? usage.last(),
     tell: (r) => tell(notices.onAuto(r)),
@@ -1005,9 +1014,7 @@ app.whenReady().then(async () => {
     const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)
     return ws ? waitWithStop(ws, run) : null
   })
-  ipcMain.handle('atril:status:compose', (_e, id: unknown, text: unknown) => composeAgent(String(id), typeof text === 'string' ? text : '', run))
-  // answerAgent checks the shape itself: the window's value is never trusted. W339: ok only once the answer landed.
-  ipcMain.handle('atril:status:answer', (_e, id: unknown, choice: unknown) => answerLanded(String(id), choice as QuickChoice, run))
+  serveAnswers(ipcMain, run)
   // The mark is not watched: refresh at once so the row says «en pausa» without waiting for the poll.
   const paused = async (r: Promise<QuickAnswer>): Promise<QuickAnswer> => r.finally(() => void status.refresh())
   ipcMain.handle('atril:status:pause', (_e, id: unknown) => paused(pauseAgent(String(id), run)))
