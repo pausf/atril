@@ -839,7 +839,7 @@ it('what happened in a conversation is said on the phone', async () => {
   await then(said, event('6', 'failed', { text: 'API Error 529' }))
   expect(within(card()!).getByRole('heading').textContent).toBe('Claude no ha podido responder')
   expect([...card()!.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.', 'API Error 529'])
-  expect(card()!.querySelector('details p')!.textContent).toBe('API Error 529')
+  expect([card()!.querySelector('details p')!.textContent, card()!.querySelector('summary')!.textContent]).toEqual(['API Error 529', 'Ver detalle'])
   // It writes and sends nothing; with words of the person it is not there.
   await press('Dile que siga')
   expect([box().value, go(), calls('write')]).toEqual(['Sigue por donde lo dejaste', null, []])
@@ -867,12 +867,21 @@ it('what happened in a conversation is said on the phone', async () => {
   await later(3000)
   expect([document.querySelectorAll('main > .ph-work').length, !!go()]).toEqual([1, true])
   // Asking something, or with nobody there, what is written there does not reach it.
+  const answer = (): Element | null => document.querySelector('main > .ph-work.you')
+  expect(answer()).toBeNull()
   mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'permission' }) }))
   await later(3000)
-  expect([!!card(), go()]).toEqual([true, null])
+  expect([!!card(), go(), !!answer()]).toEqual([true, null, true])
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'question' }) }))
+  await later(3000)
+  expect(answer()).toBeTruthy()
   mac['now'] = now(work('a', { state: 'stopped', alive: false }))
   await later(3000)
   expect([!!card(), go()]).toEqual([true, null])
+  // With nothing wrong, what waits is there whatever it is.
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', idle: true }) }))
+  await then(asked)
+  expect(answer()).toBeTruthy()
   // A command it was sent is there once, as what it ran.
   mac['now'] = now(work('a', { state: 'done' }))
   await then(asked)
