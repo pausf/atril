@@ -2,7 +2,6 @@
 
 Tracker: none
 Targets: workspaces
-Queued: 2026-12-26
 Durable decisions: the three in Prior decisions below
 
 ## The ask, verbatim
@@ -177,5 +176,7 @@ A second cold reader looked at the phone's part; both proofs green, five finding
 
 ## Checklist
 
-- [ ] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1463, W1522, W1674, W1675, W1676, W1677, W1678, W1679, W1680, W1683
-- [ ] the same on the phone · Closes: PH67
+- [x] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1463, W1522, W1674, W1675, W1676, W1677, W1678, W1679, W1680, W1683
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: chat-events.ts 100.0% (191/191), chat.ts 94.3% (164/174), tools.ts 100.0% (0/0), ops.ts 97.0% (32/33), subagent-log.ts 100.0% (24/24), team.ts 100.0% (7/7), Chat.tsx 92.4% (85/92), Event.tsx 97.8% (44/45), Happened.tsx 100.0% (120/120), Next.tsx 100.0% (31/31), turns.ts 100.0% (38/38), Problem.tsx 100.0% (2/2), Talk.tsx 98.9% (94/95); survivors justified in the allowlist
+- [x] the same on the phone · Closes: PH67
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: chat-events.ts 100.0% (191/191), chat.ts 94.3% (164/174), tools.ts 100.0% (0/0), ops.ts 97.0% (32/33), subagent-log.ts 100.0% (24/24), team.ts 100.0% (7/7), Chat.tsx 92.4% (85/92), Event.tsx 97.8% (44/45), Happened.tsx 100.0% (120/120), Next.tsx 100.0% (31/31), turns.ts 100.0% (38/38), Problem.tsx 100.0% (2/2), Talk.tsx 98.9% (94/95); survivors justified in the allowlist
