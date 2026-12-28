@@ -92,7 +92,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Composer.tsx | ArrayDeclaration | [] — the box is keyed by its work, so the id never changes in one; an equivalent mutant
 - src/renderer/components/Composer.tsx | OptionalChaining | box.current.focus — the box is mounted when its effect runs; the check is for the types; an equivalent mutant
 - src/renderer/components/Composer.tsx | OptionalChaining | box.current.setSelectionRange — the same box; an equivalent mutant
-- src/renderer/flow/FlowPanel.tsx | UpdateOperator | --picks.current — a number that only has to be another one; an equivalent mutant
 - src/renderer/flow/FlowPanel.tsx | ConditionalExpression | true — choosing no file is what no choice is: the newest shows; an equivalent mutant
 - src/renderer/flow/FlowPanel.tsx | OptionalChaining | tabs.current[next].focus — both tabs are mounted; the check is for the types; an equivalent mutant
 - src/renderer/App.tsx | ObjectLiteral | {} — the count of asks before the first one, which only has to be another number; an equivalent mutant
@@ -361,3 +360,63 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/mcp/tools.ts | ArrayDeclaration | ["Stryker was here"] — a text has none of the fields looked for in a row; an equivalent mutant
 - src/renderer/mcp/Leave.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
 - src/renderer/mcp/Leave.tsx | ArrowFunction | () => undefined — a clock of a card already gone: React ignores what it sets; an equivalent mutant
+- src/main/phone/server.ts | ArrowFunction | () => undefined — a call cut half way: its socket is already closed, and destroying it again shows nothing
+- src/main/phone/seal.ts | ObjectLiteral | {} — the length of the tag: it is always cut at that length, and one shorter leaves no words to read
+- src/renderer/phone/Phone.tsx | StringLiteral | "" — the link that goes well, which only has to be none of those that are said; an equivalent mutant
+- src/renderer/phone/Phone.tsx | StringLiteral | "Stryker was here!" — no work has that name, and the browser reads no title there; an equivalent mutant
+- src/renderer/phone/Phone.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ArrayDeclaration | [] — the deps of what tells how it went: the language does not change while it is open; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ConditionalExpression | false — a message that did not change is drawn again: the same is seen; an equivalent mutant
+- src/renderer/phone/screen.ts | StringLiteral | "" — a listener of a page already gone; an equivalent mutant
+- src/renderer/phone/screen.ts | StringLiteral | "Stryker was here!" — the title of a step of the history, that no browser reads; an equivalent mutant
+- src/renderer/phone/screen.ts | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/screen.ts | ArrayDeclaration | [] — the deps are a ref, that is always the same; an equivalent mutant
+- src/renderer/phone/screen.ts | ArrowFunction | () => undefined — what is left listening of a page already gone; an equivalent mutant
+- src/renderer/phone/Answer.tsx | StringLiteral | "Stryker was here!" — no work has that name; an equivalent mutant
+- src/renderer/phone/ask.ts | ArrayDeclaration | ["Stryker was here"] — only its second to fourth are read; an equivalent mutant
+- src/renderer/phone/ask.ts | LogicalOperator | id || key — the pattern gives both or neither; an equivalent mutant
+- src/renderer/phone/NewTask.tsx | StringLiteral | "" — the name a draft is kept under, which only has to be its own; an equivalent mutant
+- src/renderer/phone/NewTask.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, and a text that is no usable project; an equivalent mutant
+- src/renderer/settings/Phone.tsx | BooleanLiteral | true — it asks as it opens, and asking is what makes it busy; an equivalent mutant
+- src/renderer/settings/Phone.tsx | UpdateOperator | presses.current-- — the count of presses only has to be another number; an equivalent mutant
+- src/renderer/settings/Phone.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/main/worktrees.ts | StringLiteral | "Stryker was here!" — with no names kept, a text that names no worktree is the same as none; an equivalent mutant
+- src/main/worktrees.ts | ConditionalExpression | false — with no change touched, the join without a name throws and is taken for none; an equivalent mutant
+- src/main/worktrees.ts | ArrowFunction | () => undefined — a work whose folder is gone holds no worktree that is there; an equivalent mutant
+- src/renderer/components/Tabs.tsx | ArithmeticOperator | from - step — the menu has two things at most: one step either way is the other one; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | from <= 0 — from the first, one up is the last by either way; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | step <= 0 — a step is 1 or -1; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | on.right >= room.right — when they are equal it moves by nothing; an equivalent mutant
+- src/renderer/components/Tabs.tsx | EqualityOperator | on.left <= room.left — when they are equal it moves by nothing; an equivalent mutant
+- src/renderer/components/Opened.tsx | StringLiteral | "" — whatever is not `shot` is asked for as a file of the conversation; an equivalent mutant
+- src/renderer/components/Workspace.tsx | OptionalChaining | list.current.querySelector — the tabs are always drawn where one is closed or answered from; an equivalent mutant
+- src/renderer/components/Workspace.tsx | OptionalChaining | focusAt.current?.().focus — what takes the focus is always drawn by then; an equivalent mutant
+- src/renderer/components/Workspace.tsx | UpdateOperator | --picks.current — the count only has to be another number; an equivalent mutant
+- src/renderer/chat/Chat.tsx | OptionalChaining | qa.liveTab — a device is only asked for where there is qa; an equivalent mutant
+- src/renderer/chat/Live.tsx | StringLiteral | "Stryker was here!" — no work has that name; an equivalent mutant
+- src/main/bots-draw.ts | StringLiteral | "" — the words of the instruction to Claude: that it is sent is tested, how it draws with them only a real Claude tells
+- src/renderer/bots/DrawFace.tsx | StringLiteral | "Stryker was here!" — with no drawing yet its phrase is shown nowhere; an equivalent mutant
+- src/renderer/phone/Mr.tsx | BooleanLiteral | true — whether it is reading, or was pressed, before the first drawing: the reading starts in it, and with nothing pressed the test of the focus says so; an equivalent mutant
+- src/renderer/phone/Mr.tsx | ArrayDeclaration | ["Stryker was here"] — a text among threads, files or what was sent: it is of no thread and of no path; an equivalent mutant
+- src/renderer/phone/Mr.tsx | ArrayDeclaration | [] — the deps of the reading: each MR is drawn anew, with its address; an equivalent mutant
+- src/renderer/phone/Mr.tsx | StringLiteral | "Stryker was here!" — no commit has that name, so it is as if nothing was asked; an equivalent mutant
+- src/renderer/phone/Phone.tsx | BooleanLiteral | false — the MR is drawn before the list, whatever that says; an equivalent mutant
+- src/renderer/phone/Mrs.tsx | BooleanLiteral | true — whether it is reading before the first drawing: the reading starts in it; an equivalent mutant
+- src/renderer/phone/Mrs.tsx | ArrayDeclaration | [] — the deps of the reading: the key does not change while the page is open; an equivalent mutant
+- src/renderer/phone/screen.ts | ObjectLiteral | {} — written over in the same drawing, before anybody reads it; an equivalent mutant
+- src/main/phone/ops.ts | ArrayDeclaration | ["Stryker was here"] — a text among the line numbers that are near a change: no line has it for a number; an equivalent mutant
+- src/renderer/phone/Changes.tsx | ObjectLiteral | {} — what was read before the first drawing: nothing and no refusal read the same; an equivalent mutant
+- src/renderer/phone/Changes.tsx | BooleanLiteral | true — whether it is reading before the first drawing: the reading starts in it; an equivalent mutant
+- src/renderer/phone/Changes.tsx | ArrayDeclaration | [] — the deps of the reading: `ask`, the operation and the work do not change while the page is open; an equivalent mutant
+- src/renderer/phone/Search.tsx | StringLiteral | "" — the name something is kept under, which only has to be its own; an equivalent mutant
+- src/renderer/phone/Search.tsx | ArrayDeclaration | ["Stryker was here"] — a text among projects is of no usable one, and constant deps; an equivalent mutant
+- src/renderer/phone/Home.tsx | StringLiteral | "" — the name something is kept under, which only has to be its own; an equivalent mutant
+- src/renderer/phone/Bot.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Team.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Work.tsx | EqualityOperator | side !== 'changes' — only that it changes is looked at, and both change at once; an equivalent mutant
+- src/renderer/phone/mac.ts | ArrayDeclaration | [] — each work and each bot has its own screen, where none of them changes; an equivalent mutant
+- src/renderer/phone/More.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/Lists.tsx | ArrayDeclaration | [] — neither of them changes while the list is open; an equivalent mutant
+- src/renderer/phone/Lists.tsx | ArrayDeclaration | ["Stryker was here"] — what is not read yet is not drawn: «Reading…» is in its place; an equivalent mutant
+- src/renderer/phone/NewTask.tsx | StringLiteral | "Stryker was here!" — no project has that name, as none has the empty one; an equivalent mutant

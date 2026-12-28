@@ -5,12 +5,15 @@ import { ACTS, LEFT_OUT, LOOKS, type Tool } from './tools'
 
 it('nothing of Atril is forgotten', () => {
   // Under `pnpm mutate` the file on disk is Stryker's instrumented copy.
-  const invoked = [...new Set([...readFileSync('src/preload/index.ts', 'utf8').matchAll(/invoke\((?:stryMutAct_[^']*)?'(atril:[\w:-]+)'/g)].map((m) => m[1]!))]
+  const channels = (file: string, call: string): string[] => [...readFileSync(file, 'utf8').matchAll(new RegExp(`${call}\\((?:stryMutAct_[^']*)?'(atril:[\\w:-]+)'`, 'g'))].map((m) => m[1]!)
+  const asked = [...readFileSync('src/main/phone/ops.ts', 'utf8').matchAll(/>\((?:stryMutAct_[^']*)?'([a-z]+:[\w-]+)'/g)].map((m) => `atril:${m[1]}`)
+  // The window's, and those that only a phone asks for.
+  const invoked = [...new Set([...channels('src/preload/index.ts', 'invoke'), ...channels('src/main/phone/files.ts', 'handle'), ...asked])]
   expect(invoked.length).toBeGreaterThan(200)
   const placed = [...LOOKS.map((t) => t.channel), ...new Set(ACTS.map((t) => t.channel)), ...Object.keys(LEFT_OUT)]
   expect(placed.filter((c, i) => placed.indexOf(c) !== i), 'in two places').toEqual([])
   expect(invoked.filter((c) => !placed.includes(c)), 'make each a tool, or say in src/main/mcp/tools.ts why not').toEqual([])
-  expect(placed.filter((c) => !invoked.includes(c)), 'the window no longer calls it').toEqual([])
+  expect(placed.filter((c) => !invoked.includes(c)), 'nobody calls it any more').toEqual([])
   expect(Object.entries(LEFT_OUT).filter(([, why]) => why.length < 20)).toEqual([])
   const names = [...LOOKS, ...ACTS].map((t) => t.name)
   expect(names.filter((n, i) => names.indexOf(n) !== i || !/^[a-z]+(_[a-z]+)*$/.test(n))).toEqual([])
@@ -25,7 +28,7 @@ it('what can be looked at', () => {
 const tool = (name: string): Tool => ACTS.find((t) => t.name === name)!
 const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_task fix_lines create_split tell_task work_to_jira idea_to_jira drop_idea prepare_project take_out_of_line turn_line
   comment_line reply_thread resolve_thread react approve_mr merge_mr apply_change create_mr update_branch publish_draft send_draft add_target report_failure publish_report
-  tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
+  new_bot forget_new_bot tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
   add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository set_notices disconnect_forge disconnect_jira`.split(/\s+/)
 
@@ -54,6 +57,22 @@ it('what asks for leave', () => {
   expect(ACTS.flatMap((t) => (t.leave && !ES[t.leave] ? [t.leave] : []))).toEqual([])
 })
 
+it('what is always allowed is read and taken back from outside', () => {
+  const look = (name: string) => LOOKS.find((t) => t.name === name)!
+  expect([look('work_question').channel, look('work_question').say]).toEqual(['atril:status:wait', expect.stringMatching(/permission.*judged/)])
+  expect([look('list_allowed').channel, look('list_allowed').args.map(([n]) => n)]).toEqual(['atril:status:allowed', ['work']])
+  const again = tool('ask_again')
+  // It only makes Atril ask more: no leave.
+  expect([again.channel, again.args.map(([n]) => n), again.leave]).toEqual(['atril:status:askAgain', ['work', 'kind'], undefined])
+  // «Always» is not offered by any way in, and the one that allows says why.
+  expect(tool('allow_agent').say).toMatch(/once.*“Always” is left out: .*person/)
+  const answers = ACTS.filter((t) => t.channel === 'atril:status:answer')
+  expect(answers.map((t) => t.name).sort()).toEqual(['allow_agent', 'answer_question', 'refuse_agent'])
+  expect(JSON.stringify(answers.map((t) => t.args))).not.toMatch(/"always"/)
+  const shapes = (answers.find((t) => t.name === 'answer_question')!.args[1]![1] as unknown as { oneOf: { additionalProperties: boolean }[] }).oneOf
+  expect(shapes.map((s) => s.additionalProperties)).toEqual([false, false, false])
+})
+
 it('nobody starts an agent in auto mode from outside', () => {
   const inside = (k: unknown): [string, Record<string, unknown>][] =>
     typeof k !== 'object' || k === null ? [] : Object.entries(k).flatMap(([name, v]) => [...(typeof v === 'object' && v !== null && !Array.isArray(v) ? [[name, v] as [string, Record<string, unknown>]] : []), ...inside(v)])
@@ -76,11 +95,13 @@ it('what is behind each name is shown', () => {
   const bots = { state: 'ok', bots: [{ id: 'b', name: 'Ada', waits: [{ id: 'first', kind: 'allow', what: 'delete' }, { id: 'q', kind: 'allow', what: 'install' }] }] }
   const ideas = { queued: [{ name: 'other', ask: 'no' }, { name: 'n', date: 'd', ask: 'do it', reading: 'this', started: false }] }
   const threads = { threads: [{ id: 'other', comments: [] }, { id: 't', file: 'a.ts', line: 3, comments: [{ id: 'c1', author: 'eva', body: 'why?', at: 'x' }, { id: 'c2', author: 'jon', body: 'so', at: 'y' }] }] }
+  const waits = { ...bots, next: { name: 'Lynx', text: 'look', face: {}, label: 'Payments', icon: 'credit-card' } }
   const args = { thread: 't', comment: 'c2', work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
   const cases: [string, string, unknown, unknown, unknown][] = [
     ...['write_to_agent', 'answer_question', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task', 'create_mr', 'update_branch', 'add_target', 'report_failure'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
     ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false }, { items: [] }]),
     ...['run_routine', 'turn_routine'].flatMap((n): [string, string, unknown, unknown, unknown][] => [[n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', schedule: '0 3 * * *', active: true }, { error: 'x' }], [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]]),
+    ['forget_new_bot', 'bots:get', waits, { name: 'Lynx', text: 'look' }, bots],
     ...['tell_bot', 'instruct_bot', 'add_routine'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]),
     ...['reply_thread', 'resolve_thread'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'eva', body: 'why?' }, { error: 'x' }]),
     ...['react', 'apply_change'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'jon', body: 'so' }, { threads: [] }]),
@@ -109,4 +130,32 @@ it('what is behind each name is shown', () => {
   expect(ACTS.flatMap((t) => (t.sees ?? []).map(() => t.name)).sort()).toEqual([...cases.map(([n]) => n), 'turn_line'].sort())
   // Each looks through what the other AI could look at itself.
   expect(ACTS.flatMap((t) => (t.sees?.some((s) => !LOOKS.some((l) => l.channel === s.channel && l.args.length >= s.args.length)) ? [t.name] : []))).toEqual([])
+})
+
+it('a bot is labelled and asked for from outside', () => {
+  expect(LOOKS.find((t) => t.name === 'list_bots')!.say).toMatch(/label.*icon.*next/)
+  const label = tool('label_bot')
+  const [, to] = label.args[1]! as [string, unknown] as [string, { required: string[]; properties: { icon: { enum: string[] } } }]
+  expect([label.channel, label.args.map(([n]) => n), label.leave, to.required]).toEqual(['atril:bots:label', ['bot', 'to'], undefined, ['label']])
+  expect([to.properties.icon.enum.length, to.properties.icon.enum[0]]).toEqual([67, 'git-pull-request'])
+  // Its own label or none: then its words say it, and Claude is not asked.
+  const fresh = tool('new_bot')
+  const [, draft] = fresh.args[0]! as [string, unknown] as [string, { required: string[]; properties: object }]
+  expect([fresh.channel, draft.required, Object.keys(draft.properties)]).toEqual(['atril:bots:new', ['name', 'text'], ['name', 'text', 'label', 'icon']])
+  expect([tool('forget_new_bot').channel, tool('forget_new_bot').args]).toEqual(['atril:bots:forget-new', []])
+  expect(LEFT_OUT['atril:bots:guess']).toMatch(/plan.*already knows/)
+  expect(LEFT_OUT['atril:bots:is-new']).toMatch(/only by the person/)
+})
+
+it('the models of dictation are used from outside', () => {
+  const placed = Object.fromEntries([...LOOKS, ...ACTS].filter((t) => t.channel.startsWith('atril:dictation:')).map((t) => [t.name, [t.channel, t.leave, t.args.map(([n]) => n)]]))
+  expect(placed).toEqual({
+    list_dictation_models: ['atril:dictation:get', undefined, []],
+    download_dictation_model: ['atril:dictation:download', undefined, ['model', 'use']],
+    cancel_dictation_model: ['atril:dictation:cancel', undefined, []],
+    use_dictation_model: ['atril:dictation:use', undefined, ['model']],
+    delete_dictation_model: ['atril:dictation:remove', undefined, ['model']]
+  })
+  expect(LOOKS.filter((t) => t.name.includes('dictation')).map((t) => t.name)).toEqual(['list_dictation_models'])
+  expect(LEFT_OUT['atril:dictation:hear']).toMatch(/microphone/)
 })

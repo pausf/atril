@@ -1,4 +1,5 @@
 import { open, type FileHandle } from 'node:fs/promises'
+import { stripVTControlCharacters } from 'node:util'
 import type { IpcMain, IpcMainEvent } from 'electron'
 import type { ChatEvent, ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
 import { readNew } from './jsonl'
@@ -19,13 +20,19 @@ const HELD = 4 * 1024 * 1024
 /** The same with the lines that carry a picture: five captures are past `HELD`, and a page of five messages is no page. */
 const PICTURED = 32 * 1024 * 1024
 const MAX_ARG = 200
-/** Results kept from page to page for tools further back. */
+/** Results kept from page to page for tools further back; of their words, a few and short: the cursor comes and goes. */
 const MAX_ORPHANS = 500
+const ORPHAN_OUTS = 5
+const ORPHAN_OUT = 1000
+const MAX_COMMAND = 20_000
+const OUT_LINES = 30
+const MAX_OUT = 3000
 
 type Part =
   | { kind: 'person'; text: string; asked?: string; command?: true; queued?: true; shots?: number[]; /** Tells its pictures apart from others'. */ print?: string }
   | { kind: 'agent'; text: string }
-  | { kind: 'use'; tool: string; name: string; arg: string }
+  | { kind: 'use'; tool: string; step: ChatStep }
+  | { kind: 'out'; tool: string; tail: Tail }
   | { kind: 'failed'; tool: string }
   | { kind: 'shot'; tool: string; n: number }
   | { kind: 'cut'; tokens?: [number, number] }
@@ -54,9 +61,37 @@ function person(text: string): Person[] {
 
 const byPerson = (origin: unknown): boolean => origin === undefined || origin === null || obj(origin)['kind'] === 'human'
 
+interface Tail {
+  out: string
+  more?: number
+}
+/** Without the word cut in two: a piece of a path would not be known as one. */
+const whole = (text: string, piece: RegExp): string => text.replace(piece, '') || text
+/** W1709: the last lines of an answer, and how many are before them. */
+export function tailOf(text: string, lines = OUT_LINES, chars = MAX_OUT): Tail {
+  const all = text.split('\n')
+  const kept = all.slice(-lines).join('\n')
+  const end = kept.slice(-chars)
+  const out = end === kept ? end : whole(end, /^[^\s"'`:,;()=]+/)
+  const more = all.length - out.split('\n').length
+  return { out, ...(more && { more }) }
+}
+/** The same, of a text that already had `before` lines left out. */
+export function further({ out, more = 0 }: Tail, before: number): Tail {
+  return { out, ...(more + before && { more: more + before }) }
+}
+/** What a terminal would show of it, but for the colours and the moves. */
+function plain(text: string): string {
+  return stripVTControlCharacters(text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\P{Cc}\n\t]/gu, '')
+    .trimEnd()
+}
+const textOf = (blocks: Obj[]): string => blocks.flatMap((b) => (b['type'] === 'text' && typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
+
 /** What the person sent: its text, with the pictures pasted in it. */
 function sent(blocks: Obj[], pictures: Picture[]): Person[] {
-  const text = blocks.flatMap((b) => (b['type'] === 'text' && typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
+  const text = textOf(blocks)
   const shots = pictures.flatMap((p, n) => (p.tool === undefined ? [n] : []))
   const said = person(text)
   return shots.length ? [{ ...(said[0] ?? { kind: 'person', text: '' }), shots, print: pictures.map((p) => p.data.length + p.data.slice(-64)).join() }] : said
@@ -70,11 +105,14 @@ function userParts(line: Obj): Part[] {
   const told = obj(line['origin'])['kind'] !== 'human' && (mine || obj(line['origin'])['kind'] === 'task-notification') ? happened(toldBy(text)) : []
   if (typeof content === 'string') return mine ? [...told, ...person(content)] : told
   const blocks = list(content)
-  const failed = blocks.flatMap((b): Part[] => (b['type'] === 'tool_result' && b['is_error'] === true && typeof b['tool_use_id'] === 'string' ? [{ kind: 'failed', tool: b['tool_use_id'] }] : []))
+  const results = blocks.flatMap((b) => (b['type'] === 'tool_result' && typeof b['tool_use_id'] === 'string' ? [{ tool: b['tool_use_id'], bad: b['is_error'] === true, said: b['content'] }] : []))
+  const failed = results.flatMap(({ tool, bad }): Part[] => (bad ? [{ kind: 'failed', tool }] : []))
+  // The last ones: the place of a part is in its message's id, and there are kept messages.
+  const outs = results.map(({ tool, said }): Part => ({ kind: 'out', tool, tail: tailOf(plain(typeof said === 'string' ? said : textOf(list(said)))) }))
   const answers = Object.entries(obj(obj(line['toolUseResult'])['answers'])).flatMap(([asked, a]): Part[] => (typeof a === 'string' && a.trim() ? [{ kind: 'person', text: a, asked }] : []))
   const pictures = picturesOf(line)
   const shown = pictures.flatMap((p, n): Part[] => (p.tool === undefined ? [] : [{ kind: 'shot', tool: p.tool, n }]))
-  return [...failed, ...shown, ...answers, ...told, ...(mine ? sent(blocks, pictures) : [])]
+  return [...failed, ...shown, ...answers, ...told, ...(mine ? sent(blocks, pictures) : []), ...outs]
 }
 
 function agentParts(line: Obj): Part[] {
@@ -83,7 +121,9 @@ function agentParts(line: Obj): Part[] {
     if (b['type'] !== 'tool_use' || typeof b['name'] !== 'string' || typeof b['id'] !== 'string' || b['name'] === 'AskUserQuestion') return []
     const plan = b['name'] === 'ExitPlanMode' ? obj(b['input'])['plan'] : ''
     if (typeof plan === 'string' && plan.trim()) return [{ kind: 'agent', text: plan }]
-    return [{ kind: 'use', tool: b['id'], name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '' }]
+    const run = b['name'] === 'Bash' ? obj(b['input'])['command'] : undefined
+    const command = typeof run !== 'string' ? {} : run.length > MAX_COMMAND ? { command: whole(run.slice(0, MAX_COMMAND), /[^\s"'`:,;()=]+$/), cut: true as const } : { command: run }
+    return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command } }]
   })
 }
 
@@ -114,12 +154,14 @@ interface Placed {
   to: number
 }
 
-/** What results say of tools: which failed, and the pictures each gave. */
+/** What results say of tools: which failed, the pictures each gave, and the end of what a few said; the rest, only that they `ended`. */
 interface Results {
   failed: string[]
   shots: Record<string, string[]>
+  outs: Record<string, Tail>
+  ended: string[]
 }
-const NOTHING: Results = { failed: [], shots: {} }
+const NOTHING: Results = { failed: [], shots: {}, outs: {}, ended: [] }
 
 const said = (p: Person): string => p.text + (p.print ?? '')
 /** By their place in the file, whatever page each result came in. */
@@ -134,11 +176,13 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
   const steps = new Map<string, { step: ChatStep; of: ChatMessage & { kind: 'did' } }>()
   const bad = new Set(older.failed)
   const shots = new Map(Object.entries(older.shots))
+  const outs = new Map<string, Tail>()
   let queued: string | null = null
   for (const e of entries) {
     e.parts.forEach((p, i) => {
       const ref = (n: number): string => `${e.ino}:${e.from}:${n}`
       if (p.kind === 'failed') return void bad.add(p.tool)
+      if (p.kind === 'out') return void outs.set(p.tool, p.tail)
       if (p.kind === 'shot') return void shots.set(p.tool, [...(shots.get(p.tool) ?? []), ref(p.n)])
       const last = placed.at(-1)
       const echo = queued
@@ -146,7 +190,8 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
       const base = { id: `${e.id}:${i}`, at: e.at }
       const add = (message: ChatMessage): void => void placed.push({ message, from: e.from, to: e.from })
       if (p.kind === 'use') {
-        const step = { name: p.name, arg: p.arg, failed: false }
+        // The entries are read again with each news: what a result adds is not theirs.
+        const step = { ...p.step }
         const did = last?.message.kind === 'did' ? last.message : { ...base, kind: 'did' as const, steps: [] }
         did.steps.push(step)
         steps.set(p.tool, { step, of: did })
@@ -177,8 +222,15 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
     const it = steps.get(id)
     if (it) it.of.shots = [...(it.of.shots ?? []), ...refs].sort(inOrder)
   }
+  for (const [id, tail] of [...older.ended.map((id) => [id, { lost: true }] as const), ...Object.entries(older.outs), ...outs]) {
+    const step = steps.get(id)?.step
+    if (step?.command !== undefined) Object.assign(step, tail)
+  }
   const left = [...shots].filter(([id]) => !steps.has(id))
-  return { placed, orphans: { failed: [...bad].filter((id) => !steps.has(id)).slice(0, MAX_ORPHANS), shots: Object.fromEntries(left.slice(0, MAX_ORPHANS)) } }
+  // Only this page's: a tool and its result are never further apart than one page. The first are the nearest to theirs.
+  const unheard = [...outs].filter(([id]) => !steps.has(id)).slice(0, MAX_ORPHANS)
+  const short = unheard.slice(0, ORPHAN_OUTS).map(([id, { out, more = 0 }]) => [id, further(tailOf(out, OUT_LINES, ORPHAN_OUT), more)] as const)
+  return { placed, orphans: { failed: [...bad].filter((id) => !steps.has(id)).slice(0, MAX_ORPHANS), shots: Object.fromEntries(left.slice(0, MAX_ORPHANS)), outs: Object.fromEntries(short), ended: unheard.slice(ORPHAN_OUTS).map(([id]) => id) } }
 }
 
 interface Cursor extends Results {
@@ -192,7 +244,11 @@ function cursorOf(raw: string, ino: number, size: number): Cursor | null {
     const at = c['at'] as number
     if (c['ino'] !== ino || !Number.isInteger(at) || at < 0 || at > size) return null
     const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [])
-    return { ino, at, failed: texts(c['failed']), shots: Object.fromEntries(Object.entries(obj(c['shots'])).map(([tool, refs]) => [tool, texts(refs)])) }
+    const outs = Object.entries(obj(c['outs'])).flatMap(([tool, v]): [string, Tail][] => {
+      const { out, more } = obj(v)
+      return typeof out === 'string' ? [[tool, { out, ...(typeof more === 'number' && { more }) }]] : []
+    })
+    return { ino, at, outs: Object.fromEntries(outs), ended: texts(c['ended']), failed: texts(c['failed']), shots: Object.fromEntries(Object.entries(obj(c['shots'])).map(([tool, refs]) => [tool, texts(refs)])) }
   } catch {
     return null
   }

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { hooksSettings } from './agent'
 import { tmp, workThatMergedMain } from './test-helpers'
 import { openWorktree } from './workspaces'
-import { ask, bash, fireIn, home, idle, permit, repoWithBoxes, stateOf, useHook } from '../../test/hook-harness'
+import { ask, bash, fireIn, home, idle, permit, repoWithBoxes, request, stateOf, useHook } from '../../test/hook-harness'
 import { until } from '../../test/wait'
 
 useHook()
@@ -104,6 +104,94 @@ describe('subagents hook', () => {
     expect(stateOf((await fireIn([permit()])).session)).toMatchObject({ kind: 'permission' })
     expect(stateOf((await fireIn([permit()])).session)).not.toHaveProperty('permission')
   }, 120000)
+
+  it('a permission names the one that is asked for, not the last tool', async () => {
+    const wants = (command: string) => request('Bash', { command })
+    const of = async (...events: [string, object][]) => stateOf((await fireIn(events)).session)
+    // Its own command, whole, and not that of the tool that ran beside it.
+    const first = await of(bash('git push'), bash('ls'), wants('git push\n  origin'))
+    expect(first).toMatchObject({ state: 'needs-you', kind: 'permission', permission: { tool: 'Bash', summary: 'git push\n  origin' }, text: 'Te pregunta: ¿Puede usar Bash?' })
+    expect(first).not.toHaveProperty('several')
+    expect((await of(request('Edit', { file_path: '/r/a.ts', new_string: 'SECRET' })))['permission']).toEqual({ tool: 'Edit', summary: '/r/a.ts' })
+    expect((await of(request('WebFetch', { url: 'https://SECRET' })))['permission']).toEqual({ tool: 'WebFetch' })
+    // A blank that a shell does not skip stays: without it, it would read as another command.
+    expect((await of(wants(' \u00a0pnpm test\n')))['permission']).toEqual({ tool: 'Bash', summary: '\u00a0pnpm test' })
+    // The Notification that follows keeps it, and adds no line; so does the same request again.
+    const { session } = await fireIn([bash('git push'), bash('ls'), wants('git push'), permit(), wants('git push')])
+    expect(stateOf(session)).toMatchObject({ kind: 'permission', permission: { tool: 'Bash', summary: 'git push' } })
+    expect(stateOf(session)).not.toHaveProperty('several')
+    expect(readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8').match(/Puede usar/g)).toHaveLength(1)
+    // Another, different one: nobody knows which is on screen, whatever comes, until it leaves the wait.
+    for (const more of [[], [permit()], [wants('ls')], [wants('ls'), permit()]] as [string, object][][]) {
+      const s = await of(wants('ls'), wants('git push'), ...more)
+      expect(s).toMatchObject({ state: 'needs-you', kind: 'permission', several: true })
+      expect(s).not.toHaveProperty('permission')
+    }
+    // What runs beside it, before and after, does not take its place; nor does its reminder.
+    const ends = (command: string, event = 'PostToolUse'): [string, object] => [event, { tool_name: 'Bash', tool_input: { command } }]
+    const waiting = { state: 'needs-you', at: 5, kind: 'permission', asked: [{ tool: 'Bash', summary: 'rm -rf a' }], permission: { tool: 'Bash', summary: 'rm -rf a' }, text: 'Te pregunta: ¿Puede usar Bash?' }
+    const beside = async (state: object, ...events: [string, object][]) => stateOf((await fireIn(events, { state })).session)
+    for (const events of [[bash('git status')], [ends('git status')], [ends('git status', 'PostToolUseFailure')], [bash('git status'), ends('git status'), permit()], [['PostToolUse', { tool_name: 'Edit', tool_input: { file_path: 'rm -rf a' } }]], [['Notification', { message: 'Other' }]]] as [string, object][][])
+      expect(await beside(waiting, ...events)).toMatchObject(waiting)
+    expect(await beside({ ...waiting, idle: true }, bash('ls'))).toMatchObject({ ...waiting, idle: true })
+    expect(await beside(waiting, bash('ls'))).not.toHaveProperty('idle')
+    // Asked for with something run between both: still two.
+    const two = await beside(waiting, bash('pnpm test'), wants('pnpm test'))
+    expect(two).toMatchObject({ several: true, text: 'Te pregunta: ¿Puede usar Bash?' })
+    expect(two).not.toHaveProperty('permission')
+    expect(two['at']).toBeGreaterThan(5)
+    // It ends, well or badly, or the person goes on: it waits no more.
+    for (const event of ['PostToolUse', 'PostToolUseFailure']) expect(await beside(waiting, ends('rm -rf a', event))).toMatchObject({ state: 'working' })
+    expect(await beside(waiting, ['UserPromptSubmit', {}])).toMatchObject({ state: 'working' })
+    expect(await beside(waiting, ask([{ question: '¿Sigo?', header: '', options: [{ label: 'Sí' }] }]))).toMatchObject({ kind: 'question' })
+    // Of two, one ends: the other is what waits, and is another wait though it is the same second.
+    const later = Math.floor(Date.now() / 1000) + 1000
+    const left = await beside({ ...waiting, at: later, asked: [{ tool: 'Bash', summary: 'ls' }, { tool: 'WebFetch' }], several: true }, ends('ls'))
+    expect(left).toMatchObject({ state: 'needs-you', at: later + 1, kind: 'permission', permission: { tool: 'WebFetch' }, text: 'Te pregunta: ¿Puede usar WebFetch?' })
+    expect(left).not.toHaveProperty('several')
+    // One of which nothing is known names nothing.
+    const none = await of(['PermissionRequest', {}])
+    expect(none).toMatchObject({ kind: 'permission' })
+    expect(none).not.toHaveProperty('permission')
+    // Claude's own two questions are told by their own events; a question on screen goes before.
+    for (const tool of ['AskUserQuestion', 'ExitPlanMode']) expect(await of(bash('ls'), request(tool))).toMatchObject({ state: 'working' })
+    const question = { question: '¿Sigo?', header: '', options: [{ label: 'Sí' }] }
+    expect(await of(ask([question]), wants('ls'))).toMatchObject({ kind: 'question' })
+    // A turn that had ended leaves nothing of its own in it.
+    expect(await of(['Stop', {}], wants('ls'))).toMatchObject({ kind: 'permission', permission: { summary: 'ls' } })
+  }, 180_000)
+
+  it('what is always allowed is not asked again, and nothing else passes', async () => {
+    const wants = (command: unknown, extra: object = {}) => request('Bash', { command, ...extra })
+    const YES = { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' } } }
+    const allowed = 'git diff\npnpm test\n'
+    // Allowed, and the state left as it was.
+    const { session, outs } = await fireIn([bash('pnpm test'), wants('pnpm test --run src/a.test.ts'), wants('pnpm run test'), wants('git diff --stat'), wants(' pnpm test\n')], { allowed })
+    // The last one, with the blanks a shell skips, as the card reads it.
+    expect(outs.slice(1).map((o) => JSON.parse(o) as unknown)).toEqual([YES, YES, YES, YES])
+    expect(stateOf(session)).toMatchObject({ state: 'working' })
+    expect(readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8')).not.toContain('Puede usar')
+    const waiting = { state: 'needs-you', at: 5, kind: 'permission', permission: { tool: 'Bash', summary: 'ls' } }
+    expect(stateOf((await fireIn([wants('pnpm test')], { allowed, state: waiting })).session)).toEqual(waiting)
+
+    // What runs anything else, another kind, or what is not a command: it is asked.
+    const nots: [string, object][] = [
+      ...['pnpm test; rm -rf .', 'pnpm test && ls', 'pnpm test\nls', '\u00a0pnpm test', 'pnpm test > a', 'pnpm test $(ls)', 'CI=1 pnpm test', 'env pnpm test', 'pnpm test --config=a', 'pnpm lint', 'npm test', 'pnpm exec vitest', 'git push', 'pnpm', ''].map((c) => wants(c)),
+      wants(['pnpm test']),
+      wants(undefined),
+      wants('pnpm test', { dangerouslyDisableSandbox: true }),
+      request('Edit', { command: 'pnpm test', file_path: '/r/a.ts' }),
+      request('mcp__x__Bash', { command: 'pnpm test' }),
+      ['PreToolUse', { tool_name: 'Bash', tool_input: { command: 'pnpm test' } }]
+    ]
+    const asked = await fireIn(nots, { allowed })
+    expect(asked.outs).toEqual(nots.map(() => ''))
+    // Nothing kept, in part, or in another work.
+    for (const kept of ['', 'pnpm\n', 'pnpm tes', 'pnpm test --run\n', 'xpnpm test\n']) expect((await fireIn([wants('pnpm test')], { allowed: kept })).outs).toEqual([''])
+    const none = await fireIn([wants('pnpm test')])
+    expect(none.outs).toEqual([''])
+    expect(stateOf(none.session)).toMatchObject({ state: 'needs-you', permission: { summary: 'pnpm test' } })
+  }, 180_000)
 
   it('a big branch is claimed without asking claude', async () => {
     const { claimSize } = await import('../../resources/branchsize.mjs')

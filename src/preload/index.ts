@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { Asked, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
+import type { Asked, DictationState, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -281,6 +281,12 @@ const api: AtrilApi = {
     turnRoutine: (id, routine, on) => ipcRenderer.invoke('atril:bots:turn-routine', id, routine, on),
     runRoutine: (id, routine, name) => ipcRenderer.invoke('atril:bots:run-routine', id, routine, name),
     setFace: (id, face) => ipcRenderer.invoke('atril:bots:face', id, face),
+    label: (id, to) => ipcRenderer.invoke('atril:bots:label', id, to),
+    guess: (text) => ipcRenderer.invoke('atril:bots:guess', text),
+    create: (draft) => ipcRenderer.invoke('atril:bots:new', draft),
+    forgetNew: () => ipcRenderer.invoke('atril:bots:forget-new'),
+    isNew: (id, yes) => ipcRenderer.invoke('atril:bots:is-new', id, yes),
+    draw: (phrase) => ipcRenderer.invoke('atril:bots:draw', phrase),
     profile: (id, to) => ipcRenderer.invoke('atril:bots:profile', id, to),
     instructions: (id) => ipcRenderer.invoke('atril:bots:instructions', id),
     instruct: (id, text, expected) => ipcRenderer.invoke('atril:bots:instruct', id, text, expected),
@@ -304,12 +310,33 @@ const api: AtrilApi = {
     },
     install: () => ipcRenderer.invoke('atril:pods:install')
   },
+  dictation: {
+    get: () => ipcRenderer.invoke('atril:dictation:get'),
+    download: (id, use) => ipcRenderer.invoke('atril:dictation:download', id, use),
+    cancel: () => ipcRenderer.invoke('atril:dictation:cancel'),
+    use: (id) => ipcRenderer.invoke('atril:dictation:use', id),
+    remove: (id) => ipcRenderer.invoke('atril:dictation:remove', id),
+    hear: (sound) => ipcRenderer.invoke('atril:dictation:hear', sound),
+    discard: () => ipcRenderer.invoke('atril:dictation:discard'),
+    openPrivacy: () => ipcRenderer.invoke('atril:dictation:privacy'),
+    onChange: (cb) => {
+      const heard = (_e: unknown, state: DictationState): void => cb(state)
+      ipcRenderer.on('atril:dictation:changed', heard)
+      return () => ipcRenderer.removeListener('atril:dictation:changed', heard)
+    }
+  },
   mcp: {
     get: () => ipcRenderer.invoke('atril:mcp:get'),
     turn: (on) => ipcRenderer.invoke('atril:mcp:turn', on),
     acts: (on) => ipcRenderer.invoke('atril:mcp:acts', on),
     renew: () => ipcRenderer.invoke('atril:mcp:renew'),
     copy: (what) => ipcRenderer.invoke('atril:mcp:copy', what)
+  },
+  phone: {
+    get: () => ipcRenderer.invoke('atril:phone:get'),
+    turn: (on) => ipcRenderer.invoke('atril:phone:turn', on),
+    code: () => ipcRenderer.invoke('atril:phone:code'),
+    remove: (id) => ipcRenderer.invoke('atril:phone:remove', id)
   },
   leave: {
     list: () => ipcRenderer.invoke('atril:leave:list'),
@@ -343,7 +370,9 @@ const api: AtrilApi = {
     tune: (id, choice) => ipcRenderer.invoke('atril:ws:tune', id, choice),
     reopen: (id, more) => ipcRenderer.invoke('atril:ws:reopen', id, more),
     terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target),
-    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id)
+    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id),
+    trees: () => ipcRenderer.invoke('atril:ws:trees'),
+    revealTree: (id, path) => ipcRenderer.invoke('atril:ws:tree-reveal', id, path)
   },
   jira: {
     inbox: () => ipcRenderer.invoke('atril:jira:inbox'),
@@ -373,6 +402,8 @@ const api: AtrilApi = {
     wait: (id) => ipcRenderer.invoke('atril:status:wait', id),
     compose: (id, text) => ipcRenderer.invoke('atril:status:compose', id, text),
     answer: (id, choice) => ipcRenderer.invoke('atril:status:answer', id, choice),
+    allowed: (id) => ipcRenderer.invoke('atril:status:allowed', id),
+    askAgain: (id, kind) => ipcRenderer.invoke('atril:status:askAgain', id, kind),
     pause: (id) => ipcRenderer.invoke('atril:status:pause', id),
     resume: (id) => ipcRenderer.invoke('atril:status:resume', id),
     compact: (id) => ipcRenderer.invoke('atril:status:compact', id),

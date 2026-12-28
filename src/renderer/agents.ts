@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ActivityLine, AgentState, FlowStage, WorkspaceView } from '../preload/api'
+import { stateOf } from '../preload/columns'
 
 /** Every workspace's state file, following `status.onChange`. */
 export function useAgentStates(): Record<string, AgentState> {
@@ -11,10 +12,7 @@ export function useAgentStates(): Record<string, AgentState> {
   return states
 }
 
-/** Without a state file, a live tmux session counts as working. */
-/** W313: a merged work is done, whatever its agent says. */
-export const stateOf = (states: Record<string, AgentState>, w: WorkspaceView): AgentState =>
-  w.merged ? 'done' : (states[w.id] ?? (w.alive ? 'working' : 'stopped'))
+export { stateOf }
 
 /** W700: nothing runs there any more, so its subagents were cut; a merged work with no session too. */
 export const isStopped = (states: Record<string, AgentState>, w: WorkspaceView): boolean =>

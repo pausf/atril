@@ -250,7 +250,7 @@ describe('tutorial', () => {
       await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     }
     expect(tip().querySelector('p')?.textContent).toBe(
-      'Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.'
+      'Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. Las nuevas se escriben con su editor. Leerlas no gasta cuota.'
     )
     await waitFor(() => expect(spot()?.dataset['target']).toBe('skills'))
     const target = document.querySelector('[data-tour="skills"]')!

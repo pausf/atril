@@ -16,7 +16,6 @@ const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 /** P7, P12: what happens, what it stops and the one button. */
 function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; onAgain: () => void }) {
   const t = useT()
-  const what = podsTrouble(t, of.trouble, cluster)
   const cant = {
     'no-kubectl': t('Atril reads the pods with it. Install it and come back.'),
     'no-cluster': t('Add one the way your team does it, and it will show here.'),
@@ -28,7 +27,7 @@ function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; o
   const install = of.trouble === 'no-kubectl'
   return (
     <Problem
-      what={what}
+      what={podsTrouble(t, of.trouble, cluster)}
       cant={cant}
       fix={install ? t('How to install it') : t('Check again')}
       onFix={install ? () => void window.atril.pods.install() : onAgain}
