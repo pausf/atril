@@ -60,6 +60,10 @@ it('what is being deployed', async () => {
   const own = kube({ '--all-namespaces': no('deployments is forbidden'), '-o': ok({ items }) })
   expect(await rollouts('shop', own.run, NOW)).toEqual(said)
   expect(own.asked).toHaveLength(2)
+  // A warning beside a good answer is no refusal.
+  const warned = kube({ '--all-namespaces': { ...ok({ items }), stderr: 'Warning: x is forbidden' } })
+  expect(await rollouts('shop', warned.run, NOW)).toEqual(said)
+  expect(warned.asked).toHaveLength(1)
   const one = kube({ '--namespace=pay': ok({ items }) })
   expect(await rolloutsIn('shop', 'pay', one.run, NOW)).toEqual(said)
   expect(one.asked).toEqual(['get deployments --namespace=pay -o json --context=shop --request-timeout=15s'])

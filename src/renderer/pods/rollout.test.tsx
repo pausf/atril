@@ -75,6 +75,13 @@ it("another cluster's are not shown", async () => {
   expect(group()).toBeNull()
   await act(async () => waits['other']!([going({ name: 'mine' })]))
   expect(lines()).toEqual(['mine3 de 5 con la versión nueva'])
+  // Gone to another, those of the one before are not of it.
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Clúster' }), 'shop')
+  await waitFor(() => expect(asked).toHaveBeenLastCalledWith('shop'))
+  expect(screen.getByRole('region', { name: 'pay' })).toBeTruthy()
+  expect(group()).toBeNull()
+  await act(async () => waits['shop']!([going()]))
+  expect(lines()).toHaveLength(1)
   // Its failure takes the lines away and nothing else.
   asked.mockRejectedValue(new Error('no'))
   await again()
