@@ -7,12 +7,11 @@ import { useT } from '../ui'
 /** P7, P12, P46: what happens, what it stops, and the way back in when there is one. */
 export function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; onAgain: () => void }) {
   const t = useT()
-  const [opened, setOpened] = useState('')
+  const [opened, setOpened] = useState(false)
   const [refused, setRefused] = useState('')
   const { trouble, way } = of
-  const there = opened === cluster
   const again = (): void => {
-    setOpened('')
+    setOpened(false)
     onAgain()
   }
   const cant = {
@@ -23,11 +22,11 @@ export function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: st
     'not-allowed': t('Ask whoever runs it for leave to see them.'),
     other: ''
   }[trouble]
-  const signing = way && (there ? (way === 'back' ? t('Finish in the Terminal: it comes back by itself.') : t('Finish in the Terminal, and then check again.')) : t('You sign in in the Terminal: Atril does not see your password.'))
+  const signing = way && (opened ? (way === 'back' ? t('Finish in the Terminal: it comes back by itself.') : t('Finish in the Terminal, and then check again.')) : t('You sign in in the Terminal: Atril does not see your password.'))
   const signIn = (): void => {
     setRefused('')
     void window.atril.pods.signIn(cluster).then(
-      () => setOpened(cluster),
+      () => setOpened(true),
       (e: unknown) => setRefused(rejection(e))
     )
   }
