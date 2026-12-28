@@ -445,3 +445,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/settings/Kube.tsx | ArrayDeclaration | ["Stryker was here"] — a dependency that never changes; an equivalent mutant
 - src/renderer/settings/Kube.tsx | ArrayDeclaration | [] — what it depends on never changes; an equivalent mutant
 - src/renderer/settings/Kube.tsx | OptionalChaining | ui.podsCluster — with no clusters read nothing is looked for, and the settings come first; an equivalent mutant
+- src/main/podchange.ts | EqualityOperator | a <= b — the keys of an object are all different; an equivalent mutant
+- src/main/podchange.ts | EqualityOperator | a >= b — any order will do while both sides have the same one; an equivalent mutant
+- src/main/podchange.ts | StringLiteral | "Stryker was here!" — what is blanked on both sides only has to be the same; an equivalent mutant
+- src/main/podchange.ts | ArrayDeclaration | ["Stryker was here"] — the same on both sides, or a name that git does not know; an equivalent mutant

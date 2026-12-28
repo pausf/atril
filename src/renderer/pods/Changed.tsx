@@ -44,12 +44,10 @@ export function Changed({ cluster, ns, of }: { cluster: string; ns: string; of: 
   const [round, setRound] = useState(0)
   const [got, setGot] = useState<PodChange | 'asking'>('asking')
   useEffect(() => {
-    let live = true
     void window.atril.pods
       .change(cluster, ns, of, round > 0)
       .catch((e: unknown) => ({ why: rejection(e) }))
-      .then((c) => live && setGot(c))
-    return () => void (live = false)
+      .then(setGot)
   }, [cluster, ns, of, round])
   if (got === 'asking' || got === null) return null
   return (
@@ -62,8 +60,8 @@ export function Changed({ cluster, ns, of }: { cluster: string; ns: string; of: 
       ) : (
         <>
           <p className="m">{got.back ? t('It went back to an earlier version.') : t('Last deployment {when}', { when: ago(t, Date.parse(got.at) / 1000, Date.now()) })}</p>
-          {got.images.map((i) => (
-            <p key={`${i.name} ${i.from} ${i.to}`}>
+          {got.images.map((i, n) => (
+            <p key={n}>
               <b>{i.name}</b> {!i.from ? t('{version}, new', { version: i.to }) : !i.to ? t('{version}, taken out', { version: i.from }) : `${i.from} → ${i.to}`}
             </p>
           ))}
