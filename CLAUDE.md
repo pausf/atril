@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-changed` (P52–P62): pods changed
+`pods-charts` (P63–P73): pods charts
 
 ## Next
 
