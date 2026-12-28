@@ -105,6 +105,7 @@ it('what the person chose is not gone over', async () => {
 
 it('the form of a new bot says what it is for', async () => {
   const { user, b, onClose } = await form()
+  expect(screen.getByRole('dialog').tabIndex).toBe(-1)
   expect([name().placeholder, wish().placeholder]).toEqual(['Nombre', 'Avísame si falla un pago'])
   b.create.mockResolvedValueOnce({ error: 'Falta el nombre' })
   expect(fireEvent.submit(document.querySelector('form')!)).toBe(false)
@@ -274,6 +275,7 @@ it('a bot with another name is asked about', async () => {
   const { user, b, set } = await app({ state: 'ok', bots: [ada, { ...ada, ...is }], next: { ...LYNX, is } })
   await user.click(await plus())
   expect(dialog().getByText('¿Es Uno?')).toBeTruthy()
+  expect(['No', 'Sí'].map((n) => dialog().getByRole('button', { name: n }).className)).toEqual(['btn', 'btn p'])
   await user.click(dialog().getByRole('button', { name: 'No' }))
   b.isNew.mockResolvedValueOnce({ error: 'Eso ya no espera respuesta.' })
   await user.click(dialog().getByRole('button', { name: 'Sí' }))

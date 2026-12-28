@@ -33,6 +33,7 @@ it('what a text is about is known by its words', () => {
     // How it is told says less than what it is about.
     ['Vigila la basura', 'trash-2'],
     ['Resumen del correo', 'mail'],
+    ['El correo de cada mañana', 'mail'],
     ['Ideas para el café', 'coffee'],
     ['Ada', undefined],
     ['circo', undefined]
