@@ -52,7 +52,13 @@ async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
 
 /** A text without where a work's folder is on the Mac. */
 function nearOf(path: string | undefined): (text: string) => string {
-  return (text) => (path ? nearer(text, path) : text).replaceAll(userHome(), '~')
+  const home = userHome()
+  return (text) => {
+    const said = (path ? nearer(text, path) : text).replaceAll(home, '~')
+    // A long text is cut in main, maybe halfway through where the home is.
+    const cut = [...home].findIndex((_, n) => n < home.length - '/Users/'.length && said.endsWith(home.slice(0, home.length - n)))
+    return cut < 0 ? said : `${said.slice(0, cut - home.length)}~`
+  }
 }
 async function nearTo(go: Go, work: string): Promise<(text: string) => string> {
   const works = await go<Listed<WorkspaceView>>('ws:list')
@@ -323,7 +329,9 @@ async function notices(go: Go): Promise<PhoneNotice[]> {
     .toSorted((a, b) => b.at - a.at)
     .slice(0, NOTICES)
     .map((n) => {
-      const { tag, words, detail } = noticeWords(t, n)
+      const { tag, words, detail: how } = noticeWords(t, n)
+      // P38: with why it fell, once Claude has looked.
+      const detail = [how, n.vars?.['looks']].filter(Boolean).join('. ')
       const path = open.find((w) => w.id === n.workspaceId)?.path
       // Of a work that is closed it is not known where it was: only the names of its files.
       const near = (text: string): string => (path ? nearOf(path)(text) : nearOf(path)(text).replace(/~\/(?:[^\s/]+\/)+/g, '…/'))

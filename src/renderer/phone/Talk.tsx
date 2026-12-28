@@ -9,7 +9,6 @@ import { Markdown, OpenWeb } from '../chat/Markdown'
 import { halts, lastSaid } from '../chat/turns'
 import { CompactIcon } from '../components/CompactIcon'
 import { Icon } from '../components/Icon'
-import { claudeStopped } from '../components/turnWords'
 import { runsWords } from '../effort'
 import { useLocale, useT } from '../ui'
 import { Answer, Changed } from './Answer'
@@ -43,12 +42,13 @@ export function Talk({ work }: { work: PhoneWork }) {
 
   const messages = page && 'messages' in page ? page.messages : []
   const lastDid = messages.findLast((m) => m.kind === 'did')?.id
-  const mine = messages.filter((m) => m.kind === 'person')
-  const going = sent.filter((s) => !mine.slice(s.after).some((m) => one(m.text) === one(s.text)))
+  // A command sent with «!» comes back as what it ran.
+  const mine = messages.flatMap((m) => (m.kind === 'person' ? [one(m.text)] : m.kind === 'event' && m.what === 'ran' ? [one(`!${m.command}`)] : []))
+  const going = sent.filter((s) => !mine.slice(s.after).includes(one(s.text)))
   const end = lastSaid(messages)
   const halt = halts(end) && end.what !== 'stopped' && going.length === 0 ? end : undefined
-  // The conversation already says that Claude failed.
-  const waits = halt && wait && claudeStopped(wait) ? undefined : wait
+  // The reminder that nobody has written asks nothing, and the card says why it stopped.
+  const waits = halt && wait?.kind !== 'question' && wait?.kind !== 'permission' ? undefined : wait
   useLayoutEffect(() => {
     const el = box.current!
     el.scrollTop = el.scrollHeight - el.clientHeight - fromEnd.current
