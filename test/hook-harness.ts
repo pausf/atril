@@ -32,7 +32,7 @@ export interface Entry { id: string; type: string; description?: string; transcr
 
 export interface Pending { type: string; description: string; at: number }
 
-export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; mode?: 'review' | 'in-place' }
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; allowed?: string; mode?: 'review' | 'in-place' }
 
 export const NOW = (): number => Math.floor(Date.now() / 1000)
 
@@ -52,7 +52,7 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     agent: 'claude',
     argv: ['sh', '-c', `while [ ! -f '${gate}' ]; do sleep 0.02; done; ${steps.join('; ')}; touch '${join(dir, 'done')}'; sleep 300`]
   })
-  if (!('workspace' in r)) throw new Error(r.error)
+  if (!('workspace' in r)) throw new Error(`${r.error} ${r.detail ?? ''}`)
   const session = r.workspace.session
   if (seed?.state) {
     mkdirSync(join(home, 'state'), { recursive: true })
@@ -73,7 +73,11 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     mkdirSync(join(home, 'permanent'), { recursive: true })
     writeFileSync(join(home, 'permanent', session), '{}')
   }
-  if (seed && !seed.state && !seed.paused && !seed.permanent && !seed.noState && !seed.mode) {
+  if (seed?.allowed !== undefined) {
+    mkdirSync(join(home, 'allowed'), { recursive: true })
+    writeFileSync(join(home, 'allowed', session), seed.allowed)
+  }
+  if (seed && !seed.state && !seed.paused && !seed.permanent && !seed.noState && !seed.mode && seed.allowed === undefined) {
     mkdirSync(join(home, 'subagents'), { recursive: true })
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
   }
@@ -99,6 +103,9 @@ export const ask = (questions: unknown): [string, object] => ['PreToolUse', { to
 export const bash = (command: string): [string, object] => ['PreToolUse', { tool_name: 'Bash', tool_input: { command } }]
 
 export const permit = (extra: object = { notification_type: 'permission_prompt' }): [string, object] => ['Notification', { message: 'Claude needs your permission to use Bash', ...extra }]
+
+/** What Claude Code sends when it is about to ask. */
+export const request = (tool: string, input: object = {}): [string, object] => ['PermissionRequest', { tool_name: tool, tool_input: input }]
 
 export const idle: [string, object] = ['Notification', { notification_type: 'idle_prompt', message: 'Claude is waiting for your input' }]
 

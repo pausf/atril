@@ -2,11 +2,12 @@ import { fullName, nameOf } from '../projects'
 import { useT, useUi, type T } from '../ui'
 import { StateLabel, stateWords } from './StateLabel'
 import { useContext, useEffect, useRef, useState } from 'react'
-import type { FlowStage, KeptWhy, RemoveResult, WorkspaceView } from '../../preload/api'
+import type { FlowStage, KeptWhy, RemoveResult, WorkspaceView, WorkTree } from '../../preload/api'
 import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { stagesOf } from '../flow/stages'
 import { AgentCard, useAsking, Waited } from './AgentCard'
 import { StuckLine } from './StuckLine'
+import { Trees } from './Trees'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { CompactButton, CompactRefusal, useCompact } from './Compact'
 import { NavigationContext } from '../settings/navigation'
@@ -32,6 +33,9 @@ interface Props {
   workspaces: WorkspaceView[]
   /** Of the works that are not merged. */
   flows?: Record<string, FlowStage | null>
+  /** W1695: the worktrees of each one, and to look at them again. */
+  trees?: Record<string, WorkTree[]>
+  onLook?: () => void
   selected: string | null
   onSelect: (id: string) => void
   onRemove: (id: string) => Promise<RemoveResult>
@@ -48,7 +52,7 @@ export const askClose = (id: string): void => {
   closeAsks.forEach((f) => f(id))
 }
 
-export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRemove, onForget, onAsked }: Props) {
+export function WorkspaceList({ workspaces, flows = {}, trees = {}, onLook = () => {}, selected, onSelect, onRemove, onForget, onAsked }: Props) {
   const t = useT()
   const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
@@ -176,6 +180,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
               {stuck && <StuckLine workspaceId={w.id} line={latest[w.id]} />}
               {full && <CompactButton branch={w.branch} title={full} className="ws-compact" busy={compacts.busy(w.id)} onPress={() => compacts.compact(w.id)} />}
             </div>
+            {trees[w.id] && <Trees work={w.id} name={nameOf(w)} trees={trees[w.id]!} state={state} onGone={onLook} />}
             {w.merged && w.kept && (
               <Problem
                 what={keptWhat(t, w.kept.why)}

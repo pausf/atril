@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mcp-acts` (MC8, MC13–MC23): act
+`subagent-tags` (W1707): tags
 
 ## Next
 

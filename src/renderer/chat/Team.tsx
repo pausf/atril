@@ -28,17 +28,18 @@ export function useTeam(view: SubView, on: boolean, box: RefObject<HTMLElement |
   return team
 }
 
-/** The colour and the tick of a face, in words: whose face is hidden from a screen reader. */
+/** Its sign, in words. */
 function How({ e, cut }: { e: SubagentEntry; cut: boolean }) {
   const t = useT()
   return <span className="sr-only">, {e.endedAt !== undefined ? t('finished@@subagent') : cut ? t('cut off') : t('working@@subagent')}</span>
 }
 
-/** A face to tell them apart: its letter, in one of the shades of the accent. */
-function Face({ e, at, cut }: { e: SubagentEntry; at: number; cut: boolean }) {
+/** W1524: only how it is; a face is for the bots. */
+function Sign({ e, cut }: { e: SubagentEntry; cut: boolean }) {
+  const how = e.endedAt !== undefined ? 'done' : cut ? 'stopped' : 'working'
   return (
-    <span className={`tm-face f${at % 3}${e.endedAt !== undefined ? ' ok' : cut ? ' cut' : ''}`} aria-hidden="true">
-      {e.endedAt !== undefined ? <Icon name="done" size={16} /> : e.type.charAt(0).toUpperCase()}
+    <span className={`tm-sign ${how}`} aria-hidden="true">
+      <Icon name={how} size={18} className={how === 'working' ? 'spin' : undefined} />
     </span>
   )
 }
@@ -93,13 +94,13 @@ export function TeamCard({ view, on, onOpen }: { view: SubView; on: boolean; onO
         {total > 0 && <span>{t('{n} tokens', { n: short(total) })}</span>}
       </header>
       <ul>
-        {entries.map((e, i) => {
+        {entries.map((e) => {
           const now = line(e)
-          const runs = e.endedAt === undefined && !cut
+          const branch = team[e.id]?.branch
           return (
             <li key={e.id}>
-              <button type="button" className={runs ? 'tm-row live' : 'tm-row'} onClick={() => onOpen(e.id)}>
-                <Face e={e} at={i} cut={cut} />
+              <button type="button" className="tm-row" onClick={() => onOpen(e.id)}>
+                <Sign e={e} cut={cut} />
                 <span className="tm-body">
                   <span className="tm-name">
                     <b>{nameOf(e)}</b>
@@ -109,11 +110,16 @@ export function TeamCard({ view, on, onOpen }: { view: SubView; on: boolean; onO
                   <span className="tm-now" key={now} title={now}>
                     {now}
                   </span>
-                  {runs && <i className="tm-run" aria-hidden="true" />}
                 </span>
                 <span className="tm-num">
-                  {time(e)}
-                  {!!team[e.id]?.tokens && <small>{short(team[e.id]!.tokens)}</small>}
+                  <b>{time(e)}</b>
+                  {branch && (
+                    <span className="tm-branch" title={branch}>
+                      <Icon name="worktree" size={13} />
+                      <span className="sr-only">{t('Branch')} </span>
+                      <span>{branch}</span>
+                    </span>
+                  )}
                 </span>
               </button>
             </li>
@@ -148,7 +154,7 @@ export function TeamTab({ view, on, chosen, onChoose, ask, onAsked }: { view: Su
   return (
     <div ref={box} className="tm-tab">
       <div className="tm-pick" role="group" aria-label={t('Choose a subagent')}>
-        {entries.map((x, i) => (
+        {entries.map((x) => (
           <button
             key={x.id}
             type="button"
@@ -159,7 +165,7 @@ export function TeamTab({ view, on, chosen, onChoose, ask, onAsked }: { view: Su
             }}
             onClick={() => onChoose(x.id)}
           >
-            <Face e={x} at={i} cut={cut} />
+            <Sign e={x} cut={cut} />
             <span>{nameOf(x)}</span>
             <How e={x} cut={cut} />
           </button>
@@ -207,6 +213,12 @@ export function TeamTab({ view, on, chosen, onChoose, ask, onAsked }: { view: Su
           <>
             <dt>{t('Tokens@@subagent')}</dt>
             <dd>{short(m.tokens)}</dd>
+          </>
+        )}
+        {m?.branch && (
+          <>
+            <dt>{t('Branch')}</dt>
+            <dd>{m.branch}</dd>
           </>
         )}
       </dl>

@@ -1,5 +1,6 @@
 import type { Palette } from './themes'
-import type { BotFace } from './bot-faces'
+import type { BotFace, DrawnFaces } from './bot-faces'
+import type { BotLabel, OwnLabel } from './bot-labels'
 import type { Lang, LangChoice } from './i18n'
 import type { Change } from './suggestion'
 export interface ToolReport {
@@ -118,6 +119,16 @@ export interface ForgeRepo {
   /** ISO 8601; empty when nothing was ever pushed. */
   at: string
 }
+/** PH45: `path` and `folder` start at the home, `~`. */
+export interface FileFound {
+  path: string
+  name: string
+  folder: string
+  /** Epoch seconds of its last change. */
+  at: number
+}
+/** PH46: `picture`, as an address the page can show. */
+export type FileRead = { text: string } | { picture: string } | { not: 'kind' | 'large' | 'gone' | 'denied' }
 export type ForgeRepos = { repos: ForgeRepo[] } | { unconnected: true } | { error: string; detail: string; fix: NetFix }
 /** W1546: the project's id; W1547: git's words in `detail`, and what to type to do it by hand. */
 export type CloneAnswer = { id: string } | { error: string; detail?: string; command?: string }
@@ -273,11 +284,33 @@ export interface Bot {
   name: string
   /** BT12: the one chosen in Atril; without it, `faceOf` its id. */
   face?: BotFace
+  /** BT23: what it takes care of, both or neither; `icon` is one of `ICONS`. */
+  label?: string
+  icon?: string
   waits: BotWait[]
   turns: BotTurn[]
 }
+/** BT25: a bot that is wanted; of its label, only what the person chose, and what Claude said. */
+export interface BotDraft extends OwnLabel {
+  name: string
+  text: string
+  face?: BotFace
+  guess?: BotLabel
+}
+/** BT25, BT26: the one that waits to be made in OpenBot. `is`: a bot never met before, with another name. */
+export interface NextBot extends BotLabel {
+  name: string
+  text: string
+  face: BotFace
+  is?: { id: string; name: string }
+}
 /** BT1, BT9: the bots, or why there are none. */
-export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true } | { state: 'off' } | { state: 'error'; detail: string }
+export type Bots = { next?: NextBot } & (
+  | { state: 'ok'; bots: Bot[] }
+  | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true }
+  | { state: 'off' }
+  | { state: 'error'; detail: string }
+)
 export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
 export interface BotRoutine {
   id: string
@@ -306,6 +339,17 @@ export interface BotsApi {
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
   setFace(botId: string, face: BotFace): Promise<BotResult>
+  /** BT23: an empty label keeps that it has neither. */
+  label(botId: string, to: BotLabel): Promise<BotResult>
+  /** BT24: asks Claude, so it spends the person's plan; null when it gives none of use. */
+  guess(text: string): Promise<BotLabel | null>
+  /** BT25: keeps it as the one that waits, copies what it has to do and opens OpenBot. */
+  create(draft: BotDraft): Promise<BotResult>
+  forgetNew(): Promise<BotResult>
+  /** BT26: whether that bot is the one that waits. */
+  isNew(botId: string, yes: boolean): Promise<BotResult>
+  /** BT20: asks Claude, so it spends the person's plan. */
+  draw(phrase: string): Promise<DrawnFaces>
   /** BT13: what is empty stays as OpenBot has it. */
   profile(botId: string, to: BotProfile): Promise<BotResult>
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
@@ -405,6 +449,18 @@ export type WorkRefusal = { error: string; detail?: string; fix?: WorkFix; file?
 export type WorkspaceResult = { workspace: WorkspaceView } | WorkRefusal
 export type RemoveResult = { ok: true } | WorkRefusal
 
+/** W1694: a worktree that a work's agent made for itself. */
+export interface WorkTree {
+  path: string
+  name: string
+  /** Of the checklist of its own change, when it has one. */
+  closed?: number
+  total?: number
+  finished: boolean
+  /** Epoch seconds of its latest commit, or of its making. */
+  at: number
+}
+
 export interface WorkspacesApi {
   list(): Promise<Listed<WorkspaceView>>
   /** `task`: an own task's text; main turns it into the Libretto flow's request (W40). */
@@ -420,6 +476,10 @@ export interface WorkspacesApi {
   terminal(target: { repoId: string } | { id: string }): Promise<{ ok: true } | { error: string }>
   /** W1207: sweeps this merged work again; the list follows through `history.onChange`. */
   cleanup(id: string): Promise<void>
+  /** W1693: by the id of their work. */
+  trees(): Promise<Record<string, WorkTree[]>>
+  /** W1698: shows it in Finder; false if it is no longer there. */
+  revealTree(id: string, path: string): Promise<boolean>
 }
 
 export type TermAttach = { ok: boolean } | { error: string; detail: string }
@@ -1067,8 +1127,8 @@ export type ForgeStatus = { saved: false } | { saved: true; account?: string; si
 /** `idle` (W1162): at its prompt with nothing given since it started. */
 export type AgentState = 'working' | 'needs-you' | 'done' | 'paused' | 'stopped' | 'idle'
 
-/** W75: an option of the question due now, the person's own words for it (W640), or one of main's own actions; main chooses the keys. */
-export type QuickChoice = { option: number; question: number } | { question: number; other: string } | { allow: true } | { deny: true } | { continue: true }
+/** W75: an option of the question due now, the person's own words for it (W640), or one of main's own actions; main chooses the keys. `always` (W1715): with which command, that main judges again. */
+export type QuickChoice = { option: number; question: number } | { question: number; other: string } | { allow: true } | { always: string } | { deny: true } | { continue: true }
 /** The question due now as numbers a Mac reply can answer (N3). */
 export interface QuickReplies {
   options: string[]
@@ -1081,6 +1141,18 @@ export interface WaitQuestion {
   /** `preview`: what the agent sent to compare it by, as it came (W74). */
   options: { label: string; description: string; preview?: string }[]
   multiSelect: boolean
+}
+/** W1714: `say`, in English, is the key of its text. */
+export interface Fact {
+  sort: 'good' | 'bad' | 'neutral'
+  say: string
+  with?: Record<string, string>
+}
+/** W1714: `kind`, what «Always allow» would keep of it: only of what looks safe. */
+export interface Judged {
+  verdict: 'safe' | 'careful' | 'unknown'
+  facts: Fact[]
+  kind?: string
 }
 export type WaitKind = 'question' | 'permission' | 'turn-end'
 /** W197–W202: what a needs-you agent waits for, as the card shows it. */
@@ -1095,6 +1167,10 @@ export interface AgentWait {
   /** The question main will answer next (W75). */
   next: number
   permission?: { tool: string; summary?: string }
+  /** W1713: more than one permission is asked for, and nobody knows which is on screen. */
+  several?: true
+  /** W1714; none when only the name of the tool is known. */
+  judged?: Judged
   idle: boolean
   /** W1425: when the wait began, in seconds; the idle reminder keeps it (W195). */
   since?: number
@@ -1123,6 +1199,10 @@ export interface StatusApi {
   compose(workspaceId: string, text: string): Promise<QuickAnswer>
   /** Sends one answer to that workspace's agent (W75). */
   answer(workspaceId: string, choice: QuickChoice): Promise<QuickAnswer>
+  /** W1716: the kinds of command that work no longer asks for. */
+  allowed(workspaceId: string): Promise<string[]>
+  /** W1716: takes one of them out. */
+  askAgain(workspaceId: string, kind: string): Promise<QuickAnswer>
   /** Escape into a working agent and marks it paused (W86). */
   pause(workspaceId: string): Promise<QuickAnswer>
   /** Asks a paused agent to go on and clears the mark (W87). */
@@ -1197,6 +1277,8 @@ export interface TeamMember {
   said: string
   tokens: number
   model: string | null
+  /** W1707: its own: the last one it made, or that of the folder made for it. */
+  branch?: string
 }
 
 export interface SubagentsApi {
@@ -1804,6 +1886,13 @@ export interface ChatStep {
   name: string
   arg: string
   failed: boolean
+  /** W1709: of a `Bash`, as it was run; `cut`, longer than what comes. */
+  command?: string
+  cut?: true
+  /** The end of what it answered, none until it does, and how many lines are before; `lost`, it ended and that is all that is known. */
+  out?: string
+  more?: number
+  lost?: true
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 /** W1674: something that happened in the conversation and nobody said; `text` is Claude Code's own words. */
@@ -1991,6 +2080,23 @@ export interface DoorApi {
   copy(what: DoorCopy): Promise<boolean>
 }
 
+/** PH1–PH7: the door by which the person's phone comes in. */
+export interface PhoneDoor {
+  on: boolean
+  /** PH2: turned on and yet shut. */
+  trouble?: { why: 'taken' | 'keychain' | 'no-network' | 'moved'; detail: string }
+  /** `since` and `last` are epoch ms; no `last`: it has not come since Atril opened. */
+  phones: { id: string; name: string; since: number; last?: number }[]
+  /** PH3: the address to be scanned, and until when. */
+  code?: { url: string; until: number }
+}
+export interface PhoneApi {
+  get(): Promise<PhoneDoor>
+  turn(on: boolean): Promise<PhoneDoor>
+  code(): Promise<PhoneDoor>
+  remove(id: string): Promise<PhoneDoor>
+}
+
 export interface UiState {
   tutorialSeen: boolean
   /** «Ya lo tengo» on «Primeros pasos» (W97); missing reads as not dismissed. */
@@ -2010,6 +2116,8 @@ export interface UiState {
   startWith?: { model: Model; effort: Effort }
   /** P13: the cluster chosen in «Pods»; missing reads as kubectl's current one. */
   podsCluster?: string
+  /** DC2: the model that writes down what is said. */
+  dictation?: DictationId
   /** W1550: the requests the person keeps, name to text; merges by name, an empty text deletes. */
   asks?: Record<string, string>
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
@@ -2263,7 +2371,46 @@ export interface DiagnosticsApi {
   copy(): Promise<{ copied: true } | { error: string; detail?: string }>
 }
 
+export type DictationId = 'parakeet' | 'whisper-small' | 'whisper-turbo'
+/** DC1. */
+export interface DictationModel {
+  id: DictationId
+  name: string
+  good: string
+  /** Who must be named beside it, and its licence. */
+  by?: string
+  /** In bytes, as `have`. */
+  size: number
+  state: 'missing' | 'coming' | 'preparing' | 'here'
+  have?: number
+  /** Why it did not come the last time. */
+  failed?: { why: 'cancelled' | 'broken' | 'wrong'; detail: string }
+}
+/** The first is the recommended one. */
+export interface DictationState {
+  models: DictationModel[]
+  chosen: DictationId | null
+}
+export type DictationAnswer = DictationState & { refused?: 'busy' | 'using' | 'missing' }
+/** DC4. */
+export type Heard = { text: string } | { refused: 'none' | 'long' | 'busy' } | { failed: string }
+export interface DictationApi {
+  get(): Promise<DictationState>
+  /** Answers at once; how it goes comes by `onChange`. */
+  download(id: DictationId, use: boolean): Promise<DictationAnswer>
+  /** Also forgets why the last one did not come. */
+  cancel(): Promise<DictationAnswer>
+  use(id: DictationId): Promise<DictationAnswer>
+  remove(id: DictationId): Promise<DictationAnswer>
+  /** The sound, at 16 kHz and with one channel. */
+  hear(sound: Float32Array): Promise<Heard>
+  discard(): Promise<void>
+  openPrivacy(): Promise<void>
+  onChange(cb: (state: DictationState) => void): () => void
+}
+
 export interface AtrilApi {
+  dictation: DictationApi
   menu: MenuApi
   crash: CrashApi
   diagnostics: DiagnosticsApi
@@ -2298,6 +2445,7 @@ export interface AtrilApi {
   bots: BotsApi
   pods: PodsApi
   mcp: DoorApi
+  phone: PhoneApi
   leave: LeaveApi
   harness: HarnessApi
   workspaces: WorkspacesApi

@@ -729,7 +729,7 @@ describe('skills editor', () => {
     await stay()
     await user.selectOptions(within(s).getByRole('combobox', { name: 'Repo del proyecto' }), 'cms')
     await stay()
-    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
+    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill personal' }))
     await stay()
     await user.click(within(s).getByRole('tab', { name: /Por instalar/ }))
     await stay()
@@ -744,7 +744,7 @@ describe('skills editor', () => {
 
     // Discarding for «Nueva skill» closes the editor too: no editor left holding text nobody guards.
     await user.type(box('revisar-cambios'), 'z')
-    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
+    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill personal' }))
     await user.click(within(dialog()).getByRole('button', { name: 'Descartar cambios' }))
     expect(screen.queryByRole('complementary')).toBeNull()
     await user.click(within(dialog()).getByRole('button', { name: 'Cancelar' }))
@@ -768,7 +768,7 @@ describe('skills editor', () => {
     const create = vi.fn().mockRejectedValueOnce(new Error("Error invoking remote method 'atril:skills:create': Error: EACCES: permission denied")).mockResolvedValue(list([mine('/x/new2/revisar-cambios/SKILL.md'), made]))
     const read = vi.fn(async () => '')
     const { s, user } = await setup('/x/new2/revisar-cambios/SKILL.md', { create, read } as never)
-    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
+    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill personal' }))
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByRole('textbox', { name: 'Nombre' }), 'nueva-1')
     await user.click(within(dialog).getByRole('button', { name: 'Crear' }))
@@ -783,7 +783,7 @@ describe('skills editor', () => {
 
     // A name clash is a cause the person fixes: it is the sentence, and its button goes back to the name.
     create.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:skills:create': Error: Ya hay una skill con ese nombre."))
-    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
+    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill personal' }))
     const again = screen.getByRole('dialog')
     const name = within(again).getByRole('textbox', { name: 'Nombre' })
     await user.type(name, 'nueva-1')
@@ -805,7 +805,7 @@ describe('skills editor', () => {
     const dialog = (): HTMLElement => screen.getByRole('dialog')
     const crear = (): HTMLButtonElement => within(dialog()).getByRole('button', { name: 'Crear' }) as HTMLButtonElement
 
-    await user.click(within(group(/^Personal/)).getByRole('button', { name: 'Nueva skill' }))
+    await user.click(within(group(/^Personal/)).getByRole('button', { name: 'Nueva skill personal' }))
     expect(dialog().textContent).toContain('Minúsculas, números y guiones.')
     const name = within(dialog()).getByRole('textbox', { name: 'Nombre' })
     expect(crear().disabled).toBe(true)
@@ -830,7 +830,7 @@ describe('skills editor', () => {
 
     // Escape in the editor with the new, unchanged text leaves; the Project group asks for its own origin.
     await user.keyboard('{Escape}')
-    await user.click(within(group(/^Proyecto/)).getByRole('button', { name: 'Nueva skill' }))
+    await user.click(within(group(/^Proyecto/)).getByRole('button', { name: 'Nueva skill de proyecto' }))
     await user.type(within(dialog()).getByRole('textbox', { name: 'Nombre' }), 'del-repo')
     await user.click(crear())
     expect(create).toHaveBeenLastCalledWith({ origin: 'project', repoId: 'shop-web', name: 'del-repo' })
@@ -1087,7 +1087,7 @@ describe('skills dense list', () => {
     expect((head(s, 'estilo@acme') as HTMLButtonElement).disabled).toBe(true)
     expect(within(s).queryByRole('group', { name: 'Personal' })).toBeNull()
     expect(within(s).queryByRole('group', { name: 'release@acme' })).toBeNull()
-    expect(within(s).queryByRole('button', { name: 'Nueva skill' })).toBeNull()
+    expect(within(s).queryByRole('button', { name: /^Nueva skill/ })).toBeNull()
     // The phases are not part of a search.
     expect(within(s).queryByRole('list', { name: 'Las fases de una tarea' })).toBeNull()
 
@@ -1096,17 +1096,17 @@ describe('skills dense list', () => {
     await user.click(tileOf(s, 'Apagadas'))
     expect(cards().sort()).toEqual(['/estilo:formatear', '/explicar-sql'])
     expect(expanded(s, 'Personal')).toBe('true')
-    expect(within(s).queryByRole('button', { name: 'Nueva skill' })).toBeNull()
+    expect(within(s).queryByRole('button', { name: /^Nueva skill/ })).toBeNull()
 
     // Cleared: each group gets back the fold it had.
     await user.click(tileOf(s, 'Apagadas'))
     // By kind it is narrowed too.
     await user.click(seg(s, 'Skills'))
     expect(expanded(s, 'Libretto')).toBe('true')
-    expect(within(s).queryByRole('button', { name: 'Nueva skill' })).toBeNull()
+    expect(within(s).queryByRole('button', { name: /^Nueva skill/ })).toBeNull()
     await user.click(seg(s, 'Todo'))
     expect(['Personal', 'estilo@acme', 'release@acme', 'Libretto'].map((g) => expanded(s, g))).toEqual(['false', 'false', 'true', 'false'])
-    expect(within(s).getAllByRole('button', { name: 'Nueva skill' })).toHaveLength(1)
+    expect(within(s).getAllByRole('button', { name: /^Nueva skill/ })).toHaveLength(1)
   })
 
   it("rows go by most recent use, or by name", async () => {
@@ -1233,7 +1233,7 @@ describe('skills dense list', () => {
     // With a dialog open, «/» stays out of the list.
     await user.click(within(screen.getByRole('complementary', { name: '/uno' })).getByRole('button', { name: 'Descartar' }))
     await user.click(within(screen.getByRole('dialog', { name: 'Tienes cambios sin guardar. ¿Descartarlos?' })).getByRole('button', { name: 'Seguir editando' }))
-    await user.click(within(s).getAllByRole('button', { name: 'Nueva skill' })[0]!)
+    await user.click(within(s).getAllByRole('button', { name: /^Nueva skill/ })[0]!)
     const dlg = screen.getByRole('dialog')
     within(dlg).getAllByRole('button')[0]!.focus()
     await user.keyboard('/')

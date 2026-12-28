@@ -6,6 +6,7 @@ import { parseSubagentLog } from './subagent-log'
 import { atrilHome } from './paths'
 import { memberOf } from './team'
 import { readRecordsOrNone } from './workspaces'
+import { branchIn } from './worktrees'
 
 export const subagentsDir = (): string => join(atrilHome(), 'subagents')
 export const subagentsFile = (session: string): string => join(subagentsDir(), `${session}.json`)
@@ -117,7 +118,13 @@ export function createSubagents({ emit }: SubagentsOptions) {
       if (!ws) return []
       const entries = (await readSubagents(ws.session)) ?? []
       // No path rejects too, as a file that is gone does.
-      return Promise.all(entries.map(async (e) => memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''), ws.path)))
+      return Promise.all(
+        entries.map(async (e) => {
+          const { own, ...m } = memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''), ws.path)
+          const branch = m.branch ?? (own && (await branchIn(own)))
+          return { ...m, ...(branch && { branch }) }
+        })
+      )
     },
     async start(): Promise<void> {
       await mkdir(subagentsDir(), { recursive: true })

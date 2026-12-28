@@ -1,5 +1,6 @@
-import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import type { Carried, CarryFail, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import type { Carried, CarryFail, CodeChange, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { fullName, nameOf } from '../projects'
 import { Chat, type Sent, type ChatQa } from '../chat/Chat'
@@ -17,9 +18,14 @@ import { ContextLine } from './Compact'
 import { EffortButton } from './Effort'
 import { Composer, takesFiles } from './Composer'
 import { tellChat } from '../code/asks'
+import { CodeLinks } from '../code/useCode'
+import { Opened } from './Opened'
+import { add, bring, drop, frontOf, keyOf, NO_TABS, OpenTab, Tabs, type Opened as Tab, type WorkTabs } from './Tabs'
 import { StuckLine } from './StuckLine'
 
 const NONE: Sent[] = []
+/** W1705: under this, two columns are two bad ones. */
+const ROOM_FOR_TWO = 760
 /** W141: one start of the agent; a reopen gives another. */
 export const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt}`
 
@@ -94,6 +100,7 @@ function CarriedLines({ carried }: { carried: Carried }) {
 
 export function Workspace({
   ws,
+  files = null,
   big,
   away,
   review,
@@ -107,6 +114,8 @@ export function Workspace({
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
   ws: WorkspaceView | undefined
+  /** What the work has changed (W1496). */
+  files?: CodeChange[] | null
   /** F39: the enlarged code, shown in place of the terminal. */
   big?: ReactNode
   /** W893: the «Mientras no estabas» card, right under the header. */
@@ -130,6 +139,55 @@ export function Workspace({
 }) {
   const t = useT()
   const panes = useRef<HTMLDivElement>(null)
+  const id = ws?.id ?? ''
+  // W1700: by work, whose id is never given again: a closed one leaves only names.
+  const [byWork, setByWork] = useState<Record<string, WorkTabs>>({})
+  const tabs = byWork[id] ?? NO_TABS
+  const front = big ? undefined : frontOf(tabs)
+  const setTabs = useCallback((to: (w: WorkTabs) => WorkTabs): void => setByWork((all) => ({ ...all, [id]: to(all[id] ?? NO_TABS) })), [id])
+  const center = useRef<HTMLElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  /** Who opened each one, to give the focus back. */
+  const openers = useRef(new Map<string, WeakRef<Element>>())
+  /** Where the focus goes once what changes is drawn. */
+  const focusAt = useRef<(() => HTMLElement | null | undefined) | null>(null)
+  useLayoutEffect(() => {
+    focusAt.current?.()?.focus()
+    focusAt.current = null
+  })
+  const tabInFront = (): HTMLElement | null | undefined => list.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+  const openTab = useCallback(
+    (o: Tab): void => {
+      openers.current.set(`${id} ${keyOf(o)}`, new WeakRef(document.activeElement!))
+      focusAt.current = () => center.current!.querySelector<HTMLElement>('.tab-in')
+      setTabs((w) => add(w, o))
+    },
+    [id, setTabs]
+  )
+  const closeTab = (key: string): void => {
+    const opener = openers.current.get(`${id} ${key}`)!.deref()
+    const after = drop(tabs, key)
+    if (front && keyOf(front) === key) focusAt.current = () => (!frontOf(after) && opener instanceof HTMLElement && opener.isConnected ? opener : tabInFront())
+    // Another one: only a focus that was on its tab has to go somewhere.
+    else if (list.current!.contains(document.activeElement)) focusAt.current = tabInFront
+    setTabs(() => after)
+  }
+  const picks = useRef(0)
+  const links = useMemo(() => ({ files, open: (file: string, line?: number) => openTab({ kind: 'code', pick: { n: ++picks.current, file, line } }) }), [files, openTab])
+  const [fits, setFits] = useState(false)
+  useEffect(() => {
+    if (!window.ResizeObserver) return
+    const ro = new ResizeObserver(([e]) => setFits(e!.contentRect.width >= ROOM_FOR_TWO))
+    ro.observe(center.current!)
+    return () => ro.disconnect()
+  }, [])
+  const [apart, toggleBeside] = useFolded('beside', true)
+  const covered = frontOf(tabs) !== undefined && (apart || !fits)
+  const alone = covered && !big
+  /** W1700: the conversation is needed in sight, also once the code of a box goes. */
+  const showTalk = (): void => {
+    if (covered) setTabs((w) => bring(w, ''))
+  }
   const wasBig = useRef(false)
   const states = useAgentStates()
   const latest = useLatestActivity()
@@ -145,6 +203,7 @@ export function Workspace({
   }, [big, find.n])
   const onFind = useEffectEvent((): void => {
     if (!ws || document.querySelector('[aria-modal="true"]')) return
+    showTalk()
     if (!chat) toggleChat()
     setFind((f) => ({ ...f, of: ws.id, n: f.n + 1 }))
   })
@@ -152,6 +211,7 @@ export function Workspace({
   const endFind = useCallback(() => setFind({ of: '', n: 0 }), [])
   useEffect(() => endFind, [ws?.id, endFind])
   const onGoTo = useEffectEvent((to: GoTo): void => {
+    showTalk()
     if (!chat) toggleChat()
     setFind((f) => ({ of: to.of, n: f.n + 1, to: { ...to, n: f.n + 1 } }))
     onWent()
@@ -169,7 +229,6 @@ export function Workspace({
   const onLanded = useCallback((key: number) => setSent((s) => ({ ...s, items: s.items.filter((x) => x.key !== key) })), [])
   // W1568: told by the card, which knows what the agent waits for.
   const [asks, setAsks] = useState<Asks>(null)
-  const id = ws?.id ?? ''
   const onSending = (text: string): (() => void) => {
     const key = ++serial.current
     setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
@@ -182,7 +241,7 @@ export function Workspace({
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
   // W1605: files held over the column, while there is a box to take them.
   const [over, setOver] = useState(false)
-  const takes = (e: DragEvent): boolean => ws !== undefined && !big && takesFiles(stopped, asks) && e.dataTransfer.types.includes('Files')
+  const takes = (e: DragEvent): boolean => ws !== undefined && !big && !alone && takesFiles(stopped, asks) && e.dataTransfer.types.includes('Files')
   const held = (e: DragEvent): void => {
     if (!takes(e)) return
     e.preventDefault()
@@ -195,7 +254,7 @@ export function Workspace({
     take(id, [...e.dataTransfer.files], t)
   }
   return (
-    <main className="col center" onDragOver={held} onDragLeave={(e) => e.currentTarget.contains(e.relatedTarget as Node | null) || setOver(false)} onDrop={dropped}>
+    <main className="col center" ref={center} onDragOver={held} onDragLeave={(e) => e.currentTarget.contains(e.relatedTarget as Node | null) || setOver(false)} onDrop={dropped}>
       <div className="whead">
         <div className="wname">
         <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
@@ -203,22 +262,31 @@ export function Workspace({
         </div>
         {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
         <span className="sp" />
-        {(ws || switcher) && (
+        {switcher && (
           <span className="wtools">
-            {ws && (
-              <div className="seg" role="group" aria-label={t('See the work as')}>
-                <button type="button" aria-pressed={chat} onClick={() => chat || toggleChat()}>
-                  {t('Chat')}
-                </button>
-                <button type="button" aria-pressed={!chat} onClick={() => chat && toggleChat()}>
-                  {t('Terminal@@view')}
-                </button>
-              </div>
-            )}
             {switcher}
           </span>
         )}
       </div>
+      {ws && !big && (
+        <Tabs
+          key={ws.id}
+          id={ws.id}
+          tabs={tabs}
+          chat={chat}
+          onBase={(is) => {
+            if (front) setTabs((w) => bring(w, ''))
+            if (chat !== is) toggleChat()
+          }}
+          onBring={(key) => setTabs((w) => bring(w, key))}
+          onClose={closeTab}
+          onOpen={openTab}
+          files={files}
+          beside={fits ? !apart : null}
+          onBeside={toggleBeside}
+          list={list}
+        />
+      )}
       {ws && (
         <div className="wnotes">
           {stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
@@ -226,6 +294,23 @@ export function Workspace({
           {ws.carried && <CarriedLines carried={ws.carried} />}
         </div>
       )}
+      {ws && alone && stateOf(states, ws) === 'needs-you' && (
+        <div className="tab-asks" role="status">
+          <span>{t('Claude is waiting for you')}</span>
+          <button
+            type="button"
+            className="btn p"
+            onClick={() => {
+              focusAt.current = () => center.current!.querySelector<HTMLElement>('.term-ask .ask') ?? tabInFront()
+              showTalk()
+            }}
+          >
+            {t('Answer')}
+          </button>
+        </div>
+      )}
+      <div className="room">
+      <div className="talk-side" id="tab-talk" hidden={alone} {...(ws && !big && { role: 'tabpanel', 'aria-label': chat ? t('Chat') : t('Terminal@@view') })}>
       {away}
       {!big && review}
       {big}
@@ -246,8 +331,12 @@ export function Workspace({
             />
           )}
           {ws && chat ? (
-            // Its own key: with the bar's, a stopped work got two bars.
-            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
+            <OpenTab.Provider value={openTab}>
+            <CodeLinks.Provider value={links}>
+            {/* Its own key: with the bar's, a stopped work got two bars. */}
+            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
+            </CodeLinks.Provider>
+            </OpenTab.Provider>
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />
@@ -276,6 +365,22 @@ export function Workspace({
           {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
         </>
       } />}
+      </div>
+      {ws && front && (
+        <Opened
+          key={ws.id}
+          id={ws.id}
+          o={front}
+          files={files}
+          working={stateOf(states, ws) === 'working'}
+          takes={takesFiles(stopped, asks)}
+          shown={qa?.shown !== false}
+          onChange={(o) => setTabs((w) => add(w, o))}
+          onClose={() => closeTab(keyOf(front))}
+          onPointed={() => flushSync(showTalk)}
+        />
+      )}
+      </div>
     </main>
   )
 }

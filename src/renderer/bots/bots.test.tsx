@@ -243,7 +243,7 @@ it('it says why there are none', async () => {
   for (const data of [{ state: 'missing' as const, installed: true as const }, { state: 'off' as const }]) {
     await set(data)
     expect(steps()).toEqual(['Instala OpenBotHecho', open1! + open2!, enter])
-    expect(area.getAllByRole('button').map((e) => e.textContent)).toEqual(['Abrir OpenBot'])
+    expect(area.getAllByRole('button').map((e) => e.textContent)).toEqual(['Nuevo bot', 'Abrir OpenBot'])
   }
   await user.click(area.getByRole('button', { name: 'Abrir OpenBot' }))
   await set({ state: 'error', detail: 'HTTP 500' })
