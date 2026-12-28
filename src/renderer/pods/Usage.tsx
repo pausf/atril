@@ -115,8 +115,8 @@ export function Usage({ cluster, ns, name, state, tick }: { cluster: string; ns:
   const c = containers.find((x) => x.name === picked) ?? nearest(containers)
   if (!c && !wrong && (state === 'down' || state === 'finished')) return null
   const memory = (n: number): string => {
-    const [unit, by] = n >= 2 ** 30 ? ['Gi', 2 ** 30] : ['Mi', 2 ** 20]
-    return `${(n / Number(by)).toLocaleString(locale, { maximumFractionDigits: n >= 2 ** 30 ? 1 : 0 })} ${unit}`
+    const [unit, by, digits] = n >= 2 ** 30 ? (['Gi', 2 ** 30, 1] as const) : (['Mi', 2 ** 20, 0] as const)
+    return `${(n / by).toLocaleString(locale, { maximumFractionDigits: digits })} ${unit}`
   }
   const cpu = (n: number): string => {
     const whole = (n / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })
@@ -140,7 +140,7 @@ export function Usage({ cluster, ns, name, state, tick }: { cluster: string; ns:
       {!c && !wrong && <p className="m">{t('There are no measures yet.')}</p>}
       {c && (
         <>
-          <Chart name={t('Memory')} points={c.measures.map(([at, , n]) => ({ at, n }))} limit={c.memory} sure={wrong?.why !== 'other'} write={memory} near={c.memory !== undefined && lastOf(c)[2] >= c.memory * NEAR} />
+          <Chart name={t('Memory')} points={c.measures.map(([at, , n]) => ({ at, n }))} limit={c.memory} sure={wrong?.why !== 'other'} write={memory} near={lastOf(c)[2] >= (c.memory ?? Infinity) * NEAR} />
           <Chart name="CPU" points={c.measures.map(([at, n]) => ({ at, n }))} limit={c.cpu} sure={wrong?.why !== 'other'} write={cpu} />
           <p className="m">{t('Measured since {when}.', { when: clock(locale, c.measures[0]![0]) })}</p>
         </>

@@ -31,7 +31,7 @@ function boot({ user = {} }: { user?: object } = {}) {
 }
 
 it('what each container uses', async () => {
-  const written: [string, number][] = [['9559630n', 0.00955963], ['250u', 0.00025], ['120m', 0.12], ['2', 2], ['0.5', 0.5], ['.5', 0.5], ['3.', 3], ['3k', 3e3], ['3K', 3e3], ['129M', 129e6], ['2G', 2e9], ['1T', 1e12], ['22244Ki', 22244 * 1024], ['512Mi', 512 * 2 ** 20], ['1.5Gi', 1.5 * 2 ** 30], ['1Ti', 2 ** 40], ['129e6', 129e6], ['1E3', 1000], ['5e-1', 0.5], ['5e+1', 50]]
+  const written: [string, number][] = [['9559630n', 0.00955963], ['250u', 0.00025], ['120m', 0.12], ['2', 2], ['0.5', 0.5], ['.5', 0.5], ['.25', 0.25], ['22.5M', 22.5e6], ['1e12', 1e12], ['3.', 3], ['3k', 3e3], ['3K', 3e3], ['129M', 129e6], ['2G', 2e9], ['1T', 1e12], ['22244Ki', 22244 * 1024], ['512Mi', 512 * 2 ** 20], ['1.5Gi', 1.5 * 2 ** 30], ['1Ti', 2 ** 40], ['129e6', 129e6], ['1E3', 1000], ['5e-1', 0.5], ['5e+1', 50]]
   for (const [text, n] of written) expect(amount(text), text).toBeCloseTo(n, 9)
   for (const bad of ['', 'x', '-1', '5x', 'Mi', '1 Mi', '1Mix', 'x1', '1ni', undefined]) expect(amount(bad), String(bad)).toBeUndefined()
   const b = boot()
@@ -62,7 +62,9 @@ it('three hours are kept', async () => {
   // With nothing new to keep, the old goes as well.
   b.s.fails = no('forbidden')
   b.s.now = NOW + 362 * MIN
+  b.s.asked = []
   expect((await b.see()).containers).toEqual([])
+  expect(b.s.asked).toHaveLength(1)
   b.s.fails = undefined
   // Nor are its limits kept: born again, it has none until they are read.
   b.s.unread = no('i/o timeout')
@@ -149,6 +151,7 @@ it('a cluster that does not measure', async () => {
     await d.see()
     d.s.pod = null
     d.s.asked = []
+    if (stops) await d.see()
     await listPods('shop', d.run, NOW)
     expect(d.s.asked.length, said).toBe(stops ? 0 : 1)
   }
@@ -158,6 +161,7 @@ it('a cluster that does not measure', async () => {
   late.s.unread = no('Unauthorized')
   await late.see()
   late.s.asked = []
+  await late.see()
   await listPods('shop', late.run, NOW)
   expect(late.s.asked).toEqual([])
 })
