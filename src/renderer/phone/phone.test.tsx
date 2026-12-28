@@ -834,6 +834,7 @@ it('what happened in a conversation is said on the phone', async () => {
   await then(said, event('6', 'failed', { text: 'API Error 529' }))
   expect(within(card()!).getByRole('heading').textContent).toBe('Claude no ha podido responder')
   expect([...card()!.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.', 'API Error 529'])
+  expect(card()!.querySelector('details p')!.textContent).toBe('API Error 529')
   // It writes and sends nothing; with words of the person it is not there.
   await press('Dile que siga')
   expect([box().value, go(), calls('write')]).toEqual(['Sigue por donde lo dejaste', null, []])
@@ -856,6 +857,10 @@ it('what happened in a conversation is said on the phone', async () => {
   expect([card()!.querySelector('.ph-of')!.textContent, go()]).toEqual([expect.stringMatching(/^No puede seguir hasta que se recargue el plan: hoy/), null])
   await later(60_000)
   expect([card()!.querySelector('.ph-of')!.textContent, !!go()]).toEqual(['El plan ya se ha recargado: puede seguir.', true])
+  // The reminder that nobody has written asks nothing: one card, with its button.
+  mac['now'] = now(work('a', { state: 'needs-you', wait: { questions: [], next: 0, idle: true } }))
+  await later(3000)
+  expect([document.querySelectorAll('main > .ph-work').length, !!go()]).toEqual([1, true])
   // Asking something, or with nobody there, what is written there does not reach it.
   mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'permission' }) }))
   await later(3000)
@@ -863,7 +868,6 @@ it('what happened in a conversation is said on the phone', async () => {
   mac['now'] = now(work('a', { state: 'stopped', alive: false }))
   await later(3000)
   expect([!!card(), go()]).toEqual([true, null])
-
   // That Claude failed is said once: here by the conversation, elsewhere by what it waits for.
   const cards = (): number => document.querySelectorAll('main > .ph-work').length
   const failed = (why: 'limit' | 'login') => work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', why, text: 'Se ha parado: has llegado al límite de Claude' }) })
@@ -875,6 +879,14 @@ it('what happened in a conversation is said on the phone', async () => {
   mac['now'] = now(failed('login'))
   await later(3000)
   expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/entra desde Atril, en tu Mac\.$/), null])
+  // A command it was sent is there once, as what it ran.
+  mac['now'] = now(work('a', { state: 'done' }))
+  await then(asked)
+  type('!ls  -a')
+  await press('Enviar')
+  expect(document.querySelectorAll('.ph-me.going')).toHaveLength(1)
+  await then(asked, event('11', 'ran', { command: 'ls -a' }), event('12', 'failed'))
+  expect([document.querySelectorAll('.ph-me.going').length, !!card()]).toEqual([0, true])
   expect(readFileSync(join(__dirname, 'page.css'), 'utf8')).toMatch(/\.ch-ev summary,\n\.ph-work summary \{\n {2}min-height: 44px/)
 })
 
