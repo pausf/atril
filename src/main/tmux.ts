@@ -20,7 +20,7 @@ async function tmux(run: Runner, args: string[]) {
   const ask = () => run('tmux', [...tmuxArgs(), ...args])
   let r = await ask()
   // A busy Mac may have no terminal to give for a moment.
-  for (let left = 2; left > 0 && r.code !== 0 && r.stderr.includes('fork failed'); left--) {
+  for (let left = 2; left > 0 && r.stderr.includes('fork failed'); left--) {
     await new Promise((done) => setTimeout(done, 200))
     r = await ask()
   }
