@@ -34,10 +34,13 @@ async function listed(repo: string, run: Runner): Promise<Listed[]> {
 export async function branchIn(folder: string): Promise<string | undefined> {
   try {
     const at = (await readFile(join(folder, '.git'), 'utf8')).slice('gitdir: '.length).trim()
-    return /^ref: refs\/heads\/(.+)$/m.exec(await readFile(resolve(folder, at, 'HEAD'), 'utf8'))?.[1]
+    const head = (await readFile(resolve(folder, at, 'HEAD'), 'utf8')).trim()
+    const on = 'ref: refs/heads/'
+    if (head.startsWith(on)) return head.slice(on.length)
   } catch {
-    return undefined
+    // Gone, or no folder of git's: it is on none.
   }
+  return
 }
 
 /** W1692: what its agent named, by the hook. */
