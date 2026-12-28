@@ -168,7 +168,7 @@ it('the conversation goes through the same handlers', async () => {
   expect(await run('resume', 'w1')).toEqual({ channel: 'status:resume', messages: [] })
   expect(await run('context', 'w1')).toEqual({ channel: 'cost:context', messages: [] })
   expect(await run('compact', 'w1')).toEqual({ channel: 'status:compact', messages: [] })
-  expect(asked.mock.calls).toEqual([['chat:page', 'w1', 'c'], ['status:pause', 'w1'], ['status:resume', 'w1'], ['cost:context', 'w1'], ['status:compact', 'w1']])
+  expect(asked.mock.calls).toEqual([['chat:page', 'w1', 'c'], ['ws:list'], ['status:pause', 'w1'], ['status:resume', 'w1'], ['cost:context', 'w1'], ['status:compact', 'w1']])
 
   // PH9: over a question nobody saw, what is written would choose an answer of it.
   const given = vi.fn().mockResolvedValue({ ok: true })
@@ -224,7 +224,9 @@ it('the commands go to the phone without where the work is', async () => {
     ran(`cd ${home}/wt && node ${home}/wt/b.mjs ${home}/c`, { out: `${home}/wt/d.ts\n${home}/e`, more: 2 }),
     ran('long', { out: `${lines(9)}`, more: 4, cut: true }),
     ran('wide', { out: `a\n${'y'.repeat(1001)}` }),
-    ran('going')
+    ran('going'),
+    // What is no command does not take the place of one.
+    { name: 'Read', arg: '', failed: false }
   ]
   const sent = (works: unknown) => OPS.get('page')!.run(goes({ 'ws:list': works, 'chat:page': { messages: [{ id: '1', at: '', kind: 'did', steps }], more: false, cursor: '' } }), ...(['w1', ''] as never[]))
   const bare = { name: 'Bash', arg: '', failed: false }
@@ -236,7 +238,8 @@ it('the commands go to the phone without where the work is', async () => {
     { ...bare, command: 'cd . && node ./b.mjs ~/c', lost: true },
     { ...bare, cut: true, command: 'long', out: lines(9).slice(3), more: 5 },
     { ...bare, command: 'wide', out: 'y'.repeat(1000), more: 1 },
-    { ...bare, command: 'going' }
+    { ...bare, command: 'going' },
+    { name: 'Read', arg: '', failed: false }
   ])
   const near = steps.slice(3, 4)
   steps.splice(0, 9, ...near)

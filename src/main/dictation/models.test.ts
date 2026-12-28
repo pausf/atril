@@ -39,7 +39,10 @@ function served() {
 }
 const whole = (bytes = BYTES) => vi.fn(async () => new Response(new Uint8Array(bytes)))
 
-const make = (over: Partial<Parameters<typeof createModels>[0]> = {}) => createModels({ fetch: whole() as never, prepare: async () => undefined, using: () => null, changed: (s) => void told.push(s), known: small(), ...over })
+const make = (over: Partial<Parameters<typeof createModels>[0]> = {}) => {
+  const mine = told // what an earlier test says late does not land in the next one's
+  return createModels({ fetch: whole() as never, prepare: async () => undefined, using: () => null, changed: (s) => void mine.push(s), known: small(), ...over })
+}
 const stateOf = (s: DictationState, id: DictationId) => s.models.find((m) => m.id === id)!
 
 it('each model says what it is and whether it is here', async () => {

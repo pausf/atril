@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Bot } from '../../preload/api'
+import { faceOf } from '../../preload/bot-faces'
 import { ICONS } from '../../preload/bot-labels'
 import { mockApi } from '../mockApi'
 import { EditBot } from './EditBot'
@@ -32,9 +33,12 @@ const drawn = (of: HTMLElement): string | undefined => ICONS.find((i) => {
 it('a label and an icon are chosen', async () => {
   const { user, b, onClose, box, save } = await open()
   expect([box.value, box.maxLength, drawn(pick())]).toEqual(['', 24, 'bot'])
+  expect([pick().className, pick().title, pick().getAttribute('aria-label')]).toEqual([`face-${faceOf('ada').colour}`, 'Cambiar el icono', 'Cambiar el icono'])
+  expect(group('Etiquetas').className).toBe('bot-labels')
   // Five in sight, and all of them on a press.
   expect(labels()).toEqual(['MR', 'Ramas', 'Conflictos', 'CI', 'Pruebas', 'Ver las 67'])
   await user.click(press('Ver las 67'))
+  expect(group('Etiquetas').className).toBe('bot-labels all')
   expect([labels().length, labels().at(-1), press('Ver menos').getAttribute('aria-expanded')]).toEqual([68, 'Ver menos', 'true'])
   await user.click(press('Ver menos'))
   expect([labels().length, press('Ver las 67').getAttribute('aria-expanded')]).toEqual([6, 'false'])

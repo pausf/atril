@@ -474,7 +474,7 @@ it('a permission says on the phone what it does', async () => {
   expect(screen.getByText('Parece seguro').className).toBe('perm-title safe')
   expect(facts()).toEqual(['good: No debería cambiar tu código', 'good: No debería salir a internet'])
   expect([buttons(), main(), under()]).toEqual([['Copiar', 'Permitir', 'Denegar', 'Permitir siempre'], ['Permitir'], ['Denegar', 'Permitir siempre']])
-  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.')).toBeTruthy()
+  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.').className).toBe('perm-note')
   await press('Permitir siempre')
   expect(calls('answer').at(-1)).toEqual(['a', safe, { always: 'pnpm test --run' }])
   await show(safe)
@@ -492,6 +492,7 @@ it('a permission says on the phone what it does', async () => {
   await show(asks('make all'))
   expect(screen.getByText('Quiere ejecutar un comando')).toBeTruthy()
   expect(screen.getByText('Atril no conoce este comando')).toBeTruthy()
+  expect(document.querySelector('.perm-note, .perm-facts')).toBeNull()
   expect([main(), under()]).toEqual([['Permitir'], ['Denegar']])
 
   // Several at once: nobody knows which, so it is not for the phone.
@@ -773,7 +774,7 @@ it('a command is read and copied from the phone', async () => {
   const ran = (command: string, over = {}) => ({ name: 'Bash', arg: '', failed: false, command, ...over })
   const did = (id: string, ...steps: object[]): ChatMessage => ({ id, at: '', kind: 'did', steps: steps as never })
   mac['now'] = now(work('a'))
-  mac['page'] = pageOf([did('1', ran('pnpm lint', { out: '' })), did('2', { name: 'Read', arg: '', failed: false }, ran('pnpm test', { out: 'a\nb\nc' }), ran('sleep 9'))])
+  mac['page'] = pageOf([did('1', ran('pnpm lint')), did('2', { name: 'Read', arg: '', failed: false }, ran('pnpm test', { out: 'a\nb\nc' }), ran('sleep 9')), { id: '3', at: '', kind: 'agent', text: 'Voy' }])
   await boot()
   await press('Work a')
   const consoles = screen.getAllByRole('group', { name: 'Comandos' })
@@ -782,9 +783,12 @@ it('a command is read and copied from the phone', async () => {
   expect(consoles.map((c) => [...c.querySelectorAll('.con-one')].map((e) => e.textContent!.includes('trabajando')))).toEqual([[false], [false, true]])
 
   // Over plain http there is no clipboard: a field that nobody sees is copied, and goes.
-  let copied = ''
+  let copied: unknown
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
   const exec = vi.fn(() => {
-    copied = (document.activeElement as HTMLTextAreaElement).value
+    const { value, readOnly, className, selectionStart, selectionEnd } = document.activeElement as HTMLTextAreaElement
+    // No keyboard comes up, nothing is seen and the page does not move.
+    copied = [value.slice(selectionStart, selectionEnd), readOnly, className, focus.mock.lastCall]
     return true
   })
   Object.defineProperty(document, 'execCommand', { configurable: true, value: exec })
@@ -792,7 +796,7 @@ it('a command is read and copied from the phone', async () => {
   button.focus()
   await later(400)
   await act(async () => fireEvent.click(button))
-  expect([copied, exec.mock.lastCall as unknown, button.textContent, document.querySelectorAll('body > textarea').length]).toEqual(['pnpm test', ['copy'], 'Copiado', 0])
+  expect([copied, exec.mock.lastCall as unknown, button.textContent, document.querySelectorAll('body > textarea').length]).toEqual([['pnpm test', true, 'ph-only', [{ preventScroll: true }]], ['copy'], 'Copiado', 0])
   expect(document.activeElement).toBe(button)
   exec.mockImplementation(() => {
     throw new Error('no')

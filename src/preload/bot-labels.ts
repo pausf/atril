@@ -90,7 +90,7 @@ const flat = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\
 /** How many words of a text are of an icon. A short one is only itself: «ci» is not in «cita». */
 function hits(words: string, text: string): number {
   const all = words.split(' ').filter(Boolean)
-  return flat(text).split(/[^a-z0-9]+/).filter((s) => all.some((w) => (w.length < 4 ? s === w || s === `${w}s` : s.startsWith(w)))).length
+  return flat(text).split(/[^a-z0-9]/).filter((s) => all.some((w) => (w.length < 4 ? s === w || s === `${w}s` : s.startsWith(w)))).length
 }
 /** They say how it is done more than what it is about: «tell me each day if a payment fails» is about payments. */
 const weight = (id: string): number => (['bell', 'eye', 'clock', 'newspaper', 'lightbulb'].includes(id) ? 1 : 3)

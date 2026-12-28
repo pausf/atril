@@ -556,7 +556,8 @@ const lets = (f: Fake, id: string, name: string, more: object = {}): void => {
 
 it('the new bot is recognised and dressed, once', async () => {
   const f = await openbot()
-  let now = 0
+  const began = 50_000_000
+  let now = began
   const { b, tell, changed } = set(() => now)
   await b.look()
   // Before anything is asked of it, main knows whether OpenBot is there.
@@ -579,13 +580,13 @@ it('the new bot is recognised and dressed, once', async () => {
     return asked(f, '/v1/agents') - before
   }
   expect(await looks()).toBe(1)
-  now = 4999
+  now = began + 4999
   expect(await looks()).toBe(0)
-  now = 5000
+  now = began + 5000
   expect(await looks()).toBe(1)
-  now = 3_599_999
+  now = began + 3_595_000
   expect(await looks()).toBe(1)
-  now = 3_600_000 + 5000
+  now = began + 3_600_000
   expect(await looks()).toBe(0)
   now += 60_000
   expect(await looks()).toBe(1)
@@ -599,6 +600,8 @@ it('the new bot is recognised and dressed, once', async () => {
   await after.b.look()
   expect(after.changed).toHaveBeenCalled()
   expect(await next(after.b)).toBeUndefined()
+  // Known from now on, though this Atril ends here.
+  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).met).toContain('agent-lynx')
   expect(bots(await after.b.get())[2]).toMatchObject({ id: 'agent-lynx', face: LYNX.face, label: 'Pagos', icon: 'credit-card' })
   expect(await after.b.instructions('agent-lynx')).toEqual({ text: LYNX.text })
   expect(after.tell.mock.calls).toEqual([[{ id: 'agent-lynx', name: '  LINCE ' }, 'Lince ya está listo']])
@@ -703,9 +706,38 @@ it('what a new bot has to do is kept until openbot has it', async () => {
   lets(f, 'agent-vega', 'Vega', { text: 'Lo suyo.' })
   await after.b.look()
   no = undefined
+  after.changed.mockClear()
   await after.b.look()
   await after.b.look()
+  // Nothing of what is seen has changed.
+  expect(after.changed).not.toHaveBeenCalled()
   expect([await after.b.instructions('agent-vega'), JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).owed]).toEqual([{ text: 'Lo suyo.' }, {}])
+})
+
+it('a new bot at its limits, and one its words say nothing of', async () => {
+  const f = await openbot()
+  const { b, tell } = set()
+  await b.look()
+  const looked = asked(f, '/v1/agents')
+  expect(await b.create({ ...LYNX, name: 'x'.repeat(80), text: 'x'.repeat(32_000) })).toEqual({ ok: true })
+  // OpenBot was seen: it is not looked for again.
+  expect(asked(f, '/v1/agents')).toBe(looked)
+  await b.forgetNew()
+  const made = async (id: string, name: string, more: object): Promise<unknown> => {
+    await b.create({ name, text: 'zzz', ...more })
+    lets(f, id, name)
+    await b.look()
+    return bots(await b.get()).find((x) => x.id === id)!.label
+  }
+  // Its name says it, unless the person wants none.
+  expect(await made('agent-pay', 'Pagos', {})).toBe('Pagos')
+  expect(await made('agent-none', 'Pagos', { label: '' })).toBeUndefined()
+  expect(await made('agent-dots', 'Lince 2.0', {})).toBeUndefined()
+  expect(tell.mock.calls.at(-1)![1]).toBe('Lince 2.0 ya está listo')
+  // With nobody new nothing is written.
+  rmSync(join(home, 'bots.json'))
+  await b.look()
+  expect(readdirSync(home)).not.toContain('bots.json')
 })
 
 it('a bot asked about for one is not taken for the next', async () => {
@@ -752,6 +784,12 @@ it('what claude says later goes to the one that waits', async () => {
   changed.mockClear()
   await b.guessed('Otra cosa', { label: 'Otra', icon: 'eye' })
   expect([changed.mock.calls.length, (await next(b))!.label]).toEqual([0, 'Pagos'])
+  // Forgotten just as it is said.
+  await Promise.all([b.forgetNew(), b.guessed(LYNX.text, { label: 'Otra', icon: 'eye' })])
+  expect(await next(b)).toBeUndefined()
+  await b.guessed('Algo de antes', { label: 'Otra', icon: 'eye' })
+  await b.create({ ...LYNX, icon: 'bug' })
+  changed.mockClear()
   // Only where the person had not chosen.
   await b.guessed(LYNX.text, { label: 'Cobros', icon: 'coins' })
   expect(changed).toHaveBeenCalledTimes(1)
@@ -875,6 +913,11 @@ it('Atril looks by itself while it is open, except for a photograph', async () =
   expect(await on.get('atril:bots:guess')!({}, LYNX.text)).toBeNull()
   run.mockResolvedValueOnce({ code: 0, stdout: JSON.stringify({ structured_output: { label: 'Cobros', icon: 'coins' } }), stderr: '' })
   expect(await on.get('atril:bots:guess')!({}, ` ${LYNX.text}`)).toEqual({ label: 'Cobros', icon: 'coins' })
+  expect(await next(b)).toMatchObject({ label: 'Cobros', icon: 'coins' })
+  // One that gives none takes nothing from it.
+  await on.get('atril:bots:forget-new')!({})
+  await on.get('atril:bots:new')!({}, { ...LYNX, text: 'Otra cosa que hacer', guess: { label: 'Cobros', icon: 'coins' } })
+  expect(await on.get('atril:bots:guess')!({}, 'Otra cosa que hacer')).toBeNull()
   expect(await next(b)).toMatchObject({ label: 'Cobros', icon: 'coins' })
   b.stop()
   expect(vi.getTimerCount()).toBe(0)
