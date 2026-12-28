@@ -954,6 +954,10 @@ Reading the chat is enough to know why the agent stopped, what ended behind it a
 
 A work whose agent stopped because Claude failed asks for the person in the sidebar, in «Todos», on the board and in the notices, and says why: the limit, the session, or the error.
 
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- A permission is asked at once however long its command is, and an agent starts on a busy Mac.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2029,6 +2033,10 @@ Out: the permissions of bots, that OpenBot asks in its own way; Claude Code's ow
 - In: the hook, the state, its words, its card.
 - Out: going on by itself when the plan refills.
 
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+**In:** how long a command takes to be judged; starting anything in a pane.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2898,6 +2906,10 @@ its ceiling of lines.
 
 - Claude Code ignores what a `StopFailure` hook prints: it only tells.
 - `error` is one of a list that can grow: what is not known is «failed».
+
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- What is not read whole is never called safe for it.
 
 ## Prior decisions
 
@@ -7085,6 +7097,10 @@ After the cold reading, all (assumed):
 - Q: does Automático go on by itself? → A: no: it would fail again and Claude Code has already retried. Going on when the plan refills is its own change (assumed)
 - Q: in the chat there is a card already → A: the one over the message box is not drawn there (assumed)
 
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- Over 50,000 characters the messages of a command are not taken out: their search grows with the square of its length. With them in, a word of the dangerous ones that is only text makes it more careful, never less.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9574,7 +9590,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/status.test.ts a wait that takes the place of another is told
 - **W1713** While a wait says `several`, the card shall read «Asks for several permissions at once: the terminal shows which one goes first», without facts nor «Always allow», with «Allow» and «Deny» for the one on screen; the phone shall show it as one whose command is not known (PH16).
   Proof: src/renderer/components/agentcard.test.tsx several permissions at once do not show the wrong one
-- **W1714** Main shall judge a command by fixed rules into `safe`, `careful` or `unknown`, with up to three facts, each good, bad or neutral. `careful`: a push, and with force that it overwrites what is there; deleting files, with `rm`, `git clean` or `git reset --hard`; publishing a package; `sudo`; what is downloaded and given to a shell; `kubectl` other than looking; creating or merging an MR. `safe`: only a command of one line whose words, parted by single spaces, have nothing but letters, digits and `_@%+=:,./-`, and that starts exactly with one of: `npm`, `pnpm`, `yarn` or `bun`, with or without `run`, and `test`, `lint` or `typecheck`; `pnpm exec` or nothing, and `vitest`, `jest`, `eslint` or `pytest`; the same and `tsc` with `--noEmit` among its words; `go test`; `cargo test`; `git` and `status`, `log`, `diff` or `show`. Of the words that follow, one that starts with `-` shall be in the list of known ones (`--`, `--run`, `run`, `--coverage`, `--silent`, `--verbose`, `--ci`, `--bail`, `--watch=false`, `--noEmit`, `--stat`, `--oneline`, `--cached`, `--staged`, `--name-only`, `-v`, `-x`, `-q`), and none shall be `init`, start with `/` or `@`, have `..` or name `.env`, a key, a secret, a token or a credential. Everything else is `unknown`, and installing packages and `npx` say that they go to the internet; `--coverage` adds that it writes in the folder of the coverage. A dangerous part anywhere in a longer command makes it `careful`, whatever the quotes and comments before it, and in capitals too; the plain message of a commit or an MR is not one. An edit is `unknown` with «Changes {file}». Ceiling: rules over the text; what a script of the project does inside is not known, so its facts say «should not».
+- **W1714** Main shall judge a command by fixed rules into `safe`, `careful` or `unknown`, with up to three facts, each good, bad or neutral. `careful`: a push, and with force that it overwrites what is there; deleting files, with `rm`, `git clean` or `git reset --hard`; publishing a package; `sudo`; what is downloaded and given to a shell; `kubectl` other than looking; creating or merging an MR. `safe`: only a command of one line whose words, parted by single spaces, have nothing but letters, digits and `_@%+=:,./-`, and that starts exactly with one of: `npm`, `pnpm`, `yarn` or `bun`, with or without `run`, and `test`, `lint` or `typecheck`; `pnpm exec` or nothing, and `vitest`, `jest`, `eslint` or `pytest`; the same and `tsc` with `--noEmit` among its words; `go test`; `cargo test`; `git` and `status`, `log`, `diff` or `show`. Of the words that follow, one that starts with `-` shall be in the list of known ones (`--`, `--run`, `run`, `--coverage`, `--silent`, `--verbose`, `--ci`, `--bail`, `--watch=false`, `--noEmit`, `--stat`, `--oneline`, `--cached`, `--staged`, `--name-only`, `-v`, `-x`, `-q`), and none shall be `init`, start with `/` or `@`, have `..` or name `.env`, a key, a secret, a token or a credential. Everything else is `unknown`, and installing packages and `npx` say that they go to the internet; `--coverage` adds that it writes in the folder of the coverage. A dangerous part anywhere in a longer command makes it `careful`, whatever the quotes and comments before it, and in capitals too; the plain message of a commit or an MR is not one, except as W1717 says. An edit is `unknown` with «Changes {file}». Ceiling: rules over the text; what a script of the project does inside is not known, so its facts say «should not».
   Proof: src/main/permission.test.ts each command is judged by what it says
 - **W1715** When «Always allow» is pressed, the window shall say with which command (`{ always: <command> }`); if that is the one that waits, it is of `Bash` and `safe`, main shall keep its kind in `allowed/<session>` of Atril's folder, and then allow it as W75; if it could not be kept, it shall allow nothing and say so; otherwise it shall do nothing and say that this one is always asked, or that it no longer waits. The kind is the words of W1714's list that it starts with, without `run`: `pnpm test`, `pnpm exec vitest`, `git diff`. When the hook gets a `PermissionRequest` of a `Bash` whose command is `safe` and whose kind is kept for that session, it shall allow it and leave the state as it was; on any error or doubt it shall answer nothing. Ceiling: one test holds a case per clause.
   Proof: src/main/status-answers.test.ts always is kept for this work, and only for what looks safe
@@ -9640,3 +9656,10 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/notices/notices.test.ts a notice that Claude failed asks nothing
   Proof: src/renderer/notices/back.test.tsx each work and MR has one row, by how it is now
   Proof: src/preload/activity-i18n.test.ts why Claude stopped it is said in english
+
+### GitHub's checks can be trusted (ci-green, 28 dic 2026)
+
+- **W1717** Where a command is longer than 50,000 characters, Atril shall judge it with its messages in it, so that no command takes seconds.
+  Proof: src/main/permission.test.ts a long command is judged at once
+- **W1718** If tmux says that it could not start what goes in a pane (`fork failed`), a new session, an agent in its pane or one beside another, then Atril shall ask it again, three times in all, before it says so.
+  Proof: src/main/tmux.test.ts a Mac with no terminal free for a moment is asked again
