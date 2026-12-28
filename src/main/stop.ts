@@ -31,6 +31,6 @@ export async function waitWithStop(ws: Pick<WorkspaceView, 'session' | 'path' | 
 /** W870: the works whose agent waits at the stop; each reads its own change folder. */
 export async function atStop(states: readonly { id: string; state: AgentState }[], works: readonly WorkspaceView[], run: Runner): Promise<Set<string>> {
   const waits = works.filter((w) => states.some((s) => s.id === w.id && s.state === 'needs-you'))
-  const stops = await Promise.all(waits.map(async (w) => ((await waitWithStop(w, run).catch(() => null))?.stop ? [w.id] : [])))
+  const stops = await Promise.all(waits.map(async (w) => ((await waitWithStop(w, run).catch(() => undefined))?.stop ? [w.id] : [])))
   return new Set(stops.flat())
 }

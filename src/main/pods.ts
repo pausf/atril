@@ -52,7 +52,7 @@ function ownerOf({ name, labels, ownerReferences }: Item['metadata']): string {
   if (!owner) return `Pod/${name}`
   const hash = `-${labels?.['pod-template-hash']}`
   if (owner.kind === 'ReplicaSet' && owner.name.endsWith(hash)) return `Deployment/${owner.name.slice(0, -hash.length)}`
-  const task = owner.kind === 'Job' && /^(.+)-\d{8,}$/.exec(owner.name)
+  const task = owner.kind === 'Job' && /(.+)-\d{8,}$/.exec(owner.name)
   return task ? `CronJob/${task[1]}` : `${owner.kind}/${owner.name}`
 }
 
@@ -136,7 +136,9 @@ export async function known(cluster: unknown, run: Runner): Promise<string> {
 const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>
   run('kubectl', [...args, `--context=${cluster}`, '--request-timeout=15s'], { timeoutMs: LIMIT_MS })
 
-const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+function read(r: RunResult, now: number): Pod[] {
+  return (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+}
 
 /** P18: those of one namespace, of a cluster already known. */
 export async function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {

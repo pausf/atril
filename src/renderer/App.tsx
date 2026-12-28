@@ -169,7 +169,7 @@ function Shell() {
   }
   const showPod = ({ cluster, ns, of }: PodsAsked): void => {
     setPodsCluster(cluster)
-    setPodAsked({ cluster, ...(ns && of && { ns, of }) })
+    setPodAsked({ cluster, ns, of })
     setScreen('pods')
   }
   const showRun = (id: string): void => {

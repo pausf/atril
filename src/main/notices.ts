@@ -125,15 +125,15 @@ export interface NoticesDeps {
 
 type Work = { id: string; branch: string; repoId: string; title?: string; jiraKey?: string }
 type WorkKind = 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'qa' | 'radar'
-/** The notices a person answers by answering the agent (V11, V18, V21). */
 function ofPod(n: Notice, about: PodThing | { cluster: string }): boolean {
-  const { cluster, ns, of } = about as Partial<PodThing>
-  return n.kind === 'pod' && n.vars?.['cluster'] === cluster && n.vars?.['ns'] === ns && n.vars?.['of'] === of
+  const { cluster, ns, of } = about as PodThing
+  return n.vars?.['cluster'] === cluster && n.vars['ns'] === ns && n.vars['of'] === of
 }
 /** P40: why it fell stays to be read, and is no longer of the pod that is down now. */
 function pastFall(n: Notice, about: PodThing | { cluster: string }): Notice {
   return (n.vars?.['pod'] && ofPod(n, about) ? { ...n, vars: { ...n.vars, pod: '' } } : n)
 }
+/** The notices a person answers by answering the agent (V11, V18, V21). */
 const ANSWERED = new Set<NoticeKind>(['ask', 'done', 'idle', 'stuck', 'agent'])
 /** V3: a work is named as the sidebar names it. */
 export const workName = (ws: { branch: string; title?: string; jiraKey?: string }): string => ws.title || ws.jiraKey || ws.branch

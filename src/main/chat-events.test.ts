@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import type { ChatMessage, ChatNews } from '../preload/api'
 import { chatPage, followChat } from './chat'
+import { toldBy } from './chat-events'
 import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
 import { until } from '../../test/wait'
@@ -52,7 +53,8 @@ it('whatever happens becomes an event', async () => {
       failed({ error: 'authentication_failed' }, 'Login expired'),
       failed({ error: 'server_error', apiError: 'computer_slept' }, 'Your Mac slept'),
       failed({ error: 'rate_limit' }, 'Overloaded'),
-      failed({}, '')
+      failed({}, ''),
+      agent([text('Two'), text('lines')], { isApiErrorMessage: true })
     )
   ).toEqual([
     event('limit', 'You have hit your limit', { until }),
@@ -60,7 +62,8 @@ it('whatever happens becomes an event', async () => {
     event('login', 'Login expired'),
     event('slept', 'Your Mac slept'),
     event('failed', 'Overloaded'),
-    event('failed')
+    event('failed'),
+    event('failed', 'Two\nlines')
   ])
   // The person stops it.
   expect(await read(user([text('[Request interrupted by user for tool use]')]), agent([text('Vale')]), user('[Request interrupted by user]'))).toEqual([event('stopped'), { kind: 'agent', text: 'Vale' }, event('stopped')])
@@ -129,6 +132,7 @@ it('what is for Claude alone is left out', async () => {
     user('[Request interrupted by user]', { origin: { kind: 'human' } }),
     attached({ type: 'hook_success', content: 'x' }),
     attached({ type: 'hook_cancelled', content: 'x' }),
+    attached({ type: 'hook_other', blockingError: { blockingError: 'x' } }),
     attached({ type: 'hook_system_message', content: ['x'] }),
     attached({ type: 'hook_blocking_error', blockingError: 'x' }),
     attached({ type: 'queued_command', prompt: [task('x')], origin: TASK }),
@@ -175,6 +179,12 @@ it('what is for Claude alone is left out', async () => {
   expect(then.messages).toEqual([{ ...first.page.messages[0], text: 'abc' }])
 })
 
+it('a text tells something only by how it begins', () => {
+  const OUT = '<bash-stdout>a</bash-stdout>'
+  expect([toldBy(' [Request interrupted by user]'), toldBy(`\n${OUT}`)]).toEqual([{ what: 'stopped', text: '' }, { what: 'ran', text: 'a' }])
+  for (const said of ['Why [Request interrupted by user]?', 'x[Request interrupted by user]', `x ${OUT}`, `x${OUT}`, `<other>${OUT}`, `<my-bash-stdout>${OUT}`, `<bash-stdout-x>${OUT}`]) expect(toldBy(said), said).toBeNull()
+})
+
 it('a compaction says how much it freed', async () => {
   expect(
     await read(
@@ -188,13 +198,14 @@ it('a compaction says how much it freed', async () => {
 
 it('a step always says what it was used on', async () => {
   const use = (name: string, input: unknown): Line => ({ type: 'tool_use', id: `t${++serial}`, name, input })
-  expect(await read(agent([use('WebSearch', { query: 'festivos 2027' }), use('mcp__maps__route', { stops: 2, from: 'Sants', to: 'Vic' }), use('Task', { subject: 'x', description: 'Known first' }), use('Clock', { n: 1 }), use('ExitPlanMode', { plan: ' ' })]), agent([use('ExitPlanMode', { plan: '# Plan\n1. Festivos' })]))).toEqual([
+  expect(await read(agent([use('WebSearch', { query: 'festivos 2027' }), use('mcp__maps__route', { stops: 2, from: 'Sants', to: 'Vic' }), use('Task', { subject: 'x', description: 'Known first' }), use('Agent', { subagent_type: 'explore', prompt: 'Look for it' }), use('Clock', { n: 1 }), use('ExitPlanMode', { plan: ' ' })]), agent([use('ExitPlanMode', { plan: '# Plan\n1. Festivos' })]))).toEqual([
     {
       kind: 'did',
       steps: [
         { name: 'WebSearch', arg: 'festivos 2027', failed: false },
         { name: 'mcp__maps__route', arg: 'Sants', failed: false },
         { name: 'Task', arg: 'Known first', failed: false },
+        { name: 'Agent', arg: 'Look for it', failed: false },
         { name: 'Clock', arg: '', failed: false },
         { name: 'ExitPlanMode', arg: '', failed: false }
       ]
