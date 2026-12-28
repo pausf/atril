@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { Pod, PodsTrouble, PodThing, PodWatch } from '../preload/api'
 import { atrilHome } from './paths'
 import { known, NAME, podsIn } from './pods'
+import { createPodUsage } from './podusage'
 import { createPodWhy } from './podwhy'
 import type { Runner } from './run'
 
@@ -82,7 +83,7 @@ function shown(s: Stored): PodWatch {
   return { things: s.things.map(bare), why: s.why === true }
 }
 
-export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why: ReturnType<typeof createPodWhy>) {
+export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why: ReturnType<typeof createPodWhy>, usage: ReturnType<typeof createPodUsage>) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
     (store ??= read().catch((e: unknown) => {
@@ -105,6 +106,7 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
   const falls = new WeakMap<Kept, string>()
   let timer: NodeJS.Timeout | undefined
   let round: Promise<void> | undefined
+  let measuring: Promise<void> | undefined
 
   async function set(thing: unknown, on: unknown): Promise<PodWatch> {
     const { cluster, ns, of } = (thing ?? {}) as Partial<PodThing>
@@ -172,8 +174,14 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     await save(s)
   }
 
+  /** P65: one namespace after another, apart from the rounds. */
+  async function measure(seen: [cluster: string, ns: string, pods: Set<string>][]): Promise<void> {
+    for (const [cluster, ns, pods] of seen) if (pods.size > 0) await usage.measure(cluster, ns, pods)
+  }
+
   async function look(): Promise<void> {
     const s = await load()
+    const seen: Parameters<typeof measure>[0] = []
     for (const cluster of only(s.things.map((x) => x.cluster))) {
       let trouble: PodsTrouble | undefined
       let heard = false
@@ -184,6 +192,7 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
           continue
         }
         heard = true
+        seen.push([cluster, ns, new Set(r.filter((p) => s.things.some((x) => same(x, { cluster, ns, of: p.of }))).map((p) => p.name))])
         // Read again: something may have been unmarked meanwhile.
         for (const x of s.things.filter((x) => x.cluster === cluster && x.ns === ns)) await judge(s, x, r)
       }
@@ -203,6 +212,9 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
       }
       await save(s)
     }
+    measuring ??= measure(seen)
+      .catch(() => undefined)
+      .finally(() => (measuring = undefined))
   }
 
   /** P18, P27. */
@@ -227,7 +239,9 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
 
 export function startPodWatch(ipc: Pick<IpcMain, 'handle'>, deps: Deps): ReturnType<typeof createPodWatch> {
   const why = createPodWhy(deps)
-  const watch = createPodWatch(deps, why)
+  const usage = createPodUsage(deps)
+  const watch = createPodWatch(deps, why, usage)
+  ipc.handle('atril:pods:usage', (_e, cluster: unknown, ns: unknown, name: unknown) => usage.ask(cluster, ns, name))
   ipc.handle('atril:pods:watched', () => watch.list())
   ipc.handle('atril:pods:watch', (_e, thing: unknown, on: unknown) => watch.set(thing, on))
   ipc.handle('atril:pods:turn-why', (_e, on: unknown) => watch.turnWhy(on))

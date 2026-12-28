@@ -449,3 +449,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/podchange.ts | EqualityOperator | a >= b — any order will do while both sides have the same one; an equivalent mutant
 - src/main/podchange.ts | StringLiteral | "Stryker was here!" — what is blanked on both sides only has to be the same; an equivalent mutant
 - src/main/podchange.ts | ArrayDeclaration | ["Stryker was here"] — the same on both sides, or a name that git does not know; an equivalent mutant
+- src/main/podusage.ts | StringLiteral | "Stryker was here!" — text that is no quantity either; an equivalent mutant
+- src/main/podusage.ts | ArrayDeclaration | ["Stryker was here"] — its first place is not read, and a word has no name nor limits; an equivalent mutant
+- src/main/podwatch.ts | ArrayDeclaration | ["Stryker was here"] — a word has no pods to measure; an equivalent mutant
+- src/renderer/pods/Usage.tsx | EqualityOperator | Date.now() - last.at >= GAP_MS — one millisecond
+- src/renderer/pods/Usage.tsx | EqualityOperator | Math.abs(b.at - when) <= Math.abs(a.at - when) — just in the middle of two measures either will do
+- src/renderer/pods/Usage.tsx | StringLiteral | "Stryker was here!" — what no container is called is the same as none; an equivalent mutant

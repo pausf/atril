@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`ci-green` (D1, W1717, W1718): checks on Linux
+`pods-charts` (P63–P73): pods charts
 
 ## Next
 

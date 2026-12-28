@@ -45,8 +45,12 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   const asked: string[] = []
   let slow: Promise<void> | undefined
   const claude: string[] = []
+  /** What the cluster says when it is asked what its pods use. */
+  let measures = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
+  const measured: string[] = []
   const run: Runner = async (cmd, args, opts): Promise<RunResult> => {
     const line = args.join(' ')
+    if (args[1] === 'pods.metrics.k8s.io') return measured.push(line), measures()
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
       await held
@@ -77,6 +81,8 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   return {
     pods,
     asked,
+    measured,
+    measures: (f: typeof measures) => void (measures = f),
     told,
     over,
     changed,
@@ -467,4 +473,32 @@ it('a fall is looked at once', async () => {
   await s.look(false)
   expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', late)).toEqual(WHY)
   expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', '--all')).toMatchObject({ detail: 'argument' })
+})
+
+it('what is watched is measured too', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'well'), one('Deployment/cart', 'well')], 'shop/buy': 'i/o timeout', 'other/pay': [] })
+  const use = (name: string) => ({ metadata: { name }, timestamp: new Date().toISOString(), containers: [{ name: 'app', usage: { cpu: '1m', memory: '1Mi' } }] })
+  s.measures(async () => ({ code: 0, stdout: JSON.stringify({ items: [use('api-1'), use('cart-1')] }), stderr: '' }))
+  for (const x of [API, WEB, { ...API, cluster: 'other' }]) await s.watch(x)
+  await s.rounds(3)
+  // Only where the pods could be read and there is one of what is watched.
+  expect(new Set(s.measured)).toEqual(new Set(['get pods.metrics.k8s.io --namespace=pay -o json --context=shop --request-timeout=15s']))
+  expect(s.measured).toHaveLength(3)
+  const usage = async (pod: string) => (await s.handlers['atril:pods:usage']!(null, 'shop', 'pay', pod)) as { containers: { measures: unknown[] }[] }
+  s.measures(async () => ({ code: 1, stdout: '', stderr: 'unable to handle the request' }))
+  expect((await usage('api-1')).containers[0]!.measures).toHaveLength(3)
+  expect((await usage('cart-1')).containers).toEqual([])
+  // A slow one holds no round, and is not asked for twice at once.
+  let go = (): void => undefined
+  s.measures(() => new Promise((_ok, no) => (go = () => no(new Error('broken')))))
+  s.measured.length = 0
+  s.asked.length = 0
+  s.pods['shop/pay'] = [one('Deployment/api', 'down')]
+  await s.rounds(3)
+  expect([s.measured.length, s.asked.filter((l) => l.includes('=pay') && l.includes('=shop')).length, s.told.length]).toEqual([1, 3, 1])
+  go()
+  await s.rounds()
+  expect(s.measured).toHaveLength(2)
+  go()
+  s.stop()
 })

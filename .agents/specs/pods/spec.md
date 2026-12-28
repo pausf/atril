@@ -36,6 +36,11 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - Beside a pod of a Deployment I read when its last deployment was, which version it went from and to, and the changes in between, each with its MR one press away, in the browser.
 - From a pod that is down, one press opens a new task in its project with what happened already written.
 
+### Charts of a pod (pods-charts, 28 dic 2026)
+
+- Beside a pod I see its memory and its CPU over the last hours, with its limit drawn, and how near it is.
+- Of what I watch, the line is already there when I open it.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -67,6 +72,12 @@ Out: adding or editing a cluster; installing the program of a provider (its own 
 In: the last change of a Deployment; its images, before and after; the commits between them when a project of Atril has both; the new task filled in.
 
 Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only that something else did: a template can hold keys); older deployments; going back a version, or anything that writes; fetching a project; sending what changed to Claude with «Que Claude mire por qué».
+
+### Charts of a pod (pods-charts, 28 dic 2026)
+
+In: memory and CPU of each container, now and in what Atril has seen; its limits; the two charts; the MCP tool.
+
+Out: latency, errors and requests (the cluster does not measure them); the machines; history from before Atril looked; notices when it nears the limit (that is `pods-ahead`); keeping it on disk.
 
 ## Constraints
 
@@ -106,6 +117,12 @@ Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only tha
 - What comes from an image's tag never becomes a flag of git.
 - git is only read, in folders of projects that Atril already has.
 - The text of the task goes to an agent: it is blanked as what is sent to Claude (P33).
+
+### Charts of a pod (pods-charts, 28 dic 2026)
+
+- One more question to kubectl, `get pods.metrics.k8s.io`, of one namespace, with the limits of the others.
+- No library of charts: two lines and a dash are an SVG.
+- What is seen is never only colour: the numbers are written.
 
 ## Prior decisions
 
@@ -240,13 +257,38 @@ Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only tha
 - Q: and if several containers run the same image? → A: it is one change: each pair of before and after counts once, not each container (assumed, after the cold review)
 - Q: does «Crear tarea» start the agent? → A: no: it opens «Nueva tarea» filled in, to be read before it starts, as from a bot's answer (assumed)
 
+### Charts of a pod (pods-charts, 28 dic 2026)
+
+- The history is what Atril has seen, and the chart says since when (assumed, 2026-12-27). Ceiling: three hours in memory; to compare days, a file.
+- A gap is a gap: no line is drawn where there was no measure (assumed, 2026-12-27).
+- The measures are asked for by namespace and not by pod: one question serves all that is watched in it (assumed, 2026-12-27).
+- Without a limit nothing is «near»: the chart says that it has none (assumed, 2026-12-27).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `kubectl top pods --containers` | rounds, has no time of measure, and its table is for people |
+| Prometheus or Datadog | a second connection and keys; the cluster already says this |
+| measuring the whole cluster all the time | hundreds of pods asked for nobody |
+| a library of charts | two lines |
+
+#### Decision log, answers as given (2026-12-28)
+
+- Q: where do the numbers come from? → A: the cluster's own Metrics API, with the kubectl that is already there; Prometheus or Datadog is another change (assumed)
+- Q: whose history is kept? → A: of what is watched and of the pod that is open; not of the whole cluster (assumed)
+- Q: for how long, and where? → A: the last three hours, in memory; closing Atril starts again (assumed; if it falls short, on disk)
+- Q: a pod with several containers? → A: the one nearest to its memory limit first, and a list to choose another: each has its own limit and dies on its own (assumed)
+- Q: does a cluster that does not measure count as one that fails? → A: no: it would stop the list and the watching (assumed, after the cold review)
+- Q: and with a failure and something kept? → A: both are shown, and an old measure says how old it is (assumed, after the cold review)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets` or `logs`, each of the last four with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get pods.metrics.k8s.io` or `logs`, each of the last five with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -395,3 +437,28 @@ Out: StatefulSets, DaemonSets, Jobs; which variable or setting changed (only tha
   Proof: src/renderer/pods/changed.test.tsx from a fall to a task
 - **P61** The MCP shall have `pod_change` and `pod_brief`, both of the ones that only look, with the answers of P52–P57 and P60.
   Proof: src/main/mcp/tools.test.ts another AI asks what changed and what to tell
+
+### Charts of a pod (pods-charts, 28 dic 2026)
+
+- **P63** Main shall read, for a namespace, the CPU in thousandths of a core and the memory in bytes of each container of each pod, and the limits of both, whichever suffix Kubernetes writes them with (`n`, `u`, `m`, none, `k`, `M`, `G`, `T`, `Ki`, `Mi`, `Gi`, `Ti`, or an exponent), with the time of the measure. A container's measure with a value that cannot be read is left out whole, and never counts as zero; a limit that cannot be read is no limit.
+  Proof: src/main/podusage.test.ts what each container uses
+- **P64** Main shall keep the measures of a container of the last 3 hours, in memory, each time of measure once, and forget a pod when its last measure is older than that.
+  Proof: src/main/podusage.test.ts three hours are kept
+- **P65** While something is watched, main shall ask for the measures of its namespaces when a round of P18 has ended, without that round waiting for it and never twice at once (in a cluster whose sign-in may open the browser the next question waits its turn, as all of them do by P51), and keep those of the pods of what is watched; if the measures cannot be read, then the watching goes on the same and nothing is told.
+  Proof: src/main/podwatch.test.ts what is watched is measured too
+- **P66** When the window asks for the use of a pod, main shall ask for the measures of its namespace, keep the ones of that pod, and answer, of each of its containers with any measure kept: its name, the limits of CPU and memory that the pod has at that moment, or the last ones read when it is gone or they cannot be read, sidecars among them, and its measures kept, the earliest first.
+  Proof: src/main/podusage.test.ts the use of a pod
+- **P67** If the measures cannot be read, then main shall answer why, together with the measures kept: `none` when the cluster has no Metrics API, and then that cluster shall not be asked for measures by anyone for 10 minutes; `not-allowed` when the person's user may not; `other` with kubectl's words. Of these only a session that has ended or a cluster that does not answer shall count as a failure of the cluster for P51: the others stop neither the list nor the watching.
+  Proof: src/main/podusage.test.ts a cluster that does not measure
+- **P68** The pod's detail shall have «Memoria» and «CPU», right over its last lines: each with what it uses now, its limit and the part of it in percent, or that it has none, and a line of its measures with the limit dashed; the scale goes from zero to the greater of the limit and the highest measure. While its last memory is at 90 % of its limit or more, it shall say in words, and in the colour of what is wrong, that it is about to run out. If the last measure is more than 3 minutes old, then it shall say how long ago it was instead of «now», and not that it is about to run out.
+  Proof: src/renderer/pods/usage.test.tsx memory and CPU with their limit
+- **P69** Where two measures are more than 3 minutes apart, the line shall be cut between them; with one measure alone, a point; and the chart shall say since when it has been measuring.
+  Proof: src/renderer/pods/usage.test.tsx a gap is a gap
+- **P70** With the pointer over a chart, or with the arrows when it has the focus, it shall say the measure nearest and its time; and its label shall say the present one, the highest and the limit.
+  Proof: src/renderer/pods/usage.test.tsx any moment can be read
+- **P71** Where a pod has several containers measured, the charts shall be of the one with the greatest part of its memory limit in use, or of the one that uses most memory when none has a limit, until the person chooses another from a list; what was chosen stays while that pod is open.
+  Proof: src/renderer/pods/usage.test.tsx each container has its own
+- **P72** The window shall ask for the use of the open pod with its detail (P8), and an answer about another pod is dropped. If the measures cannot be read, then the section shall say in one line that the cluster does not measure what pods use, or that the user may not see it, or that it could not be read, this one with kubectl's words folded; over the charts when there is something kept. With nothing kept and no failure, it shall say that there are no measures yet, or have no section when the pod is down or finished.
+  Proof: src/renderer/pods/usage.test.tsx a cluster that does not measure says so
+- **P73** The MCP shall have `pod_usage`, of the ones that only look, with the answer of P66 and P67.
+  Proof: src/main/mcp/tools.test.ts another AI asks what a pod uses

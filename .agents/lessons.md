@@ -3031,6 +3031,18 @@ Class: should-fix · rare · sticks
 `git log` was read without closing a setting of the person's that adds lines to what it prints (`log.showSignature`). Output that is parsed closes the settings that change it.
 
 Check: src/main/podchange.test.ts «a signed change keeps its title»
+
+## 2026-12-27 · pods-charts · 6→7
+Class: should-fix · sometimes · self-heals
+
+What could not be read was shown as what is not there: a failed read of the limits became «no limit». A failure and an empty answer are two values, up to the screen.
+Check: src/main/podusage.test.ts «the use of a pod»
+
+## 2026-12-27 · pods-charts · 6→7
+Class: should-fix · rare · self-heals
+
+What expires was only thrown away when something new arrived, so it lived for as long as nothing did. Expiry goes with the reading, not with the writing.
+Check: src/main/podusage.test.ts «three hours are kept»
 ## 2026-12-27 · worktree-rows · 6→7
 Class: should-fix · rare · sticks
 

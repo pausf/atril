@@ -313,6 +313,7 @@ const api: AtrilApi = {
       return () => void ipcRenderer.off('atril:pods:changed', heard)
     },
     change: (cluster, ns, of, pressed) => ipcRenderer.invoke('atril:pods:change', cluster, ns, of, pressed),
+    usage: (cluster, ns, name) => ipcRenderer.invoke('atril:pods:usage', cluster, ns, name),
     brief: (cluster, ns, name, said) => ipcRenderer.invoke('atril:pods:brief', cluster, ns, name, said),
     install: () => ipcRenderer.invoke('atril:pods:install')
   },

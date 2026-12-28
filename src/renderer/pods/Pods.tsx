@@ -7,6 +7,7 @@ import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Changed } from './Changed'
 import { Looker } from './Looker'
+import { Usage } from './Usage'
 import { Trouble } from './Trouble'
 import { Why } from './Why'
 
@@ -48,7 +49,7 @@ function ToTask({ write, onTask }: { write: () => Promise<PodBrief>; onTask: (re
 }
 
 /** Mounted for one pod: what was said of another goes with it. */
-function Detail({ pod, got, changed, why, task }: { pod: Pod; got: PodDetail | null; changed: ReactNode; why: ReactNode; task: ReactNode }) {
+function Detail({ pod, got, changed, why, task, usage }: { pod: Pod; got: PodDetail | null; changed: ReactNode; why: ReactNode; task: ReactNode; usage: ReactNode }) {
   const t = useT()
   const now = Date.now()
   const at = (iso: string): string => (iso ? ago(t, Date.parse(iso) / 1000, now) : '')
@@ -61,6 +62,7 @@ function Detail({ pod, got, changed, why, task }: { pod: Pod; got: PodDetail | n
       {changed}
       {why}
       {task}
+      {usage}
       <h3>{t('Its last lines')}</h3>
       {!got ? (
         <p className="m">{t('Reading…')}</p>
@@ -330,7 +332,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
               </section>
             )}
           </div>
-          {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} />}
+          {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} usage={<Usage cluster={cluster} ns={pod.ns} name={pod.name} state={pod.state} tick={mine!.at} />} />}
         </div>
       )}
     </section>

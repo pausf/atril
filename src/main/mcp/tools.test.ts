@@ -48,6 +48,11 @@ it('another AI asks what changed and what to tell', () => {
   expect([brief!.channel, brief!.args.map(([name, k]) => [name, 'or' in k])]).toEqual(['atril:pods:brief', [['cluster', false], ['ns', false], ['pod', false], ['said', true]]])
 })
 
+it('another AI asks what a pod uses', () => {
+  const usage = LOOKS.find((x) => x.name === 'pod_usage')!
+  expect([usage.channel, usage.args.map(([name]) => name)]).toEqual(['atril:pods:usage', ['cluster', 'ns', 'pod']])
+})
+
 it('another AI asks why a pod is down', () => {
   const t = tool('why_pod')
   expect([t.channel, t.leave, t.when, t.args.map(([name]) => name)]).toEqual(['atril:pods:why', 'Send the last lines of a pod to Claude', undefined, ['cluster', 'ns', 'pod']])
