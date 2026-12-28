@@ -40,6 +40,9 @@ Counted by kind on 27 Dec 2026 over the last 150 to 250 transcripts of this Mac,
 
 - Q: what did the cold reader of this contract find? → A: ten gaps, all settled here: the fields to read, W1463 amended, the draft never overwritten, the state after a stop, nothing announced by a page
 
+### Session 2026-12-28
+- Q: and on the phone, that came after? → A: the same words; «Tell it to go on» writes in the box; signing in is said to be done on the Mac, as it opens a program there (assumed)
+
 ## Outcomes
 
 Reading the chat is enough to know why the agent stopped, what ended behind it and what it was told by others. When it cannot go on, the chat says why in the person's language and gives the one button that fixes it.
@@ -69,9 +72,9 @@ Reading the chat is enough to know why the agent stopped, what ended behind it a
 
 ## Verification criteria
 
-- **W1463** (amended) Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line that is not an API error, and for the plan of an `ExitPlanMode` that has one; `did` for each run of consecutive tool uses other than `AskUserQuestion` and that `ExitPlanMode`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; `cut` for a compaction; and `event` as W1674 says. A line marked as meta, as a compaction summary or as a side chain, a `user` line whose origin is neither absent nor `human` (but W1674), a line that is not JSON, an unfinished last line and every other line shall give none.
+- **W1463** (amended) Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line that is not an API error, and for the plan of an `ExitPlanMode` that has one; `did` for each run of consecutive tool uses other than `AskUserQuestion` and that `ExitPlanMode`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters, whether its result was an error and, for a `Bash`, what W1709 says; `cut` for a compaction; and `event` as W1674 says. A line marked as meta, as a compaction summary or as a side chain, a `user` line whose origin is neither absent nor `human` (but W1674), a line that is not JSON, an unfinished last line and every other line shall give none.
   Proof: src/main/chat.test.ts only what was said and done becomes messages
-- **W1522** (amended) When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, without the work's folder, taken out before it is cut) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; and `model`, the last one named; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens` and a null `model`. One test holds a case per field.
+- **W1522** (amended) When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, without the work's folder, taken out before it is cut) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; `model`, the last one named; and `branch` (W1707) when it made one; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens`, a null `model` and no `branch`. One test holds a case per field.
   Proof: src/main/team.test.ts a subagent tells what it was asked, did, said and used
 - **W1674** Main shall make an `event` message, with its `what` and Claude Code's words as `text` (at most 4,000 characters), of each line of the table «What gives an event», and of no other. Ceiling: one test holds a case per row.
   Proof: src/main/chat-events.test.ts whatever happens becomes an event
@@ -167,3 +170,5 @@ A cold reviewer ran the proofs, all green, and found ten things. All fixed.
 ## Checklist
 
 - [ ] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1463, W1522, W1674, W1675, W1676, W1677, W1678, W1679, W1680, W1683
+- [x] the same on the phone · Closes: PH67
+  Evidence: both proofs red, then green
