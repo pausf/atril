@@ -61,7 +61,8 @@ function later<T>() {
 it('the microphone is where one can write', async () => {
   const { again } = await put()
   expect(mic()!.nextElementSibling).toBe(button('Enviar'))
-  expect([mic()!.type, mic()!.disabled]).toEqual(['button', false])
+  // Arriving takes the focus from nobody.
+  expect([mic()!.type, mic()!.title, mic()!.disabled, document.activeElement]).toEqual(['button', 'Dictar', false, document.body])
   again({ asks: 0 })
   expect(mic()).toBeTruthy()
   for (const none of [{ stopped: true }, { asks: 'pick' as const }]) {
@@ -81,7 +82,8 @@ it('the first press asks which model', async () => {
     [false, 'Whisper turboLa más precisa886 MB']
   ])
   expect([document.activeElement, box().hidden, box().value, document.querySelector<HTMLElement>('.composer-tools')!.hidden]).toEqual([rows[0], true, 'hola', true])
-  expect(open.closest('.composer-row')).toBeTruthy()
+  expect([open.closest('.composer-row') !== null, open.tabIndex, [...open.querySelectorAll('.dict-has')].map((x) => x.textContent)]).toEqual([true, -1, ['✓ Lo tienes']])
+  expect([...open.querySelectorAll('.dict-one > small')].map((x) => x.className)).toEqual(['', 'dict-has', ''])
   await press('Ahora no')
   expect([panel('Elige con qué transcribir'), box().hidden, box().value, document.activeElement]).toEqual([null, false, 'hola', box()])
 
@@ -101,7 +103,7 @@ it('the first press asks which model', async () => {
   await press('Dictar')
   fireEvent.keyDown(document.activeElement!, { key: 'a' })
   expect([heard.mock.calls.length, panel('Elige con qué transcribir') !== null]).toEqual([1, true])
-  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  expect(fireEvent.keyDown(document.activeElement!, { key: 'Escape' })).toBe(false)
   document.removeEventListener('keydown', heard)
   expect([heard.mock.calls.length, panel('Elige con qué transcribir')]).toEqual([1, null])
   // What is chosen from Settings meanwhile is enough.
@@ -170,6 +172,7 @@ it('what is said ends in the box and is not sent', async () => {
   expect([panel('Te escucho') !== null, box().hidden, time(), document.activeElement, new Set(heights())]).toEqual([true, true, '0:00', button('Listo'), new Set(['10%'])])
   act(() => vi.advanceTimersByTime(67_000))
   expect([time(), new Set(heights())]).toEqual(['1:07', new Set(['55%'])])
+  const caret = vi.spyOn(box(), 'setSelectionRange')
   await press('Listo')
   expect([panel('Escribiéndolo…') !== null, box().hidden, dictation.hear.mock.calls, document.activeElement]).toEqual([true, true, [[SOUND]], button('Descartar')])
   // The agent stops meanwhile: the words are not lost.
@@ -177,6 +180,7 @@ it('what is said ends in the box and is not sent', async () => {
   await answer.give({ text: 'y arréglalo' })
   expect([draftOf(work).text, box().value, box().hidden]).toEqual(['Mira esto y arréglalo', 'Mira esto y arréglalo', false])
   again({ stopped: false })
+  expect(caret.mock.calls).toEqual([[21, 21]])
   expect([box().selectionStart, sends.mock.calls.length, dictation.discard.mock.calls.length]).toEqual([21, 0, 0])
 
   // After a space or a new line there is one already, and in an empty box none is needed.
@@ -222,9 +226,44 @@ it('what is said ends in the box and is not sent', async () => {
   expect([dictation.discard.mock.calls.length, box().hidden]).toEqual([1, false])
   await late.give({ text: 'tarde' })
   expect(draftOf(work).text).toBe('b fin')
+
+  // Given up, or failed, while the recording was being closed.
+  for (const end of ['give', 'fail'] as const) {
+    const closing = later<Float32Array>()
+    dictation.hear.mockClear()
+    await press('Dictar')
+    made.at(-1)!.stop.mockReturnValueOnce(closing.promise)
+    await press('Listo')
+    expect(panel('Escribiéndolo…')).toBeTruthy()
+    await press('Descartar')
+    await closing[end](SOUND)
+    expect([dictation.hear.mock.calls.length, screen.queryByRole('alert'), box().hidden]).toEqual([0, null, false])
+  }
+  // Pressed twice before the button goes, it ends once.
+  await press('Dictar')
+  const ready = button('Listo')
+  act(() => (ready.click(), ready.click()))
+  await settle()
+  expect(made.at(-1)!.stop).toHaveBeenCalledTimes(1)
   await press('Dictar')
   unmount()
   expect(made.at(-1)!.discard).toHaveBeenCalledTimes(1)
+})
+
+it('whoever went elsewhere meanwhile stays there', async () => {
+  const { dictation, unmount } = await put()
+  const answer = later<Heard>()
+  dictation.hear.mockReturnValueOnce(answer.promise)
+  await press('Dictar')
+  await press('Listo')
+  const other = document.body.appendChild(document.createElement('button'))
+  other.focus()
+  await answer.give({ text: 'hola' })
+  expect([box().value, document.activeElement]).toEqual(['hola', other])
+  other.remove()
+  // With nothing under way there is nothing to give up.
+  unmount()
+  expect(dictation.discard).not.toHaveBeenCalled()
 })
 
 it('leaving while macOS asks for the microphone turns it off', async () => {
@@ -243,7 +282,9 @@ it('with less motion asked for the level does not move', async () => {
   vi.useFakeTimers()
   await put()
   mockSystemTheme(true)
+  const asked = vi.spyOn(window, 'matchMedia')
   await press('Dictar')
+  expect(asked).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
   act(() => vi.advanceTimersByTime(5000))
   expect([made[0]!.level.mock.calls.length, document.querySelector('.dict-time')!.textContent]).toEqual([0, '0:05'])
 })
@@ -269,7 +310,8 @@ it('a dictation that fails says why', async () => {
   await press('Volver a intentar')
   expect([screen.queryByRole('alert'), record]).toEqual([null, expect.toSatisfy((r) => vi.mocked(r as typeof record).mock.calls.length === 3)])
   await press('Listo')
-  expect([said(), box().value]).toEqual(['No se ha entendido nada.', 'hola'])
+  expect([said(), box().value, document.querySelector('code')]).toEqual(['No se ha entendido nada.', 'hola', null])
+  expect(screen.getByRole('alert').textContent).toContain('Lo que tenías escrito sigue en la caja.')
 
   // The engine: the same recording, without speaking again.
   dictation.hear.mockResolvedValueOnce({ text: '' })

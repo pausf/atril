@@ -122,7 +122,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
                 <span className="s" title={n.title}>
                   {words}
                   {detail && <span className="detail">{detail}</span>}
-                  {n.kind === 'pod' && n.vars?.['looks'] && <span className="detail">{n.vars['looks']}</span>}
+                  {n.vars?.['looks'] && <span className="detail">{n.vars['looks']}</span>}
                 </span>
                 <span className="age">{ago(t, n.at / 1000, Date.now())}</span>
               </button>

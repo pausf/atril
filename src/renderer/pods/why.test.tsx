@@ -52,6 +52,7 @@ it('a press says why it is down', async () => {
   expect(within(box()!).getByRole('status').textContent).toBe('Claude está leyendo sus últimas líneas…')
   expect(box()!.getAttribute('aria-busy')).toBe('true')
   await act(async () => say(WHY))
+  expect(box()!.getAttribute('aria-busy')).toBe('false')
   // Plain text: what a pod says is somebody else's.
   expect(box()!.textContent).toBe('Por qué, según ClaudeFalta **DB_POOL_MAX**.Mira primero: Mira su configuración.Volver a mirar')
   // It is of that pod, and stays with it.
@@ -99,6 +100,7 @@ it('the switch says what is sent', async () => {
   const { user, turn } = await boot([pod('api-1')], { watched: { things: [API], why: false } })
   const sw = (checked: boolean) => screen.findByRole('switch', { name: 'Claude mira por qué', checked, description: 'Lo que dice un pod vigilado al caerse se envía a Claude, sin lo que parezca una clave.' })
   turn.mockImplementation(async (why) => ({ things: [API], why }))
+  expect((await sw(false)).closest('label')!.title).toMatch(/^Lo que dice un pod vigilado/)
   await user.click(await sw(false))
   expect(turn).toHaveBeenLastCalledWith(true)
   turn.mockRejectedValueOnce(new Error('disk full'))
@@ -112,24 +114,47 @@ it('the switch says what is sent', async () => {
 
 it('the notice of a fall brings why', async () => {
   const { api, user, go, why } = await boot([pod('api-1'), pod('api-2'), pod('api-1', 'down', 'zeta')], { notices: [fall()] })
+  const plain = { id: 'n0', at: Date.now(), kind: 'quota', title: '', read: false } as Notice
   await waitFor(() => expect(screen.getAllByRole('button', { name: ASK })).toBeTruthy())
   // It comes with the detail open, and one that failed does not hide it.
   why.mockResolvedValueOnce({ error: 'Claude ha fallado.', detail: 'x' })
   await user.click(within(box()!).getByRole('button', { name: ASK }))
   await screen.findByText('Claude ha fallado.')
-  act(() => api.pushNotices([fall({ pod: 'api-1', ...WHY })]))
-  await waitFor(() => expect(box()!.textContent).toContain('Mira su configuración.'))
+  // Another cluster has one called the same.
+  act(() => api.pushNotices([plain, fall({ cluster: 'other', pod: 'api-1', ...WHY })]))
+  expect(box()!.textContent).toContain('Claude ha fallado.')
+  act(() => api.pushNotices([plain, fall({ cluster: 'other', pod: 'api-1', ...WHY, looks: 'De otro.' }), fall({ pod: 'api-1', ...WHY })]))
+  await waitFor(() => expect(box()!.textContent).toBe('Por qué, según ClaudeFalta **DB_POOL_MAX**.Mira primero: Mira su configuración.Volver a mirar'))
   await user.click(within(screen.getByRole('region', { name: 'zeta' })).getByRole('button', { name: /^api-1/ }))
   expect(within(box()!).getByRole('button', { name: ASK })).toBeTruthy()
   await openPod(user, 'api-2')
   expect(within(box()!).getByRole('button', { name: ASK })).toBeTruthy()
+  act(() => api.pushNotices([plain, fall({ pod: 'api-1', ...WHY })]))
   await go(/^Avisos/)
   const row = await screen.findByRole('button', { name: /api se ha caído/ })
   expect([...row.querySelectorAll('.detail')].map((d) => d.textContent)).toEqual(['Se reinicia sin parar · pay · shop', WHY.looks])
   await user.click(row)
   await waitFor(() => expect(box()?.textContent).toContain('Mira su configuración.'))
   expect(why).toHaveBeenCalledTimes(1)
+  // Asked again, it is seen to look, and what it says now is what counts.
+  let say: (w: PodWhy) => void = () => undefined
+  why.mockImplementationOnce(() => new Promise((r) => (say = r)))
+  await user.click(within(box()!).getByRole('button', { name: 'Volver a mirar' }))
+  expect(within(box()!).getByRole('status')).toBeTruthy()
+  await act(async () => say({ ...WHY, looks: 'Otra cosa.' }))
+  expect(box()!.textContent).toContain('Otra cosa.')
+  cleanup()
+  // One that is well again keeps why, and there is nothing to look at again.
+  const well = await boot([pod('api-1', 'well'), pod('web-1')])
+  act(() => well.api.pushNotices([fall({ pod: 'api-1', ...WHY })]))
+  await well.user.click(await screen.findByRole('button', { name: '1 bien' }))
+  await openPod(well.user, 'api-1')
+  expect(box()!.textContent).toBe('Por qué, según ClaudeFalta **DB_POOL_MAX**.Mira primero: Mira su configuración.')
+  await openPod(well.user, 'web-1')
   // Once that fall is over it is no more of this pod.
-  act(() => api.pushNotices([fall({ pod: '', ...WHY })]))
+  act(() => well.api.pushNotices([fall({ pod: '', ...WHY })]))
+  await openPod(well.user, 'api-1')
+  expect(box()).toBeNull()
+  await openPod(well.user, 'web-1')
   await waitFor(() => expect(within(box()!).getByRole('button', { name: ASK })).toBeTruthy())
 })

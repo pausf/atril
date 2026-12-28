@@ -101,6 +101,10 @@ In Ajustes → Repos each healthy repo row has a «Carried files» button. It op
 - On opening Settings the person sees five sections and how each stands, without scrolling; one press shows it.
 - What is half typed in a section is there on coming back to it.
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- In Settings I find «Dictado» after «Otras IA», and under its name the model it uses.
+
 ## Scope boundaries
 
 **In:** storing, checking, replacing and deleting the Jira token, through a store and a card
@@ -212,6 +216,12 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 In: how Settings is laid out, its index, what the index says.
 Out: any setting's behaviour or text; new settings; a search box in Settings (the palette, ⌘K, finds them).
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+**In:** the index of Settings and what it says of the new section. What the section holds is DC11, in `dictation`.
+
+**Out:** the other sections, which stay as they are.
+
 ## Constraints
 
 - Electron `safeStorage` (macOS Keychain-backed key) encrypts each token; the ciphertext lives
@@ -293,6 +303,10 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 - Every section stays mounted, hidden with `hidden`: a token half typed must not be lost, and must not be reachable with Tab.
 - No new call to the forges or to Jira: the index says what the cards already read. They do not know whether a saved token
   still works, so the index does not say it either.
+
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- The index says only what Settings has already read, as with the others.
 
 ## Prior decisions
 
@@ -544,6 +558,10 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 - Q: the tutorial's steps for the repos and the appearance point at cards now hidden → A: the step opens their section (assumed)
 - Q: one long page with an index, or one section at a time? → A: one at a time; the notifications alone are taller than the window (assumed)
 
+### Dictate instead of typing (dictation, 28 dic 2026)
+
+- After «Otras IA» and before «Ayuda»: «Ayuda» stays the last one (assumed).
+
 ## Task breakdown
 
 - Encrypted store with save / exists / delete.
@@ -767,12 +785,12 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 
 ### The sections of Settings (settings-menu, 25 dic 2026)
 
-- **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Móvil», «Otras IA» and «Ayuda», and beside it only the section chosen, from its top, the others mounted and hidden: the connections, under the sentence about the tokens, which leaves the header; the repos; the notifications; the appearance and the language; the door for the phone; the door for other AIs; the crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
+- **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos», «Kubernetes», «Avisos del Mac», «Apariencia e idioma», «Móvil», «Otras IA», «Dictado» and «Ayuda», and beside it only the section chosen, from its top, the others mounted and hidden: the connections, under the sentence about the tokens, which leaves the header; the repos; the clusters; the notifications; the appearance and the language; the door for the phone; the door for other AIs; the models of dictation; the crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx one section at a time
 - **S52** When a connection is asked for from outside (the palette, or «Conectar» on a screen that needs it), Ajustes shall
   show «Conexiones», also when it was already open on another section; when what asks is about a repo (one to add, or whose folder is
   missing or is not a git repo), it shall show «Repos». While the tutorial is on a step about a card of Ajustes, the section of that card
   shall be the one shown, so that the step points at the card itself. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx what is asked for from outside opens its section
-- **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of the three are connected; the repos, how many; the appearance, the theme and the language chosen; the notifications, how many kinds the person has set to «Mac», whatever macOS then lets through; the phone and the other AIs, whether they can come in; the help, «Fallos y diagnóstico». Until it is read, or if it could not be, nothing. One test holds a case per clause.
+- **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of the three are connected; the repos, how many; the clusters, how many; the appearance, the theme and the language chosen; the notifications, how many kinds the person has set to «Mac», whatever macOS then lets through; the phone and the other AIs, whether they can come in; the dictation, the model in use or that there is none yet; the help, «Fallos y diagnóstico». Until it is read, or if it could not be, nothing. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx the index says how each stands

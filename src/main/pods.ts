@@ -58,7 +58,7 @@ function ownerOf({ name, labels, ownerReferences }: Item['metadata']): string {
   if (!owner) return `Pod/${name}`
   const hash = `-${labels?.['pod-template-hash']}`
   if (owner.kind === 'ReplicaSet' && owner.name.endsWith(hash)) return `Deployment/${owner.name.slice(0, -hash.length)}`
-  const task = owner.kind === 'Job' && /^(.+)-\d{8,}$/.exec(owner.name)
+  const task = owner.kind === 'Job' && /(.+)-\d{8,}$/.exec(owner.name)
   return task ? `CronJob/${task[1]}` : `${owner.kind}/${owner.name}`
 }
 
@@ -118,7 +118,9 @@ export function troubleOf({ code, stderr }: Pick<RunResult, 'code' | 'stderr'>):
   return 'other'
 }
 
-export const wrong = (r: RunResult): PodsProblem => ({ trouble: troubleOf(r), detail: r.stderr.trim() })
+export function wrong(r: RunResult): PodsProblem {
+  return { trouble: troubleOf(r), detail: r.stderr.trim() }
+}
 
 export async function clusters(run: Runner): Promise<Clusters> {
   const [all, now] = await Promise.all([
@@ -139,10 +141,13 @@ export async function known(cluster: unknown, run: Runner): Promise<string> {
   return cluster as string
 }
 
-export const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>
-  run('kubectl', [...args, `--context=${cluster}`, '--request-timeout=15s'], { timeoutMs: LIMIT_MS })
+export function ask(run: Runner, cluster: string, args: string[]): Promise<RunResult> {
+  return run('kubectl', [...args, `--context=${cluster}`, '--request-timeout=15s'], { timeoutMs: LIMIT_MS })
+}
 
-const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+function read(r: RunResult, now: number): Pod[] {
+  return (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
+}
 
 async function itemsOf(cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> {
   const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
@@ -160,8 +165,10 @@ export async function podsOf(cluster: string, ns: string, run: Runner, now: numb
   return 'trouble' in items ? items : items.map((i) => podOf(i, now))
 }
 
-/** Those of one namespace, of a cluster already known. */
-export const podsIn = (cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> => asked(cluster, run, false, () => podsOf(cluster, ns, run, now))
+/** P18: those of one namespace, of a cluster already known. */
+export function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+  return asked(cluster, run, false, () => podsOf(cluster, ns, run, now))
+}
 
 export async function pods(cluster: unknown, run: Runner, now = Date.now(), pressed = false): Promise<PodList> {
   const of = await known(cluster, run)

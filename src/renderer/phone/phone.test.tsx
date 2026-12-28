@@ -7,7 +7,7 @@ import type { AgentWait, ChatMessage, ChatPage } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
 import { judge } from '../../../resources/permission.mjs'
 import { ask, type Key, type Said } from './ask'
-import { closesDialogs } from './dialogs.test-helpers'
+import { closesDialogs } from './test-helpers'
 import { Phone } from './Phone'
 
 vi.mock('./ask', async (real) => ({ ...(await real<typeof import('./ask')>()), ask: vi.fn() }))
@@ -474,7 +474,7 @@ it('a permission says on the phone what it does', async () => {
   expect(screen.getByText('Parece seguro').className).toBe('perm-title safe')
   expect(facts()).toEqual(['good: No debería cambiar tu código', 'good: No debería salir a internet'])
   expect([buttons(), main(), under()]).toEqual([['Copiar', 'Permitir', 'Denegar', 'Permitir siempre'], ['Permitir'], ['Denegar', 'Permitir siempre']])
-  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.')).toBeTruthy()
+  expect(screen.getByText('«Siempre» vale para «pnpm test» y solo en este trabajo.').className).toBe('perm-note')
   await press('Permitir siempre')
   expect(calls('answer').at(-1)).toEqual(['a', safe, { always: 'pnpm test --run' }])
   await show(safe)
@@ -492,6 +492,7 @@ it('a permission says on the phone what it does', async () => {
   await show(asks('make all'))
   expect(screen.getByText('Quiere ejecutar un comando')).toBeTruthy()
   expect(screen.getByText('Atril no conoce este comando')).toBeTruthy()
+  expect(document.querySelector('.perm-note, .perm-facts')).toBeNull()
   expect([main(), under()]).toEqual([['Permitir'], ['Denegar']])
 
   // Several at once: nobody knows which, so it is not for the phone.
@@ -693,6 +694,7 @@ it('a conversation is read and written in', async () => {
   expect([older().disabled, screen.getByRole('alert').textContent]).toEqual([false, 'Tu Mac no ha respondido. Vuelve a intentarlo.'])
   mac['page'] = before!
   await press('Mensajes anteriores')
+  expect(screen.getByRole('alert').textContent).toBe('')
   expect(calls('page').at(-1)).toEqual(['a', 'c1'])
   expect(shown().slice(0, 3)).toEqual(['Text 0', 'Aquí se resumió la conversación', 'Do itplan.md1 imagen'])
   expect(screen.queryByRole('button', { name: 'Mensajes anteriores' })).toBeNull()
@@ -772,7 +774,7 @@ it('a command is read and copied from the phone', async () => {
   const ran = (command: string, over = {}) => ({ name: 'Bash', arg: '', failed: false, command, ...over })
   const did = (id: string, ...steps: object[]): ChatMessage => ({ id, at: '', kind: 'did', steps: steps as never })
   mac['now'] = now(work('a'))
-  mac['page'] = pageOf([did('1', ran('pnpm lint', { out: '' })), did('2', { name: 'Read', arg: '', failed: false }, ran('pnpm test', { out: 'a\nb\nc' }), ran('sleep 9'))])
+  mac['page'] = pageOf([did('1', ran('pnpm lint')), did('2', { name: 'Read', arg: '', failed: false }, ran('pnpm test', { out: 'a\nb\nc' }), ran('sleep 9')), { id: '3', at: '', kind: 'agent', text: 'Voy' }])
   await boot()
   await press('Work a')
   const consoles = screen.getAllByRole('group', { name: 'Comandos' })
@@ -781,9 +783,12 @@ it('a command is read and copied from the phone', async () => {
   expect(consoles.map((c) => [...c.querySelectorAll('.con-one')].map((e) => e.textContent!.includes('trabajando')))).toEqual([[false], [false, true]])
 
   // Over plain http there is no clipboard: a field that nobody sees is copied, and goes.
-  let copied = ''
+  let copied: unknown
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
   const exec = vi.fn(() => {
-    copied = (document.activeElement as HTMLTextAreaElement).value
+    const { value, readOnly, className, selectionStart, selectionEnd } = document.activeElement as HTMLTextAreaElement
+    // No keyboard comes up, nothing is seen and the page does not move.
+    copied = [value.slice(selectionStart, selectionEnd), readOnly, className, focus.mock.lastCall]
     return true
   })
   Object.defineProperty(document, 'execCommand', { configurable: true, value: exec })
@@ -791,7 +796,7 @@ it('a command is read and copied from the phone', async () => {
   button.focus()
   await later(400)
   await act(async () => fireEvent.click(button))
-  expect([copied, exec.mock.lastCall as unknown, button.textContent, document.querySelectorAll('body > textarea').length]).toEqual(['pnpm test', ['copy'], 'Copiado', 0])
+  expect([copied, exec.mock.lastCall as unknown, button.textContent, document.querySelectorAll('body > textarea').length]).toEqual([['pnpm test', true, 'ph-only', [{ preventScroll: true }]], ['copy'], 'Copiado', 0])
   expect(document.activeElement).toBe(button)
   exec.mockImplementation(() => {
     throw new Error('no')
@@ -834,7 +839,7 @@ it('what happened in a conversation is said on the phone', async () => {
   await then(said, event('6', 'failed', { text: 'API Error 529' }))
   expect(within(card()!).getByRole('heading').textContent).toBe('Claude no ha podido responder')
   expect([...card()!.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.', 'API Error 529'])
-  expect(card()!.querySelector('details p')!.textContent).toBe('API Error 529')
+  expect([card()!.querySelector('details p')!.textContent, card()!.querySelector('summary')!.textContent]).toEqual(['API Error 529', 'Ver detalle'])
   // It writes and sends nothing; with words of the person it is not there.
   await press('Dile que siga')
   expect([box().value, go(), calls('write')]).toEqual(['Sigue por donde lo dejaste', null, []])
@@ -862,9 +867,14 @@ it('what happened in a conversation is said on the phone', async () => {
   await later(3000)
   expect([document.querySelectorAll('main > .ph-work').length, !!go()]).toEqual([1, true])
   // Asking something, or with nobody there, what is written there does not reach it.
+  const answer = (): Element | null => document.querySelector('main > .ph-work.you')
+  expect(answer()).toBeNull()
   mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'permission' }) }))
   await later(3000)
-  expect([!!card(), go()]).toEqual([true, null])
+  expect([!!card(), go(), !!answer()]).toEqual([true, null, true])
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'question' }) }))
+  await later(3000)
+  expect(answer()).toBeTruthy()
   mac['now'] = now(work('a', { state: 'stopped', alive: false }))
   await later(3000)
   expect([!!card(), go()]).toEqual([true, null])
@@ -879,6 +889,10 @@ it('what happened in a conversation is said on the phone', async () => {
   mac['now'] = now(failed('login'))
   await later(3000)
   expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/entra desde Atril, en tu Mac\.$/), null])
+  // With nothing wrong, what waits is there whatever it is.
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', idle: true }) }))
+  await then(asked)
+  expect(answer()).toBeTruthy()
   // A command it was sent is there once, as what it ran.
   mac['now'] = now(work('a', { state: 'done' }))
   await then(asked)
@@ -934,6 +948,25 @@ it('a conversation is compacted from the phone', async () => {
   await press('Compactar')
   expect([screen.getByRole('alert').textContent, under()!.textContent]).toEqual(['', 'Opus · Alto'])
 
+  mac['compact'] = () => new Promise((r) => (done = r))
+  fireEvent.click(icon())
+  await press('Compactar')
+  // Another work is not being compacted.
+  mac['now'] = now(work('a', { runs: { model: 'opus', effort: 'high' }, state: 'done' }), work('b', { state: 'done' }))
+  await later(3000)
+  act(() => history.back())
+  await later(500)
+  await press('Work b')
+  fireEvent.click(icon())
+  expect(screen.getByRole('button', { name: 'Compactar' })).toBeTruthy()
+  await act(async () => done({ ok: { ok: true } }))
+  act(() => history.back())
+  await later(500)
+  await press('Work a')
+
+  at({ runs: { model: 'default', effort: 'high' } })
+  await later(3000)
+  expect(under()!.textContent).toBe('Alto')
   at({ runs: { model: 'opus', effort: 'max', permanent: 20 } })
   await later(3000)
   expect(under()!.textContent).toBe('Opus · Permanente')

@@ -18,6 +18,7 @@ it('each icon is found by its name, in both languages', () => {
     expect(about.filter((id) => iconFor(names[id]!) !== id)).toEqual([])
     expect(Object.values(names).filter((n) => n.length > 24)).toEqual([])
   }
+  expect([iconNames(es)['bot'], iconNames(en)['bot']]).toEqual(['Otro', 'Other'])
   expect([iconFor('Otro'), iconFor('Other'), iconFor('')]).toEqual([undefined, undefined, undefined])
 })
 
@@ -29,6 +30,11 @@ it('what a text is about is known by its words', () => {
     ['Traducción de los textos', 'languages'],
     ['pide cita', 'calendar'],
     ['mira los PRs', 'git-pull-request'],
+    // How it is told says less than what it is about.
+    ['Vigila la basura', 'trash-2'],
+    ['Resumen del correo', 'mail'],
+    ['El correo de cada mañana', 'mail'],
+    ['Ideas para el café', 'coffee'],
     ['Ada', undefined],
     ['circo', undefined]
   ]
@@ -38,6 +44,8 @@ it('what a text is about is known by its words', () => {
   expect(byText('')).toEqual(order)
   expect(byText('seguridad de los pagos')).toEqual(['shield', 'credit-card', ...order.filter((i) => i !== 'shield' && i !== 'credit-card')])
   expect([searched(es, ' PAGO '), searched(es, 'pay'), searched(en, 'segur'), searched(es, 'del equipo'), searched(es, 'zzz')]).toEqual([['credit-card'], ['credit-card'], ['shield'], ['heart'], []])
+  // By how a word begins, in the other language too.
+  expect(searched(en, 'cob')).toEqual(['credit-card'])
   expect(searched(es, '')).toEqual(order)
 })
 

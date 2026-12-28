@@ -248,6 +248,14 @@ describe('answers', () => {
     const ask = (summary: string | undefined, tool = 'Bash', more: object = {}) => wait(a.session, { kind: 'permission', permission: { tool, ...(summary && { summary }) }, ...more })
     const ASKED = { error: 'Este se pregunta siempre: puedes permitirlo solo esta vez.' }
 
+    // Nothing kept yet: there is nothing to take back, and nothing is written.
+    expect(await askAgain(a.id, 'pnpm test')).toEqual({ ok: true })
+    expect(existsSync(kept)).toBe(false)
+    // A permission with no tool says nothing of it, and one left from before is not a question's.
+    wait(a.session, { kind: 'permission', permission: { summary: 'ls' } })
+    expect(await waitOf(a.session)).not.toHaveProperty('permission')
+    wait(a.session, { kind: 'question', questions: [q('¿?', ['A'])], permission: { tool: 'Bash', summary: 'ls' } })
+    expect(await waitOf(a.session)).not.toHaveProperty('permission')
     // The card gets what it does, judged here.
     ask('pnpm run test --run')
     expect(await waitOf(a.session)).toMatchObject({ permission: { tool: 'Bash', summary: 'pnpm run test --run' }, judged: { verdict: 'safe', kind: 'pnpm test' } })
@@ -424,8 +432,8 @@ describe('answers', () => {
     for (const at of [20, 21]) {
       wait(ws.session, { at, kind: 'turn-end', text: 'Se ha parado: has llegado al límite de Claude', why: 'limit' })
       await status.refresh()
+      expect(notify.mock.calls.map((c) => c.slice(1))).toEqual([['ask', 'Se ha parado por un error'], ['ask', 'Se ha parado: has llegado al límite de Claude']])
     }
-    expect(notify.mock.calls.map((c) => c.slice(1))).toEqual([['ask', 'Se ha parado por un error'], ['ask', 'Se ha parado: has llegado al límite de Claude']])
   }, 30_000)
 
   it('a done agent waits for its subagents too', async () => {

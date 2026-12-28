@@ -63,15 +63,23 @@ it('memory and CPU with their limit', async () => {
   expect([...box()!.querySelectorAll('.limit')].map((l) => l.getAttribute('d'))).toEqual(['M0 0.0H300', 'M0 42.7H300'])
   expect(box()!.compareDocumentPosition(screen.getByRole('heading', { name: 'Sus últimas líneas' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   expect(box()!.compareDocumentPosition(screen.getByRole('button', { name: 'Crear tarea' }))).toBe(Node.DOCUMENT_POSITION_PRECEDING)
+  expect(box()!.querySelector('svg')!.getAttribute('viewBox')).toBe('0 0 300 64')
   // Near the limit it says so, in words, and only of the memory and of now.
   const near = 'Está a punto de quedarse sin memoria.'
   expect(await says({ containers: [app(seen([0, 500, 461]))] })).toContain(`90 %${near}CPU`)
+  const classes = () => [...box()!.querySelectorAll('.pod-chart')].map((c) => c.className)
+  expect(classes()).toEqual(['pod-chart near', 'pod-chart'])
   expect(await says({ containers: [app(seen([0, 500, 460]))] })).not.toContain(near)
   expect(await says({ containers: [app(seen([4, 1, 500]))] })).toMatch(/98 % · hace 4 minCPU/)
   expect(box()!.textContent).not.toContain(near)
+  expect(classes()).toEqual(['pod-chart', 'pod-chart'])
+  expect(await says({ containers: [app(seen([0, 1, 9]), { memory: 10 * Mi })] })).toContain(`90 %${near}`)
   // With no limit there is none to be near of.
   expect(await says({ containers: [{ name: 'app', measures: seen([0, 2500, 1536]) }] })).toContain('Memoria 1,5 Gi sin límiteCPU 2,5 núcleos sin límite')
   expect(box()!.querySelector('.limit')).toBeNull()
+  expect(within(box()!).getAllByRole('slider')[0]!.getAttribute('aria-label')).toBe('Memoria, máximo 1,5 Gi, sin límite')
+  expect(await says({ containers: [app(seen([0, 1, 256.4]), { memory: 1024 * Mi })] })).toContain('Memoria 256 Mi de 1 Gi · 25 %')
+  expect(await says({ containers: [app(seen([0, 1, 1590]), { memory: 4096 * Mi })] })).toContain('Memoria 1,6 Gi de 4 Gi')
   expect(await says({ containers: [{ name: 'app', measures: seen([0, 0, 0]) }] })).toContain('Memoria 0 Mi sin límiteCPU 0 m')
   expect(line()).toBe('M300.0 64.0h0')
   expect(await says({ containers: [app(seen([0, 1000, 1]), { cpu: 1040 })] })).toContain('CPU 1 núcleo de 1 núcleo · 96 %')
@@ -89,6 +97,7 @@ it('any moment can be read', async () => {
   const { user } = await boot({ containers: [app(seen([10, 100, 128], [8, 200, 480], [0, 300, 256]))] })
   const range = () => within(box()!).getAllByRole<HTMLInputElement>('slider')[0]!
   expect([range().getAttribute('aria-label'), range().getAttribute('aria-valuetext'), range().value]).toEqual(['Memoria, máximo 480 Mi, límite 512 Mi', `${clock(0)}, 256 Mi`, '2'])
+  expect([range().min, range().max]).toEqual(['0', '2'])
   vi.spyOn(range().parentElement!, 'getBoundingClientRect').mockReturnValue({ left: 100, width: 200 } as DOMRect)
   const over = (clientX: number): string | null => {
     fireEvent.pointerMove(range(), { clientX })
@@ -139,6 +148,7 @@ it('a cluster that does not measure says so', async () => {
   expect(await says(wrong('other'))).toMatch(/^Qué gastaNo he podido leer lo que gasta\..*its words/)
   // Whether it has a limit is not known when it could not be read.
   expect(await says(wrong('other', [{ name: 'app', measures: seen([0, 1, 256]) }]))).not.toContain('sin límite')
+  expect(within(box()!).getAllByRole('slider')[0]!.getAttribute('aria-label')).toBe('Memoria, máximo 256 Mi')
   // Over the charts when there is something kept.
   expect(await says(wrong('not-allowed', [app(seen([0, 1, 256]))]))).toMatch(/^Qué gastaTu usuario no puede.*Memoria 256 Mi/)
   for (const state of ['well', 'starting'] as const) expect(await says({ containers: [] }, state)).toBe('Qué gastaTodavía no hay medidas.')
@@ -147,11 +157,12 @@ it('a cluster that does not measure says so', async () => {
   cleanup()
   // One that fails whole keeps what was there; one that comes late is of nobody.
   let fail = false
+  let now: PodUsage = { containers: [app(seen([0, 1, 256]))] }
   const waits: ((u: PodUsage) => void)[] = []
   const { usage, openPod } = await boot(async (name) => {
     if (name === 'web-1') return new Promise((ok) => waits.push(ok))
     if (fail) throw new Error('broken')
-    return { containers: [app(seen([0, 1, 256]))] }
+    return now
   }, [pod('api-1'), pod('web-1')])
   fail = true
   const again = async (): Promise<void> => {
@@ -163,6 +174,19 @@ it('a cluster that does not measure says so', async () => {
   }
   await again()
   await waitFor(() => expect(box()!.textContent).toMatch(/No he podido leer lo que gasta\..*broken.*Memoria 256 Mi/))
+  // Any other answer takes the place of the one before.
+  fail = false
+  for (const [answer, words] of [
+    [{ containers: [app(seen([0, 1, 300]))] }, /^Qué gastaMemoria 300 Mi/],
+    [wrong('not-allowed', [app(seen([0, 1, 310]))]), /Tu usuario no puede.*Memoria 310 Mi/]
+  ] as [PodUsage, RegExp][]) {
+    now = answer
+    await again()
+    expect(box()!.textContent).toMatch(words)
+  }
+  now = { containers: [] }
+  await again()
+  expect(box()).toBeNull()
   await openPod('web-1')
   expect(box()).toBeNull()
   // A slow one is waited for.

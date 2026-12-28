@@ -22,8 +22,8 @@ function Lines({ of, name, words }: { of: PodLine[]; name: string; words: string
   }, [of, words])
   const has = words ? of.filter((l) => l.text.toLowerCase().includes(words)) : of
   const marked = (text: string) => {
-    const at = words ? text.toLowerCase().indexOf(words) : -1
-    if (at < 0) return text
+    if (!words) return text
+    const at = text.toLowerCase().indexOf(words)
     return (
       <>
         {text.slice(0, at)}

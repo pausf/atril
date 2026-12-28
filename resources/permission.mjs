@@ -37,6 +37,8 @@ function kindOf(command) {
 
 /** The message of a commit or an MR is text while nothing in it runs. Read from the start: a quote opens nothing inside another, nor in a comment. */
 function withoutMessages(command) {
+  // ponytail: a heredoc with no end is looked for again from each start, which grows with the square. Nobody reads one this long.
+  if (command.length > 50_000) return command
   const pieces = /\\[\s\S]|(?<=^|[\s;|&()])#[^\n]*|"\$\(cat <<(['"])(\w+)\1\n([\s\S]*?)\n\2\n?\)"|"(?:\\[\s\S]|[^"\\])*"|'[^']*'/g
   const out = command.replace(pieces, (piece, _quote, end, body, at) => {
     if (!/\s(?:-a?m|--message|--body|--title)[ =]$/.test(command.slice(Math.max(0, at - 12), at))) return piece
@@ -65,17 +67,24 @@ function touchesCluster(words) {
 
 /** What is downloaded reaches a shell: through a pipe, inside what the shell is given, or by the name of its file. */
 function runsDownload({ parts, between }) {
-  const from = parts.findIndex((p) => has(p.map(base), 'curl', 'wget'))
-  if (from < 0) return false
+  const downloads = (p) => has(p.map(base), 'curl', 'wget')
+  // Read once, forwards: what each download named so far, and whether one still flows into this command.
+  const named = new Set()
+  let flows = ''
   return parts.some((p, i) => {
+    const way = between[i - 1] ?? ''
+    if (!/^[(){}\n]*(?:\|&?)?[(){}\n]*$/.test(way)) flows = ''
+    else if (flows && way.includes('|')) flows = 'piped'
     const shell = p.findIndex((w) => has(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'eval', 'source'], base(w)))
-    if (shell < 0 && p[0] !== '.') return false
-    if (i > from) {
-      const way = between.slice(from, i)
-      const piped = way.some((s) => s.includes('|')) && way.every((s) => /^[(){}\n]*(?:\|&?)?[(){}\n]*$/.test(s))
-      return piped || p.slice(shell + 1).some((w) => !w.startsWith('-') && parts[from].some((d) => base(d) === base(w)))
+    if (shell >= 0 || p[0] === '.') {
+      if (flows === 'piped' || p.slice(shell + 1).some((w) => !w.startsWith('-') && named.has(base(w)))) return true
+      if (/[(`]$/.test(between[i] ?? '') && downloads(parts[i + 1] ?? [])) return true
     }
-    return /[(`]$/.test(between[i] ?? '') && has((parts[i + 1] ?? []).map(base), 'curl', 'wget')
+    if (downloads(p)) {
+      flows ||= 'here'
+      for (const w of p) named.add(base(w))
+    }
+    return false
   })
 }
 
