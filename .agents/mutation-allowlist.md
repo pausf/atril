@@ -429,3 +429,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/flow/ActivityFeed.tsx | ArithmeticOperator | n - 1 — it only has to change for the list to be read again; an equivalent mutant
 - src/main/allowed.ts | BlockStatement | {} — what could not be kept answers undefined, that reads as not kept just the same; an equivalent mutant
 - src/main/status.ts | ConditionalExpression | true — an answer with no question compares NaN, that is never past the last one; an equivalent mutant
+- src/main/bots.ts | StringLiteral | "Stryker was here!" — the label beside an icon that is checked on its own: only the icon is read, and any label that fits does; an equivalent mutant
