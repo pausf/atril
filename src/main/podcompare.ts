@@ -30,7 +30,9 @@ interface Read {
   /** Every namespace seen of its cluster. */
   spaces: string[]
 }
-const spacesOf = (items: Deployment[]): string[] => [...new Set(items.map((d) => d.metadata.namespace))].sort()
+function spacesOf(items: Deployment[]): string[] {
+  return [...new Set(items.map((d) => d.metadata.namespace))].sort()
+}
 
 /** P96: of each of these sides of one cluster, its Deployments, or why they could not be read. */
 async function read(cluster: string, spaces: (string | undefined)[], pressed: boolean, run: Runner): Promise<(Read | PodsProblem)[]> {
@@ -60,8 +62,12 @@ function imagesOf(of: Deployment | undefined): Map<string, Image[]> {
   }
   return all
 }
-const alike = (a: Image, b: Image): boolean => (a.digest && b.digest ? a.digest === b.digest : a.tag !== '' && a.tag === b.tag)
-const say = (these: Image[], those: Image[]): string => these.map((i) => (i.tag && !those.some((o) => o.tag === i.tag && !alike(o, i)) ? i.tag : i.digest || i.tag)).join(', ')
+function alike(a: Image, b: Image): boolean {
+  return (a.digest && b.digest ? a.digest === b.digest : a.tag !== '' && a.tag === b.tag)
+}
+function say(these: Image[], those: Image[]): string {
+  return these.map((i) => (i.tag && !those.some((o) => o.tag === i.tag && !alike(o, i)) ? i.tag : i.digest || i.tag)).join(', ')
+}
 
 function rowOf(from: Deployment | undefined, to: Deployment | undefined): PodVersions {
   const [ours, theirs] = [imagesOf(from), imagesOf(to)]
