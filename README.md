@@ -1,6 +1,6 @@
 # Atril
 
-[![ci](https://github.com/pausf/atril/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pausf/atril/actions/workflows/ci.yml)
+[![ci](https://github.com/pausf/atril/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/pausf/atril/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A Mac app to lead several Claude Code agents at once without losing track of any of them.
