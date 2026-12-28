@@ -66,7 +66,9 @@ export function fallOf(of: string, pods: Pod[]): Pod | false | undefined {
   return said.find((p) => p.state === 'down') ?? (said.some((p) => p.state === 'well' || p.state === 'finished') ? false : undefined)
 }
 
-const shown = (s: Stored): PodWatch => ({ things: s.things.map(bare), why: s.why === true })
+function shown(s: Stored): PodWatch {
+  return { things: s.things.map(bare), why: s.why === true }
+}
 
 export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run })) {
   let store: Promise<Stored> | undefined
