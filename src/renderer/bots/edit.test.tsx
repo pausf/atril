@@ -33,6 +33,12 @@ const COLOURS = ['Azul', 'Naranja', 'Verde', 'Rosa', 'Violeta', 'Rojo', 'Turques
 const large = (): HTMLElement => document.querySelector('.bot-look .bot-face')!
 const drawing = (): (string | null | undefined)[] => [large().querySelector('path')?.getAttribute('d'), large().querySelector('svg')?.getAttribute('class')]
 
+const WAYS = ['Personajes', 'Tu imagen', 'Dibújalo'] as const
+const ways = () => within(screen.getByRole('group', { name: 'De dónde sale su cara' })).getAllByRole('button')
+const way = (name: (typeof WAYS)[number]): HTMLElement => ways()[WAYS.indexOf(name)]!
+/** What each way holds, in sight or not. */
+const inSight = (): (string | undefined)[] => [screen.queryByRole('radiogroup', { name: 'Personaje' }) && 'Personajes', screen.queryByRole('button', { name: 'Poner una imagen…' }) && 'Tu imagen', screen.queryByRole('textbox', { name: 'Cómo es' }) && 'Dibújalo'].filter((x) => x !== null)
+
 it('a bot gets its face', async () => {
   const { user, b, onClose, dialog, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
   const group = (name: string) => within(dialog.getByRole('radiogroup', { name }))
@@ -93,6 +99,7 @@ it('a bot wears an image of its own', async () => {
   const { user, b, dialog, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
   const input = dialog.getByLabelText<HTMLInputElement>('Imagen')
   const pressed = vi.spyOn(input, 'click')
+  await user.click(way('Tu imagen'))
   await user.click(dialog.getByRole('button', { name: 'Poner una imagen…' }))
   expect([pressed.mock.calls.length, input.accept, dialog.queryByRole('button', { name: 'Quitar la imagen' })]).toEqual([1, 'image/*', null])
 
@@ -121,6 +128,7 @@ it('a bot wears an image of its own', async () => {
   expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
   await user.upload(input, photo)
   await dialog.findByRole('button', { name: 'Quitar la imagen' })
+  await user.click(way('Personajes'))
   await user.click(dialog.getByRole('radio', { name: 'Azul' }))
   expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
   await user.upload(input, new File(['xx'], 'tall.png', { type: 'image/png' }))
@@ -128,6 +136,144 @@ it('a bot wears an image of its own', async () => {
   expect(draw.mock.calls.at(-1)!.slice(1)).toEqual([0, 100, 200, 200, 0, 0, 128, 128])
   await user.click(save)
   expect(b.setFace).toHaveBeenLastCalledWith('ada', { character: 'ghost', colour: 'blue', image: 'data:image/webp;base64,AAAA' })
+})
+
+it('an image is dropped on the dialog', async () => {
+  vi.stubGlobal('createImageBitmap', async (f: Blob) => {
+    if (f.size === 0) throw new Error('not a picture')
+    return { width: 200, height: 200 }
+  })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as null)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/webp;base64,BBBB')
+  await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  const dialog = screen.getByRole('dialog')
+  // Without this the browser takes no drop.
+  const files = (...all: File[]) => ({ dataTransfer: { types: ['Files'], files: all } })
+  expect(fireEvent.dragOver(dialog, files())).toBe(false)
+  // A piece of text goes where it is dropped, as ever.
+  const text = { dataTransfer: { types: ['text/plain'], files: [] } }
+  expect([fireEvent.dragOver(screen.getByLabelText('Instrucciones'), text), fireEvent.drop(screen.getByLabelText('Instrucciones'), text)]).toEqual([true, true])
+  // A folder's empty list is nothing to wear, and is not opened either.
+  expect(fireEvent.drop(dialog, files())).toBe(false)
+  expect([inSight(), screen.queryByRole('alert')]).toEqual([['Personajes'], null])
+  expect(fireEvent.drop(dialog, files(new File([], 'a.txt')))).toBe(false)
+  expect((await screen.findByRole('alert')).textContent).toBe('Atril no puede leer ese archivo como imagen.')
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
+  fireEvent.drop(dialog, files(new File(['x'], 'a.png')))
+  await waitFor(() => expect(large().querySelector('img')?.getAttribute('src')).toBe('data:image/webp;base64,BBBB'))
+  expect([inSight(), screen.queryByRole('alert')]).toEqual([['Tu imagen'], null])
+})
+
+it('the last thing chosen is what is worn', async () => {
+  const reading: { yes: (size: object) => void; no: (why: Error) => void }[] = []
+  vi.stubGlobal('createImageBitmap', () => new Promise((yes, no) => reading.push({ yes, no })))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as null)
+  let n = 0
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => `data:image/webp;base64,${++n}`)
+  const { user, dialog } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  const pick = () => fireEvent.change(dialog.getByLabelText('Imagen'), { target: { files: [new File(['x'], 'a.png')] } })
+  const end = (i: number) => act(async () => reading[i]!.yes({ width: 200, height: 200 }))
+  // A picture that takes long, and a colour meanwhile.
+  pick()
+  await user.click(dialog.getByRole('radio', { name: 'Azul', hidden: true }))
+  await end(0)
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
+  // Two pictures, the first one last; and one that breaks once another is chosen.
+  pick()
+  pick()
+  await end(2)
+  const worn = large().querySelector('img')!.getAttribute('src')
+  await end(1)
+  expect(large().querySelector('img')!.getAttribute('src')).toBe(worn)
+  pick()
+  await user.click(dialog.getByRole('button', { name: 'Quitar la imagen' }))
+  await act(async () => reading[3]!.no(new Error('not a picture')))
+  expect([dialog.queryByRole('alert'), drawing()]).toEqual([null, [shapes.shapes.ghost.d, 'face-blue']])
+  // With a picture on, no character is the one chosen: pressing the one under it brings it back.
+  pick()
+  await end(4)
+  await user.click(way('Personajes'))
+  expect(dialog.queryAllByRole('radio', { checked: true })).toEqual([])
+  await user.click(dialog.getByRole('radio', { name: 'Fantasma' }))
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
+  pick()
+  await end(5)
+  await user.click(dialog.getByRole('radio', { name: 'Azul' }))
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
+})
+
+it('three ways to a face', async () => {
+  const { user, b } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  expect(ways().map((x) => x.textContent)).toEqual(WAYS)
+  const pressed = (): (string | null)[] => ways().filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.textContent)
+  expect([pressed(), inSight()]).toEqual([['Personajes'], ['Personajes']])
+  await user.click(way('Dibújalo'))
+  expect([pressed(), inSight()]).toEqual([['Dibújalo'], ['Dibújalo']])
+  await user.type(screen.getByRole('textbox', { name: 'Cómo es' }), 'un búho')
+  await user.click(way('Tu imagen'))
+  expect([pressed(), inSight(), screen.getByText('Suelta aquí una imagen')]).toEqual([['Tu imagen'], ['Tu imagen'], expect.anything()])
+  await user.click(way('Dibújalo'))
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Cómo es' }).value).toBe('un búho')
+  expect([drawing(), b.draw.mock.calls, b.setFace.mock.calls]).toEqual([[shapes.shapes.ghost.d, 'face-red'], [], []])
+  cleanup()
+  await open({ ...ada, face: { character: 'ghost', colour: 'red', image: 'data:image/webp;base64,AAAA' } })
+  expect([pressed(), inSight(), screen.getByRole('button', { name: 'Quitar la imagen' })]).toEqual([['Tu imagen'], ['Tu imagen'], expect.anything()])
+})
+
+it('Claude draws a face', async () => {
+  vi.stubGlobal('Path2D', class {})
+  const pen = { scale: () => undefined, fillStyle: '', fill: () => undefined }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen as unknown as null)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => `data:image/webp;base64,${pen.fillStyle.slice(1)}`)
+  const faces = (...fills: string[]) => ({ faces: fills.map((fill) => [{ d: 'M0 0Z', fill: `#${fill}` }]) })
+  const { user, b, onClose, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  await user.click(way('Dibújalo'))
+  const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Cómo es' })
+  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const pictures = (): (string | null)[] => screen.getAllByRole('radio').map((r) => r.closest('label')!.querySelector('img')!.getAttribute('src'))
+  const chosen = (): (string | null)[] => screen.queryAllByRole('radio', { checked: true }).map((r) => r.getAttribute('aria-label'))
+  expect([button('Dibujar').disabled, box.maxLength, box.placeholder, screen.getByRole('status').textContent]).toEqual([true, 200, 'Un búho con gafas que vigila de noche', 'Claude dibuja cuatro con tu frase. Gasta un poco de tu plan.'])
+  // Enter in an empty box asks nothing and saves nothing.
+  await user.type(box, ' {Enter}')
+  expect([b.draw.mock.calls.length, onClose.mock.calls.length]).toEqual([0, 0])
+
+  let end!: (r: ReturnType<typeof faces>) => void
+  b.draw.mockImplementationOnce(() => new Promise((yes) => (end = yes)))
+  await user.type(box, 'un búho ')
+  // The Enter that ends a composed letter is not an order.
+  fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
+  expect(b.draw).not.toHaveBeenCalled()
+  await user.type(box, '{Enter}')
+  expect([b.draw.mock.calls, button('Dibujar').disabled, screen.getByRole('status').textContent, screen.queryByRole('radiogroup')]).toEqual([[['un búho']], true, 'Claude está dibujando. Tarda un poco…', null])
+  // One at a time.
+  await user.type(box, '{Enter}')
+  expect(b.draw).toHaveBeenCalledTimes(1)
+  await act(async () => end(faces('000001', '000002', '000003', '000004')))
+  expect([screen.getByRole('radiogroup', { name: 'Dibujos' }), pictures(), chosen()]).toEqual([expect.anything(), ['1', '2', '3', '4'].map((n) => `data:image/webp;base64,00000${n}`), []])
+  await user.click(screen.getByRole('radio', { name: 'Dibujo 2' }))
+  expect([chosen(), large().querySelector('img')!.getAttribute('src')]).toEqual([['Dibujo 2'], 'data:image/webp;base64,000002'])
+
+  // It fails: why, and what was drawn stays.
+  b.draw.mockResolvedValueOnce({ error: 'Claude no ha contestado a tiempo.', detail: 'timeout', fix: 'retry' })
+  await user.click(button('Otras cuatro'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Claude no ha contestado a tiempo.')
+  expect([pictures().length, screen.getByText('timeout')]).toEqual([4, expect.anything()])
+  b.draw.mockRejectedValueOnce(new Error('gone'))
+  await user.click(button('Volver a intentar'))
+  // What was pressed goes away: the focus stays in the dialog, that Escape closes.
+  expect(document.activeElement).toBe(box)
+  await screen.findByText('gone')
+  expect(screen.getByRole('alert').textContent).toContain('Claude ha fallado.')
+  // Another four: the one chosen stays worn.
+  b.draw.mockResolvedValueOnce(faces('000005', '000006'))
+  await user.click(button('Volver a intentar'))
+  await waitFor(() => expect(pictures()).toEqual(['5', '6'].map((n) => `data:image/webp;base64,00000${n}`)))
+  expect([chosen(), screen.queryByRole('alert'), large().querySelector('img')!.getAttribute('src'), b.draw.mock.calls.length]).toEqual([[], null, 'data:image/webp;base64,000002', 4])
+  // Another phrase is another drawing.
+  await user.type(box, 'y luna')
+  expect(button('Dibujar').disabled).toBe(false)
+  await user.click(save)
+  expect(b.setFace.mock.calls).toEqual([['ada', { character: 'ghost', colour: 'red', image: 'data:image/webp;base64,000002' }]])
 })
 
 it('a bot gets its name', async () => {

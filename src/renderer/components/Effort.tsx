@@ -1,22 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { Effort, Model, Tune, WorkspaceView } from '../../preload/api'
-import { useT, type T } from '../ui'
+import type { Model, Tune, WorkspaceView } from '../../preload/api'
+import { levels, modelName, PERMANENT, runsWords, STOPS, stopOf } from '../effort'
+import { useT } from '../ui'
 import { Problem, rejection } from './Problem'
 
 const MODELS: readonly Model[] = ['default', 'haiku', 'sonnet', 'opus']
-const modelName = (t: T, m: Model): string => (m === 'default' ? t('Default model') : m[0]!.toUpperCase() + m.slice(1))
-const STOPS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
-const PERMANENT = STOPS.length
 const SHARES = [10, 20, 40, 100]
-/** W1529: name, what it is for, what it spends. Permanent is Atril's own: the highest, and it goes on by itself. */
-const levels = (t: T): readonly [string, string, string][] => [
-  [t('Low@@effort'), t('Goes straight to it. For small, clear changes.'), t('Spends little')],
-  [t('Medium@@effort'), t('Thinks just enough. For every day.'), t('Spends the usual')],
-  [t('High@@effort'), t('Thinks before touching. For what has some substance.'), t('Spends a bit more')],
-  [t('Extra@@effort'), t('Goes over it several times and checks itself. For the hard things.'), t('Spends quite a lot')],
-  [t('Maximum@@effort'), t('Thinks all it needs. For what resists.'), t('Spends a lot and takes longer')],
-  [t('Permanent@@effort'), t('Moves forward and does not stop until everything is done.'), t('Spends what it takes')]
-]
 /** A crescendo: 49 bars, each higher, never quite even. */
 const BARS = Array.from({ length: 49 }, (_, i) => {
   const at = i / 48
@@ -32,7 +21,7 @@ interface Choice {
 }
 const choiceOf = (ws: WorkspaceView): Choice => ({
   model: ws.model ?? 'default',
-  stop: ws.permanent !== undefined ? PERMANENT : ws.effort && ws.effort !== 'default' ? STOPS.indexOf(ws.effort) : null,
+  stop: stopOf(ws),
   share: ws.permanent ?? 20,
   all: false
 })
@@ -56,7 +45,6 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
   const names = levels(t)
   const model = modelName(t, now.model)
   const level = now.stop === null ? t('Default@@effort') : names[now.stop]![0]
-  const shown = [now.model !== 'default' && model, now.stop !== null && level].filter(Boolean).join(' · ')
 
   const ask = (tune: Tune): void => {
     setRefused(null)
@@ -121,7 +109,7 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
         }}
       >
         <Marks stop={now.stop} />
-        <span>{shown || t('Default@@effort')}</span>
+        <span>{runsWords(t, ws)}</span>
         {ws.tuning && <small>{t('from its next turn')}</small>}
       </button>
       {draft && <EffortCard names={names} draft={draft} onDraft={setDraft} />}

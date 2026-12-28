@@ -137,7 +137,7 @@ it('files come into the message', async () => {
   expect(screen.queryByText(/caben 20/)).toBeNull()
 
   // In the terminal's view too.
-  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await user.click(screen.getByRole('tab', { name: 'Terminal' }))
   await drop(file('ultimo'))
   expect(items().at(-1)).toBe('ultimo')
   cleanup()

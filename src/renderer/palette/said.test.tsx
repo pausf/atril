@@ -143,13 +143,13 @@ it('a message chosen in the palette is gone to in its work', async () => {
   await waitFor(() => expect(shown()).toContain('dos quité la sesión vieja'))
   expect([search().value, lit.get('found')!.toString(), document.activeElement === document.querySelector('.ch-found')]).toEqual(['sesion', 'sesión', true])
   // In the one that is open, from its terminal; the words of the box are the new ones.
-  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await user.click(screen.getByRole('tab', { name: 'Terminal' }))
   await choose('w2', 'dos1', 'hola')
   await waitFor(() => expect(shown()).toContain('dos hola'))
   expect(search().value).toBe('hola')
   // It is gone to once: coming back from the terminal does not go again.
-  await user.click(screen.getByRole('button', { name: 'Terminal' }))
-  await user.click(screen.getByRole('button', { name: 'Chat' }))
+  await user.click(screen.getByRole('tab', { name: 'Terminal' }))
+  await user.click(screen.getByRole('tab', { name: 'Chat' }))
   await screen.findByText('dos hola')
   expect([search().value, shown()]).toEqual(['', undefined])
   await choose('w2', 'dos1', 'hola')
