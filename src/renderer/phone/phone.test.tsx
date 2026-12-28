@@ -691,6 +691,7 @@ it('a conversation is read and written in', async () => {
   expect([older().disabled, screen.getByRole('alert').textContent]).toEqual([false, 'Tu Mac no ha respondido. Vuelve a intentarlo.'])
   mac['page'] = before!
   await press('Mensajes anteriores')
+  expect(screen.getByRole('alert').textContent).toBe('')
   expect(calls('page').at(-1)).toEqual(['a', 'c1'])
   expect(shown().slice(0, 3)).toEqual(['Text 0', 'Aquí se resumió la conversación', 'Do itplan.md1 imagen'])
   expect(screen.queryByRole('button', { name: 'Mensajes anteriores' })).toBeNull()
@@ -848,6 +849,25 @@ it('a conversation is compacted from the phone', async () => {
   await press('Compactar')
   expect([screen.getByRole('alert').textContent, under()!.textContent]).toEqual(['', 'Opus · Alto'])
 
+  mac['compact'] = () => new Promise((r) => (done = r))
+  fireEvent.click(icon())
+  await press('Compactar')
+  // Another work is not being compacted.
+  mac['now'] = now(work('a', { runs: { model: 'opus', effort: 'high' }, state: 'done' }), work('b', { state: 'done' }))
+  await later(3000)
+  act(() => history.back())
+  await later(500)
+  await press('Work b')
+  fireEvent.click(icon())
+  expect(screen.getByRole('button', { name: 'Compactar' })).toBeTruthy()
+  await act(async () => done({ ok: { ok: true } }))
+  act(() => history.back())
+  await later(500)
+  await press('Work a')
+
+  at({ runs: { model: 'default', effort: 'high' } })
+  await later(3000)
+  expect(under()!.textContent).toBe('Alto')
   at({ runs: { model: 'opus', effort: 'max', permanent: 20 } })
   await later(3000)
   expect(under()!.textContent).toBe('Opus · Permanente')
