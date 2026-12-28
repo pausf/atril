@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`compact-icon` (W1708, PH60): compact
+`dictation` (DC1–DC13): dictation
 
 ## Next
 
