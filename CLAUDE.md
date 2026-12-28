@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`compact-icon` (W1708, PH60): compact
+`chat-console` (W1709, W1710, PH61): console
 
 ## Next
 
