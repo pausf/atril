@@ -1,7 +1,6 @@
 # kube-connect
 
 Tracker: none
-Queued: 2026-12-27
 Targets: pods
 Durable decisions: the four in Prior decisions below
 
@@ -122,8 +121,10 @@ None.
 
 ## Checklist
 
-- [ ] signing in from «Pods» and from outside · Closes: P1, P43, P44, P46, P50, P51
-- [ ] the section in Settings · waits on box 1 · Closes: P45, P47, P48, P49, S51, S53
+- [x] signing in from «Pods» and from outside · Closes: P1, P43, P44, P46, P50, P51
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: kubelogin.ts 99.4% (158/159), tools.ts 100.0% (0/0), pods.ts 100.0% (94/94), App.tsx 100.0% (3/3), Pods.tsx 83.3% (5/6), Trouble.tsx 100.0% (50/50), Kube.tsx 97.5% (193/198), Settings.tsx 100.0% (19/19); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the section in Settings · waits on box 1 · Closes: P45, P47, P48, P49, S51, S53
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: kubelogin.ts 99.4% (158/159), tools.ts 100.0% (0/0), pods.ts 100.0% (94/94), App.tsx 100.0% (3/3), Pods.tsx 83.3% (5/6), Trouble.tsx 100.0% (50/50), Kube.tsx 97.5% (193/198), Settings.tsx 100.0% (19/19); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Contract review
 
