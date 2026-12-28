@@ -71,5 +71,7 @@ Revert this request.
 
 ## Checklist
 
-- [ ] the checks run once, on Linux · Closes: D1
-- [ ] a long command and a busy Mac · waits on nothing · Closes: W1717, W1718
+- [x] the checks run once, on Linux · Closes: D1
+  Evidence: the proofs of its criteria, red first; both projects on a clean Linux · Mutation: tmux.ts 100.0% (12/12); survivors justified in the allowlist
+- [x] a long command and a busy Mac · waits on nothing · Closes: W1717, W1718
+  Evidence: the proofs of its criteria, red first; both projects on a clean Linux · Mutation: tmux.ts 100.0% (12/12); survivors justified in the allowlist
