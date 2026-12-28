@@ -416,3 +416,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Team.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
 - src/renderer/phone/Work.tsx | EqualityOperator | side !== 'changes' — only that it changes is looked at, and both change at once; an equivalent mutant
 - src/renderer/phone/mac.ts | ArrayDeclaration | [] — each work and each bot has its own screen, where none of them changes; an equivalent mutant
+- src/renderer/components/CompactIcon.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
