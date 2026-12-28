@@ -1,4 +1,4 @@
-import type { AgentState, StageName } from '../../preload/api'
+import type { AgentState, StageName, WorkspaceView } from './api'
 
 export type Column = 'todo' | 'doing' | 'test' | 'done'
 
@@ -12,6 +12,12 @@ export interface Where {
   live: boolean
   /** Its QA report has something in it. */
   tested: boolean
+}
+
+/** Without a state file, a live tmux session counts as working. */
+/** W313: a merged work is done, whatever its agent says. */
+export function stateOf(states: Record<string, AgentState>, w: Pick<WorkspaceView, 'id' | 'merged' | 'alive'>): AgentState {
+  return w.merged ? 'done' : (states[w.id] ?? (w.alive ? 'working' : 'stopped'))
 }
 
 /** W1577: worked out each time and never stored, so it cannot disagree with the agent. */

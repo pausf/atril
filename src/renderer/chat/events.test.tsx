@@ -166,7 +166,7 @@ it('the chat alone says that Claude failed', async () => {
   act(() => api.pushState(id, 'needs-you'))
   await act(async () => undefined)
   expect([problem() !== undefined, card()]).toEqual([true, null])
-  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await user.click(screen.getByRole('tab', { name: 'Terminal' }))
   await vi.waitFor(() => expect(card()!.textContent).toContain('Se ha parado por un error'))
 })
 

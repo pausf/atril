@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { permissionKind } from '../preload/standing'
 import { t } from './lang'
@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { startFake, type Fake } from '../../test/fake-openbot.mjs'
 import type { Bot, Bots } from '../preload/api'
 import { createBots, openOpenBot, scheduleOf, serveBots, startBots, waitsOf } from './bots'
+import { setLang } from './lang'
 import { cleanTmp, tmp } from './test-helpers'
 
 let home: string
@@ -198,7 +199,8 @@ it('a no of OpenBot is said in words', async () => {
   const f = await openbot(() => status)
   expect(await b.send('agent-ada', 'x')).toMatchObject({ error: 'OpenBot no responde.', detail: 'no •••' })
   expect(asked(f, '/messages')).toBe(0)
-  expect(existsSync(join(home, 'bots.json'))).toBe(false)
+  // Of all that, only which bots there are is kept.
+  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8'))).toMatchObject({ talks: {}, met: ['agent-ada', 'agent-otto'] })
 })
 
 const ASK = { requestId: 'p1', requiresOpenBot: false, questions: [{ id: 'build', question: '¿Cuál?', options: [{ label: 'Debug', description: 'lenta' }, { label: 'Release' }] }] }
@@ -475,8 +477,13 @@ it('the window reaches each thing by its channel', async () => {
   expect(await go('turn-routine', 'agent-ada', 'r-dep', false)).toEqual({ ok: true })
   expect(await go('run-routine', 'agent-ada', 'r-dep', 'Dependencias')).toEqual({ ok: true })
   expect(await go('face', 'agent-ada', { character: 'drop', colour: 'red' })).toEqual({ ok: true })
+  expect(await go('label', 'agent-ada', { label: 'Guardia', icon: 'eye' })).toEqual({ ok: true })
   expect(await go('profile', 'agent-ada', { name: 'Vigía' })).toEqual({ ok: true })
-  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', face: { character: 'drop', colour: 'red' } }, {}] })
+  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', face: { character: 'drop', colour: 'red' }, label: 'Guardia', icon: 'eye' }, {}] })
+  expect(await go('is-new', 'agent-ada', true)).toEqual({ error: 'Eso ya no espera respuesta.' })
+  await b.create(LYNX)
+  expect(await go('forget-new')).toEqual({ ok: true })
+  expect(await go('get')).not.toHaveProperty('next')
   expect(await go('instruct', 'agent-otto', 'uno', '')).toEqual({ ok: true })
   expect(await go('instructions', 'agent-otto')).toEqual({ text: 'uno' })
   expect(await go('open')).toEqual({ error: 'x' })
@@ -510,6 +517,259 @@ it('the face of a bot is kept', async () => {
     expect(await b.setFace('agent-ada', { ...ghost, image: good })).toEqual({ ok: true })
     expect(bots(await b.get())[0]!.face).toEqual({ ...ghost, image: good })
   }
+})
+
+it('what a bot takes care of is kept, and worked out when it is not', async () => {
+  const f = await openbot()
+  f.agents[1]!.name = 'Pagos de la noche'
+  // Kept by hand and damaged: as if it were not there.
+  writeFileSync(join(home, 'bots.json'), JSON.stringify({ labels: { 'agent-ada': { label: 'x', icon: 'nope' } } }))
+  const { b, changed } = set()
+  await b.look()
+  const labels = async (x = b) => bots(await x.get()).map(({ label, icon }) => [label, icon])
+  // Ada says nothing of what it does; the other one does, in the language of the moment.
+  expect(await labels()).toEqual([[undefined, undefined], ['Pagos', 'credit-card']])
+  expect(bots(await b.get())[0]).not.toHaveProperty('icon')
+  setLang('en')
+  expect(await labels()).toEqual([[undefined, undefined], ['Payments', 'credit-card']])
+  setLang('es')
+  expect(await b.label('nadie', { label: 'x', icon: 'bug' })).toEqual(GONE)
+  changed.mockClear()
+  expect(await b.label('agent-ada', { label: '  Guardia  de noche ', icon: 'eye', more: 1 })).toEqual({ ok: true })
+  expect(changed).toHaveBeenCalledTimes(1)
+  expect(await labels()).toEqual([['Guardia de noche', 'eye'], ['Pagos', 'credit-card']])
+  const no = { error: 'La etiqueta tiene 24 caracteres como mucho y uno de los iconos de Atril.' }
+  for (const bad of [undefined, 'x', { label: 'x'.repeat(25), icon: 'bug' }, { label: 'x', icon: '<svg>' }]) expect(await b.label('agent-ada', bad)).toEqual(no)
+  // Emptied by the person: it has neither, though its name says something.
+  expect(await b.label('agent-otto', { label: ' ', icon: 'bug' })).toEqual({ ok: true })
+  const later = set()
+  await later.b.look()
+  expect(await labels(later.b)).toEqual([['Guardia de noche', 'eye'], [undefined, undefined]])
+})
+
+const LYNX = { name: 'Lince', text: 'Avísame si falla un pago', face: { character: 'ghost', colour: 'violet' } }
+const next = async (b: ReturnType<typeof createBots>) => (await b.get()).next
+const lets = (f: Fake, id: string, name: string, more: object = {}): void => {
+  f.agents.push({ id, name, routines: [], ...more })
+  f.pending.set(id, { prompts: [], approvals: [], browserTakeovers: [] })
+}
+
+it('the new bot is recognised and dressed, once', async () => {
+  const f = await openbot()
+  let now = 0
+  const { b, tell, changed } = set(() => now)
+  await b.look()
+  // Before anything is asked of it, main knows whether OpenBot is there.
+  const bad = { error: 'Dale un nombre de 80 caracteres como mucho, qué quieres que haga y, si quieres, una etiqueta de 24.' }
+  for (const no of [undefined, {}, { ...LYNX, name: ' ' }, { ...LYNX, name: 'x'.repeat(81) }, { ...LYNX, text: ' ' }, { ...LYNX, text: 'x'.repeat(32_001) }, { ...LYNX, label: 'x'.repeat(25) }, { ...LYNX, label: 7 }, { ...LYNX, icon: 'nope' }]) expect([no, await b.create(no)]).toEqual([no, bad])
+  expect(await next(b)).toBeUndefined()
+  changed.mockClear()
+  expect(await b.create({ ...LYNX, name: ' Lince ', text: ` ${LYNX.text}\n` })).toEqual({ ok: true })
+  expect(changed).toHaveBeenCalledTimes(1)
+  expect(await next(b)).toEqual({ ...LYNX, label: 'Pagos', icon: 'credit-card' })
+  // One at a time.
+  expect(await b.create({ ...LYNX, name: 'Otro' })).toEqual({ error: '«Lince» aún espera a que lo crees: olvídalo antes de pedir otro.' })
+  await b.look()
+  expect([tell.mock.calls, bots(await b.get()).length]).toEqual([[], 2])
+
+  // Every 5 s for an hour, then every minute.
+  const looks = async (): Promise<number> => {
+    const before = asked(f, '/v1/agents')
+    await b.tick()
+    return asked(f, '/v1/agents') - before
+  }
+  expect(await looks()).toBe(1)
+  now = 4999
+  expect(await looks()).toBe(0)
+  now = 5000
+  expect(await looks()).toBe(1)
+  now = 3_599_999
+  expect(await looks()).toBe(1)
+  now = 3_600_000 + 5000
+  expect(await looks()).toBe(0)
+  now += 60_000
+  expect(await looks()).toBe(1)
+
+  // It outlives Atril.
+  const after = set()
+  await after.b.look()
+  expect(await next(after.b)).toEqual({ ...LYNX, label: 'Pagos', icon: 'credit-card' })
+  lets(f, 'agent-lynx', '  LINCE ')
+  after.changed.mockClear()
+  await after.b.look()
+  expect(after.changed).toHaveBeenCalled()
+  expect(await next(after.b)).toBeUndefined()
+  expect(bots(await after.b.get())[2]).toMatchObject({ id: 'agent-lynx', face: LYNX.face, label: 'Pagos', icon: 'credit-card' })
+  expect(await after.b.instructions('agent-lynx')).toEqual({ text: LYNX.text })
+  expect(after.tell.mock.calls).toEqual([[{ id: 'agent-lynx', name: '  LINCE ' }, 'Lince ya está listo']])
+  // Its name is as the person typed it there.
+  expect(f.seen.filter((s) => s.url.endsWith('/profile'))).toEqual([])
+  await after.b.setFace('agent-lynx', { character: 'drop', colour: 'red' })
+  await after.b.look()
+  expect([after.tell.mock.calls.length, bots(await after.b.get())[2]!.face]).toEqual([1, { character: 'drop', colour: 'red' }])
+})
+
+it('a new bot with another name is asked about', async () => {
+  const f = await openbot()
+  const { b, tell } = set()
+  await b.look()
+  await b.create({ ...LYNX, label: 'Cobros', icon: 'coins' })
+  lets(f, 'agent-one', 'Uno')
+  lets(f, 'agent-two', 'Dos')
+  await b.look()
+  expect(await next(b)).toEqual({ ...LYNX, label: 'Cobros', icon: 'coins', is: { id: 'agent-one', name: 'Uno' } })
+  expect(await b.isNew('nadie', true)).toEqual(GONE)
+  // No, and it is remembered.
+  expect(await b.isNew('agent-one', false)).toEqual({ ok: true })
+  const later = set()
+  await later.b.look()
+  expect((await next(later.b))!.is).toEqual({ id: 'agent-two', name: 'Dos' })
+  const over = { error: 'Eso ya no espera respuesta.' }
+  for (const met of ['agent-one', 'agent-ada']) expect(await later.b.isNew(met, true)).toEqual(over)
+  expect(await later.b.isNew('agent-two', true)).toEqual({ ok: true })
+  expect(await next(later.b)).toBeUndefined()
+  expect(bots(await later.b.get()).map((x) => [x.name, x.label])).toEqual([['Ada', undefined], ['Otto', undefined], ['Uno', undefined], ['Lince', 'Cobros']])
+  expect([tell.mock.calls, later.tell.mock.calls]).toEqual([[], [[{ id: 'agent-two', name: 'Lince' }, 'Lince ya está listo']]])
+  expect(await later.b.isNew('agent-two', true)).toEqual(over)
+
+  // Forgotten: whoever comes after is nobody's.
+  await later.b.create({ ...LYNX, name: 'Vega' })
+  expect(await later.b.forgetNew()).toEqual({ ok: true })
+  expect(await next(later.b)).toBeUndefined()
+  lets(f, 'agent-vega', 'Vega')
+  await later.b.look()
+  await later.b.create({ ...LYNX, name: 'Vega' })
+  await later.b.look()
+  // It was there before this one was asked for.
+  expect(await next(later.b)).toEqual({ ...LYNX, name: 'Vega', label: 'Pagos', icon: 'credit-card' })
+  expect(later.tell).toHaveBeenCalledTimes(1)
+})
+
+it('what it already had is not gone over, nor a bot that was there', async () => {
+  // Another day's file: it knew of both, and OpenBot was closed when the new one was asked for.
+  writeFileSync(join(home, 'bots.json'), JSON.stringify({ faces: { 'agent-ada': { character: 'drop', colour: 'red' } }, talks: { 'agent-otto': [] } }))
+  mkdirSync(app)
+  const { b, tell } = set()
+  expect(await b.create({ ...LYNX, name: 'ada' })).toEqual({ ok: true })
+  const f = await openbot()
+  await b.look()
+  expect(await next(b)).toEqual({ ...LYNX, name: 'ada', label: 'Pagos', icon: 'credit-card' })
+  expect(bots(await b.get())[0]!.face).toEqual({ character: 'drop', colour: 'red' })
+  // Its own instructions stay, and nothing is said of it.
+  lets(f, 'agent-ada-2', 'Ada', { text: 'Lo suyo.' })
+  await b.look()
+  expect(await b.instructions('agent-ada-2')).toEqual({ text: 'Lo suyo.' })
+  expect(tell.mock.calls).toEqual([[{ id: 'agent-ada-2', name: 'Ada' }, 'ada ya está listo']])
+})
+
+it('what openbot refuses of the new bot is said, and the rest stays done', async () => {
+  const f = await openbot((url, seen) => (/(instructions|profile)$/.test(url) && (seen.at(-1) as { method: string }).method === 'POST' ? 400 : undefined))
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  const rules = 'Sus instrucciones aún no están escritas, y Atril seguirá probando: OpenBot ha dicho que no: no •••'
+  expect(tell.mock.calls.at(-1)).toEqual([{ id: 'agent-lynx', name: 'Lince' }, `Lince ya está listo. ${rules}`])
+  expect(bots(await b.get())[2]!.face).toEqual(LYNX.face)
+  await b.create({ ...LYNX, name: 'Vega' })
+  lets(f, 'agent-x', 'Equis')
+  await b.look()
+  await b.isNew('agent-x', true)
+  expect(tell.mock.calls.at(-1)).toEqual([{ id: 'agent-x', name: 'Equis' }, `Vega ya está listo. No se ha cambiado su nombre: OpenBot ha dicho que no: no •••. ${rules}`])
+})
+
+it('what a new bot has to do is kept until openbot has it', async () => {
+  let no: number | undefined = 500
+  const f = await openbot((url, seen) => (url.endsWith('/instructions') && (seen.at(-1) as { method: string }).method === 'POST' ? no : undefined))
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  expect([await next(b), tell.mock.calls.length]).toEqual([undefined, 1])
+  no = undefined
+  // Another Atril, later: it is written, and nothing more is said.
+  const after = set()
+  await after.b.look()
+  expect([await after.b.instructions('agent-lynx'), after.tell.mock.calls]).toEqual([{ text: LYNX.text }, []])
+  // Once: what comes after is the person's.
+  const written = f.seen.length
+  await after.b.look()
+  expect(f.seen.slice(written).filter((x) => x.method === 'POST')).toEqual([])
+  // One it already had stays, and it is not tried again.
+  no = 500
+  await after.b.create({ ...LYNX, name: 'Vega' })
+  lets(f, 'agent-vega', 'Vega', { text: 'Lo suyo.' })
+  await after.b.look()
+  no = undefined
+  await after.b.look()
+  await after.b.look()
+  expect([await after.b.instructions('agent-vega'), JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).owed]).toEqual([{ text: 'Lo suyo.' }, {}])
+})
+
+it('a bot asked about for one is not taken for the next', async () => {
+  const f = await openbot()
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-x', 'Equis')
+  await b.look()
+  await b.forgetNew()
+  await b.create({ ...LYNX, name: 'Equis' })
+  await b.look()
+  expect([(await next(b))!.name, (await next(b))!.is, tell.mock.calls]).toEqual(['Equis', undefined, []])
+})
+
+it("claude's word that comes just before the bot is not lost", async () => {
+  await openbot()
+  const { b } = set()
+  await b.guessed(LYNX.text, { label: 'Cobros', icon: 'coins' })
+  await b.create({ ...LYNX, text: 'Otra cosa' })
+  expect((await next(b))!.label).toBe('')
+  await b.forgetNew()
+  await b.create(LYNX)
+  expect(await next(b)).toMatchObject({ label: 'Cobros', icon: 'coins' })
+})
+
+it('two noes of openbot read as sentences', async () => {
+  const f = await openbot((url, seen) => (/(instructions|profile)$/.test(url) && (seen.at(-1) as { method: string }).method === 'POST' ? 404 : undefined))
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-x', 'Equis')
+  await b.look()
+  await b.isNew('agent-x', true)
+  expect(tell.mock.calls[0]![1]).toBe('Lince ya está listo. No se ha cambiado su nombre: Ese bot ya no deja entrar a Atril. Sus instrucciones aún no están escritas, y Atril seguirá probando: Ese bot ya no deja entrar a Atril')
+})
+
+it('what claude says later goes to the one that waits', async () => {
+  await openbot()
+  const { b, changed } = set()
+  await b.guessed('Algo de antes', { label: 'Cobros', icon: 'coins' })
+  expect(await next(b)).toBeUndefined()
+  await b.create({ ...LYNX, icon: 'bug' })
+  changed.mockClear()
+  await b.guessed('Otra cosa', { label: 'Otra', icon: 'eye' })
+  expect([changed.mock.calls.length, (await next(b))!.label]).toEqual([0, 'Pagos'])
+  // Only where the person had not chosen.
+  await b.guessed(LYNX.text, { label: 'Cobros', icon: 'coins' })
+  expect(changed).toHaveBeenCalledTimes(1)
+  expect(await next(set().b)).toMatchObject({ label: 'Cobros', icon: 'bug' })
+  await b.forgetNew()
+  // What had been said before comes with it; an empty label of the person's stays so.
+  await b.create({ ...LYNX, label: '', guess: { label: 'Cobros', icon: 'coins' } })
+  expect(await next(b)).toMatchObject({ label: '', icon: 'coins' })
+})
+
+it('a bot is asked for only where there is an openbot', async () => {
+  const { b } = set()
+  expect(await b.create(LYNX)).toEqual({ error: 'OpenBot no está en este Mac: instálalo primero.' })
+  // Installed just now: nobody has looked since.
+  mkdirSync(join(home, 'apps', 'OpenBot.app'), { recursive: true })
+  // Without a face of its own it gets one.
+  expect(await b.create({ name: 'Lince', text: 'x' })).toEqual({ ok: true })
+  expect(await b.get()).toEqual({ state: 'missing', installed: true, next: { name: 'Lince', text: 'x', label: '', icon: 'bot', face: { character: expect.any(String), colour: expect.any(String) } } })
 })
 
 it('a bot is renamed', async () => {
@@ -593,15 +853,29 @@ it('Atril looks by itself while it is open, except for a photograph', async () =
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const ipc = { handle: (n: string, fn: () => unknown) => void on.set(n, fn), on: () => undefined } as never
   const push = vi.fn()
-  const run = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))
-  const start = (still: boolean) => startBots(ipc, { run, browse: async () => undefined, tell: () => undefined, push, still })
+  const run = vi.fn<(...args: unknown[]) => Promise<{ code: number; stdout: string; stderr: string }>>(async () => ({ code: 0, stdout: '', stderr: '' }))
+  const copied: string[] = []
+  const start = (still: boolean) => startBots(ipc, { run, browse: () => Promise.reject(new Error('no browser')), copy: (text) => void copied.push(text), tell: () => undefined, push, still })
   start(true)
   vi.advanceTimersByTime(3000)
   const b = start(false)
   expect([vi.getTimerCount(), await on.get('atril:bots:open')!({}), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
+  // A drawing is asked of the same Claude.
+  expect([await on.get('atril:bots:draw')!({}, 'un búho'), run.mock.calls[1]![0]]).toEqual([expect.objectContaining({ detail: 'json' }), 'claude'])
   vi.advanceTimersByTime(1000)
   await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(1))
   expect(asked(f, '/v1/agents')).toBe(1)
+  // A new one: what it has to do is copied, and OpenBot opens, or else it is asked for all the same.
+  expect(await on.get('atril:bots:new')!({}, { ...LYNX, name: '' })).toHaveProperty('error')
+  expect([copied, run.mock.calls.length]).toEqual([[], 2])
+  run.mockResolvedValueOnce({ code: 1, stdout: '', stderr: '' })
+  expect(await on.get('atril:bots:new')!({}, { ...LYNX, text: ` ${LYNX.text} ` })).toEqual({ ok: true })
+  expect([copied, run.mock.calls[2]!.slice(0, 2)]).toEqual([[LYNX.text], ['open', ['-a', 'OpenBot']]])
+  // And Claude's word goes to it.
+  expect(await on.get('atril:bots:guess')!({}, LYNX.text)).toBeNull()
+  run.mockResolvedValueOnce({ code: 0, stdout: JSON.stringify({ structured_output: { label: 'Cobros', icon: 'coins' } }), stderr: '' })
+  expect(await on.get('atril:bots:guess')!({}, ` ${LYNX.text}`)).toEqual({ label: 'Cobros', icon: 'coins' })
+  expect(await next(b)).toMatchObject({ label: 'Cobros', icon: 'coins' })
   b.stop()
   expect(vi.getTimerCount()).toBe(0)
 })

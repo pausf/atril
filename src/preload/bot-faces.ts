@@ -11,6 +11,10 @@ export interface BotFace {
   image?: string
 }
 
+/** BT21: what Claude draws with, on a canvas of 100 by 100. */
+export type Shape = { fill: string } & ({ x: number; y: number; rx: number; ry: number } | { d: string })
+export type DrawnFaces = { faces: Shape[][] } | { error: string; detail: string; fix: 'retry' }
+
 const IMAGE = /^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/
 const IMAGE_CHARS = 100_000
 

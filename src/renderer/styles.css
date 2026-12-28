@@ -1,6 +1,8 @@
 /* Every colour lives here; theme.test.ts reads these blocks and checks the text pairs. */
 [data-theme='light'],
 :root {
+  --qr-paper: #fff;
+  --qr-ink: #000;
   /* the document editor is dark in both themes */
   --chg-add: #30d158;
   --chg-mod: #ff9f0a;
@@ -85,6 +87,10 @@
   --jira: #0052cc;
   --jira-2: #2684ff;
   --on-jira: #ffffff;
+  --con-bg: #16161a;
+  --con-text: #d1d1d6;
+  --con-sub: #9a9aa0;
+  --con-bad: #e59b94;
   --term-bg: #16161a;
   --term-edge: transparent;
   --term-fg: #d1d1d6;
@@ -98,6 +104,8 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --qr-paper: #fff;
+  --qr-ink: #000;
   --face-blue: #3b82e0;
   --face-orange: #d9741a;
   --face-green: #1f9d63;
@@ -181,6 +189,10 @@
   --jira: #0052cc;
   --jira-2: #2684ff;
   --on-jira: #ffffff;
+  --con-bg: #16161a;
+  --con-text: #d1d1d6;
+  --con-sub: #9a9aa0;
+  --con-bad: #e59b94;
   --term-bg: #16161a;
   --term-edge: #3a3a3c;
   --term-fg: #d1d1d6;
@@ -1655,6 +1667,94 @@ kbd {
   padding: 8px 11px 9px;
   border-radius: 10px;
 }
+/* W1695–W1697: the worktrees of a work, thin, under its card. */
+.trees {
+  margin: -4px 0 7px;
+  padding-top: 1px;
+}
+.trees button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font: inherit;
+  font-size: 12px;
+  color: var(--sub);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.trees button:hover {
+  background: var(--hover);
+}
+.trees .trees-h {
+  min-height: 24px;
+  padding: 0 8px 0 9px;
+}
+.trees-h[aria-expanded='false'] .chev {
+  transform: rotate(-90deg);
+}
+.trees ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trees .tree {
+  width: 100%;
+  height: 28px;
+  gap: 8px;
+  padding: 0 9px 0 22px;
+}
+.tree > b {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree > time {
+  flex: none;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.trees-more {
+  padding: 2px 9px 4px 45px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.ring {
+  --c: var(--sub);
+  flex: none;
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: conic-gradient(var(--c) var(--p), var(--line) 0);
+  mask: radial-gradient(circle, transparent 4.6px, var(--text) 5.1px);
+}
+.ring.on {
+  --c: var(--run);
+}
+.ring.done {
+  background: var(--ok);
+  mask: none;
+}
+.ring.done::after {
+  content: '';
+  position: absolute;
+  left: 5.5px;
+  top: 3px;
+  width: 3px;
+  height: 6px;
+  border: solid var(--card);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(42deg);
+}
 /* A merged work in «Finished»: its branch, its repo line and its state. */
 .ws-item:not(.live) .ws-row {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2380,6 +2480,149 @@ svg.ask-look {
   color: var(--sub);
   margin: 6px 0 0;
 }
+/* W201: what a permission is for, what it does and how safe it looks. */
+.perm-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.perm-title .icon,
+.perm-facts .icon,
+.perm-cmd button {
+  flex: none;
+}
+.perm-title.safe,
+.perm-facts .good .icon {
+  color: var(--ok-text);
+}
+.perm-title.careful {
+  color: var(--bad-text);
+}
+.perm-cmd {
+  display: flex;
+  align-items: first baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+}
+/* W337: a long command scrolls in its own box, so the buttons and a problem stay in view under it. */
+.perm-cmd pre {
+  flex: 1;
+  min-width: 0;
+  max-height: clamp(3lh, 100vh - 640px, 8lh);
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.5 ui-monospace, Menlo, monospace;
+  color: var(--text);
+}
+.perm-cmd button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--run-text);
+  cursor: pointer;
+}
+.perm-facts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.perm-facts li {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.perm-facts .icon {
+  margin-top: 1px;
+  color: var(--you-text);
+}
+.perm-unknown {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.perm-acts .ask-list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.perm-acts .ask-opt {
+  flex: 1 1 auto;
+  width: auto;
+  justify-content: center;
+  margin: 0;
+  padding: 7px 14px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--chip);
+  font-weight: 600;
+}
+.perm-acts .ask-opt.also {
+  color: var(--run-text);
+}
+.perm-acts .ask-opt.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.perm-acts .ask-opt.main kbd {
+  background: none;
+  border-color: currentColor;
+  color: inherit;
+}
+.perm-acts .ask-opt.picked {
+  border-color: var(--you);
+}
+/* W1716 */
+.allowed {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+  font-size: 12.5px;
+}
+.allowed:focus {
+  outline: none;
+}
+.allowed p {
+  margin: 0;
+  color: var(--sub);
+}
+.allowed [role='alert'] {
+  margin-top: 6px;
+  color: var(--bad-text);
+}
+.allowed ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.allowed li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.allowed code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
 /* W1567: the question sits on the message box and reads as one with it. */
 /* W337: a tall card scrolls inside its place instead of squeezing the terminal over it (issue #6); one option stays in view. */
 .term-ask {
@@ -2437,7 +2680,6 @@ svg.ask-look {
   gap: 6px;
 }
 .composer-row {
-  container-type: inline-size;
   border: 1px solid var(--faint);
   border-radius: 14px;
   background: var(--card);
@@ -2586,31 +2828,15 @@ svg.ask-look {
   gap: 8px;
   margin-top: 4px;
 }
-.composer-tools .btn {
+/* W1485: under its border, what is not of the message. */
+.composer-under {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+}
+.composer-under .btn {
   white-space: nowrap;
-}
-.composer-tools > .ctx-line {
-  flex: 1;
-  /* Its button never goes under the send one: the effort's words give way first. */
-  min-width: 236px;
-}
-/* W1604: in a narrow column the context takes a row of its own. */
-@container (max-width: 520px) {
-  .composer-tools {
-    flex-wrap: wrap;
-  }
-  .composer-tools > .ctx-line {
-    order: 1;
-    flex-basis: 100%;
-    min-width: 0;
-  }
-}
-/* W1560: «Turn into a task» takes the room of the bar; the number stays. */
-.composer-tools > .btn ~ .ctx-line {
-  min-width: 176px;
-}
-.composer-tools > .btn ~ .ctx-line .ctx-bar {
-  display: none;
 }
 .send {
   flex: none;
@@ -2629,6 +2855,145 @@ svg.ask-look {
 .send:disabled {
   opacity: 0.35;
   cursor: default;
+}
+/* DC5 to DC9: dictating, in the box and in Settings. */
+.dict-mic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.dict-mic + .send {
+  margin-left: 0;
+}
+.dict-mic:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.dict-mic:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.composer :is(textarea, .composer-tools)[hidden] {
+  display: none;
+}
+.dict {
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 4px 4px 0;
+  font-size: 14px;
+}
+.dict-top,
+.dict-act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dict-top {
+  justify-content: space-between;
+}
+.dict-act {
+  justify-content: flex-end;
+}
+.dict-time {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.dict-one {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.dict-one input {
+  margin: 0;
+  accent-color: var(--main);
+}
+.dict-one span {
+  flex: 1;
+}
+.dict-one span small {
+  display: block;
+}
+.dict small,
+.dict-list small,
+.dict-coming small {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.dict .dict-has,
+.dict-list .dict-has {
+  color: var(--ok-text);
+  font-size: 12.5px;
+}
+.dict-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 48px;
+}
+.dict-wave i {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--run);
+}
+.dict-coming {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.dict-coming progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--line);
+}
+.dict-coming progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.dict-coming progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--run);
+}
+.composer-row > .problem {
+  margin-top: 8px;
+}
+.dict-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dict-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.dict-list li > div:first-child small {
+  display: block;
+}
+.dict-list li > :is(.dict-coming, .problem) {
+  grid-column: 1 / -1;
+  margin-top: 4px;
 }
 .composer textarea {
   display: block;
@@ -3104,6 +3469,39 @@ svg.ask-look {
 .diag-ok { margin-left: 10px; }
 .oai .problem {
   margin-top: 12px;
+}
+.phone-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.phone-list:empty {
+  display: none;
+}
+.phone-list small {
+  color: var(--sub);
+}
+.phone-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.phone-list ~ .btn + .hint2 {
+  margin-top: 10px;
+}
+.phone-code p {
+  flex: 1 1 180px;
+  margin: 0;
+}
+/* Black on white in every theme: a camera reads it so. */
+.phone-qr {
+  flex: none;
+  width: 220px;
+  border-radius: 12px;
+  background: var(--qr-paper);
+  fill: var(--qr-ink);
 }
 .oai-at {
   display: flex;
@@ -9150,12 +9548,12 @@ button.skct[aria-pressed='true'] {
 .body.no-side.no-panel {
   --talk: 1040px;
 }
-.center > :is(.away, .review, .term-ask, .composer) {
+.talk-side > :is(.away, .review, .term-ask, .composer) {
   width: calc(100% - 48px);
   max-width: var(--talk);
   margin-inline: auto;
 }
-.center > :is(.panes, .bigcode) {
+.talk-side > :is(.panes, .bigcode) {
   margin: 0 24px;
 }
 .chat {
@@ -9671,6 +10069,84 @@ p.ch-ev :is(span, code) {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* W1710: the commands of a stretch, as in a terminal: dark in both themes. */
+.con {
+  padding: 6px 0;
+  border-radius: 10px;
+  background: var(--con-bg);
+  color: var(--con-text);
+  font: 12px/1.6 ui-monospace, Menlo, monospace;
+}
+.con pre {
+  min-width: 0;
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font: inherit;
+}
+.con code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.con-one {
+  padding: 5px 12px;
+}
+.con-run {
+  display: flex;
+  gap: 8px;
+}
+.con-run pre {
+  flex: 1;
+}
+.con-sign,
+.con-more,
+.con-out,
+.con button {
+  color: var(--con-sub);
+}
+.con-more {
+  display: block;
+  margin: 0;
+}
+.con button {
+  flex: none;
+  align-self: start;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.con > .con-more {
+  margin-left: 12px;
+}
+.con button:hover {
+  color: var(--con-text);
+}
+.con .con-out {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.con-bad,
+.con-failed :is(.con-sign, .con-out) {
+  color: var(--con-bad);
+}
+.con :focus-visible {
+  outline-color: var(--con-text);
+}
+.con-going {
+  flex: none;
+}
+.con-going svg {
+  animation: atril-spin 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .con-going svg {
+    animation: none;
+  }
+}
 /* W1598: all that the agent says and does hangs from one line, that reaches the row before over the gap. */
 .ch-in > :not(.ch-me, .ch-back, .ch-moved, .ch-cut, .ch-day, .ch-older, .ch-none, .problem) {
   position: relative;
@@ -10089,7 +10565,7 @@ p.ch-ev :is(span, code) {
 }
 .tm-row {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) fit-content(34%);
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -10105,30 +10581,16 @@ p.ch-ev :is(span, code) {
 .tm-row:hover {
   background: var(--hover);
 }
-.tm-face {
+.tm-sign {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--run) 18%, var(--card));
-  color: var(--run-text);
-}
-.tm-face.f1 {
-  background: color-mix(in srgb, var(--run) 30%, var(--card));
-}
-.tm-face.f2 {
-  background: color-mix(in srgb, var(--run) 10%, var(--card));
-}
-.tm-face.ok {
-  background: var(--ok-bg);
-  color: var(--ok-text);
-}
-.tm-face.cut {
-  background: var(--chip);
   color: var(--sub);
+}
+.tm-sign.working {
+  color: var(--run);
+}
+.tm-sign.done {
+  color: var(--ok);
 }
 .tm-body {
   display: grid;
@@ -10156,15 +10618,29 @@ p.ch-ev :is(span, code) {
 }
 .tm-num {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   justify-items: end;
   font-size: 12px;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
 }
-.tm-run {
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(var(--run) 0 0) 0 / 30% 100% no-repeat var(--line);
+.tm-num > b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tm-branch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--run-text);
+}
+.tm-branch > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tm-tab h3 {
   margin: 16px 0 6px;
@@ -10262,9 +10738,6 @@ p.ch-ev :is(span, code) {
 }
 /* Every effect of the conversation lives here: «reduce motion» leaves none. */
 @media (prefers-reduced-motion: no-preference) {
-  .tm-run {
-    animation: tm-run 1.6s linear infinite;
-  }
   .tm-now {
     animation: ch-step 0.3s ease-out;
   }
@@ -10290,14 +10763,6 @@ p.ch-ev :is(span, code) {
   .ch-end svg * {
     stroke-dasharray: 64;
     animation: ch-draw 0.6s 0.1s ease-out both;
-  }
-}
-@keyframes tm-run {
-  from {
-    background-position: -45% 0, 0 0;
-  }
-  to {
-    background-position: 145% 0, 0 0;
   }
 }
 @keyframes ch-beat {
@@ -10445,61 +10910,82 @@ p.ch-ev :is(span, code) {
   vertical-align: top;
   overflow-wrap: normal;
 }
-/* W1475: the context and «Compactar», under the message box. */
+/* W1475, W1708: compacting, a quiet icon, and the line it opens. */
 .ctx-line {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
+  margin-left: auto;
+}
+/* Over the whole message box, as the saved requests. */
+.ctx-line > .problem {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  width: 380px;
+  max-width: 100%;
+}
+.ctx-ask {
+  position: relative;
+}
+.ctx-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   color: var(--sub);
+  cursor: pointer;
 }
-.ctx-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ctx-row > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ctx-row > .ctx-bar {
-  flex: 0 1 72px;
-  min-width: 20px;
-}
-.ctx-row > .ctx-bar + span,
-.ctx-row > .btn {
-  flex: none;
-}
-.ctx-row .btn {
-  font-size: 12px;
-  padding: 2px 10px;
-}
-.ctx-bar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--faint);
-  overflow: hidden;
-}
-.ctx-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--run);
-}
-.ctx-row.full {
+.ctx-icon.near {
   color: var(--you-text);
 }
-.ctx-row.full .ctx-bar i {
-  background: var(--you);
+.ctx-icon:is(:hover, [aria-expanded='true']) {
+  background: var(--hover);
+}
+.ctx-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line), 0 14px 44px var(--shadow-lg);
+  color: var(--text);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.ctx-tip button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--run-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ctx-tip button:disabled {
+  color: var(--sub);
+  cursor: default;
+}
+.ctx-tip small {
+  color: var(--sub);
 }
 /* W1476: in a short window what can be read elsewhere gives its place to the conversation. */
 @media (max-height: 759px) {
-  .center:has(.pane.talk) {
+  .center:has(.pane.talk),
+  .talk-side:has(.pane.talk) {
     gap: 6px;
+  }
+  .center:has(.pane.talk) {
     padding-bottom: 10px;
   }
-  .center:has(.pane.talk) > .term-ask {
+  .talk-side:has(.pane.talk) > .term-ask {
     margin-bottom: -6px;
   }
   .center:has(.pane.talk) .ws-radar.ids {
@@ -11970,8 +12456,15 @@ p.ch-ev :is(span, code) {
   gap: 10px;
   margin-bottom: 10px;
 }
+.bot-talk > header .bot-cares {
+  flex: 0 1 auto;
+}
+.bot-talk > header > .btn {
+  flex: none;
+  margin-left: auto;
+}
 .bot-talk > header h2 {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   font-size: 15px;
@@ -11987,8 +12480,14 @@ p.ch-ev :is(span, code) {
   padding: 8px 10px;
   border-top: 1px solid var(--line);
 }
+.side-bots header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
 .side-bots h2 {
-  margin: 0 0 4px 6px;
+  margin: 0 0 0 6px;
   font-size: 12px;
   font-weight: 500;
   color: var(--sub);
@@ -12008,16 +12507,48 @@ p.ch-ev :is(span, code) {
   text-align: left;
   cursor: pointer;
 }
+.side-bots header button {
+  width: auto;
+  padding: 4px 6px;
+  color: var(--sub);
+}
 .side-bots button:hover {
   background: var(--hover);
 }
 .side-bots button[aria-current] {
   background: var(--chip);
 }
-.side-bots b {
+.side-bots button > span:has(> b) {
   flex: 1;
   min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+.side-bots button > span > :is(b, small) {
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-bots button > span > small {
+  font-weight: 400;
+}
+/* BT23: the icon wears the colour of the bot's face; the words are cut, never the row. */
+.bot-cares {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+.bot-cares .bot-icon {
+  flex: none;
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
+}
+.bot-cares span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -12077,6 +12608,45 @@ p.ch-ev :is(span, code) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+.bot-look .seg {
+  flex: none;
+}
+.bot-look ~ div:not([class]) > .btn {
+  margin-top: 10px;
+}
+.bot-look ~ [hidden] {
+  display: none;
+}
+.bot-drop {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--faint);
+  border-radius: 14px;
+}
+.bot-drop p {
+  margin: 0;
+}
+.bot-phrase {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bot-phrase input {
+  flex: 1;
+  min-width: 0;
+}
+.bot-drawn {
+  grid-template-columns: repeat(4, max-content);
+}
+.bot-drawn img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 28%;
+}
 .bot-dot {
   width: 24px;
   height: 24px;
@@ -12107,7 +12677,7 @@ p.ch-ev :is(span, code) {
 .bots-in > nav button[aria-current] {
   background: var(--chip);
 }
-.bots-in > nav :is(b, small) {
+.bots-in > nav :is(b, small:not(.bot-cares)) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -12425,6 +12995,179 @@ p.ch-ev :is(span, code) {
   color: var(--text);
 }
 
+/* BT23–BT26: what a bot takes care of, and a new one until it is there. */
+.bot-new,
+.bot-label {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.bot-new {
+  gap: 14px;
+}
+.bot-new > label,
+.bot-new > .bot-label {
+  margin: 0;
+}
+.bot-new-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bot-new-who button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  cursor: pointer;
+}
+.bot-new-who small {
+  font-size: 12px;
+}
+.bot-label-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.auto-dlg .bot-label-name label {
+  margin: 0;
+}
+.bot-label-name small,
+.bot-label-name button {
+  color: var(--run);
+  font: inherit;
+  font-size: 12px;
+}
+.bot-label-name button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bot-label-box {
+  display: flex;
+  gap: 8px;
+}
+.bot-label-box input {
+  min-width: 0;
+}
+.bot-label-box button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  border: 1px solid var(--faint);
+  border-radius: 10px;
+  background: none;
+  color: color-mix(in oklch, var(--face) 65%, var(--text));
+  cursor: pointer;
+}
+.bot-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.bot-labels.all {
+  max-height: 176px;
+  overflow-y: auto;
+}
+.bot-labels button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 9px;
+  border: 1px solid var(--faint);
+  border-radius: 16px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.bot-labels button.more {
+  border-color: transparent;
+  color: var(--run);
+}
+.bot-labels button:hover,
+.bot-icons button:hover {
+  background: var(--hover);
+}
+.bot-labels button[aria-pressed='true'] {
+  border-color: var(--main);
+}
+.bot-icons {
+  display: grid;
+  gap: 8px;
+}
+.bot-icons > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 4px;
+  height: 172px;
+  overflow-y: auto;
+  align-content: start;
+}
+.bot-icons > div > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.bot-icons button {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.bot-icons button[aria-pressed='true'] {
+  border-color: var(--main);
+  color: var(--text);
+}
+.bot-left {
+  margin: 14px 0 0;
+  padding-left: 20px;
+}
+.bot-left li {
+  margin-bottom: 12px;
+}
+.bot-left b {
+  font-weight: 600;
+}
+.auto-dlg .bot-left p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.bot-left :is(code, q) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bot-left .btn {
+  flex: none;
+}
+.bot-is {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bot-is b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* What another AI wants to do: over any screen, never over what is being written. */
 .leave {
   position: fixed;
@@ -12496,4 +13239,224 @@ p.ch-ev :is(span, code) {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* W1470, W1699: what is open, in one pill over the whole centre. */
+.tabs-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+}
+.tab-pill {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip);
+}
+.tab-pill-list {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  border-radius: 999px;
+  scrollbar-width: none;
+}
+.tab-pill [role='tab'] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab-pill [role='tab']:hover {
+  color: var(--text);
+}
+.tab-pill [role='tab'][aria-selected='true'] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.tab-pill [role='tab']:focus-visible {
+  outline-offset: -2px;
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.tab [role='tab'] {
+  padding-right: 28px;
+}
+.tab [role='tab'] > span {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-x {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.tab-x:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tab-plus {
+  position: relative;
+  flex: none;
+}
+.tab-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.tab-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tab-menu [role='menuitem']:is(:hover, :focus-visible) {
+  background: var(--hover);
+}
+.tab-menu p {
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.tab-menu p:empty {
+  display: none;
+}
+.tabs-beside {
+  flex: none;
+}
+.tabs-beside[aria-pressed='true'] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.tab-asks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 24px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in oklch, var(--you) 45%, var(--line));
+  border-radius: 10px;
+  color: var(--you-text);
+}
+.room {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.talk-side {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.talk-side[hidden] {
+  display: none;
+}
+.tab-in {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 24px;
+  overflow: auto;
+}
+.talk-side:not([hidden]) + .tab-in {
+  border-left: 1px solid var(--line);
+}
+.tab-in:focus {
+  outline: none;
+}
+.tab-in.picture {
+  overflow: hidden;
+}
+.tab-in.picture > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.tab-in [aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.tab-in > :is(img, video) {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.tab-in .shot-wait {
+  width: auto;
+}
+.tab-in .code-head {
+  top: 0;
+  background: var(--win);
+}
+.tab-in .on-air {
+  margin: 0;
+}
+.shots-video {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.shots-video .btn {
+  justify-self: start;
 }

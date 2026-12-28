@@ -2,6 +2,7 @@ import { useEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEv
 import { draftOf, messageOf, setDraft, take, useDraft, type Draft } from '../given'
 import { useT } from '../ui'
 import { SavedAsks } from '../asks/SavedAsks'
+import { useDictate } from '../dictation/Dictate'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
 import { AddFiles, Given } from './Given'
 import { Icon } from './Icon'
@@ -12,7 +13,7 @@ import { ReplyProblem } from './Problem'
 export const takesFiles = (stopped: boolean, asks: Asks): boolean => !stopped && (asks === null || asks === 'instead')
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
-export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
+export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** W1485: in the line under the box, after the saved requests. */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
   const { text, files, busy, problem, note } = useDraft(workspaceId)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -49,6 +50,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
         }
       })
   }
+  const dictate = useDictate(workspaceId, !stopped && !pick, box)
   const submit = (e: FormEvent): void => {
     e.preventDefault()
     send()
@@ -76,8 +78,10 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
       <div className={over ? 'composer-row over' : 'composer-row'}>
         <Given work={workspaceId} files={files} onGone={() => box.current!.focus()} />
         {over && <p className="given-drop">{t('Drop it to give it to Claude')}</p>}
+        {dictate.instead}
         <textarea
           ref={box}
+          hidden={dictate.instead !== null}
           id={composerId(workspaceId)}
           rows={2}
           aria-label={t('Write to the agent')}
@@ -92,14 +96,18 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
           onPaste={onPaste}
           onKeyDown={onKey}
         />
-        <div className="composer-tools">
+        {dictate.under}
+        <div className="composer-tools" hidden={dictate.instead !== null}>
           <AddFiles work={workspaceId} disabled={!takes} />
-          <SavedAsks text={text} disabled={stopped || pick} onText={(to) => set({ text: to })} box={() => box.current!} />
-          {tools}
+          {dictate.mic}
           <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ⌘↩`} disabled={stopped || pick || busy || blank}>
             <Icon name="send" size={16} />
           </button>
         </div>
+      </div>
+      <div className="composer-under">
+        <SavedAsks text={text} disabled={stopped || pick} onText={(to) => set({ text: to })} box={() => box.current!} />
+        {tools}
       </div>
       {note && <p className="given-note" role="status">{note}</p>}
       {problem && problem.answer === (question !== null) && <ReplyProblem key={problem.error} workspaceId={workspaceId} what={problem.error} gone={problem.fix === 'reopen'} cant={t('Your message is still in the box.')} onRetry={send} onReopened={() => set({ problem: null })} />}
