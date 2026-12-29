@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FlowStage } from '../../preload/api'
@@ -8,7 +8,10 @@ import { createFlowHub, watchFlow, type FlowWatcher } from './watch'
 import { still, until } from '../../../test/wait'
 
 let watcher: FlowWatcher | undefined
+let beside: FSWatcher | undefined
 afterEach(() => {
+  beside?.close()
+  beside = undefined
   watcher?.close()
   watcher = undefined
   cleanTmp()
@@ -53,6 +56,10 @@ describe('watchFlow', () => {
     const { path, base } = repo()
     let got: FlowStage | undefined
     watcher = await watchFlow({ path, baseCommit: base, run, onChange: (s) => (got = s) })
+    // W1324: it only answers to `.agents`, so another watch of the folder, begun later, says when both are armed: macOS has one stream for all.
+    let heard = 0
+    beside = watch(path, () => heard++)
+    await untilWatched(path, () => heard)
     const dir = join(path, '.agents', 'changes', 'c')
     const write = (): void => {
       mkdirSync(dir, { recursive: true })
