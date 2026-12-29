@@ -382,7 +382,7 @@ it('the list marks the one chosen and closes on leaving it', async () => {
 
 it('with no project left there is still a box', async () => {
   await alone({ works: [] })
-  expect([project(), aim()]).toEqual(['@', ''])
+  expect([project(), aim()]).toEqual(['Todos los proyectos', ''])
   write('@shop hi')
   expect([box().value, send().disabled]).toEqual(['@shop hi', true])
   enter()
