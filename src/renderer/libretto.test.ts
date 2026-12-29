@@ -201,6 +201,14 @@ describe('libretto screen', () => {
     expect(screen.getByRole('button', { name: 'Iniciar Libretto' })).toBeTruthy()
   })
 
+  it('with every idea started nothing says what a start does', async () => {
+    mockApi({ repos, libretto: { web: { ...web, queued: web.queued.filter((q) => q.started) }, api: { none: true } } })
+    render(createElement(App))
+    await userEvent.click(rail(/Libretto/))
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^En cola/ }).textContent).toBe('En cola1'))
+    expect(screen.queryByText(/^Sigue solo con las respuestas/)).toBeNull()
+  })
+
   it('the Libretto screen is reachable and keeps its repo', async () => {
     const user = userEvent.setup()
     const stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }
