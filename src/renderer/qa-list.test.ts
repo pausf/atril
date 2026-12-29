@@ -7,7 +7,7 @@ import type { ChatMessage, QaEntry, QaReport } from '../preload/api'
 import { App } from './App'
 import { Chat } from './chat/Chat'
 import { QaScreen } from './qa/QaScreen'
-import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { blankSays, drawn, mockApi, mockSystemTheme, workspace } from './mockApi'
 
 vi.mock('./components/Terminal', () => ({ Terminal: () => null }))
 
@@ -97,6 +97,25 @@ describe('every QA run', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('with no work it says what qa is for', async () => {
+    const { user } = await start({ workspaces: [], qaReports: {} })
+    await user.click(await screen.findByRole('button', { name: 'QA' }))
+    const block = (await screen.findByRole('heading', { level: 2, name: 'Prueba lo que construye cada trabajo' })).closest('.blank')!
+    expect(blankSays(block)).toEqual({
+      icon: drawn('qa'),
+      words: ['Prueba lo que construye cada trabajo', 'Atril abre un navegador o un emulador y te dice, punto por punto, qué funciona y qué no.', 'Así se verá (ejemplo)'],
+      buttons: ['Nueva tarea .btn p'],
+      rows: [
+        ['La foto se ve en grande', 'WEB-12 · shop-web', 'Pasa [tag ci-pass]'],
+        ['Se puede comprar desde el móvil', 'WEB-12 · shop-web', 'Falla [tag ci-fail]'],
+        ['La talla agotada no se puede pulsar', 'WEB-12 · shop-web', 'Sin probar [tag]']
+      ]
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(within(block as HTMLElement).getByRole('button', { name: 'Nueva tarea' }))
+    expect(await screen.findByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
+  })
+
   it('captures are asked for when their row opens', async () => {
     const one = (at: number): QaReport => report({ W1: 'Con una', W2: 'Sin ninguna', W3: 'Nada' }, [pass('W1', { steps: [{ text: 'Mira', shot: 'a.png', shotAt: 1, ms: 900 }, { text: 'Sigue' }] }), fail('W2')], at)
     const bare = one(min(30))
@@ -179,7 +198,7 @@ describe('every QA run', () => {
     cleanup()
     const none = await start({ workspaces: [], qaReports: {} })
     await none.user.click(await screen.findByRole('button', { name: 'QA' }))
-    expect(await screen.findByText('Abre un trabajo para probarlo.')).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Prueba lo que construye cada trabajo' })).toBeTruthy()
     expect(screen.queryByText('Todavía no se ha probado nada')).toBeNull()
   })
 
@@ -435,7 +454,7 @@ describe('every QA run', () => {
     // One that was closed since opens on all of them too.
     cleanup()
     const none = (): void => undefined
-    render(createElement(QaScreen, { workspaces: works, start: { id: 'aaaaaaa9' }, onChat: none, pending: {}, setPending: none, openSettings: none }))
+    render(createElement(QaScreen, { workspaces: works, start: { id: 'aaaaaaa9' }, onChat: none, pending: {}, setPending: none, openSettings: none, onNewTask: none }))
     expect(await screen.findByRole('region', { name: 'Ficha' })).toBeTruthy()
   })
 

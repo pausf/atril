@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Notice, MrItem, MrLists } from '../../preload/api'
 import { App } from '../App'
-import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { blankSays, drawn, mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 const MIN = 60_000
 const GH = 'https://github.com/acme/web/pull/1'
@@ -62,7 +62,7 @@ describe('notices', () => {
 
     // With no forge connected nobody has said that it is gone.
     await click((come) => come(lists({ connected: [] })))
-    expect(await screen.findByText('Conecta GitHub o GitLab en Ajustes')).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Tus revisiones, sin salir de Atril' })).toBeTruthy()
     expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
 
     await click((come) => come(lists({ errors: [{ forge: 'github', error: 'GitHub no responde', fix: 'retry', detail: '' }] })))
@@ -143,15 +143,32 @@ describe('notices', () => {
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: 'Avisos' }))
-    expect(await screen.findByText(/^Aún no hay nada\. Aquí verás los agentes que te necesitan/)).toBeTruthy()
+    const title = 'Lo que te necesita, en un solo sitio'
+    const block = (await screen.findByRole('heading', { level: 2, name: title })).closest('.blank')!
+    expect(blankSays(block)).toEqual({
+      icon: drawn('notices'),
+      words: [title, 'Aquí te avisaremos de los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI, las pruebas de QA que terminan y los pods que vigilas cuando se caen.', 'Así se verá (ejemplo)'],
+      buttons: [],
+      rows: [
+        ['Guardar la dirección para la próxima vez', 'El agente te hace una pregunta', 'Agente [tag k-agent]'],
+        ['Nuevo filtro por marca', 'shop-web · 2 comentarios nuevos', 'Comentario nuevo [tag k-comment]'],
+        ['La fecha de entrega se salta los festivos', 'shop-web · Las pruebas no pasan', 'La CI falla [tag k-ci]']
+      ]
+    })
     expect(screen.queryByRole('button', { name: 'Marcar todo leído' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Filtrar por tipo' })).toBeNull()
 
     // The first notice brings the filters and the button back.
     api.pushNotices([notice('r', 'review', 'Envío con IVA', 5, { url: GH })])
     expect(await screen.findByRole('button', { name: 'Marcar todo leído' })).toBeTruthy()
-    expect(screen.getByRole('group', { name: 'Filtrar por tipo' })).toBeTruthy()
-    expect(screen.queryByText(/^Aún no hay nada/)).toBeNull()
+    const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
+    expect(screen.queryByRole('heading', { name: title })).toBeNull()
+
+    // A filter that finds nothing is not an empty feed.
+    await user.click(within(filters).getByRole('button', { name: 'Te piden revisión' }))
+    api.pushNotices([notice('c', 'ci', 'Cola de pagos', 1, { url: GH })])
+    await waitFor(() => expect(rows()).toHaveLength(0))
+    expect(screen.queryByRole('heading', { name: title })).toBeNull()
   })
 
   it('a quota notice that says nothing more is the general one', async () => {

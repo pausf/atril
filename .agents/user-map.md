@@ -39,6 +39,10 @@ Reach: rail click, palette «Tablero».
 - Dragging a card to a column is the same as its button; the columns it can go to have a blue edge, any other says so above the columns (`.bd-said`).
 - Projects above (`.task-only`); «Nueva tarea» on top of «Tareas»; «Completado» ends with the ten newest closed works.
 
+## A section with nothing (`Blank`, `.blank`)
+
+MR with no forge («Conectar GitHub», «Conectar GitLab»: Ajustes with that row open), Tareas with no Jira or no open task, QA with no work («Nueva tarea»), Avisos with none, Libretto with no repo («Abrir proyecto»): an `h2`, a line or two, its buttons and, on MR, Tareas, QA and Avisos, a faded example (`.blank-as`, not read out nor pressed). Under 900 px of block the example goes below.
+
 ## Tareas (`tasks`)
 
 Reach: rail click, palette «Tareas», sidebar Jira summary, «Qué me toca» tasks link.
@@ -46,7 +50,7 @@ Reach: rail click, palette «Tareas», sidebar Jira summary, «Qué me toca» ta
 - Jira tasks grouped by status or board column; each row has «Dividir…» (`getByRole('button', { name: 'Dividir KEY' })`: dialog «Dividir KEY», Claude's sub-tasks to edit and create in Jira; not on a sub-task; each piece after the first has the box «Se apoya en la anterior», with a line under the list saying what it does) and, on a split task's sub-tasks, «encima de KEY», «irá encima de KEY» or «siguiente»; under the header of a work, «Esta rama sale de la de KEY» (KEY opens that work) and «Siguiente: KEY título» with «Empezar» (`Empezar KEY`); «Empezar ▸» (Alt-click opens the dialog) or «Ir al trabajo ▸» when it already has a work; «Ver detalle» on errors.
 - Each row without a work asks its project with a select (`getByLabel('Proyecto de KEY')`: the repos and «Abrir otro proyecto…»); «Empezar» waits for it; the first choice places its Jira project and component, said in a `status` line (`.task-told`).
 - Filters by project (`.task-only`): «Todas», one per project with tasks, «Sin proyecto n».
-- Not connected: «Conecta Jira» with «Abrir Ajustes».
+- Not connected: «Conecta Jira» in the empty block (below); with no open task, the block «No tienes tareas abiertas».
 - Snapshot `tasks-board` shows a fake board; `tasks-own` / `tasks-refine` open the new-task dialog.
 Selectors:
 - `[data-tour="tasks"]`, `[data-tour="new-task"]`

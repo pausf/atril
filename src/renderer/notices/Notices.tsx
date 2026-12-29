@@ -5,6 +5,7 @@ import { podTarget } from '../../preload/pods-i18n'
 import { ago } from '../flow/ActivityFeed'
 import { useLocale, useT } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
+import { Blank } from '../components/Blank'
 
 /** V14: the filter's order; only the kinds stored show. */
 const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot', 'leave', 'pod']
@@ -110,7 +111,19 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           {said}
         </p>
       )}
-      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.')}</div>}
+      {notices.items.length === 0 && (
+        <Blank
+          icon="notices"
+          title={t('What needs you, in one place')}
+          example={[
+            { title: t('Save the address for next time'), sub: t('The agent asks you a question'), tag: { text: label.agent, tone: 'k-agent' } },
+            { title: t('New filter by brand'), sub: `shop-web · ${t('2 new comments')}`, tag: { text: label.comment, tone: 'k-comment' } },
+            { title: t('Delivery date skips the holidays'), sub: `shop-web · ${t('The tests do not pass')}`, tag: { text: label.ci, tone: 'k-ci' } }
+          ]}
+        >
+          <p>{t('Here you will be told of agents that need you, reviews and comments on your MRs, CI failures, finished QA runs and the pods you watch when they go down.')}</p>
+        </Blank>
+      )}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
           const { tag, words, detail } = noticeWords(t, n, locale)
