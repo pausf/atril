@@ -128,5 +128,5 @@ export function createPodUsage({ run, now = Date.now }: { run: Runner; now?: () 
     return { containers, ...(wrong && { wrong }) }
   }
 
-  return { measure, ask }
+  return { measure, ask, seen: (cluster: string, ns: string, pod: string): ReadonlyMap<string, PodMeasure[]> => seen.get(key(cluster, ns, pod)) ?? new Map() }
 }

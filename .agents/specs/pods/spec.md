@@ -53,6 +53,18 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - I write a word and see the lines of every pod that have it, in order, with which pod said each.
 - If something could not be read, or there was more than fits, it says so.
 
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- Of what I watch, I am told that its memory will not last, that its disk is almost full, that its certificate ends in days or that its scheduled task did not run, before anybody notices.
+- Each is told once, and is marked as read when it is over.
+- What cannot be known is not told, and never as if it were well or wrong.
+
+### Two namespaces side by side (pods-compare, 29 dic 2026)
+
+- I choose two environments and see at a glance which services are not at the same version, and which are only in one.
+- Of one that is not, I open it and read the changes that are left to go up, each with its MR.
+- What I chose is there the next time.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -102,6 +114,18 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
 In: the pods there now of what a pod belongs to (`of`), with what their containers said before their last restart; errors grouped; search by text; an MCP tool.
 
 Out: logs of pods that are gone; following them live; searching several services at once; regular expressions; saving or exporting; asking Claude about a group; hiding what looks like a key, since the screen already shows a pod's lines as they are.
+
+### Before it falls (pods-ahead, 29 dic 2026)
+
+In: those four, for what is watched; the notice; opening it leads to the pod.
+
+Out: other limits to choose; notices of what is not watched; the disk that a pod uses outside its volumes; certificates that no Ingress names; hosts with a `*`; doing anything about it; asking Claude.
+
+### Two namespaces side by side (pods-compare, 29 dic 2026)
+
+In: two environments at a time; Deployments; versions; the changes between them; the same for another AI.
+
+Out: deploying or promoting; StatefulSets, and what is not a version (settings, variables, replicas); more than two at once; names that differ between environments (`api` and `api-test`).
 
 ## Constraints
 
@@ -160,6 +184,16 @@ Out: logs of pods that are gone; following them live; searching several services
 - Only `kubectl logs` and `get pods`, with the limits of the others; three at a time.
 - Nothing is kept on disk.
 - No Claude call.
+
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- Only reading (P1). No Secret is read: neither is the certificate taken from one.
+- Nothing asked at every round but what is asked already.
+
+### Two namespaces side by side (pods-compare, 29 dic 2026)
+
+- Only reading (P1), with nothing new asked: `get deployments`.
+- Git is only read, in the project that is on this Mac, with no `fetch`.
 
 ## Prior decisions
 
@@ -368,13 +402,59 @@ Out: logs of pods that are gone; following them live; searching several services
 - Q: and what a pod said before it restarted? → A: also, when one of its containers has restarted: that is usually where the error is (assumed)
 - Q: does it move by itself? → A: no: a text being read does not run away (assumed)
 
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- The memory is judged by its last hour, not by one reading: it goes up and down while it is well (assumed, 2026-12-27). Ceiling: one that fills in minutes falls first.
+- A timetable is read here, in its five fields and its `@daily` names, with no library (assumed, 2026-12-27). Ceiling: what is not understood (`L`, `W`, `#`) is not judged.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the certificate from its Secret | Secrets are never read |
+| cert-manager's `Certificate` | only of who uses it, and it says what it asked for, not what is served |
+| `df` inside the pod | `exec` runs things in the cluster |
+| a library for the timetable | sixty lines, and one thing less to keep |
+| a threshold for memory | many live at 90 % all their life; what matters is that it goes up |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: of which pods? → A: of what is watched, and of nothing else: what I marked is what I want to be told about (assumed)
+- Q: a switch of its own? → A: no: it goes with the watching, and its notices with those of a fall in Settings; fewer things to decide (assumed)
+- Q: how is a certificate read, with no Secret read? → A: as a browser does: by connecting to the address that the Ingress gives, and looking at the date of what it shows (assumed)
+- Q: how is a disk read? → A: from what the machine of the pod says of its volumes; it takes a permission that not everybody has, and without it nothing is said (assumed)
+- Q: how is it known that a task did not run? → A: by its own timetable, compared with when the cluster last started it (assumed)
+- Q: when is each told again? → A: only after it has been well (assumed)
+
+### Two namespaces side by side (pods-compare, 29 dic 2026)
+
+- Services are matched by name, and by namespace too when both sides are whole clusters (assumed, 2026-12-27). Ceiling: one named otherwise in each environment is said to be only in one.
+- The comparison is asked when chosen and with «Volver a mirar», never by itself (assumed, 2026-12-27).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| comparing with the previous ReplicaSets | it says what was deployed, not what is elsewhere |
+| asking what is left of every row at once | tens of git calls to read one or two |
+| a table of all the clusters | two is what one asks oneself before going up; more do not fit at 900 px |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: what is an environment? → A: a cluster, or a namespace of a cluster: both ways are common, and each side is chosen with the two (assumed)
+- Q: where? → A: in the «Pods» screen, with a button «Comparar» beside the cluster; it takes the place of the list until one goes back (assumed)
+- Q: what is compared? → A: the images of each Deployment, by name; what is the same folds into one line (assumed)
+- Q: where do the names of the namespaces come from? → A: from the same reading: the whole cluster is read, and the choice of a namespace is made on what came (assumed)
+- Q: what of what a person may not see? → A: it is said that it is not seen, never that it is not there (assumed)
+- Q: and what is left to go up? → A: the changes between the two versions, as «Qué cambió» finds them in the project's git (P55–P57), both ways: what is only here, and what is only there, which is a fix made in a hurry (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get deployments`, `get pods.metrics.k8s.io` or `logs`, each of the last six with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get deployments`, `get cronjobs`, `get ingresses`, `get services`, `get pods.metrics.k8s.io`, `get --raw` of the statistics of a machine or `logs`, each but the first three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -604,3 +684,45 @@ Out: logs of pods that are gone; following them live; searching several services
 - **P89** Through MCP, `search_logs` shall answer the same with only the last 200 lines, or the last 200 that have a text; what is missing first, then the groups, then the lines, so that if it is cut (MC5) it is by the lines; as the tools that look.
   Proof: src/main/mcp/tools.test.ts another AI searches the logs of a service
   Proof: src/main/podlogs.test.ts another AI gets the last ones that have a text
+
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- **P90** When the measures of a round have been kept (P65), main shall judge each container of what is watched, of its pods that are there and that has a limit of memory and measures that go back 30 minutes at least, by those of its last hour: it will not last when, cut in three parts of the same time, the averages of the parts go up, the last measure is at 60 % of its limit or more, and at the slower of two paces, that of the line that best fits them and that of its last 30 minutes, it gets to the limit in less than two hours. With a part of that hour unseen (the Mac was asleep) it cannot be said. It is over when all the containers that can be judged have been seen out of it for 15 minutes in a row, and while none can be judged (Atril has just opened, the pod is new) it stays as it was and those minutes begin again. No question is asked for the limits: they come with the pods of the round. Ceiling: one test holds a case per clause.
+  Proof: src/main/podahead.test.ts memory that will not last
+- **P91** When a watched CronJob should have started more than 10 minutes ago, by its timetable in its time zone (UTC without one), since it exists and after its last start, and has not, main shall say that it did not run and when it was last due; not while it is suspended, nor with one of it running that does not let another (`Forbid`), nor with a timetable that is not understood. Of what was due while it was suspended Atril knows only what it saw: seen suspended, only what is due after it was seen so counts. It is over when it starts. Asked every 5 minutes at most.
+  Proof: src/main/podahead.test.ts a task that did not run
+  Proof: src/main/podcron.test.ts when a task was due
+- **P92** Every 6 hours at most, main shall connect to port 443 of the hosts that the `tls` of the Ingresses that lead to a watched thing name, the first 20 of each namespace by name, with the name of the host and sending nothing else, and take the date its certificate ends, whether or not it is trusted: with less than 14 days left it shall say of which host and how many, or that it has ended. An Ingress leads to a thing when one of its rules names a Service whose selector the pods of the thing meet. It is over when it shows one with more, or no Ingress names it (with no pods it is not known). One that does not answer in 5 seconds is left as it was, whatever the rest say, and is asked again in an hour.
+  Proof: src/main/podahead.test.ts a certificate that ends
+  Proof: src/main/podcert.test.ts the date is read off what the host shows
+- **P93** Every 10 minutes at most, main shall read, of each machine with pods of what is watched, what it says of their volumes (`get --raw /api/v1/nodes/<name>/proxy/stats/summary`), and say of those with a claim that are at 90 % or more which one and how full; it is over below 85 %, or when its pods no longer have it (with no pods it is not known). Between the two it stays as it was, and so does what a machine that does not answer would say. A cluster that does not allow it shall not be asked again while Atril is open.
+  Proof: src/main/podahead.test.ts a disk almost full
+- **P94** Each of the four shall be told once with a notice `pod`: «{name} se quedará sin memoria» with in how long, «{name} no se ha ejecutado» with when it was due, «El certificado de {host} caduca» with in how many days, or «ha caducado», «{name} tiene el disco casi lleno» with which and how full; with its namespace and its cluster, and none more until it is over, not even after Atril opens again. When one is over, only its notice shall be marked as read; and that the thing is well again, or no longer stuck, shall not mark any of these (P20, P79). Telling one shall leave alone what is known of a fall (P40). What cannot be read shall leave it as it was; while the thing is down (P20) neither the memory nor the disk are told, and when it is no longer, what is still so is. Unlike a fall (P19), what is so in the first round is told: it is news. That none of this can be read shall not mark the cluster as failed, but for a session that has ended (P51).
+  Proof: src/main/podwatch.test.ts what is ahead is told once
+  Proof: src/main/notices.test.ts only what is over is read
+  Proof: src/main/notify.test.ts what is ahead says what and when
+- **P95** In the list of notices these shall say «Antes de caer», with the row of Settings and the filter of a fall (P30); pressing one shall open the thing, as that of a fall does (P29).
+  Proof: src/renderer/pods/podnotice.test.tsx what is ahead is said in the feed
+
+### Two namespaces side by side (pods-compare, 29 dic 2026)
+
+- **P96** When two environments are asked for, each a cluster and, if wanted, one of its namespaces, main shall read the Deployments of each cluster once (`--all-namespaces`; if that is not allowed, those of the namespace asked for, or of the context's own) and answer, of each side, its namespaces and whether it only sees one, and a row for every name in either: its namespace on each side and the images of its containers, those that start first included, and nothing else of it. Rows shall be matched by name and namespace when neither side has one chosen, and by name when one has; if the other side then has the name in several, each shall be a row. If a side cannot be read, then it shall answer its trouble and which side it was. Of a cluster not all of which may be seen, a side with no namespace chosen shall be the context's own, and nothing that was read for the other side.
+  Proof: src/main/podcompare.test.ts two environments side by side
+  Proof: src/main/podcompare.test.ts a side that cannot be read is said
+- **P97** Images shall be paired by the last part of their name, whatever their registry and their container, and be the same with the same tag, or with the same digest when both give one; a row shall be the same when all of its images are. Of an image that is not the same it shall say its version on each side: the tag, or the digest when the tags are equal or missing, and nothing on a side that does not have it.
+  Proof: src/main/podcompare.test.ts what counts as the same version
+- **P98** When what is left between two images is asked for, main shall find the one project whose git has both versions, as P55 does, and answer the changes that only the first has and those that only the second has, 20 at most of each and whether there are more, each with the address of its MR (P56); if no project has both, or more than one has, then it shall answer `nowhere`.
+  Proof: src/main/podchange.test.ts what is only in one of two versions
+- **P99** «Comparar», beside the cluster in «Pods», shall take the place of the list with two choices, «De» and «A», each of a cluster and of one of the namespaces that were read of it («Todos» at first), and a button that swaps them; «De» shall be at first the cluster that was being looked at. It shall ask when both clusters are chosen, when a choice changes, and with «Volver a mirar», always as a press (P51) and never by itself; with the two sides equal it shall ask for two different ones. «Volver» and Escape shall bring the list back with the focus on the button, and a notice that opens a pod shall close it too.
+  Proof: src/renderer/pods/compare.test.tsx two environments are chosen
+  Proof: src/renderer/pods/compare.test.tsx it is left with the focus in its place
+- **P103** The two choices shall be kept, on disk too, and be there the next time; a cluster that kubectl no longer has shall count as not chosen.
+  Proof: src/renderer/pods/compare.test.tsx the choices are there the next time
+  Proof: src/main/ui.test.ts the environments compared are kept
+- **P100** It shall list first the services that are not the same, with the version of each side in its column, then those that are only in one, with «No está», or «No se ve desde aquí» when the other side only sees one namespace, and the rest in one line that says how many are the same and opens on a press; if all are the same, then it shall say so. A side with no namespace chosen that only sees its own shall be said, once for each cluster, and one that cannot be read shall show its trouble as P7 and P46 do, always with «Volver a mirar» after signing in.
+  Proof: src/renderer/pods/compare.test.tsx what is not the same comes first
+  Proof: src/renderer/pods/compare.test.tsx a cluster that cannot be read says how to fix it
+- **P101** Where a service has one image that is not the same, on both sides and with different tags, pressing it shall unfold under it what is left to go up to «A», and apart what «A» has and «De» has not, each with a link to its MR; «Las dos llevan los mismos cambios» with neither; or that there is not one project of this Mac, and only one, with both versions. When what was pressed in it goes, the focus shall stay in it or on its service. The others shall not be pressed.
+  Proof: src/renderer/pods/compare.test.tsx what is left to go up
+- **P102** The door of the MCP shall offer both as tools that only look, `compare_environments` and `left_to_deploy`.
+  Proof: src/main/mcp/tools.test.ts another AI compares two environments

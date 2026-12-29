@@ -69,15 +69,15 @@ export const labels = (t: T): Record<NoticeKind, string> => ({
   leave: t('Another AI asks for permission')
 })
 
-function detailOf(t: T, { kind, detail, title, vars }: Notice): string | undefined {
-  if (kind === 'pod') return podNews(t, title, vars).body
+function detailOf(t: T, { kind, detail, title, vars }: Notice, lang: string): string | undefined {
+  if (kind === 'pod') return podNews(t, title, vars, lang).body
   if (!detail) return undefined
   if (kind === 'bot') return detail
   if (kind === 'auto') return detail.split('\n').join(' · ')
   return kind === 'ask' || kind === 'done' || kind === 'stuck' ? localiseActivity(detail, t) : undefined
 }
 /** What a notice says, on the Mac and on a phone. */
-export function noticeWords(t: T, n: Notice): { tag: string; words: string; detail: string | undefined } {
+export function noticeWords(t: T, n: Notice, lang: string): { tag: string; words: string; detail: string | undefined } {
   const kind = claudeFailed(n.detail) ? 'stopped' : n.vars?.['stuck'] ? 'stuck' : n.kind
-  return { tag: isPermission(n) ? t('Asks for permission') : labels(t)[kind], words: lineOf(t, n), detail: detailOf(t, n) }
+  return { tag: isPermission(n) ? t('Asks for permission') : n.vars?.['ahead'] ? t('Before it falls') : labels(t)[kind], words: lineOf(t, n), detail: detailOf(t, n, lang) }
 }

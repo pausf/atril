@@ -69,7 +69,7 @@ export function App() {
 }
 
 function Shell() {
-  const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setPodsCluster, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
+  const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setPodsCluster, setPodsCompare, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
   const states = useAgentStates()
   const [fresh, setFresh] = useState<string | null>(null)
   // The poll knows the new start: from here a «stopped» is a new one.
@@ -850,7 +850,7 @@ function Shell() {
               onTask={taskIn}
             />
           )}
-          {screen === 'pods' && <Pods asked={podAsked} notices={notices.items} kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} onTask={taskIn} />}
+          {screen === 'pods' && ui && <Pods asked={podAsked} notices={notices.items} kept={ui.podsCluster} compared={ui.podsCompare} onCompared={setPodsCompare} onCluster={setPodsCluster} onDown={setPodsDown} onTask={taskIn} />}
           {screen === 'bots' && (
             <Bots
               shown={botShown}
