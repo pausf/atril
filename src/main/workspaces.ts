@@ -8,7 +8,7 @@ import { quietly } from './flow/quiet'
 import { agentArgv, hasLessons, EFFORTS } from './agent'
 import { detectMode, effectiveMode, gitBroken, readRepos, repoHealth } from './repos'
 import { readState, StateError, stateBlock, stateProblem, statePath } from './state'
-import { run as defaultRun, type Runner, type RunResult } from './run'
+import { run as defaultRun, type Runner, type RunResult, reading } from './run'
 import { newest } from './transcript'
 import { trustFolder } from './trust'
 import { hasPane, hasSession, killSession, newSession, paneDead, sessionListed, sessionName } from './tmux'
@@ -124,16 +124,20 @@ export const workBase = (rec: Based, run: Runner = defaultRun): Promise<string> 
     : Promise.resolve(rec.baseCommit)
 
 /** W1493: where a work's code is, and what it is compared with. */
-export async function codeOf(id: string): Promise<{ path: string; base: string } | null> {
-  const ws = await flowWorkspace(id)
-  return ws ? { path: ws.path, base: await workBase(ws) } : null
+export async function codeOf(id: string, run: Runner = defaultRun): Promise<{ path: string; base: string } | null> {
+  const ws = await flowWorkspace(id, run)
+  return ws ? { path: ws.path, base: await workBase(ws, reading(run)) } : null
 }
 
 /** W312: the panel measures from the same base as the hook (W46). */
-export const panelBoxes = async (ws: Based, change: string | undefined, run: Runner = defaultRun): Promise<FlowBoxes> =>
-  boxRanges(ws.path, await workBase(ws, run), change, run)
-export const panelBoxDiff = async (ws: Based, change: string | undefined, index: number, file: string, run: Runner = defaultRun): Promise<string> =>
-  boxDiff(ws.path, await workBase(ws, run), change, index, file, run)
+export const panelBoxes = async (ws: Based, change: string | undefined, run: Runner = defaultRun): Promise<FlowBoxes> => {
+  const read = reading(run)
+  return boxRanges(ws.path, await workBase(ws, read), change, read)
+}
+export const panelBoxDiff = async (ws: Based, change: string | undefined, index: number, file: string, run: Runner = defaultRun): Promise<string> => {
+  const read = reading(run)
+  return boxDiff(ws.path, await workBase(ws, read), change, index, file, read)
+}
 
 /** W306, W307: marks these records merged; re-reads first so a record written meanwhile is kept. */
 async function setMerged(ids: Set<string>): Promise<void> {

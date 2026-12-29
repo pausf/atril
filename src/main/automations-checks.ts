@@ -5,7 +5,7 @@ import type { AgentState, ForgeId, MrLists, WorkspaceView } from '../preload/api
 import { getLang, t } from './lang'
 import { atrilHome } from './paths'
 import type { Repo } from './repos'
-import type { Runner } from './run'
+import { READ_LIMIT_MS, type Runner } from './run'
 
 /** A moment and not a length: what is found reads the same while nothing changes. */
 const day = (at: number): string => new Date(at).toLocaleDateString(getLang(), { day: 'numeric', month: 'long' })
@@ -94,7 +94,7 @@ export async function checkStuck(works: WorkspaceView[], d: { run: Runner; state
       if (s.state === 'stopped') out.found.push(t('{name} is stopped, with no sign since {when}', { name, when: moment(s.at) }))
     }
     // Its newest commit that no remote has.
-    const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'])
+    const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'], { timeoutMs: READ_LIMIT_MS })
     if (r.code !== 0) out.unread.push(t('the commits of {name}', { name }))
     else if (r.stdout && now - Number(r.stdout) * 1000 >= DAY) out.found.push(t('{name} has commits only on this Mac', { name }))
   }

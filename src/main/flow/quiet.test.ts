@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { run, type Runner } from '../run'
 import { cleanTmp, git, tmp } from '../test-helpers'
 import { boxRanges, forgetPlans } from './boxes'
-import { clock, closeQuiet, counts, openWatchers, version } from './quiet'
+import { clock, closeQuiet, counts, openWatchers, quietly, version } from './quiet'
 import { until } from '../../../test/wait'
 
 const realNow = clock.now
@@ -153,12 +153,22 @@ describe('quiet panel', () => {
   }
 
   it('watchers are bounded and close with their work', async () => {
-    const ws = Array.from({ length: 13 }, inPlace)
-    for (const w of ws.slice(0, 12)) await boxRanges(w.path, w.base, CHANGE, run)
-    expect(openWatchers().sort()).toEqual(ws.slice(0, 12).map((w) => w.path).sort())
+    let now = 1_000_000
+    clock.now = () => now
+    const ws = Array.from({ length: 41 }, inPlace)
+    // Arming is all these need of git.
+    const arms: Runner = async (_cmd, args) => ({ code: 0, stdout: `${args[1]}/.git\n`, stderr: '' })
+    const ask = (w: { path: string }) => quietly(w.path, 'k', arms, async () => 0)
+    for (const w of ws.slice(0, 40)) await ask(w)
+    expect(openWatchers().sort()).toEqual(ws.slice(0, 40).map((w) => w.path).sort())
+    // While all forty were asked in the last 30 s, one more gets none.
+    now += 29_999
+    await ask(ws[40]!)
+    expect(openWatchers()).not.toContain(ws[40]!.path)
     // Asking the first again makes the second the least recently asked.
-    await boxRanges(ws[0]!.path, ws[0]!.base, CHANGE, run)
-    await boxRanges(ws[12]!.path, ws[12]!.base, CHANGE, run)
+    await ask(ws[0]!)
+    now += 1
+    await ask(ws[40]!)
     expect(openWatchers().sort()).toEqual([ws[0], ...ws.slice(2)].map((w) => w!.path).sort())
 
     // Closing drops the watcher and its saved answer: the next read computes again.

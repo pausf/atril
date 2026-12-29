@@ -2,7 +2,8 @@ import { readFile, realpath, stat } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { WorkspaceRecord, WorkTree } from '../preload/api'
-import type { Runner } from './run'
+import { pool } from './forge/mrs'
+import { AT_ONCE, oneRound, reading, TooSlow, type Runner } from './run'
 import { checklistSource, parseBoxes } from './flow/checklist'
 import { changeFolders } from './flow/stage'
 import { atrilHome } from './paths'
@@ -90,45 +91,65 @@ async function shared(works: WorkspaceRecord[], repo: string, run: Runner): Prom
     })
 }
 
-/** W1693, W1694: the worktrees of each work, by its id. Nothing is kept from one reading to the next. */
-export async function treesOf(run: Runner): Promise<Record<string, WorkTree[]>> {
+type Trees = Record<string, WorkTree[]>
+
+/** W1693, W1694: the worktrees of each work, by its id. `last` serves only for a project that cannot be read in time (W1792). */
+export async function treesOf(run: Runner, last = new Map<string, Trees>()): Promise<Trees> {
+  const read = reading(run)
   const [works, repos] = await Promise.all([readRecordsOrNone(), readRepos()])
   const live = works.filter((w) => !w.merged)
   const out: Record<string, WorkTree[]> = {}
-  await Promise.all(
-    repos.map(async (repo) => {
-      const mine = live.filter((w) => w.repoId === repo.id)
-      if (!mine.length) return
-      const theirs = await shared(mine, repo.path, run)
-      if (!theirs.length) return
-      const { stdout } = await run('git', ['-C', repo.path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head).filter((h) => h !== '0'.repeat(h.length)))])
-      const dates = new Map(stdout.split('\n').map((l) => l.split(' ') as [string, string]))
-      for (const [work, tree] of theirs) {
-        const folder = basename(tree.path)
-        const [change, made, team] = await Promise.all([changeOf(tree.path, run).catch(() => undefined), stat(join(tree.path, '.git')).catch(() => undefined), readSubagents(work.session)])
-        // Taken away without git knowing, or while it was read.
-        if (!made) continue
-        // Whoever ended is forgotten in time, and who runs never is.
-        const ended = ofAgent(folder) && team !== null && !team.some((s) => madeFor(folder, s.id) && s.endedAt === undefined)
-        const { closed = 0, total = 0 } = change ?? {}
-        ;(out[work.id] ??= []).push({
-          path: tree.path,
-          name: change?.name ?? tree.branch ?? folder,
-          ...(total && { closed, total }),
-          finished: ended || (total > 0 && closed === total),
-          at: Math.max(Number(dates.get(tree.head) ?? 0), Math.floor(made.birthtimeMs / 1000))
-        })
-      }
+  for (const id of last.keys()) if (!repos.some((r) => r.id === id) || !live.some((w) => w.repoId === id)) last.delete(id)
+  await pool(repos, AT_ONCE, async (repo) => {
+    const mine = live.filter((w) => w.repoId === repo.id)
+    if (!mine.length) return
+    try {
+      const found = await ofRepo(mine, repo.path, read)
+      last.set(repo.id, found)
+      Object.assign(out, found)
+    } catch (err) {
+      if (!(err instanceof TooSlow)) throw err
+      for (const { id } of mine) if (last.get(repo.id)?.[id]) out[id] = last.get(repo.id)![id]!
+    }
+  })
+  return out
+}
+
+async function ofRepo(mine: WorkspaceRecord[], path: string, run: Runner): Promise<Trees> {
+  const out: Trees = {}
+  const theirs = await shared(mine, path, run)
+  if (!theirs.length) return out
+  const { stdout } = await run('git', ['-C', path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head).filter((h) => h !== '0'.repeat(h.length)))])
+  const dates = new Map(stdout.split('\n').map((l) => l.split(' ') as [string, string]))
+  for (const [work, tree] of theirs) {
+    const folder = basename(tree.path)
+    const [change, made, team] = await Promise.all([changeOf(tree.path, run).catch((err: unknown) => {
+      if (err instanceof TooSlow) throw err
+      return undefined
+    }), stat(join(tree.path, '.git')).catch(() => undefined), readSubagents(work.session)])
+    // Taken away without git knowing, or while it was read.
+    if (!made) continue
+    // Whoever ended is forgotten in time, and who runs never is.
+    const ended = ofAgent(folder) && team !== null && !team.some((s) => madeFor(folder, s.id) && s.endedAt === undefined)
+    const { closed = 0, total = 0 } = change ?? {}
+    ;(out[work.id] ??= []).push({
+      path: tree.path,
+      name: change?.name ?? tree.branch ?? folder,
+      ...(total && { closed, total }),
+      finished: ended || (total > 0 && closed === total),
+      at: Math.max(Number(dates.get(tree.head) ?? 0), Math.floor(made.birthtimeMs / 1000))
     })
-  )
+  }
   return out
 }
 
 export function serveTrees(ipc: Pick<IpcMain, 'handle'>, run: Runner, show: (path: string) => void): void {
-  ipc.handle('atril:ws:trees', () => treesOf(run))
+  const last = new Map<string, Trees>()
+  const look = oneRound(() => treesOf(run, last))
+  ipc.handle('atril:ws:trees', look)
   // W1698: never a path because the window says so.
   ipc.handle('atril:ws:tree-reveal', async (_e, id: unknown, path: unknown) => {
-    const tree = (await treesOf(run))[String(id)]?.find((w) => w.path === path)
+    const tree = (await look())[String(id)]?.find((w) => w.path === path)
     if (tree) show(tree.path)
     return !!tree
   })

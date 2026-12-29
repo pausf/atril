@@ -87,6 +87,24 @@ describe('new tests', () => {
     expect((css.match(/\n\s+--bad:/g) ?? []).length).toBe(14)
   })
 
+  it('a read that fails keeps what was shown and is asked again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = await boot(stage('build'), FILES)
+    await screen.findByRole('region', { name: 'Pruebas nuevas' })
+    const boxes = api.flowApi.boxes as unknown as ReturnType<typeof vi.fn>
+    const tests = api.flowApi.tests as unknown as ReturnType<typeof vi.fn>
+    tests.mockRejectedValue(new Error('too slow'))
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(tests.mock.calls.length).toBeGreaterThan(1)
+    expect(within(screen.getByRole('region', { name: 'Pruebas nuevas' })).getAllByRole('listitem')).toHaveLength(4)
+
+    boxes.mockRejectedValue(new Error('too slow'))
+    const before = boxes.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(boxes.mock.calls.length).toBeGreaterThanOrEqual(before + 3)
+    expect(screen.getByRole('list', { name: /casillas/i }).textContent).toContain('the main part')
+  })
+
   it('there is no section without files, outside the flow or before construir', async () => {
     await boot(stage('build'), { files: [] })
     await screen.findByRole('list', { name: /casillas/i })

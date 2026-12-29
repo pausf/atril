@@ -42,7 +42,8 @@ export function BigCode({ workspaceId, box, tick, start, onClose }: Props) {
     if (!file) return
     const key = `${workspaceId}\0${box.index}\0${file}`
     asked.current = key
-    void window.atril.flow.boxDiff(workspaceId, box.index, file).then((text) => asked.current === key && setShown({ file, text }))
+    // One that failed keeps what is shown; the next boxes answer asks again.
+    void window.atril.flow.boxDiff(workspaceId, box.index, file).then((text) => asked.current === key && setShown({ file, text }), () => undefined)
   }, [workspaceId, box.index, file, version])
 
   const diff = shown && shown.file === file ? shown.text : null

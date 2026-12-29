@@ -5,7 +5,7 @@ import type { CodeChange, WorkFile } from '../preload/api'
 import { listChanges } from './flow/changes'
 import { quietly } from './flow/quiet'
 import { parseDiff } from './forge/page'
-import type { Runner } from './run'
+import { reading, type Runner } from './run'
 
 const MAX = 1024 * 1024
 /** Whatever the person's git is told to do with a diff, this one is plain text of one shape. */
@@ -74,7 +74,7 @@ export function serveCode(ipc: Pick<IpcMain, 'handle'>, find: (id: string) => Pr
       const work = typeof id === 'string' ? await find(id) : null
       return work ? act(work, typeof file === 'string' ? file : '') : none
     })
-  on<CodeChange[]>('list', [], (work) => workCode(work, run))
+  on<CodeChange[]>('list', [], (work) => workCode(work, reading(run)))
   on<WorkFile | null>('file', null, (work, file) => workFile(work, file, run))
   on('edit', false, (work, file) => editFile(work, file, run))
 }

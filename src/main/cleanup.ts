@@ -3,7 +3,7 @@ import { lstat, readdir, readlink } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import type { Kept, RemoveResult, WorkspaceView } from '../preload/api'
 import { BUILD_DIRS, readRepos } from './repos'
-import { run as defaultRun, type Runner } from './run'
+import { reading, run as defaultRun, TooSlow, type Runner } from './run'
 import { agentState } from './status'
 import { defaultRef, listWorkspaces, lockWorks, removeWorkspace, changeRecords, without } from './workspaces'
 
@@ -84,7 +84,15 @@ export async function sweepMerged(close: (id: string) => Promise<RemoveResult>, 
     const repo = repos.find((r) => r.id === ws.repoId)
     if (!repo) continue
     if (!refs.has(repo.id)) refs.set(repo.id, defaultRef(repo.path, run).then((d) => d?.ref ?? null))
-    const kept = await keepReason(ws, repo.path, await refs.get(repo.id)!, run)
+    const ref = await refs.get(repo.id)!
+    let kept: Kept | null
+    try {
+      kept = await keepReason(ws, repo.path, ref, reading(run))
+    } catch (err) {
+      // W1795: nothing is said of it; the next sweep asks again.
+      if (err instanceof TooSlow) continue
+      throw err
+    }
     if (kept) {
       marks.set(ws.id, kept)
       continue
