@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { clusters, itemsIn, podDetail, podOf, pods, servePods, troubleOf } from './pods'
 import { createPodAhead } from './podahead'
+import { compareSides } from './podcompare'
 import { createPodChange } from './podchange'
 import { rollouts } from './podrollout'
 import { createPodUsage } from './podusage'
@@ -42,6 +43,7 @@ it('kubectl is only ever asked', async () => {
   await createPodChange({ run, gitlab: async () => undefined }).change('shop', 'pay', 'Deployment/api', { flag: '--force' })
   await createPodUsage({ run }).ask('shop', 'pay', 'api-1')
   await rollouts('shop', run)
+  await compareSides({ cluster: 'shop' }, { cluster: 'shop', ns: 'pay' }, true, run)
   const item = { metadata: { name: 'api-1', namespace: 'pay', creationTimestamp: '', labels: { app: 'api' } }, spec: { nodeName: 'n1', volumes: [{ name: 'd', persistentVolumeClaim: { claimName: 'data' } }] } }
   await createPodAhead({ run, seen: () => new Map(), ends: async () => undefined }).look('shop', 'pay', [{ of: 'CronJob/x', pods: [item], told: [] }])
   expect(run.mock.calls.every(([cmd, , opts]) => cmd === 'kubectl' && opts?.timeoutMs === 20_000)).toBe(true)

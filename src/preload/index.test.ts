@@ -55,3 +55,8 @@ it('reading the lines of a service again is a press', async () => {
   await atril().pods.logs('shop', 'pay', 'Deployment/api', 60)
   expect(invoke.mock.lastCall).toEqual(['atril:pods:logs', 'shop', 'pay', 'Deployment/api', 60, undefined, true])
 })
+
+it('comparing two environments is a press', async () => {
+  await atril().pods.compare({ cluster: 'test' }, { cluster: 'live', ns: 'pay' })
+  expect(invoke.mock.lastCall).toEqual(['atril:pods:compare', { cluster: 'test' }, { cluster: 'live', ns: 'pay' }, true])
+})

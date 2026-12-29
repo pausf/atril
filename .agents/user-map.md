@@ -141,6 +141,8 @@ Selectors:
 
 Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
 
+«Comparar» (in the header) takes the place of the list (`.pods-compare`): «De» and «A», each a cluster and a namespace, «Intercambiar», «Volver a mirar»; a table with what is not the same first, a press on a service unfolds «Falta por subir a …» and «Solo está en …». «Volver» or Escape.
+
 - Header: «Clúster» select, only with more than one context. Reads with the person's `kubectl` every 10 s while in sight; writes nothing.
 - Session ended: «Iniciar sesión» opens the Terminal with the sign-in of its provider; the pods come back by themselves, or with «Volver a comprobar» for one that may open the browser.
 - One region per namespace (its name), those with something down first; rows `button.pod.<state>`; `.pods-rest` («n bien · n terminados») unfolds the rest.

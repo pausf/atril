@@ -61,9 +61,10 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
       followed.push(line)
       await follow
       if ('fails' in deploys) return { code: 1, stdout: '', stderr: deploys['fails'] }
-      const from = `${/--context=(\S+)/.exec(line)![1]}/${/--namespace=(\S+)/.exec(line)![1]}/`
+      const ns = /--namespace=(\S+)/.exec(line)?.[1]
+      const from = `${/--context=(\S+)/.exec(line)![1]}/${ns ? `${ns}/` : ''}`
       const items = Object.entries(deploys).filter(([k]) => k.startsWith(from)).map(([k, how]) => ({
-        metadata: { name: k.slice(from.length), namespace: from.split('/')[1] },
+        metadata: { name: k.split('/')[2], namespace: k.split('/')[1] },
         status: { conditions: [{ type: 'Progressing', status: how === 'stuck' ? 'False' : 'True', reason: { stuck: 'ProgressDeadlineExceeded', going: 'ReplicaSetUpdated', done: 'NewReplicaSetAvailable' }[how], lastUpdateTime: '2026-12-26T10:00:00Z' }] }
       }))
       return { code: 0, stdout: JSON.stringify({ items }), stderr: '' }
@@ -77,7 +78,8 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
       const said = claudeSays()
       return { code: said ? 0 : 1, stdout: JSON.stringify({ structured_output: said }), stderr: '' }
     }
-    if (line.startsWith('logs')) return { code: 0, stdout: 'DB_POOL_MAX is required', stderr: '' }
+    // With `--prefix`, as the search of all the pods of a service asks them.
+    if (line.startsWith('logs')) return { code: 0, stdout: `${args.includes('--prefix') ? '[pod/api-1/app] 2026-12-26T10:00:00Z ' : ''}DB_POOL_MAX is required`, stderr: '' }
     if (line.startsWith('get events')) return { code: 0, stdout: '{"items":[]}', stderr: '' }
     if (line === 'config current-context') return { code: 0, stdout: 'shop\n', stderr: '' }
     if (line === 'config get-contexts -o name') return { code: 0, stdout: 'shop\nother\n', stderr: '' }
@@ -757,4 +759,17 @@ it('a fall says it louder', async () => {
   s.pods['shop/pay'] = [full('well')]
   await s.rounds(2)
   expect([s.told, s.over]).toEqual([[{ ...API, ahead: 'memory', minutes: expect.any(Number) }], [API]])
+})
+
+it('the window is given what it asks of a cluster', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
+  s.deploys[AT] = 'stuck'
+  s.deploys['other/pay/web'] = 'stuck'
+  expect(await s.handlers['atril:pods:rollouts']!(null, 'shop')).toMatchObject([{ ns: 'pay', name: 'api', state: 'stuck' }])
+  const logs = (find: string) => s.handlers['atril:pods:logs']!(null, 'shop', 'pay', 'Deployment/api', 60, find, true)
+  expect(await logs('')).toMatchObject({ pods: 1, read: 1, lines: [{ text: 'DB_POOL_MAX is required' }] })
+  expect(await logs('nowhere in it')).toMatchObject({ lines: [] })
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', 'api-1')).toEqual(WHY)
+  expect(s.claude).toEqual(['api-1'])
+  s.stop()
 })
