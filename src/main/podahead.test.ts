@@ -84,6 +84,8 @@ it('memory that will not last', async () => {
   expect(await mine(pod('a', holds('1k')), pod('b', holds('1k')))).toEqual([{ of: 'Deployment/api', id: 'memory', news: { ahead: 'memory', minutes: 50 } }])
   expect(await mine(pod('b', holds()), pod('a', { spec: { initContainers: holds('1k').spec.containers } }))).toEqual([expect.objectContaining({ news: { ahead: 'memory', minutes: 100 } })])
   expect(await mine(pod('b', holds()), pod('b'))).toEqual([])
+  // Nor for a container that says nothing of what it may use.
+  expect(await mine(pod('b', { spec: { containers: [{ name: 'app' }] } }), pod('b', { spec: { containers: [{ name: 'app', resources: {} }] } }))).toEqual([])
   // Over when it has been out of it for 15 minutes in a row; unknown is not out of it.
   const flat = () => s.seen.set('a', line(60, () => 800).map(([at, c, m]) => [at + s.now - NOW, c, m]))
   flat()
