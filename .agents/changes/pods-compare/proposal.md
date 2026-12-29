@@ -118,7 +118,8 @@ None.
 
 ## Checklist
 
-- [ ] two environments side by side, and what is left to go up between them · Closes: P96, P97, P98, P99, P100, P101, P102, P103
+- [x] two environments side by side, and what is left to go up between them · Closes: P96, P97, P98, P99, P100, P101, P102, P103
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), podchange.ts 98.6% (70/71), podcompare.ts 99.1% (222/224), podwatch.ts 100.0% (7/7), ui.ts 100.0% (26/26), App.tsx 100.0% (8/8), Changed.tsx 100.0% (25/25), Compare.tsx 97.8% (309/316), Pods.tsx 100.0% (20/20), ui.tsx 100.0% (2/2); survivors justified in the allowlist
 
 ## Review findings
 
