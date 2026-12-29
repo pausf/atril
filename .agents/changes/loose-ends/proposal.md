@@ -1,7 +1,7 @@
 # loose-ends
 
 Tracker: none
-Targets: notices, mr, mobile, workspaces
+Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
 ## The ask, verbatim
@@ -47,24 +47,12 @@ A notice leads where it says, a person reading keeps their place, and no button 
 
 ## Verification criteria
 
-- **V6** (amended) Opening a notice shall mark it read and: for `review`, `comment`, `ci`, `cipass`, `following` and `opened`, open its MR page (M43) when the MR is in the latest listing (held app-wide, M9), say «Esta MR ya no está en la lista» when a listing that no forge failed in does not have it, and otherwise go to the MR screen, that opens the page once it is listed (M108); for `merged`, `closed` and `gone`, open the MR in its forge; for `ask`, `done`, `idle`, `stopped`, `qa`, `radar` and the stored legacy `agent`, open its workspace (for `qa`, its QA screen; for `radar`, the first of the two), or say «Ese trabajo ya no está» when it is gone; for `quota`, open nothing beyond marking it read.
-  Proof: src/renderer/notices/notices.test.ts a notice opens what it is about
-  Proof: src/renderer/notices/notices.test.ts merged, closed and gone open the forge
-  Proof: src/renderer/notices/notices.test.ts a notice clicked before the lists waits for them
-- **M108** While the MR screen is asked to open an MR, it shall say that the lists are loading until they come and then open it; when they come from every forge without it, «This MR is no longer in the list»; when a forge failed, that forge's problem and nothing about the MR being gone; and when the lists cannot be read at all, that they could not, with «Check again».
-  Proof: src/renderer/notices/notices.test.ts a notice clicked before the lists waits for them
-- **PH73** While the person reads further than 80 px from the end of a conversation, what arrives shall leave their place where it was; at the end, it shall scroll into view; and «Earlier messages» shall keep what was on screen where it was.
-  Proof: src/renderer/phone/phone.test.tsx what is seen of a conversation is what it says
 - **W1686** (amended) The card of such a wait shall head with W1684's text in the person's language, with «Iniciar sesión» for `login`, which opens the Terminal, and says why when it does not open, and «Sigue» for the others, except as W1780 says; in a row of the sidebar it says it in one short line.
   Proof: src/renderer/components/agentcard.test.tsx a card says that Claude failed and what to do
 - **W1780** While a wait of a `limit` has a time the plan refills at that is yet to come, the card shall not offer «Sigue» and shall say when it can go on, as W1677 does; once that time passes it shall offer it, with no new reading.
   Proof: src/renderer/components/agentcard.test.tsx a limit offers to go on only once the plan refills
 - **W1781** For a wait of a `limit`, main shall give as `until` the time of the last `limit` of the work's conversation, and none when it has no such time.
   Proof: src/main/stop.test.ts a limit says when the plan refills
-- **PH68** (amended) While a wait has one of W1684's `why`, the phone shall say W1684's words, with «Go on», or for `login` that it is signed in from Atril, on the Mac; and in a conversation that ends with that event (PH67) only the event's card shall say it. While W1780 holds, it shall have no «Go on», and say instead W1677's words with when it refills.
-  Proof: src/renderer/phone/phone.test.tsx what happened in a conversation is said on the phone
-  Proof: src/renderer/phone/phone.test.tsx a work stopped by the limit is not told to go on
-  Proof: src/main/phone/ops.test.ts a work stopped by the limit says until when
 - **W1733** (amended) Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that what is started goes on alone and asks before it pushes, opens a request or merges: «Lo que empieces sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line or a tooltip, or the tour's own sentence; the «Automático» card, whose title names it, keeps «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar».
   Proof: src/renderer/phone/more.test.tsx a task is asked for over what was on screen
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
