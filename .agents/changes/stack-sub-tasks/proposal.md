@@ -151,8 +151,10 @@ None.
 
 ## Checklist
 
-- [ ] a split keeps its order, writes it in Jira, and a sub-task starts on the one below · Closes: I20, I21, I38, I54, I55, I56, I57, I58, W766, W300, W301, W306, W1760, W1761, W1763, W1764
-- [ ] the app says what each work sits on and offers the next one · Closes: I59, W1762, W1766
+- [x] a split keeps its order, writes it in Jira, and a sub-task starts on the one below · Closes: I20, I21, I38, I54, I55, I56, I57, I58, W766, W300, W301, W306, W1760, W1761, W1763, W1764
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: stage.ts 100.0% (37/37), watch.ts 100.0% (6/6), history.ts 100.0% (6/6), split.ts 100.0% (110/110), stack.ts 99.0% (287/290), start.ts 100.0% (68/68), tools.ts 100.0% (0/0), status.ts 100.0% (3/3), stop.ts 100.0% (2/2), workspaces.ts 97.8% (87/89), App.tsx 98.0% (48/49), Workspace.tsx 100.0% (15/15), SplitDialog.tsx 100.0% (47/47), StartDialog.tsx 100.0% (40/40), TaskRow.tsx 100.0% (21/21); survivors justified in the allowlist
+- [x] the app says what each work sits on and offers the next one · Closes: I59, W1762, W1766
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: stage.ts 100.0% (37/37), watch.ts 100.0% (6/6), history.ts 100.0% (6/6), split.ts 100.0% (110/110), stack.ts 99.0% (287/290), start.ts 100.0% (68/68), tools.ts 100.0% (0/0), status.ts 100.0% (3/3), stop.ts 100.0% (2/2), workspaces.ts 97.8% (87/89), App.tsx 98.0% (48/49), Workspace.tsx 100.0% (15/15), SplitDialog.tsx 100.0% (47/47), StartDialog.tsx 100.0% (40/40), TaskRow.tsx 100.0% (21/21); survivors justified in the allowlist
 
 ## Review findings
 
