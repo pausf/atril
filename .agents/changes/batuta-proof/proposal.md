@@ -57,7 +57,7 @@ In: the cards and the columns of Batuta on the Mac. Out: clashes and the order t
 ## Verification criteria
 
 - **W1803** (amended) Batuta shall show one column for each project with a work not merged, in the sidebar's order (W1452), headed by the project's name, and in it its works in order; the sidebar shall not be beside it. Columns shall share the width and never be narrower than 220 px, or 150 px for one with no work in `needs-you`: past that they scroll sideways inside the section. Ceiling: the test reads the widths in `styles.css`; the photos at 900 px show the scroll.
-  Proof: src/renderer/batuta/batuta.test.tsx one column for each project with work in progress
+  Proof: src/renderer/batuta/batuta.test.tsx every project with work in progress has its column
 - **W1819** While a work on Batuta has changed files (W1493), it shall show a button with the lines added and removed in all of them, «+{added} −{removed}», named «See its changes: {n} files, {added} lines added and {removed} removed» for a screen reader; it shall follow the changes as the panel does (W1496). With none, or before the first answer, there shall be no button; when a later reading is refused, the last count shall stay. Ceiling: one test holds a case per clause; a git that fails answers with no files, as the panel has it (W1493).
   Proof: src/renderer/batuta/batuta-proof.test.tsx a work says how much code it has changed
 - **W1820** When that button is pressed, Atril shall open the work in Work as its name does (W1804), with the «Code» tab of its right panel open (W1496), on the file that panel chooses (W1497).

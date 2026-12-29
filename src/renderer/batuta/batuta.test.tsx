@@ -93,7 +93,7 @@ it('atril opens on it', async () => {
   await waitFor(() => expect(current()).toBe('Trabajo'))
 })
 
-it('one column for each project with work in progress', async () => {
+it('every project with work in progress has its column', async () => {
   open({ workspaces: [work('b', 'Rates', { repoId: 'api' }), work('a', 'Prices'), work('c', 'Guide'), work('d', 'Old', { merged: true })], states: { c: 'needs-you' } } as Options)
   const s = await section()
   expect(within(s).getByRole('heading', { level: 1 }).textContent).toBe('Batuta')
@@ -110,6 +110,9 @@ it('one column for each project with work in progress', async () => {
   expect(css).toMatch(/\.bt-cols \{[^}]*position: relative;[^}]*display: flex;[^}]*overflow-x: auto;/)
   expect(css).toMatch(/\.bt-col \{[^}]*flex: 1 1 0;[^}]*min-width: 220px;/)
   expect(css).toMatch(/\.bt-col\.calm \{\s*min-width: 150px;\s*\}/)
+  // There the time of a subagent goes under its name, which keeps its room.
+  expect(css).toMatch(/\n\.bt-who \{[^}]*flex-wrap: wrap;/)
+  expect(css).toMatch(/\n\.bt-who b \{[^}]*flex: 1 1 auto;[^}]*max-width: calc\(100% - 19px\);/)
 })
 
 it('a work says what it is doing and opens', async () => {

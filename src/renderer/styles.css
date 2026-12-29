@@ -13888,13 +13888,16 @@ p.ch-ev :is(span, code) {
 }
 .bt-who {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   font-size: 12.5px;
 }
 .bt-who b {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  /* Beside its icon; in a narrow column the time goes under it, instead of leaving it no room. */
+  max-width: calc(100% - 19px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

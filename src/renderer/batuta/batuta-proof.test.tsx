@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, CodeChange, FlowDocs, FlowStage, ReviewPoint, WorkReview, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
@@ -89,6 +90,8 @@ it('before code the card says the plan', async () => {
   const plan = await waitFor(() => a.querySelector<HTMLElement>('.bt-plan') ?? Promise.reject(new Error('no plan')))
   expect([...plan.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Hará A mail goes to ops.', 'No hará the phone.', '2 cosas que comprobar · 1 parte'])
   expect([...plan.querySelectorAll('p[title]')].map((p) => p.getAttribute('title'))).toEqual(['A mail goes to ops.', 'the phone.'])
+  expect(plan.querySelectorAll('p.bt-two')).toHaveLength(2)
+  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.bt-two span \{[^}]*overflow: hidden;[^}]*-webkit-line-clamp: 2;/)
   // Between the step and the question.
   expect(plan.nextElementSibling!.getAttribute('role')).toBe('group')
   // Another question has no plan, and with no document there is nothing.
