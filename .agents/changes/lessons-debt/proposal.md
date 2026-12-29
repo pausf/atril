@@ -82,9 +82,12 @@ Out: a new screen or colour, filtering or ordering by it, running `--check`, cou
 
 ## Checklist
 
-- [ ] W1719 W1720 W1721 W1722 `readLessons` asks the CLI, tests first
-- [ ] W1723 W1724 the line and the mark, with Spanish
-- [ ] W1725 the MCP description
+- [x] W1719 W1720 W1721 W1722 `readLessons` asks the CLI, tests first
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: libretto.ts 96.1% (73/76), tools.ts 100.0% (0/0), Libretto.tsx 100.0% (22/22); survivors justified in the allowlist
+- [x] W1723 W1724 the line and the mark, with Spanish
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: libretto.ts 96.1% (73/76), tools.ts 100.0% (0/0), Libretto.tsx 100.0% (22/22); survivors justified in the allowlist
+- [x] W1725 the MCP description
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: libretto.ts 96.1% (73/76), tools.ts 100.0% (0/0), Libretto.tsx 100.0% (22/22); survivors justified in the allowlist
 
 ## Review findings
 
