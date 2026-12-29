@@ -3603,3 +3603,9 @@ Class: blocker · sometimes · sticks
 
 Changing a default widens every gap that the old default hid: Automatic never asked before a merge and answered release questions by itself, and nobody minded while it was a choice. Look at what the mode did not ask before making it everybody's.
 Check: src/main/agent.test.ts «the hook asks before an automatic merge»
+
+## 2026-12-29 · lessons-debt · 6→7
+Class: blocker · sometimes · sticks
+
+GitHub went red where the Mac never did: on Linux a pane just born is still in the folder of tmux's server for a moment, and a test looked at once. What another program does on its own time is waited for.
+Check: src/main/rules.test.ts «the folder of a pane is waited for»

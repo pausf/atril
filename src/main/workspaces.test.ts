@@ -643,7 +643,7 @@ describe('workspaces', () => {
     const gits = calls.filter((c) => c[0] === 'git').map((c) => c.slice(c[1] === '-C' ? 3 : 1).join(' '))
     expect(gits.filter((g) => !READ_ONLY.some((ok) => g.startsWith(ok)))).toEqual([])
     expect(state()).toEqual(before)
-    expect(tmuxOut(sock, 'display-message', '-p', '-t', r.workspace.session, '#{pane_current_path}').trim()).toBe(repo)
+    await until(() => tmuxOut(sock, 'display-message', '-p', '-t', r.workspace.session, '#{pane_current_path}').trim(), (v) => v === repo)
 
     // W7 counts in-place workspaces only: a review session in an in-place repo leaves room for one.
     rmSync(join(repo, 'wip.txt'))
@@ -726,7 +726,6 @@ describe('workspaces', () => {
       expect(flag(fresh, '--model')).toBe('sonnet')
       expect(flag(fresh, '--effort')).toBe('low')
       expect(plain.workspace).toMatchObject({ id, session, path, alive: true, effort: 'low' })
-      // On Linux a pane just born is still in the server's folder for a moment.
       await until(() => tmuxOut(sock, 'display-message', '-p', '-t', `=${session}:`, '#{pane_id} #{pane_current_path}').trim(), (v) => v === `${plain.workspace.paneId} ${path}`)
       expect((await readRecords())[0]!.paneId).toBe(plain.workspace.paneId)
       // W141: each start stamps openedAt, stored and answered.
