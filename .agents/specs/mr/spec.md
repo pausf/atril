@@ -1304,3 +1304,14 @@ In: the comments of threads and the general ones, on GitHub and GitLab. Out: the
   Proof: src/renderer/mr/reactions.test.tsx a comment is answered with a reaction
   Proof: src/renderer/mr/reactions.test.tsx a comment sends one reaction at a time, whatever the tab
   Proof: src/renderer/mr/reactions.test.tsx the button that waits is seen with the pointer or the focus in the comment
+
+### Small faults (small-things, 29 dic 2026)
+
+- **M107** When an MR's page is opened, from a notice, a card, the palette, its row or J/K, the keyboard focus shall be on its heading, unless it is in a dialog or a text field in sight.
+  Proof: src/renderer/mr/openmr.test.ts an opened mr takes the focus
+  Proof: src/renderer/mr/openmr.test.ts an opened mr leaves the focus of whoever types or has a dialog open
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+- **M108** While the MR screen is asked to open an MR, it shall say that the lists are loading until they come and then open it; when they come from every forge without it, «This MR is no longer in the list»; when a forge failed, that forge's problem and nothing about the MR being gone; and when the lists cannot be read at all, that they could not, with «Check again».
+  Proof: src/renderer/notices/notices.test.ts a notice clicked before the lists waits for them

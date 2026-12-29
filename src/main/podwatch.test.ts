@@ -7,12 +7,19 @@ import type { Runner, RunResult } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 
 let home: string
+/** What each watch of a test still has in hand. */
+const ends: (() => Promise<void>)[] = []
 beforeEach(() => {
   vi.useFakeTimers()
   home = tmp()
   process.env['ATRIL_HOME'] = home
 })
-afterEach(() => {
+/** Before a folder goes: a round still in hand would write into the next test's. */
+const finish = async (): Promise<void> => {
+  for (const end of ends.splice(0)) await end()
+}
+afterEach(async () => {
+  await finish()
   vi.useRealTimers()
   delete process.env['ATRIL_HOME']
   cleanTmp()
@@ -100,6 +107,15 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   const handlers: Record<string, (e: unknown, ...a: unknown[]) => unknown> = {}
   const begin = () => startPodWatch({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, { run, tell: async (n) => (told.push(n), muted ? [] : [{ id: `n${told.length}` }]), explain: async (...a) => explained.push(a), over: async (o) => over.push(o), changed })
   let watch = begin()
+  const watches = [watch]
+  const releases: (() => void)[] = []
+  ends.push(async () => {
+    for (const release of releases) release()
+    for (const w of watches) {
+      w.stop()
+      await w.settled()
+    }
+  })
   return {
     pods,
     asked,
@@ -121,6 +137,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     holdClaude: () => {
       let go = (): void => undefined
       held = new Promise((r) => (go = r))
+      releases.push(() => go())
       return () => ((held = undefined), go())
     },
     explained,
@@ -136,19 +153,22 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     holdFollow: () => {
       let go = (): void => undefined
       follow = new Promise((r) => (go = r))
+      releases.push(() => go())
       return () => ((follow = undefined), go())
     },
     hold: () => {
       let go = (): void => undefined
       slow = new Promise((r) => (go = r))
+      releases.push(() => go())
       return () => ((slow = undefined), go())
     },
     /** Atril opens again. */
     again: (): void => {
       watch.stop()
-      watch = begin()
+      watches.push((watch = begin()))
     },
-    stop: () => watch.stop()
+    stop: () => watch.stop(),
+    idle: () => watch.idle()
   }
 }
 
@@ -569,6 +589,8 @@ it('each thing ahead by its own id', async () => {
   await vi.advanceTimersByTimeAsync(30_000)
   // What is down says memory and disk already, and a host may be called like them.
   await vi.waitFor(() => expect(told).toEqual([expect.objectContaining({ ahead: 'cert memory.example.com' }), expect.objectContaining({ ahead: 'cert disk.example.com' })]))
+  // The round is over once it is written: a tick before that is skipped.
+  await vi.waitFor(() => expect(kept()).toMatchObject({ things: [{ ahead: ['cert memory.example.com', 'cert disk.example.com'] }] }))
   signs = [{ of: WEB_HERE.of, id: 'cert memory.example.com' }]
   await vi.advanceTimersByTimeAsync(30_000)
   await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...WEB_HERE, down: true, ahead: ['cert disk.example.com'] }], deaf: [] }))
@@ -772,4 +794,20 @@ it('the window is given what it asks of a cluster', async () => {
   expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', 'api-1')).toEqual(WHY)
   expect(s.claude).toEqual(['api-1'])
   s.stop()
+})
+
+it('nothing of the test before writes into this folder', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
+  await s.watch(API)
+  // An answer of kubectl that is still on its way when its test ends.
+  const go = s.hold()
+  await vi.advanceTimersByTimeAsync(30_000)
+  // As that test ends and the next one begins.
+  await finish()
+  home = tmp()
+  process.env['ATRIL_HOME'] = home
+  writeFileSync(join(home, 'pods-watch.json.tmp'), 'mine')
+  go()
+  await s.idle()
+  expect(readdirSync(home)).toEqual(['pods-watch.json.tmp'])
 })

@@ -77,7 +77,7 @@ export function Appearance() {
         </span>
         <div className="seg" role="group" aria-label={t('How you see your agents')}>
           {([undefined, 'batuta'] as const).map((v) => (
-            <button key={v ?? 'usual'} type="button" aria-pressed={ui?.view === v} onClick={() => setView(v)}>
+            <button key={String(v)} type="button" aria-pressed={ui?.view === v} onClick={() => setView(v)}>
               {v ? t('Batuta') : t('The usual@@design')}
             </button>
           ))}

@@ -1,13 +1,20 @@
 import { existsSync } from 'node:fs'
 import { effortError, MODELS } from '../agent'
 import type { JiraCreds } from '../credentials/check'
-import type { Effort, Model, StartIssue, StartProposalResult, StartRequest, StartResult } from '../../preload/api'
-import { listRepos } from '../repos'
+import type { IpcMain } from 'electron'
+import type { Effort, Model, StartIssue, StartProposalResult, StartRequest, StartResult, WorkOn } from '../../preload/api'
+import { listRepos, readRepos } from '../repos'
 import { run as defaultRun, type Runner } from '../run'
 import { flowPrompt, openWorktree, unattended, worktreePath } from '../workspaces'
 import { t } from '../lang'
 import { netProblem } from '../net-problem'
 import { BAD_KEY, KEY_RE, place, projectOf } from './place'
+import { sitsOn, type Finished } from './stack'
+
+/** I57: one line of the first message, after the command; the flow keeps it in its change document. */
+const stackedWords = (branch: string): string =>
+  `This branch is stacked on \`${branch}\`: open its request into \`${branch}\`, not into the default branch, and push \`${branch}\` first if the remote does not have it.` // i18n-ignore: words for Claude, not the person
+const request = (key: string, auto: boolean | undefined, on: WorkOn | undefined): string => [flowPrompt(key, auto), ...(on ? [stackedWords(on.branch)] : [])].join('\n')
 
 async function freeBranch(repo: { id: string; path: string }, key: string, run: Runner): Promise<{ branch: string; note?: string } | null> {
   const taken = async (b: string): Promise<boolean> =>
@@ -23,8 +30,9 @@ async function freeBranch(repo: { id: string; path: string }, key: string, run: 
 
 export async function proposeStart(
   issue: StartIssue,
-  opts: { repoId?: string; model?: Model; auto?: boolean; effort?: Effort } = {},
-  run: Runner = defaultRun
+  opts: { repoId?: string; model?: Model; auto?: boolean; effort?: Effort; branch?: string } = {},
+  run: Runner = defaultRun,
+  finished?: Finished
 ): Promise<StartProposalResult> {
   if (!KEY_RE.test(issue.key)) return { error: BAD_KEY(issue.key) }
   const badEffort = effortError(opts.effort)
@@ -35,12 +43,30 @@ export async function proposeStart(
   if (!Array.isArray(repos)) return repos.problem
   const wanted = opts.repoId ?? (await projectOf(issue))
   const repo = repos.find((r) => r.id === wanted)
-  // W766: «Lanza» shows the Libretto command alone, the same prompt `start` sends.
-  const command = flowPrompt(issue.key, opts.auto)
-  if (!repo) return { command }
+  // W766: «Lanza» shows the prompt `start` sends.
+  if (!repo) return { command: flowPrompt(issue.key, opts.auto) }
   const free = await freeBranch(repo, issue.key, run)
   if (!free) return { error: t('All the branches {key}, {key}B… {key}Z are taken', { key: issue.key }) }
-  return { repoId: repo.id, branch: free.branch, mode: repo.mode, reason: repo.reason, command, ...(free.note && { note: free.note }) }
+  // What will happen to the branch asked for; the note of the proposed one's name is not about another.
+  const typed = opts.branch?.trim() || undefined
+  const sits = await sitsOn(issue.key, repo, run, finished, typed)
+  const note = [typed && typed !== free.branch ? undefined : free.note, sits.note].filter(Boolean).join(' · ')
+  return { repoId: repo.id, branch: free.branch, mode: repo.mode, reason: repo.reason, command: request(issue.key, opts.auto, sits.on), ...(note && { note }) }
+}
+
+/** The window's two calls of a start. */
+export function serveStart(
+  ipc: Pick<IpcMain, 'handle'>,
+  o: { run: Runner; creds: () => Promise<JiraCreds | null>; finished: Finished; changed: () => void }
+): void {
+  ipc.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort, branch?: unknown) =>
+    proposeStart(issue, { repoId, model, auto: auto !== false, effort, ...(typeof branch === 'string' && { branch }) }, o.run, o.finished)
+  )
+  ipc.handle('atril:jira:start', async (_e, req: StartRequest) => {
+    const r = await start(req, { run: o.run, creds: await o.creds() })
+    o.changed()
+    return r
+  })
 }
 
 interface Deps {
@@ -57,8 +83,10 @@ export async function start(req: StartRequest, deps: Deps): Promise<StartResult>
   const badEffort = effortError(req.effort)
   if (badEffort) return { error: badEffort }
 
+  const repo = (await readRepos()).find((r) => r.id === req.repoId)
+  const on = repo && (await sitsOn(req.key, repo, run, undefined, req.branch)).on
   const opened = await openWorktree(
-    { repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, title: req.summary, auto: unattended(req.auto), prompt: flowPrompt(req.key, req.auto), ...(req.worktree === true && { worktree: true }) },
+    { ...(on && { on }), repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, title: req.summary, auto: unattended(req.auto), prompt: request(req.key, req.auto, on), ...(req.worktree === true && { worktree: true }) },
     run
   )
   if ('error' in opened) return opened

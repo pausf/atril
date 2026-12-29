@@ -1314,6 +1314,9 @@ pre.ph-code:not(:has(span, button)) {
 .ph-all li {
   padding: 3px 0;
 }
+.ph-all li.ph-bad {
+  color: var(--bad);
+}
 /* PH57: a line is as tall as a finger can tell from the next; pressing one sends nothing. */
 .ph-code > button {
   width: 100%;

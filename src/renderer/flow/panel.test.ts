@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FileChange, FlowStage, UiState } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import { stagesOf } from './stages'
+import { Steps } from './Steps'
 
 const changes: FileChange[] = [{ path: 'src/A.php', status: 'A', added: 4, removed: 0 }]
 
@@ -29,6 +30,26 @@ it('each stage has its name and its icon', () => {
 })
 
 describe('libretto panel', () => {
+  it('a document is open only over the work and the change it belongs to', async () => {
+    mockApi()
+    let view: string | null = 'doc-plan'
+    window.atril.snapshotView = async () => view
+    const flow: FlowStage = { stage: 'build', change: 'add-x', others: [] }
+    const steps = (id: string, f: FlowStage | null) => createElement(Steps, { ws: workspace(id, 'PF-1', false), flow: f })
+    const { rerender } = render(steps('a', null))
+    await act(async () => undefined)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    rerender(steps('a', flow))
+    expect(await screen.findByRole('dialog', { name: /Plan/ })).toBeTruthy()
+    // Another work starts with none open.
+    view = null
+    await act(async () => rerender(steps('b', flow)))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view = 'doc-plan'
+    await act(async () => rerender(steps('c', flow)))
+    expect(await screen.findByRole('dialog', { name: /Plan/ })).toBeTruthy()
+  })
+
   it('the steps show as six named segments on top of the panel', async () => {
     const user = await boot({ stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 3, total: 7, firstOpen: 'T4' } })
     const group = await screen.findByRole('group', { name: 'Pasos de Libretto' })

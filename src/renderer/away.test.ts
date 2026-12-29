@@ -73,7 +73,8 @@ describe('while you were away', () => {
     expect(c.querySelector('.away-boxes li')!.getAttribute('title')).toBe('main: the store')
     expect(c.textContent).toContain('3 preguntas, 2 respondidas')
     expect(c.querySelector('.away-now')!.textContent).toContain('Ahora:')
-    expect(c.querySelector('.away-now .state.needs-you')).not.toBeNull()
+    // The states are another reading: they can come after the card.
+    await waitFor(() => expect(card()!.querySelector('.away-now .state.needs-you')).not.toBeNull())
     // One visit per switch: the start's (none selected) and PF-1's.
     expect(visits).toEqual([null, 'aaaaaaa1'])
 
@@ -83,7 +84,7 @@ describe('while you were away', () => {
     expect(card()!.textContent).toContain('1 commit')
     expect(card()!.textContent).not.toContain('1 commits')
     expect(card()!.textContent).toContain('1 pregunta, ninguna respondida')
-    expect(card()!.querySelector('.away-now .state.working')).not.toBeNull()
+    await waitFor(() => expect(card()!.querySelector('.away-now .state.working')).not.toBeNull())
   })
 
   it('a row shows only when its count is above 0', async () => {

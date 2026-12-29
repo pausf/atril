@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { BoxProof, FlowBox } from '../../preload/api'
+import { Problem, rejection } from '../components/Problem'
 import { useT } from '../ui'
 import { Branches } from './Branches'
 import type { SubView } from './Subagents'
@@ -10,25 +11,38 @@ const PENDING_SHOWN = 3
 
 type Big = (index: number, file?: string) => void
 
+/** One file's diff in a box's range, asked again when `version` moves; a failure shows only with nothing to keep (W1797). */
+export function useBoxDiff(workspaceId: string, index: number, file: string | undefined, version: number): { diff: string | null; failed: string | undefined; retry: () => void } {
+  const [shown, setShown] = useState<{ file: string; text: string | null; failed?: string } | null>(null)
+  const [again, setAgain] = useState(0)
+  // An answer is kept while it is for the same box and file, even if a newer tick has asked again: the poll must never starve a slow diff.
+  const asked = useRef<string | null>(null)
+  useEffect(() => {
+    if (!file) return
+    const key = `${workspaceId}\0${index}\0${file}`
+    asked.current = key
+    void window.atril.flow.boxDiff(workspaceId, index, file).then(
+      (text) => asked.current === key && setShown({ file, text }),
+      (e: unknown) => asked.current === key && setShown((was) => (was?.file === file && was.text !== null ? was : { file, text: null, failed: rejection(e) }))
+    )
+  }, [workspaceId, index, file, version, again])
+  const now = shown && shown.file === file ? shown : null
+  const retry = (): void => {
+    setShown(null)
+    setAgain((n) => n + 1)
+  }
+  return { diff: now?.text ?? null, failed: now?.failed, retry }
+}
+
 /** The files of a box's range and the diff of the chosen one, as text. `version` asks the diff again (the live box). */
 function BoxCode({ workspaceId, box, version, onBig }: { workspaceId: string; box: FlowBox; version: number; onBig: Big }) {
   const t = useT()
   const files = box.files ?? []
   const [pick, setPick] = useState<string | null>(null)
   const file = files.find((f) => f.path === pick)?.path ?? files[0]?.path
-  const [shown, setShown] = useState<{ file: string; text: string } | null>(null)
-
-  // An answer is kept while it is for the same box and file, even if a newer tick has asked again: the poll must never starve a slow diff.
-  const asked = useRef('')
-  useEffect(() => {
-    if (!file) return
-    const key = `${workspaceId}\0${box.index}\0${file}`
-    asked.current = key
-    void window.atril.flow.boxDiff(workspaceId, box.index, file).then((text) => asked.current === key && setShown({ file, text }))
-  }, [workspaceId, box.index, file, version])
+  const { diff, failed, retry } = useBoxDiff(workspaceId, box.index, file, version)
 
   if (files.length === 0) return <p className="fx-m">{t('No code changes.')}</p>
-  const diff = shown && shown.file === file ? shown.text : null
   return (
     <>
       <ul className="fchanges">
@@ -62,11 +76,14 @@ function BoxCode({ workspaceId, box, version, onBig }: { workspaceId: string; bo
           {t('Enlarge')}
         </button>
       </div>
-      <div className="fx-mini">
-        <pre className="hl diffview fx-diff" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
-          {diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
-        </pre>
-      </div>
+      {failed !== undefined && <Problem what={t('I could not read this diff.')} cant={t("You can't see here what this box changed.")} fix={t('Try again')} onFix={retry} detail={failed} />}
+      {failed === undefined && (
+        <div className="fx-mini">
+          <pre className="hl diffview fx-diff" tabIndex={0} aria-label={t('Diff of {file}', { file: file! })}>
+            {diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
+          </pre>
+        </div>
+      )}
     </>
   )
 }

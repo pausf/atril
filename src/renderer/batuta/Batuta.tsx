@@ -12,7 +12,7 @@ import { Problem } from '../components/Problem'
 import { StateLabel } from '../components/StateLabel'
 import { ago } from '../flow/ActivityFeed'
 import { StepLine } from '../flow/Steps'
-import { duration, type SubView } from '../flow/Subagents'
+import { duration } from '../flow/Subagents'
 import { fullName, nameOf, type Project } from '../projects'
 import { useSubagents } from '../subagents'
 import { useT } from '../ui'
@@ -206,8 +206,7 @@ function Crew({ id, subs }: { id: string; subs: SubagentEntry[] }) {
   const running = subs.filter((e) => e.endedAt === undefined)
   const ended = subs.length - running.length
   const now = useNow(1000, running.length > 0)
-  const view: SubView = { workspaceId: id, entries: subs, now, cut: false, state: () => '' }
-  const team = useTeam(view, running.length > 0, box, READ_MS)
+  const team = useTeam({ workspaceId: id, entries: subs, cut: false }, running.length > 0, box, READ_MS)
   return (
     <div className="bt-crew" ref={box}>
       {running.map((e) => {

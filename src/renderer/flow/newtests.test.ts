@@ -87,6 +87,45 @@ describe('new tests', () => {
     expect((css.match(/\n\s+--bad:/g) ?? []).length).toBe(14)
   })
 
+  it('a read that fails keeps what was shown and is asked again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = await boot(stage('build'), FILES)
+    await screen.findByRole('region', { name: 'Pruebas nuevas' })
+    const boxes = api.flowApi.boxes as unknown as ReturnType<typeof vi.fn>
+    const tests = api.flowApi.tests as unknown as ReturnType<typeof vi.fn>
+    tests.mockRejectedValue(new Error('too slow'))
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(tests.mock.calls.length).toBeGreaterThan(1)
+    expect(within(screen.getByRole('region', { name: 'Pruebas nuevas' })).getAllByRole('listitem')).toHaveLength(4)
+
+    boxes.mockRejectedValue(new Error('too slow'))
+    const before = boxes.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(boxes.mock.calls.length).toBeGreaterThanOrEqual(before + 3)
+    expect(screen.getByRole('list', { name: /casillas/i }).textContent).toContain('the main part')
+  })
+
+  it('a list on screen outlives an answer that git could not give', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = await boot(stage('build'), FILES)
+    await screen.findByRole('region', { name: 'Pruebas nuevas' })
+    const tests = api.flowApi.tests as unknown as ReturnType<typeof vi.fn>
+    tests.mockResolvedValue({ error: 'No he podido leer', detail: 'fatal' })
+    const before = tests.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(tests.mock.calls.length).toBeGreaterThan(before)
+    expect(within(screen.getByRole('region', { name: 'Pruebas nuevas' })).getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('with no list on screen the problem says the latest failure', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = await boot(stage('build'), { error: 'No he podido leer', detail: 'one' })
+    await screen.findByText('one')
+    ;(api.flowApi.tests as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'No he podido leer', detail: 'two' })
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    await vi.waitFor(() => expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('two'))
+  })
+
   it('there is no section without files, outside the flow or before construir', async () => {
     await boot(stage('build'), { files: [] })
     await screen.findByRole('list', { name: /casillas/i })
@@ -129,13 +168,14 @@ describe('new tests', () => {
     expect(await screen.findByRole('region', { name: 'Pruebas nuevas' })).toBeTruthy()
     expect(screen.queryByText('No he podido leer las pruebas nuevas de este trabajo.')).toBeNull()
 
-    // An error, then an answer with no files: nothing.
+    // An error with a list on screen leaves it (W1126); an answer with no files takes it away.
     ask.mockResolvedValueOnce({ error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'x' })
+    const asked = ask.mock.calls.length
+    await vi.waitFor(() => expect(ask.mock.calls.length).toBeGreaterThan(asked), { timeout: 4000 })
+    expect(screen.queryByText('No he podido leer las pruebas nuevas de este trabajo.')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Pruebas nuevas' })).toBeTruthy()
     ask.mockResolvedValueOnce({ files: [] })
-    // The 3-s poll brings the next two answers.
-    await screen.findByText('No he podido leer las pruebas nuevas de este trabajo.', {}, { timeout: 4000 })
-    await vi.waitFor(() => expect(screen.queryByText('No he podido leer las pruebas nuevas de este trabajo.')).toBeNull(), { timeout: 4000 })
-    expect(screen.queryByRole('region', { name: 'Pruebas nuevas' })).toBeNull()
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Pruebas nuevas' })).toBeNull(), { timeout: 4000 })
   })
 
   it('an error then a null answer leaves nothing, and a rejected ask is a problem', async () => {

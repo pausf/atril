@@ -211,6 +211,11 @@ it('the models of dictation are used from outside', () => {
   expect(LEFT_OUT['atril:dictation:hear']).toMatch(/microphone/)
 })
 
+it('the lessons tool says what noCheck means', () => {
+  const lessons = LOOKS.find((t) => t.name === 'project_lessons')!
+  expect([lessons.channel, lessons.say]).toEqual(['atril:libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check."])
+})
+
 it('the card of what goes on alone says so', () => {
   expect(['open_work', 'start_task', 'start_idea', 'line_up'].map((n) => tool(n).leave)).toEqual([
     'Start an agent that goes on alone',

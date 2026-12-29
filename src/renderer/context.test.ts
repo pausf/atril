@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { QuickAnswer } from '../preload/api'
 import { App } from './App'
+import { ContextLine, useCompact } from './components/Compact'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 beforeEach(() => mockSystemTheme(false))
@@ -173,5 +174,48 @@ describe('context meter', () => {
     await act(async () => answer({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' }))
     const gone = await within(card('PF-2')).findByRole('alert')
     expect(within(gone).getByRole('button', { name: 'Volver a abrir' })).toBeTruthy()
+  })
+})
+
+describe('a refused compaction under the message box', () => {
+  it('a refusal goes once the work started again or was compacted', async () => {
+    const api = mockApi({ compact: async () => ({ error: 'Ahora no.', fix: 'reopen' as const }), contexts: { aaaaaaa1: { percent: 92, window: 200_000 } } })
+    const ws = workspace('aaaaaaa1', 'PF-1')
+    function Centre({ of, shown }: { of: typeof ws; shown: boolean }) {
+      const compacts = useCompact()
+      return shown ? createElement(ContextLine, { ws: of, state: 'done', compacts }) : null
+    }
+    const at = (of = ws, shown = true) => createElement(Centre, { of, shown })
+    const { rerender } = render(at())
+    const refuse = async (): Promise<void> => {
+      await userEvent.click(await screen.findByRole('button', { name: /llena al \d+ %$/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Compactar' }))
+      await screen.findByRole('alert')
+    }
+    const gone = (): Promise<void> => waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    const push = (percent: number | null): void => act(() => api.pushContext('aaaaaaa1', percent === null ? null : { percent, window: 200_000 }))
+
+    // Stopped and started again, or reopened: another agent.
+    await refuse()
+    rerender(at({ ...ws, openedAt: (ws.openedAt ?? 0) + 1 }))
+    await gone()
+    rerender(at())
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // It grows: the refusal stays. It drops: it was compacted, by whoever it was.
+    await refuse()
+    push(95)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    push(20)
+    await gone()
+    push(96)
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // Emptied while another work was on screen.
+    await refuse()
+    rerender(at(ws, false))
+    window.atril.cost.context = async () => null
+    rerender(at())
+    await gone()
   })
 })

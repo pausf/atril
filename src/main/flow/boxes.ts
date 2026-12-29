@@ -35,8 +35,8 @@ const keys = (items: BoxItem[]): string[] => {
 interface Cached {
   key: string
   plan: Plan | null
-  /** Lists of committed ranges only, by `from..to`: what two commits differ in never changes. */
-  files: Map<string, Promise<FileChange[]>>
+  /** Lists of committed ranges only, by `from..to`: what two commits differ in never changes. Answers, never one on its way, which may still fail. */
+  files: Map<string, FileChange[]>
 }
 
 // F42–F44: each spawn costs ~125 ms on the person's Mac, so the plan is kept until HEAD, the base or the checklist moves.
@@ -136,13 +136,13 @@ async function computeRanges(path: string, base: string, change: string | undefi
   const total = all.reduce((n, f) => n + f.added + f.removed, 0)
   const p = c?.plan
   if (!c || !p) return { boxes: [], total }
-  const open = new Map<string, Promise<FileChange[]>>()
+  // Two boxes with one range list it once.
+  const listing = new Map<string, Promise<FileChange[]>>()
   const filesOf = (r: Range): Promise<FileChange[]> => {
-    // The open range is listed on every read, so an uncommitted edit shows at once (F43).
-    const kept = r.to ? c.files : open
     const k = `${r.from}..${r.to ?? ''}`
-    if (!kept.has(k)) kept.set(k, listChanges(path, r.from, run, r.to).then(code))
-    return kept.get(k)!
+    // The open range is listed on every read, so an uncommitted edit shows at once (F43).
+    if (!listing.has(k)) listing.set(k, r.to ? committed(c, path, r.from, r.to, run) : listChanges(path, r.from, run).then(code))
+    return listing.get(k)!
   }
   const current = p.items.findIndex((i) => !i.closed)
   const boxes = await Promise.all(
@@ -160,6 +160,13 @@ async function computeRanges(path: string, base: string, change: string | undefi
   return { boxes, total }
 }
 
+async function committed(c: Cached, path: string, from: string, to: string, run: Runner): Promise<FileChange[]> {
+  const k = `${from}..${to}`
+  const files: FileChange[] = c.files.get(k) ?? (await listChanges(path, from, run, to).then(code))
+  c.files.set(k, files)
+  return files
+}
+
 /** F37: one file's diff over one box's range; empty for a file outside it. */
 export async function boxDiff(path: string, base: string, change: string | undefined, index: number, file: string, run: Runner): Promise<string> {
   const c = change ? await cachedPlan(path, base, change, run) : null
@@ -168,7 +175,5 @@ export async function boxDiff(path: string, base: string, change: string | undef
   // fileDiff answers '' for a file that is not in the range's list, so listing it here again would only cost three more git spawns.
   if (file.startsWith('.agents/')) return ''
   if (!range.to) return fileDiff(path, range.from, file, run)
-  const k = `${range.from}..${range.to}`
-  if (!c.files.has(k)) c.files.set(k, listChanges(path, range.from, run, range.to).then(code))
-  return fileDiff(path, range.from, file, run, range.to, await c.files.get(k)!)
+  return fileDiff(path, range.from, file, run, range.to, await committed(c, path, range.from, range.to, run))
 }

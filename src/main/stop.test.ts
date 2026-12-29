@@ -54,6 +54,27 @@ describe('stop', () => {
       cleanTmp()
     })
 
+    it('a limit says when the plan refills', async () => {
+      const { waitWithStop } = await import('./stop')
+      const ws = { id: 'w', session: 'atril-w', path: tmp(), baseCommit: '' }
+      for (const dir of ['state', 'transcripts']) mkdirSync(join(home, dir), { recursive: true })
+      const wait = (why: string): void => writeFileSync(join(home, 'state', 'atril-w.json'), JSON.stringify({ state: 'needs-you', at: 1, kind: 'turn-end', why, text: 'x' }))
+      wait('limit')
+      // With no conversation, or one that says no time, there is none to wait for.
+      expect(await waitWithStop(ws, run)).not.toHaveProperty('until')
+      const file = join(tmp(), 't.jsonl')
+      writeFileSync(join(home, 'transcripts', 'atril-w'), `${file}\n`)
+      const failed = (resetsAt: number, uuid: string): string => JSON.stringify({ type: 'assistant', uuid, isApiErrorMessage: true, error: 'rate_limit', quotaLimits: { resetsAt }, message: { content: [{ type: 'text', text: 'You have hit your limit' }] } })
+      writeFileSync(file, `${failed(1_000, 'a')}\n${JSON.stringify({ type: 'user', uuid: 'b', message: { content: 'go on' } })}\n${failed(2_000, 'c')}\n`)
+      expect((await waitWithStop(ws, run))?.until).toBe(new Date(2_000_000).toISOString())
+      // What came after the limit has no time of its own, and does not hide the limit's.
+      const later = { type: 'assistant', uuid: 'd', isApiErrorMessage: true, error: 'server_error', message: { content: [{ type: 'text', text: 'API Error' }] } }
+      writeFileSync(file, `${failed(2_000, 'c')}\n${JSON.stringify(later)}\n`)
+      expect((await waitWithStop(ws, run))?.until).toBe(new Date(2_000_000).toISOString())
+      wait('failed')
+      expect(await waitWithStop(ws, run)).not.toHaveProperty('until')
+    })
+
     it('the wait carries the stop only at the work stage', async () => {
       const path = tmp()
       git(path, 'init', '-q')
@@ -79,6 +100,12 @@ describe('stop', () => {
       writeFileSync(join(dir, 'proposal.md'), '## Verification criteria\n- X\n\n## Approach\nDo it\n\n## Checklist\n- [ ] 1. One\n- [ ] 2. Two\n')
       expect((await waitWithStop(ws, run))?.stop).toEqual({ question: 0, approve: 0, halt: 2 })
       expect([await at('needs-you'), await at('working'), await at('needs-you', [{ ...ws, id: 'w2' }])]).toEqual([['w1'], [], []])
+
+      // On another work, a checklist it started with is not its own.
+      git(path, 'add', '.')
+      git(path, 'commit', '-q', '-m', 'below')
+      const onTop = { ...ws, baseCommit: git(path, 'rev-parse', 'HEAD').trim(), on: { key: 'WEB-1', branch: 'below' } }
+      expect((await waitWithStop(onTop, run))?.stop).toBeUndefined()
 
       // Not waiting: nothing.
       writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'working', at: 6 }))

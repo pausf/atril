@@ -228,3 +228,77 @@ it('what a bot takes care of is under its name', async () => {
   const cares = document.querySelector<HTMLElement>('.ph-top .bot-cares')!
   expect([cares.textContent, cares.title, cares.previousElementSibling!.textContent]).toEqual(['Pagos', 'Pagos', 'Ada'])
 })
+
+it('who reads older turns of a bot is left there', async () => {
+  const all = Array.from({ length: 3 }, (_, n) => turn(`${n}`))
+  mac = { bot: talk(all), 'bot-say': { ok: { ok: true } } }
+  await boot([])
+  const main = screen.getByRole('main')
+  const tall = (height: number): void => {
+    Object.defineProperties(main, { scrollHeight: { configurable: true, value: height }, clientHeight: { configurable: true, value: 100 } })
+  }
+  const more = async (height: number, id: string): Promise<number> => {
+    tall(height)
+    all.push(turn(id))
+    mac['bot'] = talk([...all])
+    await later(3000)
+    return main.scrollTop
+  }
+  const scroll = (to: number): void => ((main.scrollTop = to), void fireEvent.scroll(main))
+  tall(700)
+  scroll(200)
+  expect(await more(800, '3')).toBe(200)
+  // As far from the end as is no longer near.
+  scroll(620)
+  expect(await more(800, '3b')).toBe(620)
+  // Near the end it is followed again.
+  scroll(650)
+  expect(await more(900, '4')).toBe(900)
+  // What they send takes them there.
+  scroll(100)
+  fireEvent.change(box(), { target: { value: 'Hello' } })
+  await press('Enviar')
+  expect(await more(1000, '5')).toBe(1000)
+})
+
+it('what is given takes to the end though the look comes before the answer', async () => {
+  const all = Array.from({ length: 3 }, (_, n) => turn(`${n}`))
+  let answer: (s: Said<unknown>) => void = () => undefined
+  const held = () => new Promise<Said<unknown>>((done) => (answer = done))
+  mac = { bot: talk(all, [leave]), 'bot-say': held, 'bot-allow': held }
+  await boot([leave])
+  const main = screen.getByRole('main')
+  const tall = (height: number): void => {
+    Object.defineProperties(main, { scrollHeight: { configurable: true, value: height }, clientHeight: { configurable: true, value: 100 } })
+  }
+  const more = async (height: number, id: string, waits = [leave]): Promise<number> => {
+    tall(height)
+    all.push(turn(id))
+    mac['bot'] = talk([...all], waits)
+    await later(3000)
+    return main.scrollTop
+  }
+  const scroll = (to: number): void => ((main.scrollTop = to), void fireEvent.scroll(main))
+  const write = async (): Promise<void> => {
+    fireEvent.change(box(), { target: { value: 'Hello' } })
+    await press('Enviar')
+  }
+  tall(700)
+  scroll(100)
+  await write()
+  expect(await more(800, 'sent')).toBe(800)
+  await act(async () => answer({ ok: { ok: true } }))
+
+  // Refused, it is left where it was.
+  scroll(100)
+  await write()
+  await act(async () => answer({ ok: { error: 'OpenBot is busy.' } }))
+  expect(await more(900, 'refused')).toBe(100)
+
+  // Nothing has just moved under the finger.
+  await settled()
+  await press('Permitir')
+  expect(calls('bot-allow')).toHaveLength(1)
+  expect(await more(1000, 'allowed', [])).toBe(1000)
+  await act(async () => answer({ ok: { ok: true } }))
+})
