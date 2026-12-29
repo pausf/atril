@@ -3042,6 +3042,18 @@ export const ES: Record<string, string> = {
   'Permission@@wait': 'Permiso',
   'It has stopped@@wait': 'Se ha parado',
   'Finished@@wait': 'Ha terminado',
+  // W1810
+  'It is too long: 10,000 characters at most.': 'Es demasiado largo: como mucho 10.000 caracteres.',
+  'That subagent has already finished.': 'Ese subagente ya ha terminado.',
+  // W1813
+  'Write to your agents': 'Escribe a tus agentes',
+  'Goes to': 'Va a',
+  'To {whom}': 'A {whom}',
+  'Left out: {names}': 'Se quedan fuera: {names}',
+  'Those go in its conversation.': 'Eso se escribe en su conversación.',
+  'It is waiting for your answer': 'Espera tu respuesta',
+  'Give it to {work}': 'Dáselo a {work}',
+  'Not delivered': 'No ha llegado',
   'Builds on the one before': 'Se apoya en la anterior',
   'Goes on top of {key}.': 'Va encima de {key}.',
   "Jira's order is not right in: {keys}.": 'El orden en Jira no ha quedado bien en: {keys}.',
