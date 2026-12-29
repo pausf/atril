@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`lessons-debt` (W1719–W1725): lessons debt
+`loose-ends` (W1780–W1781): loose ends
 
 ## Next
 

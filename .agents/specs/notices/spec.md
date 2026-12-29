@@ -262,9 +262,10 @@ A cold reader found, before any code: a stage missing from the list (`sin-libret
   leído» shall clear the count.
   (The proof asserts the badge, the order, a filter hiding other kinds, and the count going to zero.)
   Proof: src/renderer/notices/notices.test.ts the feed lists, filters and marks read
-- **V6** Opening a notice shall mark it read and: for `review`, `comment`, `ci`, `cipass`, `following` and `opened`, open its MR page (M43) when the MR is in the latest listing (held app-wide, M9), otherwise say «Esta MR ya no está en la lista»; for `merged`, `closed` and `gone`, open the MR in its forge; for `ask`, `done`, `idle`, `stopped`, `qa`, `radar` and the stored legacy `agent`, open its workspace (for `qa`, its QA screen; for `radar`, the first of the two), or say «Ese trabajo ya no está» when it is gone; for `quota`, open nothing beyond marking it read.
+- **V6** Opening a notice shall mark it read and: for `review`, `comment`, `ci`, `cipass`, `following` and `opened`, open its MR page (M43) when the MR is in the latest listing (held app-wide, M9), say «Esta MR ya no está en la lista» when a listing that no forge failed in does not have it, and otherwise go to the MR screen, that opens the page once it is listed (M108); for `merged`, `closed` and `gone`, open the MR in its forge; for `ask`, `done`, `idle`, `stopped`, `qa`, `radar` and the stored legacy `agent`, open its workspace (for `qa`, its QA screen; for `radar`, the first of the two), or say «Ese trabajo ya no está» when it is gone; for `quota`, open nothing beyond marking it read.
   Proof: src/renderer/notices/notices.test.ts a notice opens what it is about
   Proof: src/renderer/notices/notices.test.ts merged, closed and gone open the forge
+  Proof: src/renderer/notices/notices.test.ts a notice clicked before the lists waits for them
 ### Notifications (main) (notify-core, 12 nov 2026)
 
 - **V16** When an MR listing completes, Atril shall add «La CI falla» (`ci`) for an MR in Mías whose last settled CI state (`pass` or `fail`, ignoring `running` and `none`) was `pass` and is now `fail`, and «La CI vuelve a pasar» (`cipass`) when it was `fail` and is now `pass`.
