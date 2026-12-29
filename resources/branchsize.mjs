@@ -37,11 +37,49 @@ export function branchSize(path, base) {
   return total
 }
 
+/** Whether `a` is in the history of `b`; null when git cannot say. */
+function ancestor(path, a, b) {
+  try {
+    git(path, ['merge-base', '--is-ancestor', a, b])
+    return true
+  } catch (err) {
+    return err.status === 1 ? false : null
+  }
+}
+
+/** Like main's standing (W1763): a stacked work rebased onto the default branch is measured from there. */
+function rebasedOnto(ws) {
+  if (!ws.on || ancestor(ws.path, ws.baseCommit, 'HEAD') !== false) return null
+  let head = ''
+  try {
+    head = git(ws.path, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).trim()
+  } catch {
+    // No origin/HEAD: the two usual names follow.
+  }
+  for (const ref of [head, 'origin/main', 'origin/master'].filter(Boolean)) {
+    let fork
+    try {
+      git(ws.path, ['rev-parse', '--verify', '--quiet', `refs/remotes/${ref}^{commit}`])
+      fork = git(ws.path, ['merge-base', 'HEAD', ref]).trim()
+    } catch {
+      continue
+    }
+    try {
+      const shared = git(ws.path, ['merge-base', 'HEAD', `refs/heads/${ws.on.branch}`]).trim()
+      if (!ancestor(ws.path, shared, ref)) return null
+    } catch {
+      // The branch below is gone.
+    }
+    return fork
+  }
+  return null
+}
+
 /** W304: like main's workBase (W303); any git failure falls back to baseCommit. */
-function baseOf(ws) {
+export function baseOf(ws) {
   if (typeof ws.baseRef !== 'string') return ws.baseCommit
   try {
-    return git(ws.path, ['merge-base', 'HEAD', ws.baseRef]).trim() || ws.baseCommit
+    return rebasedOnto(ws) || git(ws.path, ['merge-base', 'HEAD', ws.baseRef]).trim() || ws.baseCommit
   } catch {
     return ws.baseCommit
   }

@@ -70,12 +70,13 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { serveJira } from './flow/comment'
-import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, StartIssue, StartRequest } from '../preload/api'
+import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { servePlaces } from './jira/place'
 import { createSplitter, serveSplit } from './jira/split'
-import { proposeStart, start } from './jira/start'
+import { finishedBy, markStacks } from './jira/stack'
+import { serveStart } from './jira/start'
 import { registerSkills } from './skills/ipc'
 import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
@@ -675,18 +676,12 @@ app.whenReady().then(async () => {
     const creds = await savedJira()
     return readInbox(creds, fetch, await listWorkspacesOrNone(run), (await secretStore.hasSecret('jira')).board)
   }
-  servePlaces(ipcMain, readInboxResult, (list) => {
+  const finished = finishedBy(handlers, run)
+  servePlaces(ipcMain, async () => markStacks(await readInboxResult(), run, finished), (list) => {
     lastInbox = list
     void pushNext()
   })
-  ipcMain.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort) =>
-    proposeStart(issue, { repoId, model, auto: auto === true, effort }, run)
-  )
-  ipcMain.handle('atril:jira:start', async (_e, req: StartRequest) => {
-    const r = await start(req, { run, creds: await savedJira() })
-    void pushNext()
-    return r
-  })
+  serveStart(ipcMain, { run, creds: savedJira, finished, changed: () => void pushNext() })
   const flow = createFlowHub({
     run,
     find: (id) => flowWorkspace(id, run),

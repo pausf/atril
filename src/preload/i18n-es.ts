@@ -2982,5 +2982,19 @@ export const ES: Record<string, string> = {
   'Forget the new bot': 'Olvidar el bot nuevo',
   'New@@bot': 'Nuevo',
   'bot@@face': 'bot',
-  'Is it {name}? Say so in Atril, on your Mac.': '¿Es {name}? Dilo en Atril, en tu Mac.'
+  'Is it {name}? Say so in Atril, on your Mac.': '¿Es {name}? Dilo en Atril, en tu Mac.',
+  'Builds on the one before': 'Se apoya en la anterior',
+  'Goes on top of {key}.': 'Va encima de {key}.',
+  "Jira's order is not right in: {keys}.": 'El orden en Jira no ha quedado bien en: {keys}.',
+  "Atril couldn't keep the order of these sub-tasks.": 'Atril no ha podido guardar el orden de estas subtareas.',
+  "Atril couldn't read the order of your splits.": 'Atril no ha podido leer el orden de tus divisiones.',
+  'I set aside the order of your splits, which could not be read ({file}).': 'He apartado el orden de tus divisiones, que no se podía leer ({file}).',
+  'It goes on top of {key}': 'Va encima de {key}',
+  'It goes on top of {key}, which is not finished yet': 'Va encima de {key}, que aún no está terminada',
+  '{key} has not started: this one starts from main': '{key} no ha empezado: esta sale de main',
+  '{key} is not finished yet: this one starts from main': '{key} aún no está terminada: esta sale de main',
+  'On top of {key}': 'Encima de {key}',
+  'on top of {key}': 'encima de {key}',
+  'next@@stack': 'ahora',
+  'Next: {key} {title}': 'Ahora: {key} {title}'
 }

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Workspace } from './Workspace'
-import { mockApi, workspace } from '../mockApi'
+import type { AgentState } from '../../preload/api'
+import { App } from '../App'
+import { issue, mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('@xterm/xterm', () => ({
   Terminal: class {
@@ -57,5 +60,42 @@ describe('Workspace header', () => {
     rerender(createElement(Workspace, { ws: workspace('c2', 'feat/plain', false) }))
     expect(container.querySelector('.carried')).toBeNull()
     expect(screen.queryByText(/Copiados:/)).toBeNull()
+  })
+
+  it('a work says what it sits on and offers the next one', async () => {
+    const work = { ...workspace('c1', 'WEB-2'), jiraKey: 'WEB-2', on: { key: 'WEB-1', branch: 'WEB-1' } }
+    const api = mockApi({
+      issues: [{ ...issue('WEB-2', 'doing'), workspaceId: 'c1' }, { ...issue('WEB-3', 'todo'), next: { after: 'WEB-2', workId: 'c1' } }],
+      workspaces: [work, workspace('c2', 'feat/plain')],
+      states: { c1: 'working' },
+      proposal: { repoId: 'web', branch: 'WEB-3', mode: 'worktree', reason: '', command: 'x', note: 'Va encima de WEB-2' }
+    })
+    const start = vi.spyOn(api.jira, 'start')
+    const inbox = vi.spyOn(api.jira, 'inbox')
+    const list = vi.spyOn(api.ws, 'list')
+    const told = new Set<(id: string, state: AgentState) => void>()
+    api.statusApi.onChange = (cb) => {
+      told.add(cb)
+      return () => void told.delete(cb)
+    }
+    mockSystemTheme(false)
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} unobserve(): void {} disconnect(): void {} })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByTitle('WEB-2'))
+    expect(await screen.findByText('Encima de WEB-1')).toBeTruthy()
+    expect(screen.getByText('Ahora: WEB-3 Resumen de WEB-3')).toBeTruthy()
+    const [asked, listed] = [inbox.mock.calls.length, list.mock.calls.length]
+    act(() => told.forEach((tell) => tell('c1', 'done')))
+    await waitFor(() => expect([inbox.mock.calls.length > asked, list.mock.calls.length > listed]).toEqual([true, true]))
+    // «Start» does what Tareas' does: here, the dialog with its sentence, and nothing starts without it.
+    await user.click(screen.getByRole('button', { name: 'Empezar WEB-3' }))
+    expect(within(await screen.findByRole('dialog', { name: /Empezar WEB-3/ })).getByText('Va encima de WEB-2')).toBeTruthy()
+    expect(start).not.toHaveBeenCalled()
+    cleanup()
+
+    mockApi()
+    render(createElement(Workspace, { ws: workspace('c2', 'feat/plain', false) }))
+    expect(screen.queryByText(/^Encima de|^Ahora:/)).toBeNull()
   })
 })

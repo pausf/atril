@@ -61,6 +61,8 @@ export function TaskRow({ i, section, repos, works, states, onStart, onOpenWorks
           </select>
         )}
         {work && <StateLabel state={stateOf(states, work)} merged={work.merged} />}
+        {work?.on && <span>{t('on top of {key}', { key: work.on.key })}</span>}
+        {i.next && !i.workspaceId && <span className="why-inline">{t('next@@stack')}</span>}
         {saysStatus(section, i.status) && <span className="tag">{i.status}</span>}
       </span>
       {i.workspaceId ? (

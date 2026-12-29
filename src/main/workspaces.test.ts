@@ -1070,16 +1070,16 @@ describe('a merged work', () => {
 
   it('a merged notice marks its work merged and nothing else', async () => {
     const head = git(repo, 'rev-parse', 'HEAD').trim()
-    await writeRecords([record('w1', 'feat/one', head), record('w2', 'feat/two', head), record('w3', 'feat/three', head)] as never)
+    await writeRecords([record('w1', 'feat/one', head), record('w2', 'feat/two', head), record('w3', 'feat/three', head), record('w4', 'feat/four', head, { on: { key: 'WEB-1', branch: 'feat/one' } })] as never)
     const notice = (kind: 'merged' | 'closed', branch: string) => ({ id: `n-${kind}-${branch}`, kind, at: 1, read: false, title: 't', branch, project: 'acme/shop', url: 'https://example.test/pr/1' })
     // W187's match, stubbed: feat/one and feat/two have a work; the unknown branch does not.
-    const closable = vi.fn(async (a: { branch?: string }) => ({ 'feat/one': 'w1', 'feat/two': 'w2' })[a.branch ?? ''] as string | undefined)
-    await markMergedFrom([notice('merged', 'feat/one'), notice('closed', 'feat/two'), notice('merged', 'feat/nowhere')] as never, closable)
+    const closable = vi.fn(async (a: { branch?: string }) => ({ 'feat/one': 'w1', 'feat/two': 'w2', 'feat/four': 'w4' })[a.branch ?? ''] as string | undefined)
+    await markMergedFrom([notice('merged', 'feat/one'), notice('closed', 'feat/two'), notice('merged', 'feat/nowhere'), notice('merged', 'feat/four')] as never, closable)
 
     const merged = Object.fromEntries((await readRecords()).map((r) => [r.id, r.merged === true]))
-    expect(merged).toEqual({ w1: true, w2: false, w3: false })
+    expect(merged).toEqual({ w1: true, w2: false, w3: false, w4: false })
     // A closed notice is never even matched.
-    expect(closable.mock.calls.map(([a]) => a.branch)).toEqual(['feat/one', 'feat/nowhere'])
+    expect(closable.mock.calls.map(([a]) => a.branch)).toEqual(['feat/one', 'feat/nowhere', 'feat/four'])
   })
 
   it("a new work's fetch marks siblings whose branch already landed", async () => {
@@ -1240,4 +1240,117 @@ describe('carried files', () => {
     expect(await removeWorkspace(r.workspace.id)).toEqual({ ok: true })
     expect(existsSync(r.workspace.path)).toBe(false)
   })
+})
+
+describe('a work on another work', () => {
+  afterEach(() => {
+    for (const p of openWatchers()) closeQuiet(p)
+  })
+  const commit = (path: string, name: string): string => {
+    writeFileSync(join(path, `${name}.txt`), `${name}\n`)
+    git(path, 'add', '.')
+    git(path, 'commit', '-q', '-m', name)
+    return git(path, 'rev-parse', 'HEAD').trim()
+  }
+  const opened = async (branch: string, on?: string) => {
+    const r = await openWorktree({ repoId: 'demo', branch, agent: 'claude', argv: SLEEP, ...(on && { on: { key: 'WEB-1', branch: on } }) })
+    if (!('workspace' in r)) throw new Error(r.error)
+    return r.workspace
+  }
+  const origin = (): string => {
+    const bare = tmp()
+    git(bare, 'init', '--bare', '-q', '-b', 'main')
+    git(repo, 'branch', '-M', 'main')
+    git(repo, 'remote', 'add', 'origin', bare)
+    git(repo, 'push', '-q', 'origin', 'main')
+    git(repo, 'fetch', '-q', 'origin')
+    return bare
+  }
+  const at = async (id: string) => (await listWorkspaces()).find((w) => w.id === id)!
+
+  it("a work sits on another work's branch", async () => {
+    origin()
+    const lower = await opened('lower')
+    const tip = commit(lower.path, 'lower')
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      if (cmd === 'git') calls.push(args)
+      return run(cmd, args, opts)
+    }
+    const r = await openWorktree({ repoId: 'demo', branch: 'upper', agent: 'claude', argv: SLEEP, on: { key: 'WEB-1', branch: 'lower' } }, spy)
+    if (!('workspace' in r)) throw new Error(r.error)
+    expect(r.workspace).toMatchObject({ baseRef: 'refs/heads/lower', baseCommit: tip, on: { key: 'WEB-1', branch: 'lower' } })
+    expect(git(r.workspace.path, 'rev-parse', 'HEAD').trim()).toBe(tip)
+    expect(calls.filter((a) => a.includes('fetch'))).toEqual([])
+    expect(await workBase(r.workspace)).toBe(tip)
+
+    // No such branch: from where any new work starts. A branch that was there: as it is.
+    expect(await opened('alone', 'nowhere')).toMatchObject({ baseRef: 'origin/main' })
+    expect((await opened('alone2', 'nowhere')).on).toBeUndefined()
+    git(repo, 'branch', 'kept')
+    expect((await opened('kept', 'lower')).on).toBeUndefined()
+
+    writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo, override: 'in-place' }] }))
+    for (const w of await readRecords()) if (w.mode === 'in-place') await forgetWorkspace(w.id)
+    expect(await opened('here', 'lower')).toMatchObject({ mode: 'in-place', baseCommit: tip, on: { branch: 'lower' } })
+    expect(git(repo, 'rev-parse', 'HEAD').trim()).toBe(tip)
+  }, 60_000)
+
+  it('a stacked work is merged only when it reaches the main branch', async () => {
+    origin()
+    const lower = await opened('lower')
+    commit(lower.path, 'lower')
+    const upper = await opened('upper', 'lower')
+    commit(upper.path, 'upper')
+    // Into the one below only.
+    git(lower.path, 'merge', '-q', '--no-ff', '-m', 'into lower', 'upper')
+    await opened('one')
+    expect((await at(upper.id)).merged).toBeUndefined()
+    git(repo, 'push', '-q', 'origin', 'lower:main')
+    await opened('two')
+    expect((await at(upper.id)).merged).toBe(true)
+  }, 60_000)
+
+  it('a work rebased onto main stops saying it sits on top', async () => {
+    const { baseOf } = await import('../../resources/branchsize.mjs')
+    origin()
+    const lower = await opened('lower')
+    commit(lower.path, 'lower')
+    const upper = await opened('upper', 'lower')
+    commit(upper.path, 'upper')
+    const on = { key: 'WEB-1', branch: 'lower' }
+    const hook = async () => baseOf((await readRecords()).find((r) => r.id === upper.id)!)
+    expect((await at(upper.id)).on).toEqual(on)
+
+    // The one below gets more, and even rewrites its last commit: it is still the one below.
+    commit(lower.path, 'more')
+    git(lower.path, 'commit', '-q', '--amend', '-m', 'rewritten')
+    expect((await at(upper.id)).on).toEqual(on)
+
+    // It is squashed into main, main moves on, and the agent leaves only its own commits there.
+    git(repo, 'merge', '-q', '--squash', 'lower')
+    git(repo, 'commit', '-q', '-m', 'squashed')
+    commit(repo, 'later')
+    git(repo, 'push', '-q', 'origin', 'main')
+    git(upper.path, 'fetch', '-q', 'origin')
+    expect((await at(upper.id)).on).toEqual(on)
+    git(upper.path, 'rebase', '-q', '--onto', 'origin/main', 'HEAD~1')
+    const main = git(repo, 'rev-parse', 'origin/main').trim()
+    closeQuiet(upper.path)
+    const now = await at(upper.id)
+    expect([now.on, now.baseRef, now.baseCommit]).toEqual([undefined, 'origin/main', main])
+    expect(await workBase((await readRecords()).find((r) => r.id === upper.id)!)).toBe(main)
+    expect(await hook()).toBe(main)
+    // A squash merge's notice can mark it now: it is a work like any other.
+    await markMergedFrom([{ id: 'n', kind: 'merged', at: 1, read: false, title: 't' }] as never, async () => upper.id)
+    expect((await at(upper.id)).merged).toBe(true)
+
+    // With the branch below gone too.
+    git(repo, 'worktree', 'unlock', lower.path)
+    git(repo, 'worktree', 'remove', lower.path)
+    git(repo, 'branch', '-D', 'lower')
+    closeQuiet(upper.path)
+    expect((await at(upper.id)).on).toBeUndefined()
+    expect(await hook()).toBe(main)
+  }, 60_000)
 })

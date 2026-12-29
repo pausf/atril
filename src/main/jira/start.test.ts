@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hasSession } from '../tmux'
 import { run } from '../run'
-import { listWorkspaces } from '../workspaces'
+import { listWorkspaces, openWorktree, readRecords, writeRecords } from '../workspaces'
+import { appendHistory } from '../history'
+import { keepOrder } from './stack'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../test-helpers'
 import type { Effort, Model } from '../../preload/api'
 import { proposeStart, start } from './start'
@@ -176,4 +178,91 @@ describe('start', () => {
     const noRepo = await proposeStart({ key: 'PF-9', components: [] })
     expect('command' in noRepo && noRepo.command).toBe('/libretto:libretto-flow PF-9')
   })
+
+  /** PF-1 with a commit of its own, under PF-2 (ticked) and PF-3 (not ticked). */
+  async function stack(): Promise<{ path: string; tip: string }> {
+    const bare = tmp()
+    git(bare, 'init', '--bare', '-q', '-b', 'main')
+    git(repo, 'branch', '-M', 'main')
+    git(repo, 'remote', 'add', 'origin', bare)
+    git(repo, 'push', '-q', 'origin', 'main')
+    await keepOrder('PF-10', [{ key: 'PF-1', onTop: false }, { key: 'PF-2', onTop: true }, { key: 'PF-3', onTop: false }])
+    const r = await openWorktree({ repoId: 'demo', branch: 'PF-1', agent: 'claude', jiraKey: 'PF-1', argv: ['sh', '-c', 'sleep 300'] })
+    if (!('workspace' in r)) throw new Error(r.error)
+    writeFileSync2(join(r.workspace.path, 'lower.txt'), 'lower')
+    git(r.workspace.path, 'add', '.')
+    git(r.workspace.path, 'commit', '-q', '-m', 'lower')
+    return { path: r.workspace.path, tip: git(r.workspace.path, 'rev-parse', 'HEAD').trim() }
+  }
+  const words = (branch: string): string => `This branch is stacked on \`${branch}\`: open its request into \`${branch}\`, not into the default branch, and push \`${branch}\` first if the remote does not have it.`
+  const closedLine = (branch: string) => ({ branch, repoId: 'demo', jiraKey: 'PF-1', mode: 'worktree' as const, closedAt: 1, cost: null })
+
+  it('a ticked sub-task starts on the branch below', async () => {
+    const { tip } = await stack()
+    const spy = agentSpy(run)
+    const go = async (key: string, branch = key) => {
+      const r = await start({ ...req, key, branch }, { creds: null, run: spy.run })
+      if (!('workspace' in r)) throw new Error(r.error)
+      return { ...r.workspace, head: git(r.workspace.path, 'rev-parse', 'HEAD').trim(), prompt: spy.argvs.at(-1)!.at(-1)! }
+    }
+    const main = git(repo, 'rev-parse', 'origin/main').trim()
+
+    const on = await go('PF-2')
+    expect(on).toMatchObject({ head: tip, baseCommit: tip, baseRef: 'refs/heads/PF-1', on: { key: 'PF-1', branch: 'PF-1' } })
+    expect(on.prompt).toBe(`/libretto:libretto-flow PF-2\n${words('PF-1')}`)
+
+    const free = await go('PF-3')
+    expect(free).toMatchObject({ head: main, prompt: '/libretto:libretto-flow PF-3' })
+    expect(free.on).toBeUndefined()
+
+    const records = await readRecords()
+    const below = records.find((r) => r.id !== on.id && r.jiraKey === 'PF-1')!
+    const only = (extra: object) => writeRecords([{ ...below, ...extra }])
+    // Merged into main.
+    await only({ merged: true })
+    expect((await go('PF-2', 'PF-2b')).head).toBe(main)
+    // In another repo.
+    await only({ repoId: 'other' })
+    expect((await go('PF-2', 'PF-2c')).on).toBeUndefined()
+    // A branch that was already there is what it is.
+    await only({})
+    git(repo, 'branch', 'mine')
+    const reused = await go('PF-2', 'mine')
+    expect([reused.on, reused.prompt]).toEqual([undefined, '/libretto:libretto-flow PF-2'])
+    // Closed, its request still open: its branch is still the one below.
+    await writeRecords([])
+    await appendHistory(closedLine('PF-1'))
+    expect((await go('PF-2', 'PF-2d')).on).toEqual({ key: 'PF-1', branch: 'PF-1' })
+    // Closed and already in main, or with its branch gone.
+    git(repo, 'branch', 'done', main)
+    await appendHistory(closedLine('done'))
+    expect((await go('PF-2', 'PF-2e')).on).toBeUndefined()
+    await appendHistory(closedLine('gone'))
+    expect((await go('PF-2', 'PF-2f')).on).toBeUndefined()
+  }, 60_000)
+
+  it('the dialog gets one sentence about the one below', async () => {
+    const ask = async (key: string, finished: boolean) => {
+      const p = await proposeStart({ key, components: [] }, { repoId: 'demo' }, run, async () => finished)
+      if (!('command' in p)) throw new Error('refused')
+      return [p.note, p.command]
+    }
+    await keepOrder('PF-10', [{ key: 'PF-8', onTop: false }, { key: 'PF-9', onTop: true }])
+    expect(await ask('PF-9', false)).toEqual(['PF-8 no ha empezado: esta sale de main', '/libretto:libretto-flow PF-9'])
+    await stack()
+    expect(await ask('PF-2', false)).toEqual(['Va encima de PF-1, que aún no está terminada', `/libretto:libretto-flow PF-2\n${words('PF-1')}`])
+    expect(await ask('PF-2', true)).toEqual(['Va encima de PF-1', `/libretto:libretto-flow PF-2\n${words('PF-1')}`])
+    // The first and the unticked one: only the note their own branch's name gives.
+    expect(await ask('PF-1', false)).toEqual(['«PF-1» ya existe en este repo: se propone «PF-1B»', '/libretto:libretto-flow PF-1'])
+    for (const key of ['PF-3', 'PF-77']) expect(await ask(key, false), key).toEqual([undefined, `/libretto:libretto-flow ${key}`])
+    // A work that cannot be sat on.
+    const [below] = await readRecords()
+    await writeRecords([{ ...below!, repoId: 'other' }])
+    expect((await ask('PF-2', false))[0]).toBe('PF-1 aún no está terminada: esta sale de main')
+    expect((await ask('PF-2', true))[0]).toBeUndefined()
+    // After the note of the branch's name.
+    await writeRecords([below!])
+    git(repo, 'branch', 'PF-2')
+    expect((await ask('PF-2', true))[0]).toBe('«PF-2» ya existe en este repo: se propone «PF-2B» · Va encima de PF-1')
+  }, 60_000)
 })

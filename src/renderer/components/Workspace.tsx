@@ -110,6 +110,7 @@ export function Workspace({
   goTo = null,
   onWent = () => undefined,
   fresh = null,
+  next,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
@@ -128,6 +129,8 @@ export function Workspace({
   onSub?: (id: string) => void
   /** W1560: a new task in that repo, with that text. */
   onTask?: (repoId: string, text: string | undefined) => void
+  /** W1762: the sub-task that comes after this work. */
+  next?: { key: string; title: string; start: () => void }
   /** W1668: a message to go to, that this takes once. */
   goTo?: GoTo | null
   onWent?: () => void
@@ -291,6 +294,15 @@ export function Workspace({
         <div className="wnotes">
           {stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
           <RadarLine hits={radar[ws.id]} />
+          {ws.on && <span className="ws-radar">{t('On top of {key}', { key: ws.on.key })}</span>}
+          {next && (
+            <div className="stuck-line">
+              <span className="stuck-text">{t('Next: {key} {title}', { key: next.key, title: next.title })}</span>
+              <button type="button" className="quick-reply" aria-label={t('Start {key}', { key: next.key })} onClick={next.start}>
+                {t('Start')}
+              </button>
+            </div>
+          )}
           {ws.carried && <CarriedLines carried={ws.carried} />}
         </div>
       )}

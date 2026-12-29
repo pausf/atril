@@ -513,6 +513,15 @@ function Shell() {
     return null
   }
 
+  // W1762: a finished turn may free the next sub-task, or leave a work rebased.
+  const done = workspaces.filter((w) => (w.jiraKey || w.on) && states[w.id] === 'done').map((w) => w.id).join()
+  useEffect(() => {
+    if (!done) return
+    void inbox.refresh()
+    void listWorkspaces()
+  }, [done])
+  const after = inbox.issues.find((i) => i.next?.workId === selected && !i.workspaceId)
+
   const openNext = (item: NextItem | undefined): void => {
     if (item?.kind === 'agent') openWorkspace(item.id)
     else if (item) {
@@ -755,6 +764,8 @@ function Shell() {
                       newWork(repoId)
                     }}
                     fresh={fresh}
+                    // As Tareas' «Start»; what goes wrong is said there.
+                    next={after && { key: after.key, title: after.summary, start: () => void beginStart(after, false).then((e) => e && setScreen('tasks')) }}
                     onReopened={async (started) => {
                       if (started) setFresh(startKey(started))
                       await listWorkspaces()

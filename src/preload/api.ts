@@ -382,6 +382,11 @@ export interface Carried {
   failed: { file: string; why: CarryFail }[]
 }
 
+export interface WorkOn {
+  key: string
+  branch: string
+}
+
 export interface WorkspaceRecord {
   id: string
   repoId: string
@@ -394,8 +399,10 @@ export interface WorkspaceRecord {
   talk?: true
   path: string
   baseCommit: string
-  /** W300: origin's default branch the work started from (`origin/main`); a size is measured from where HEAD left it (W303). */
+  /** W300: origin's default branch the work started from (`origin/main`), or the branch below (`refs/heads/…`); a size is measured from where HEAD left it (W303). */
   baseRef?: string
+  /** W1760: the sub-task branch it started from; dropped from what is read once the branch leaves it (W1763). */
+  on?: WorkOn
   /** W306, W307: its branch has landed; sticky. */
   merged?: true
   previousBranch?: string
@@ -509,6 +516,10 @@ export interface JiraIssue {
   workspaceId?: string
   /** I41: the repo it goes to, or its work's. */
   repoId?: string
+  /** W1766: what its work sits on. */
+  on?: WorkOn
+  /** I59: it is the next of its split, after the task `after`, whose open work is `workId`. */
+  next?: { after: string; workId?: string }
 }
 
 export interface StartIssue {
@@ -2304,6 +2315,8 @@ export type RefineResult = { questions: string[] } | { error: string; detail: st
 export interface SplitPiece {
   title: string
   criteria: number[]
+  /** I54: it builds on the one before. */
+  onTop?: boolean
 }
 export interface SplitProposal {
   title: string
@@ -2318,7 +2331,7 @@ export interface SplitProposal {
 }
 export type SplitError = { error: string; detail?: string; fix?: NetFix }
 /** I38: on an error, `created` holds what was made before it. */
-export type SplitCreated = { created: { key: string; piece: number }[] } & Partial<SplitError>
+export type SplitCreated = { created: { key: string; piece: number }[]; unordered?: string[]; unsaved?: true } & Partial<SplitError>
 
 export interface SplitApi {
   /** One Claude call per press (I35); nothing is written to Jira. */
