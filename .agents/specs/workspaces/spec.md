@@ -963,6 +963,19 @@ A work whose agent stopped because Claude failed asks for the person in the side
 - A branch that edits the photograph samples or the wiring no longer reads red in `pnpm mutate` for that.
 - Logic put into a file the gate does not look at turns a test red.
 
+### New tasks go on alone (attacca-default, 29 dic 2026)
+
+A task started in Atril, through any door, runs Libretto's attacca unless the person picked Manual in that dialog; pushing and opening requests are still asked.
+
+### Small faults (small-things, 29 dic 2026)
+
+- A compact refusal is there when the person comes back to that conversation.
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- On the Libretto screen I see how many lessons of the repo are still only words, and which ones.
+- With no CLI, or an old one, the panel is as before and says nothing.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2048,6 +2061,24 @@ In: `scripts/mutate.mjs`, the photograph samples in their own file, a ceiling on
 
 Out: testing what `index.ts` already decides, or moving it out; skipping any other file; changing the floor or the allowlist.
 
+### New tasks go on alone (attacca-default, 29 dic 2026)
+
+**In:** the one rule, the two start dialogs, the line, queued ideas, the phone, the MCP tools.
+
+**Out:** `forge/openmr.ts`, reviews, conversations, retro, automations; the bundled Libretto payload; remembering the mode; the «Sigue» of W206.
+
+### Small faults (small-things, 29 dic 2026)
+
+In: the compact refusal (Mac and phone); focus on an opened MR; in the phone, a bot's scroll, a subagent's failed step and «Go on» during the plan's limit; a test of `podwatch` that writes into the next one's folder; a repeated id and a repeated heading in the specs.
+
+Out: the Mac's card, that keeps «Go on» during the limit (W1686); how the phone's work chat scrolls.
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+In: one line above the list, a grey mark on each such lesson, `noCheck` in what `project_lessons` answers.
+
+Out: a new screen or colour, filtering or ordering by it, running `--check`, counting open or old prose lessons, changing the Libretto CLI.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2926,6 +2957,20 @@ its ceiling of lines.
 
 - Skips added by this change are exact paths, never a pattern.
 - What the app shows, photographed or not, does not change.
+
+### New tasks go on alone (attacca-default, 29 dic 2026)
+
+- No attacca work starts without the marker of W59.
+- No new screen and no new colour.
+
+### Small faults (small-things, 29 dic 2026)
+
+- No new dependency, no Claude call.
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- The CLI is the source of truth: the bundled `libretto` goes first in PATH (W1141).
+- No Claude call; reading only.
 
 ## Prior decisions
 
@@ -7137,6 +7182,60 @@ After the cold reading, all (assumed):
 - Q: `src/main/index.ts` is not only wiring, it has branches; is skipping it honest? → A: yes with a ceiling: no test imports it, so its mutants all survive whatever it says; what must not happen is logic arriving there unseen, and a count of its branches and loops refuses that (assumed)
 - Q: does `fakeQaForge` move too? → A: no: it is a stand-in that reads and writes, not a sample (assumed)
 
+### New tasks go on alone (attacca-default, 29 dic 2026)
+
+- W59: an automatic work asks before pushing.
+- MCP: from outside nobody chooses the mode; what starts an agent that goes on alone waits for the person's yes. It replaces «From outside no agent starts in auto mode» (26 dic).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| each door sends `auto: true` | four copies of the default, and a new door starts Manual |
+| the MCP tools keep sending `false` | the doors would disagree |
+| the MCP tools without leave | an outside AI would start an agent that goes on alone, unasked |
+
+#### Decision log, answers as given (2026-12-29)
+- Q: which starts change? → A: every start of a new task: «New task», Empezar's dialog, its one click (I20), the phone, the line, a queued idea and the MCP tools (assumed).
+- Q: does the app remember the last mode chosen in a dialog? → A: no (`startWith` keeps model and effort only), so each dialog opens on Automatic and nothing new is stored (assumed).
+- Q: «Continue» on your own MR (`/libretto:libretto-flow`), review, conversation, retro, automations → A: not new tasks: their command stays (assumed).
+- Q: a queued idea → A: it is a new task: `/libretto:libretto-attacca <name>` replaces `/libretto:write-spec <name>`, with the push marker (assumed).
+- Q: the push consent → A: unchanged: every attacca work Atril starts carries the marker of W59, so `git push`, `gh pr create` and `glab mr create` are asked (assumed).
+- Q: an outside AI → A: it still cannot choose the mode, and the tools that now start an agent that goes on alone (open_work with a task, start_idea, line_up) wait for the person's yes, as start_task does (assumed).
+- Q: tasks already waiting in line without a mode → A: they were left Manual and stay Manual (assumed).
+- Q: the dialog's line → A: the Automatic card says «Goes on alone, taking the recommended answers; asks before pushing, opening a request or merging» (assumed).
+- Q: what does Automatic ask before, now that it is everybody's? → A: also a merge and a release (W59), and Atril never answers a question about merging, pushing, publishing or releasing (W205) (assumed).
+- Q: a start with no mode control → A: it shows the Automatic card's text: a grey line on the phone's sheet and over the queued ideas, the tooltip of the one-click Start (assumed).
+
+### Small faults (small-things, 29 dic 2026)
+
+- The older of the two W76, that speaks of the strip above the terminal, is gone: it is the earlier wording of the other, with the same proof, and says of the card's place what is no longer true (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| focus in `openMr` and in `openNotice` | the page is not there yet, and the row and J/K would be left out |
+| `until` in the wait | the wait is compared with main's before answering (PH9) |
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- The CLI prints no JSON: its `BROKEN` and `DEBT` lines are matched to an entry by its heading and the reason, since headings repeat (assumed, 2026-12-29). Ceiling: a change in how the CLI words those lines marks nothing.
+- `file «name»` checks are left unmarked until the CLI reads them (assumed, 2026-12-29). Ceiling: a dead one of that shape is not shown here.
+
+#### Alternatives that lost
+
+- Deciding in Atril which checks resolve: two judges of one rule.
+- The summary's counts: a number with no lesson to point at.
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: which lessons are «without a check»? → A: the ones `libretto lessons` names, `BROKEN` and `DEBT`: the set its `--check` calls «without a working check». Open ones (not spent yet) and old prose it only counts, so they are not marked (assumed)
+- Q: and the checks Atril writes as `file «name»`, that the CLI cannot read (it looks for a word that starts with `«`)? → A: they are not marked: the CLI has no verdict on them, and saying they have no check would be false; `src/main/rules.test.ts` already holds them (assumed)
+- Q: count from the CLI's summary line or from the marks? → A: from the marks, so the number and what is marked always agree (assumed)
+- Q: one lesson only? → A: «The only lesson has no check yet» (assumed)
+- Q: and MCP? → A: `project_lessons` answers the same channel, so `noCheck` comes with it; its description says so (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7402,22 +7501,16 @@ After the cold reading, all (assumed):
   Proof: src/renderer/palette/palette.test.ts each kind of item goes where it says
 ### Automatic or manual mode (add-auto-mode, 9 nov 2026)
 
-- **W58** Where the start request carries `auto: true` (Empezar's dialog, Nueva tarea, or Nuevo trabajo
-  with text), Atril shall start the agent with the single argument
-  `/libretto:libretto-attacca <key or trimmed text>` instead of `/libretto:libretto-flow …`, store
-  `auto: true` in the workspace record (a new field; `mode` stays `in-place | worktree`) and carry it
-  in `WorkspaceView`; without it, or with any value but `true`, nothing changes.
+- **W58** Where the start request of a task (Empezar's dialog and its one click, Nueva tarea, Nuevo trabajo with text, the line, the phone, the MCP tools) does not carry `auto: false`, Atril shall start the agent with the single argument `/libretto:libretto-attacca <key or trimmed text>`, store `auto: true` in the workspace record (`mode` stays `in-place | worktree`) and carry it in `WorkspaceView`; with `auto: false` it shall send `/libretto:libretto-flow …` and store no field. A start without a task shall carry the field only where it says `true`.
   Proof: src/main/agent.test.ts automatic mode starts attacca and is recorded
-- **W59** While the marker `$ATRIL_HOME/auto/<session>` exists, the hook shall answer a PreToolUse for Bash whose command, once W420's heredoc bodies and W421's quoted strings are left out, matches `/\bgit\b[^;&|\n]*?\spush\b|\bgh\b[^;&|\n]*?\spr\s+create\b|\bglab\b[^;&|\n]*?\smr\s+create\b/` by printing exactly `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Modo automático: confirma antes de subir"}}`; for any other command or tool, or without the marker, it shall print nothing. Ceiling: a push inside a script the command calls is not seen; a `push` word after `git` in the same unquoted segment, a push word inside a `sh -c` argument, or in a heredoc with no delimiter line, only adds a question; `$(…)` inside double quotes or an unquoted heredoc body is not seen; whether a person's own bypass mode or allow rule overrides «ask» is the host's (unverified).
+- **W59** While the marker `$ATRIL_HOME/auto/<session>` exists, the hook shall answer a PreToolUse for Bash whose command, once W420's heredoc bodies and W421's quoted strings are left out (a quoted word with no space that holds `/merge` stays) and lines ending in `\` are joined, matches `/\bgit\b[^;&|\n]*?\spush\b|\bgh\b[^;&|\n]*?\spr\s+(?:create|merge)\b|\bglab\b[^;&|\n]*?\smr\s+(?:create|merge|accept)\b|\b(?:gh|glab)\b[^;&|\n]*?\sapi\s[^;&|\n]*?\/merges?(?![\w-])|\b(?:gh|glab)\b[^;&|\n]*?\srelease\s+(?:create|upload)\b|\b(?:npm|pnpm|yarn|bun|cargo)\b[^;&|\n]*?\spublish\b/` by printing exactly `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Modo automático: confirma antes de subir"}}`; for any other command or tool, or without the marker, it shall print nothing. Ceiling: a push, a merge or a release inside a script the command calls, or a merge asked through `gh api graphql` or `curl`, is not seen; a `push` word after `git` in the same unquoted segment, a word inside a `sh -c` argument, or in a heredoc with no delimiter line, only adds a question; `$(…)` inside double quotes or an unquoted heredoc body is not seen; whether a person's own bypass mode or allow rule overrides «ask» is the host's (unverified).
   Proof: src/main/agent.test.ts the hook asks before an automatic push
+  Proof: src/main/agent.test.ts the hook asks before an automatic merge
+  Proof: src/main/agent.test.ts the hook asks before an automatic release
 - **W60** An automatic workspace's marker shall be written with its record, before its tmux session
   starts, and deleted when the workspace is removed or its session fails to start.
   Proof: src/main/agent.test.ts the automatic marker lives as long as the workspace
-- **W61** Empezar's dialog, Nueva tarea and Nuevo trabajo once it has text shall offer Manual (default)
-  and Automático as two selectable cards in one radio group, each radio named by its title and described
-  by its own line — Manual «Se para con la spec y el plan escritos y te pregunta», Automático «Sin parar
-  en spec y plan; antes de subir te pregunta»; Nuevo trabajo without text offers none; Empezar's one
-  click (I20) is always Manual; an automatic work shows «Auto» in its header (W112), and in its row once merged (W820).
+- **W61** Empezar's dialog, Nueva tarea and Nuevo trabajo once it has text shall offer Manual and Automático (selected when the dialog opens) as two selectable cards in one radio group, each radio named by its title and described by its own line — Manual «Se para con la spec y el plan escritos y te pregunta», Automático «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar»; Nuevo trabajo without text offers none; an automatic work shows «Auto» in its header (W112), and in its row once merged (W820).
   Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
 ### Subagents (add-subagents-view, 10 nov 2026)
 
@@ -7499,8 +7592,6 @@ After the cold reading, all (assumed):
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, hidden with the conversation when a tab is in front and alone (W1700), and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
-  Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
-- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
 
@@ -7638,11 +7729,8 @@ After the cold reading, all (assumed):
 - **W101** When the person queues an idea, Atril shall write `.agents/changes/<name>/proposal.md` with `# <name>`, `Tracker: none`, `Queued: <local date>`, `## The ask, verbatim` with every line of the text quoted, and `## Reading` holding the text's first line, the name taken from that line (lowercase, accents stripped, non-alphanumerics to one dash, no edge dashes, as many whole words as fit in 40 characters including a `-2`… suffix when taken — a first word longer than that is cut —, `idea` when empty), and commit only that file as `docs(queue): capture <name>`, leaving every other change in the repo uncommitted; if the text is blank or the repo has no `.agents/changes/`, then it shall write nothing; if the commit fails, then it shall remove the folder and return the error. Ceiling: one test holds a case per clause.
   Proof: src/main/libretto.test.ts queueing an idea writes and commits only its proposal
   Proof: src/main/libretto.test.ts a long idea name is cut between words
-- **W102** When the person starts a queued idea, Atril shall open a workspace in that repo on branch `feat/<name>`,
-  remove the `Queued:` line from that workspace's `proposal.md` and commit it there as `docs(queue): start <name>`,
-  and send `/libretto:write-spec <name>` as the first message; if opening fails, then it shall return the error and
-  commit nothing.
-  Proof: src/main/libretto.test.ts starting a queued idea opens its work at write-spec
+- **W102** When the person starts a queued idea, Atril shall open a workspace in that repo on branch `feat/<name>`, remove the `Queued:` line from that workspace's `proposal.md` and commit it there as `docs(queue): start <name>`, and send `/libretto:libretto-attacca <name>` as the first message, the work being automatic (W58); if opening fails, then it shall return the error and commit nothing.
+  Proof: src/main/libretto.test.ts starting a queued idea opens its work at attacca
 - **W103** The «Libretto» screen shall show, for the picked repo, the queue with «Empezar» per idea (or «Empezada · feat/<name>» when started), the work in flight with «{closed}/{total}» and its first open box or «Lista para aterrizar», a text box whose «Encolar» is disabled while blank, an error from queueing or starting under what caused it, and for `{ none: true }` «Este repo no usa Libretto» without the text box, followed by the line «Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.» and an «Iniciar Libretto» button.
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
   Proof: src/renderer/libretto.test.ts a repo without Libretto offers to start it
@@ -7964,8 +8052,10 @@ After the cold reading, all (assumed):
   Proof: src/main/status-answers.test.ts claude's english wait messages never reach the person
 - **W204** Under the terminal, the composer «Escribe al agente» shall send its trimmed text, with the files of W1608, to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when it has neither text nor files or when the workspace is stopped.
   Proof: src/renderer/given.test.tsx the message says where its files are
-- **W205** While a workspace is in Automático, when it enters `needs-you` with `kind` `question` and no question of the call is `multiSelect`, Atril shall answer every question with the option marked recommended (else the first), by itself, adding no notice and showing no card, and show «Decidió: {label}» in the row's activity; a call with a `multiSelect` question stops as Manual does.
+- **W205** While a workspace is in Automático, when it enters `needs-you` with `kind` `question`, no question of the call is `multiSelect` and none of them talks about merging, pushing, publishing or releasing, in English or Spanish, in its text, header, option labels or descriptions, Atril shall answer every question with the option marked recommended (else the first), by itself, adding no notice and showing no card, and show «Decidió: {label}» in the row's activity; any other call stops as Manual does.
   Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
+  Proof: src/main/status-lifecycle.test.ts automatic leaves to the person what would merge, push or publish
+  Proof: src/main/consent.test.ts a question of merging, pushing, publishing or releasing, in either language
 - **W206** While a workspace is in Automático, when it enters `needs-you` with `kind` `turn-end` and W199 does not hold, Atril shall send `{ continue: true }` by itself, adding no notice, at most 3 times in a row; the count restarts only after the agent has been `working` for 30 s without a break; the fourth time it shows the card and notifies as Manual does.
   Proof: src/main/status-lifecycle.test.ts automatic keeps going on its own and stops where it must
 - **W207** While a workspace is in Automático, a `permission` wait — including W59's push question — shall show its card and notify as Manual does.
@@ -9708,3 +9798,40 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: scripts/mutate.test.ts a file skipped by path gains no branch
 - **W1742** The invented MR list, notices, scores, threads, subagents and their log, drafts and MR page of the photographs shall be declared in `src/main/snapshot-samples.ts`, not in `src/main/index.ts`.
   Proof: scripts/mutate.test.ts the photograph samples live outside the wiring
+
+### New tasks go on alone (attacca-default, 29 dic 2026)
+
+- **W1730** When a task is started without the mode saying `false`, Atril shall send `/libretto:libretto-attacca <key, name or trimmed text>`; only when it says `false` shall it send `/libretto:libretto-flow …`.
+  Proof: src/main/agent.test.ts a task goes on alone unless the person said no
+- **W1733** Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that it goes on alone and asks before it pushes, opens a request or merges: the Automatic card's text «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line, a tooltip, or the tour's own sentence.
+  Proof: src/renderer/phone/more.test.tsx a task is asked for over what was on screen
+  Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
+  Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
+  Proof: src/renderer/board/board.test.tsx each step does what it says
+  Proof: src/renderer/tutorial.test.ts the tour says what a start does
+
+### Small faults (small-things, 29 dic 2026)
+
+- **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight. It shall be on the line under that box, over nothing that can be pressed.
+  Proof: src/renderer/chat.test.ts a compact refusal waits for who went elsewhere
+  Proof: src/renderer/chat.test.ts a compact refusal is over nothing
+  Proof: src/renderer/context.test.ts a refusal goes once the work started again or was compacted
+- **W1752** When a test of the pods watch ends with a round in hand, that round shall have ended before its folder goes, so that it writes nothing in the next one's.
+  Proof: src/main/podwatch.test.ts nothing of the test before writes into this folder
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- **W1719** When `readLessons` has at least one entry, it shall run `libretto lessons` in the repo, waiting 2 s at most, and give `noCheck: true` to the lessons that its `BROKEN` and `DEBT` lines name, and to no other; with no entry it shall run nothing.
+  Proof: src/main/libretto.test.ts the lessons the CLI names have no check
+- **W1720** Where several entries have the same heading, a `BROKEN` line shall mark those whose last `Check:` line gives its reason, and a `DEBT` line those with no `Check:` whose last `Resolved:`, with the lines it wraps onto, says neither one-off nor flow defect.
+  Proof: src/main/libretto.test.ts entries with one heading are told apart by the reason
+- **W1721** A `BROKEN` line whose missing name starts with `«` shall mark nothing.
+  Proof: src/main/libretto.test.ts a check written with angle quotes is not judged
+- **W1722** If `libretto lessons` ends with another code than 0, or what it prints does not start with `lessons: `, then `readLessons` shall answer as it does without the CLI, with no error.
+  Proof: src/main/libretto.test.ts with no CLI or an old one the lessons are as before
+- **W1723** While n lessons of the repo have `noCheck` and n is more than 0, the Lessons section shall say over the list how many of the total have no check yet, in the singular when n is 1, and «La única lección aún no tiene comprobación» when the total is 1; with n 0 it shall say nothing of it.
+  Proof: src/renderer/libretto.test.ts how many lessons have no check is said over the list
+- **W1724** A lesson with `noCheck` shall show a grey mark «sin comprobación» beside its change, and the others none.
+  Proof: src/renderer/libretto.test.ts a lesson with no check carries a grey mark
+- **W1725** The MCP tool `project_lessons` shall say in its description that `noCheck` marks the lessons without a working check.
+  Proof: src/main/mcp/tools.test.ts the lessons tool says what noCheck means

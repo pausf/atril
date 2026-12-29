@@ -99,7 +99,7 @@ export const LOOKS: Tool[] = [
   tool('project_carry', 'repos:carrySuggest', 'The files out of git a new work of a project could need.', { project: REPO }),
   tool('project_libretto', 'libretto:state', "A project's ideas in line, changes under way and specs.", { project: REPO }),
   tool('list_libretto', 'libretto:repos', 'How many ideas and changes each project has.'),
-  tool('project_lessons', 'libretto:lessons', "A project's lessons.", { project: REPO }),
+  tool('project_lessons', 'libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check.", { project: REPO }),
   tool('project_specs', 'libretto:specs', "Whether a project's specs still say what its code does.", { project: REPO }),
   tool('list_skills', 'skills:list', 'The skills and commands installed.', { project: { ...REPO, or: undefined } }),
   tool('read_skill', 'skills:read', 'The whole file of a skill or a command.', {
@@ -234,7 +234,8 @@ export const ACTS: Tool[] = [
   act('resume_work', 'status:resume', 'Lets a paused agent go on.', { work: WORK }),
   act('compact_work', 'status:compact', "Shortens what a work's agent remembers.", { work: WORK }),
   act('tune_work', 'ws:tune', "Changes the model and effort of a work's agent.", { work: WORK, to: shape('Both', { model: MODEL, effort: EFFORT }) }),
-  act('open_work', 'ws:open', 'Opens a work with an agent of its own.', { project: REPO, branch: text('Name of its branch'), agent: always('claude'), model: maybe(MODEL), task: maybe(text('What to do')), auto: always(false), worktree: always(undefined), effort: maybe(EFFORT) }),
+  // W1732: with a task it starts an agent that goes on alone; without one, plain Claude.
+  { ...ask('Start an agent that goes on alone', 'open_work', 'ws:open', 'Opens a work with an agent of its own.', { project: REPO, branch: text('Name of its branch'), agent: always('claude'), model: maybe(MODEL), task: maybe(text('What to do')), auto: always(undefined), worktree: always(undefined), effort: maybe(EFFORT) }), when: (args) => args['task'] !== undefined },
   act('reopen_work', 'ws:reopen', "Starts a work's agent again where it was.", { work: WORK, more: always(false) }),
   theWork(ask('Close a work', 'close_work', 'ws:remove', 'Closes a work and takes away its folder.', { work: WORK })),
   theWork(ask('Take a work off the list', 'forget_work', 'ws:forget', 'Takes off the list a work whose folder is gone.', { work: WORK })),
@@ -249,9 +250,9 @@ export const ACTS: Tool[] = [
   act('settle_back', 'back:settle', 'Gives up undoing the last going back.', { work: WORK }),
   act('suggest_request', 'refine:ask', 'Has Claude put a request in better words. It spends quota.', { text: text('The request') }),
 
-  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(false), effort: maybe(EFFORT) }),
+  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(undefined), effort: maybe(EFFORT) }),
   act('place_task', 'jira:place', 'Says which project a task belongs to.', { task: TASK, project: REPO }),
-  ask('Start a task of Jira', 'start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
+  ask('Start a task of Jira that goes on alone', 'start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
     task: shape('With what propose_start gave', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' }, summary: text('Its title'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['key', 'components', 'repoId', 'branch', 'model'])
   }),
   act('propose_split', 'split:propose', 'Has Claude propose how to divide a big task. It spends quota.', { key: text('Key of the task') }),
@@ -262,7 +263,7 @@ export const ACTS: Tool[] = [
   }),
   theWork(ask('Write in a task of Jira', 'tell_task', 'out:task', "Writes a comment in the work's task.", { work: WORK, words: text('What to write') })),
   theWork(ask('Pass a work to Jira', 'work_to_jira', 'flow:toJira', "Writes the work's contract in its task.", { work: WORK })),
-  act('line_up', 'line:add', 'Puts a task in the line, to be started when its turn comes.', { task: shape('The task', { text: text('What to do'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['text', 'repoId', 'branch']) }),
+  ask('Put in line a task that will go on alone', 'line_up', 'line:add', 'Puts a task in the line, to be started when its turn comes.', { task: shape('The task', { text: text('What to do'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['text', 'repoId', 'branch']) }),
   act('move_in_line', 'line:move', 'Moves a task in the line.', { task: LINED, by: { ...num('-1, a place sooner; 1, a place later'), enum: [-1, 1] } }),
   ask('Take a task out of the line', 'take_out_of_line', 'line:remove', 'Takes a task out of the line.', { task: LINED }),
   seeing(ask('Start or stop the line', 'turn_line', 'line:turn', 'Lets the line start its tasks by itself, or stops it.', { on: bool('Whether it runs') }), 'line:get', [], (l) => ({ on: obj(l)['on'], tasks: rows(obj(l)['tasks']).map((x) => some(x, 'text', 'repoId', 'branch', 'model', 'auto')) })),
@@ -328,7 +329,7 @@ export const ACTS: Tool[] = [
   act('queue_idea', 'libretto:queue', 'Keeps an idea in the queue of a project.', { project: REPO, text: text('The idea') }),
   act('edit_idea', 'libretto:edit', 'Changes an idea of the queue.', { project: REPO, name: CHANGE, text: text('What it says now') }),
   theIdea(ask('Throw away an idea', 'drop_idea', 'libretto:drop', 'Throws away an idea of the queue.', { project: REPO, name: CHANGE })),
-  act('start_idea', 'libretto:start', 'Opens a work for an idea of the queue.', { project: REPO, name: CHANGE }),
+  theIdea(ask('Start an idea that goes on alone', 'start_idea', 'libretto:start', 'Opens a work for an idea of the queue.', { project: REPO, name: CHANGE })),
   theIdea(ask('Create a task in Jira', 'idea_to_jira', 'libretto:jira', 'Creates in Jira the task of an idea.', { project: REPO, name: CHANGE })),
   act('spend_lessons', 'libretto:retro', 'Has an agent spend the lessons of a project.', { project: REPO }),
   ask('Prepare a project for Libretto', 'prepare_project', 'libretto:init', 'Writes in a project what Libretto needs.', { project: REPO }),

@@ -515,7 +515,7 @@ app.whenReady().then(async () => {
     void pushNext()
   })
   ipcMain.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort) =>
-    proposeStart(issue, { repoId, model, auto: auto === true, effort }, run)
+    proposeStart(issue, { repoId, model, auto: auto !== false, effort }, run)
   )
   ipcMain.handle('atril:jira:start', async (_e, req: StartRequest) => {
     const r = await start(req, { run, creds: await savedJira() })
@@ -539,7 +539,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:libretto:init', (_e, id: unknown) => initLibretto(String(id), run))
   ipcMain.handle('atril:libretto:lessons', async (_e, id: unknown) => {
     const path = await repoPath(id)
-    return path === undefined ? noRepo(id) : readLessons(path)
+    return path === undefined ? noRepo(id) : readLessons(path, run)
   })
   ipcMain.handle('atril:libretto:retro', (_e, id: unknown) => startRetro(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
@@ -637,7 +637,7 @@ app.whenReady().then(async () => {
         ...(model && MODELS.includes(model) && { model }),
         ...(effort && { effort }),
         ...(task !== undefined && { task: task as string }),
-        ...(auto === true && { auto: true }),
+        ...(typeof auto === 'boolean' && { auto }),
         ...(worktree === true && { worktree: true })
       },
       run

@@ -68,13 +68,15 @@ it('a task in line is kept only when it is whole', async () => {
 
   // Only its own fields, and of those only what Atril knows.
   await line.add(draft(' a ', { text: ` ${'x'.repeat(2000)} `, model: 'opus', effort: 'high', auto: true, workspaceId: 'w', at: 1 }))
-  await line.add(draft('b', { model: 'gpt', effort: 'huge', auto: 'yes' }))
+  await line.add(draft('b', { model: 'gpt', effort: 'huge', auto: false }))
   expect((await line.get()).tasks).toEqual([
     { id: expect.any(String), text: 'x'.repeat(2000), repoId: 'shop', branch: 'a', model: 'opus', effort: 'high', auto: true },
-    { id: expect.any(String), text: 'Haz b', repoId: 'shop', branch: 'b' }
+    { id: expect.any(String), text: 'Haz b', repoId: 'shop', branch: 'b', auto: false }
   ])
   expect(await line.add(draft('b'))).toEqual({ error: 'Otra tarea de la fila ya tiene la rama b.' })
-  expect(await line.add(draft('b', { repoId: 'api' }))).toEqual({ ok: true })
+  expect(await line.add(draft('b', { repoId: 'api', auto: 'no' }))).toEqual({ ok: true })
+  // Anything but `false` is automatic.
+  expect((await line.get()).tasks[2]!.auto).toBe(true)
   await line.remove((await line.get()).tasks[2]!.id)
   expect(await line.add(draft('x'.repeat(200)))).toEqual({ ok: true })
   await line.remove((await line.get()).tasks[2]!.id)

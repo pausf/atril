@@ -10,6 +10,8 @@ export interface PhoneWork {
   alive: boolean
   state?: AgentState
   wait?: AgentWait
+  /** PH68: when the plan refills, of one that waits for that. */
+  until?: string
   /** The latest thing it did. */
   line?: string
   /** Epoch seconds of that, or of when it began. */

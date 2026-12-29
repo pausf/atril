@@ -80,7 +80,7 @@ describe('start', () => {
     expect((p as { reason: string }).reason).not.toBe('')
   })
 
-  it('start launches libretto-flow with the key', async () => {
+  it('start launches libretto with the key', async () => {
     const spy = agentSpy(run)
     const jira = fakeJira()
     const r = await start({ ...req, model: 'sonnet' }, { run: spy.run, creds: CREDS, fetchImpl: jira.fetch })
@@ -91,7 +91,7 @@ describe('start', () => {
     expect(argv[argv.indexOf('--settings') + 1]).toMatch(/hooks\.json$/)
     expect(argv).toContain('--plugin-dir')
     expect(argv.slice(argv.indexOf('--model'), argv.indexOf('--model') + 2)).toEqual(['--model', 'sonnet'])
-    expect(argv.at(-1)).toBe('/libretto:libretto-flow PF-1')
+    expect(argv.at(-1)).toBe('/libretto:libretto-attacca PF-1')
 
     expect(r.workspace).toMatchObject({ jiraKey: 'PF-1', agent: 'claude', model: 'sonnet', branch: 'PF-1', alive: true })
     expect(jira.calls).toEqual([
@@ -169,11 +169,13 @@ describe('start', () => {
     // W766: whatever the repo keeps, the model or the effort, «Lanza» never shows claude, a flag or a path.
     mkdirSync2(join(repo, '.agents'), { recursive: true })
     writeFileSync2(join(repo, '.agents', 'lessons.md'), 'x\n')
-    const manual = await proposeStart(issue, { repoId: 'demo', model: 'opus', effort: 'high' })
-    expect('command' in manual && manual.command).toBe('/libretto:libretto-flow PF-1')
+    const untouched = await proposeStart(issue, { repoId: 'demo', model: 'opus', effort: 'high' })
+    expect('command' in untouched && untouched.command).toBe('/libretto:libretto-attacca PF-1')
+    const no = await proposeStart(issue, { repoId: 'demo', auto: false })
+    expect('command' in no && no.command).toBe('/libretto:libretto-flow PF-1')
     const auto = await proposeStart(issue, { repoId: 'demo', auto: true })
     expect('command' in auto && auto.command).toBe('/libretto:libretto-attacca PF-1')
     const noRepo = await proposeStart({ key: 'PF-9', components: [] })
-    expect('command' in noRepo && noRepo.command).toBe('/libretto:libretto-flow PF-9')
+    expect('command' in noRepo && noRepo.command).toBe('/libretto:libretto-attacca PF-9')
   })
 })

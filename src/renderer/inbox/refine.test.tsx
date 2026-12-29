@@ -40,14 +40,14 @@ describe('refine the request', () => {
     const api = mockApi({ repos })
     const { user, dialog, text, go, section, launch, field } = await openDialog()
     expect(section()).toBeNull()
-    expect(launch()).toBe('/libretto:libretto-flow «tu texto»')
+    expect(launch()).toBe('/libretto:libretto-attacca «tu texto»')
 
     await user.type(text, 'Añadir filtro')
     const details = section()!
     expect(details.open).toBe(false)
     const summary = details.querySelector('summary')!
     expect(summary.textContent).toBe('Afinar la petición · opcional')
-    expect(launch()).toBe('/libretto:libretto-flow «Añadir filtro»')
+    expect(launch()).toBe('/libretto:libretto-attacca «Añadir filtro»')
 
     await user.click(summary)
     expect(details.open).toBe(true)
@@ -59,18 +59,18 @@ describe('refine the request', () => {
     await user.type(field('¿Qué no entra?'), '   ')
     expect(summary.textContent).toBe('Afinar la petición · opcional · 2 respuestas añadidas')
     const composed = 'Añadir filtro\n\nHecho cuando: Filtra por laboratorio\nDónde: /productos'
-    expect(launch()).toBe(`/libretto:libretto-flow «${composed}»`)
+    expect(launch()).toBe(`/libretto:libretto-attacca «${composed}»`)
 
     // Blank text hides the section and sends nothing of it; the answers wait in the dialog.
     await user.clear(text)
     expect(section()).toBeNull()
-    expect(launch()).toBe('/libretto:libretto-flow «tu texto»')
+    expect(launch()).toBe('/libretto:libretto-attacca «tu texto»')
     await user.type(text, 'Añadir filtro')
     await user.click(section()!.querySelector('summary')!)
     expect(field('¿Dónde se toca? (pantalla, archivos)').value).toBe('  /productos ')
 
     await user.click(go)
-    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro', 'claude', 'default', composed))
+    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro', 'claude', 'default', composed, true))
     expect(dialog.isConnected).toBe(false)
 
     expect(withAnswers('Pedir algo', [['Hecho cuando:', ' una\n  dos \r\n tres '], ['No entra:', '  '], ['¿Qué pantalla?', 'la de\nproductos']])).toBe('Pedir algo\n\nHecho cuando: una dos tres\n¿Qué pantalla? la de productos')
@@ -91,6 +91,10 @@ describe('refine the request', () => {
     await user.click(dialog.querySelector('summary')!)
     await user.type(q.getByLabelText('Un ejemplo'), 'Ibuprofeno')
     expect(q.getByLabelText('Comando que se ejecutará').textContent).toBe('/libretto:libretto-attacca «Añadir filtro\n\nEjemplo: Ibuprofeno»')
+    await user.click(q.getByRole('radio', { name: 'Manual' }))
+    expect(q.getByLabelText('Comando que se ejecutará').textContent).toBe('/libretto:libretto-flow «Añadir filtro\n\nEjemplo: Ibuprofeno»')
+    await user.clear(q.getByLabelText('¿Qué hay que hacer? (opcional)'))
+    expect(q.getByLabelText('Comando que se ejecutará').textContent).toBe('claude')
   })
 
   it('a request too long with its answers cannot start', async () => {
@@ -130,7 +134,7 @@ describe('refine the request', () => {
 
     await user.click(field(FIXED[2]!))
     await user.keyboard('{Meta>}{Enter}{/Meta}')
-    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro', 'claude', 'default', 'Añadir filtro\n\nHecho cuando: a\nNo entra: a\nDónde: a'))
+    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro', 'claude', 'default', 'Añadir filtro\n\nHecho cuando: a\nNo entra: a\nDónde: a', true))
   })
 
   it('claude asks only when pressed and its answers join the request', async () => {
@@ -154,7 +158,7 @@ describe('refine the request', () => {
     expect(await q.findByText('Claude pregunta, sobre tu petición')).toBeTruthy()
     expect(q.queryByText('Pensando…')).toBeNull()
     await user.type(field('¿En la URL?'), ' sí ')
-    expect(launch()).toBe('/libretto:libretto-flow «Añadir filtro\n\nHecho cuando: Filtra\n¿En la URL? sí»')
+    expect(launch()).toBe('/libretto:libretto-attacca «Añadir filtro\n\nHecho cuando: Filtra\n¿En la URL? sí»')
     expect(section()!.querySelector('summary')!.textContent).toContain('2 respuestas añadidas')
 
     await user.type(text, ' de laboratorios')
@@ -170,7 +174,7 @@ describe('refine the request', () => {
     await user.type(field('¿Orden alfabético?'), 'Sí')
 
     await user.click(go)
-    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro-de-laboratorios', 'claude', 'default', 'Añadir filtro de laboratorios\n\nHecho cuando: Filtra\n¿Orden alfabético? Sí'))
+    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro-de-laboratorios', 'claude', 'default', 'Añadir filtro de laboratorios\n\nHecho cuando: Filtra\n¿Orden alfabético? Sí', true))
     expect(api.refine.ask).toHaveBeenCalledTimes(2)
   })
 
@@ -192,6 +196,6 @@ describe('refine the request', () => {
     await vi.waitFor(() => expect(api.refine.ask).toHaveBeenCalledTimes(2))
 
     await user.click(go)
-    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro', 'claude', 'default', 'Añadir filtro'))
+    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro', 'claude', 'default', 'Añadir filtro', true))
   })
 })

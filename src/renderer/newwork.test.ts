@@ -57,7 +57,7 @@ describe('new work dialog', () => {
     await user.type(screen.getByLabelText('Rama'), 'qa-auto')
     await user.selectOptions(screen.getByLabelText('Esfuerzo'), 'high')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
-    expect(open).toHaveBeenLastCalledWith('shop-web', 'qa-auto', 'claude', 'default', 'haz un QA', false, false, 'high')
+    expect(open).toHaveBeenLastCalledWith('shop-web', 'qa-auto', 'claude', 'default', 'haz un QA', true, false, 'high')
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Tu copia de shop-web tiene 5 cambios')
@@ -67,7 +67,7 @@ describe('new work dialog', () => {
     expect(folded.querySelector('code')!.textContent).toBe(' M main.js')
 
     await user.click(screen.getByRole('button', { name: 'Usar un worktree esta vez' }))
-    expect(open).toHaveBeenLastCalledWith('shop-web', 'qa-auto', 'claude', 'default', 'haz un QA', false, true, 'high')
+    expect(open).toHaveBeenLastCalledWith('shop-web', 'qa-auto', 'claude', 'default', 'haz un QA', true, true, 'high')
     expect(onStarted).toHaveBeenCalledWith(started)
   })
   it('a blank dirty retry opens plain claude in a worktree', async () => {
@@ -81,7 +81,7 @@ describe('new work dialog', () => {
     await user.type(await screen.findByLabelText('Rama'), 'solo')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
     await user.click(await screen.findByRole('button', { name: 'Usar un worktree esta vez' }))
-    expect(open).toHaveBeenLastCalledWith('shop-web', 'solo', 'claude', 'default', undefined, false, true)
+    expect(open).toHaveBeenLastCalledWith('shop-web', 'solo', 'claude', 'default', undefined, undefined, true)
   })
   it('a suggestion is shown and used only on click', async () => {
     const open = vi.fn().mockResolvedValue({ workspace: { id: 'w3', branch: 'b' } as WorkspaceView })
@@ -110,7 +110,7 @@ describe('new work dialog', () => {
     expect(shown()).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
-    expect(open).toHaveBeenLastCalledWith('shop-web', expect.any(String), 'claude', 'sonnet', 'Añadir filtro y arregla el fallo del carrito', false, false, 'medium')
+    expect(open).toHaveBeenLastCalledWith('shop-web', expect.any(String), 'claude', 'sonnet', 'Añadir filtro y arregla el fallo del carrito', true, false, 'medium')
   })
   it('a git failure offers terminal for the repo', async () => {
     const open = vi.fn().mockResolvedValue({ error: 'git no ha podido crear la carpeta del trabajo.', detail: "fatal: '/wt/x' already exists", fix: 'terminal' })

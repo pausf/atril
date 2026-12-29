@@ -149,6 +149,8 @@ it('a task is asked for over what was on screen', async () => {
   await press('shop-web', on)
   expect([picked(), !!on.getByText(apart)]).toEqual([['shop-web'], true])
   fireEvent.change(what(), { target: { value: 'Say it' } })
+  // What «Empezar» does, in grey.
+  expect(within(sheet()!).getByText('Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar').className).toBe('ph-hint')
 
   // Whatever closes it leaves what was written, and the focus where it was opened from.
   const shut = async (how: () => void): Promise<void> => {

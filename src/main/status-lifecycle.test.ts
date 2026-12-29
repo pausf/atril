@@ -55,6 +55,23 @@ describe('automatic', () => {
     expect(notify.mock.calls.map((c) => [c[0].branch, c[1]])).toEqual([['feat/manual-q', 'ask'], ['feat/auto-q', 'ask']])
   }, 30_000)
 
+  it('automatic leaves to the person what would merge, push or publish', async () => {
+    const { createStatus } = await import('./status')
+    const a = await openAuto('feat/auto-consent')
+    const { run, sent } = await spied()
+    const status = createStatus({ run, onChange: () => {}, notify: vi.fn() })
+    await status.refresh()
+    const calls = [[q('Merge the request?', ['Yes (Recommended)', 'No'])], [q('¿Cómo?', ['Corto']), q('What next?', ['Wait', 'Publish it'])]]
+    for (const [i, questions] of calls.entries()) {
+      working(a.session, 10 + i * 2)
+      await status.refresh()
+      wait(a.session, { at: 11 + i * 2, kind: 'question', text: 'Te pregunta', questions })
+      await status.refresh()
+      expect(sent).toEqual([])
+      expect(status.states()[a.id]).toBe('needs-you')
+    }
+  }, 30_000)
+
   it('automatic goes on in the new process', async () => {
     const { createStatus } = await import('./status')
     const { booted, tuneWorkspace } = await import('./tune')
