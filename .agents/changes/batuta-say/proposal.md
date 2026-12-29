@@ -136,6 +136,9 @@ One file per message instead of a list: with a list, main and the hook could eac
 
 ## Checklist
 
-- [ ] a message reaches one subagent, by the window's call and MCP · Closes: W1810, W1811, W1818
-- [ ] the box, whom it goes to and undoing · waits on box 1 · Closes: W1812, W1813, W1814, W1815, W1816
-- [ ] the threads · waits on box 2 · Closes: W1817
+- [x] a message reaches one subagent, by the window's call and MCP · Closes: W1810, W1811, W1818
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: answers.ts 100.0% (21/21), tools.ts 100.0% (13/13), tell.ts 100.0% (54/54), workspaces.ts 100.0% (14/14), App.tsx 88.9% (8/9), Batuta.tsx 90.9% (20/22), Say.tsx 99.6% (465/467), Threads.tsx 98.1% (101/103), whom.ts 100.0% (124/124); survivors justified in the allowlist
+- [x] the box, whom it goes to and undoing · waits on box 1 · Closes: W1812, W1813, W1814, W1815, W1816
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: answers.ts 100.0% (21/21), tools.ts 100.0% (13/13), tell.ts 100.0% (54/54), workspaces.ts 100.0% (14/14), App.tsx 88.9% (8/9), Batuta.tsx 90.9% (20/22), Say.tsx 99.6% (465/467), Threads.tsx 98.1% (101/103), whom.ts 100.0% (124/124); survivors justified in the allowlist
+- [x] the threads · waits on box 2 · Closes: W1817
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: answers.ts 100.0% (21/21), tools.ts 100.0% (13/13), tell.ts 100.0% (54/54), workspaces.ts 100.0% (14/14), App.tsx 88.9% (8/9), Batuta.tsx 90.9% (20/22), Say.tsx 99.6% (465/467), Threads.tsx 98.1% (101/103), whom.ts 100.0% (124/124); survivors justified in the allowlist
