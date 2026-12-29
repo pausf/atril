@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
 import type { ActivityLine, AgentState, Bot, Bots, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
@@ -16,6 +16,8 @@ import { duration, type SubView } from '../flow/Subagents'
 import { fullName, nameOf, type Project } from '../projects'
 import { useSubagents } from '../subagents'
 import { useT } from '../ui'
+import { Say, type Saying } from './Say'
+import { Threads, type Sent } from './Threads'
 
 interface Props {
   /** False until the works have been read once. */
@@ -30,10 +32,13 @@ interface Props {
   talk: BotTalking
   onBots: () => void
   onTask: (text: string) => void
+  /** The box's, kept by App while Batuta is away. */
+  said: Saying
+  onSaid: Dispatch<SetStateAction<Saying>>
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject, openbot, talk, onBots, onTask }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
   const t = useT()
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
@@ -41,6 +46,11 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
   const subs = useSubagents(ids)
   const latest = useLatestActivity()
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
+  const [pressed, setPressed] = useState<{ id: string } | null>(null)
+  const [aim, setAim] = useState<string[]>([])
+  const [sent, setSent] = useState<Sent | null>(null)
+  const onSent = useCallback((to: string[]) => setSent((was) => ({ n: (was?.n ?? 0) + 1, to })), [])
+  const says = listed && (shown.length > 0 || said.failed.length > 0)
   return (
     <section className="col center batuta" aria-label={t('Batuta')}>
       <h1 className="sr-only">{t('Batuta')}</h1>
@@ -58,8 +68,12 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
         ) : (
           <div className="bt-cols">
             {shown.map((p) => (
-              <section className="bt-col" key={p.id} aria-label={p.id}>
-                <h2>{p.id}</h2>
+              <section className="bt-col" key={p.id} aria-label={p.id} data-col={p.id}>
+                <h2>
+                  <button type="button" onClick={() => setPressed({ id: p.id })}>
+                    {p.id}
+                  </button>
+                </h2>
                 {p.works.map((w) => (
                   <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id] ?? null} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} />
                 ))}
@@ -88,11 +102,17 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
           </aside>
         )}
       </div>
-      {bots.length > 0 && (
+      {(says || bots.length > 0) && (
         <footer className="bt-foot">
-          <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />
+          {bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
+          {says && (
+            <div className="bt-say">
+              <Say projects={shown} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} />
+            </div>
+          )}
         </footer>
       )}
+      {says && <Threads chosen={aim} sent={sent} />}
     </section>
   )
 }

@@ -255,3 +255,15 @@ it('the shortcuts work from it', async () => {
   act(() => api.menu({ kind: 'next' }))
   expect(current()).toBe('Trabajo')
 })
+
+it("the send shortcut is the box's while it has the focus", async () => {
+  const { user, api } = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')], states: { a: 'working', b: 'needs-you' }, waits: { b: mail }, nextup: [{ kind: 'agent', id: 'b' }] } as Options)
+  await screen.findByRole('button', { name: 'Prices', pressed: true })
+  await user.type(screen.getByRole('textbox', { name: 'Escribe a tus agentes' }), 'go on')
+  act(() => api.menu({ kind: 'next' }))
+  expect(current()).toBe('Batuta')
+  expect(document.querySelector('.bt-pending span')!.textContent).toBe('A Prices')
+  act(() => (document.activeElement as HTMLElement).blur())
+  act(() => api.menu({ kind: 'next' }))
+  expect(current()).toBe('Trabajo')
+})
