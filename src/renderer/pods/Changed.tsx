@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PodChange, PodCommits } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { ago } from '../flow/ActivityFeed'
@@ -6,17 +6,21 @@ import { useT } from '../ui'
 
 const FIRST = 5
 
-/** P62: what there is between the two versions, each with its MR in the browser. */
-function Commits({ of }: { of: PodCommits | 'nowhere' }) {
+/** P62: changes of a project, each with its MR in the browser. */
+export function CommitList({ label, commits, more }: { label: string } & Omit<PodCommits, 'project'>) {
   const t = useT()
   const [all, setAll] = useState(false)
-  if (of === 'nowhere') return <p className="m">{t('This version is in none of the projects of this Mac.')}</p>
-  if (of.commits.length === 0) return <p className="m">{t('The new version is not ahead of the old one in {project}.', { project: of.project })}</p>
-  const rest = of.commits.length - FIRST
+  const list = useRef<HTMLUListElement>(null)
+  // The button goes: the focus stays with what it brought.
+  const showAll = (): void => {
+    list.current!.focus()
+    setAll(true)
+  }
+  const rest = commits.length - FIRST
   return (
     <>
-      <ul aria-label={t('Changes in {project}', { project: of.project })}>
-        {of.commits.slice(0, all ? undefined : FIRST).map((c, i) => (
+      <ul ref={list} aria-label={label} tabIndex={-1}>
+        {commits.slice(0, all ? undefined : FIRST).map((c, i) => (
           <li key={i}>
             {c.url ? (
               <button type="button" className="linklike" onClick={() => void window.atril.chat.open(c.url!)}>
@@ -27,15 +31,22 @@ function Commits({ of }: { of: PodCommits | 'nowhere' }) {
             )}
           </li>
         ))}
-        {all && of.more && <li>{t('and more')}</li>}
+        {all && more && <li>{t('and more')}</li>}
       </ul>
       {!all && rest > 0 && (
-        <button type="button" className="linklike" onClick={() => setAll(true)}>
+        <button type="button" className="linklike" onClick={showAll}>
           {t('{n} more', { n: rest })}
         </button>
       )}
     </>
   )
+}
+
+function Commits({ of }: { of: PodCommits | 'nowhere' }) {
+  const t = useT()
+  if (of === 'nowhere') return <p className="m">{t('This version is in none of the projects of this Mac.')}</p>
+  if (of.commits.length === 0) return <p className="m">{t('The new version is not ahead of the old one in {project}.', { project: of.project })}</p>
+  return <CommitList label={t('Changes in {project}', { project: of.project })} commits={of.commits} more={of.more} />
 }
 
 /** P58: what the last deployment changed. Asked once for each pod (P59). */

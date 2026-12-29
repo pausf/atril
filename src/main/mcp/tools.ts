@@ -31,6 +31,7 @@ const REPO = text('Id of the project, as list_projects gives it')
 const URL = text('Address of the MR, as list_mrs gives it')
 const BOT = text('Id of the bot, as list_bots gives it')
 const CLUSTER = text('Name of the cluster, as list_clusters gives it')
+const SIDE: Kind = { type: 'object', description: 'An environment: a cluster or, with `ns`, one of its namespaces', properties: { cluster: CLUSTER, ns: text('Its namespace') }, required: ['cluster'], additionalProperties: false }
 
 const tool = (name: string, channel: string, say: string, args: Record<string, Kind> = {}): Tool => ({ name, say, channel: `atril:${channel}`, args: Object.entries(args) })
 
@@ -127,6 +128,11 @@ export const LOOKS: Tool[] = [
   tool('pod_change', 'pods:change', 'What the last deployment of a pod changed: its versions and, when a project here has them, the commits between with their MRs.', { cluster: CLUSTER, ns: text('Its namespace'), of: text('Its `of` in list_pods') }),
   tool('pod_usage', 'pods:usage', 'What the containers of a pod use now and in what Atril has seen, up to three hours: `measures` are [time in ms, thousandths of a core, bytes], beside their limits.', { cluster: CLUSTER, ns: text('Its namespace'), pod: text('Its name') }),
   tool('list_rollouts', 'pods:rollouts', 'The Deployments of a cluster that are changing their pods, stuck or paused, or ended in the last five minutes: how many pods each wants, how many have the new version and how many do not answer yet. None also when they cannot be read.', { cluster: CLUSTER }),
+  tool('compare_environments', 'pods:compare', 'The versions of the Deployments of two environments, side by side: those that are the `same`, and of the others each image with its version in `from` and in `to`. An empty namespace in `ns` is a side that does not have it, or that cannot see it when its `only` is true.', { from: SIDE, to: SIDE }),
+  tool('left_to_deploy', 'pods:left', 'The commits, with their MRs, between two versions of an image, both ways: `ahead`, only in the first; `behind`, only in the second. `nowhere` when no single project here has both.', {
+    from: text('The first of `ask` in compare_environments'),
+    to: text('The second')
+  }),
   tool('search_logs', 'pods:logs', 'What all the pods of a service said lately: `groups`, its errors, the same ones together with how many times and in how many pods; and `lines`, the last 200, or the last 200 that have a text. `more`, `wrong` and `kinds`, how many different errors there were, say when something is missing.', {
     cluster: CLUSTER,
     ns: text('Its namespace'),

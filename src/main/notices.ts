@@ -126,8 +126,8 @@ export interface NoticesDeps {
 type Work = { id: string; branch: string; repoId: string; title?: string; jiraKey?: string }
 type WorkKind = 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'qa' | 'radar'
 function ofPod(n: Notice, about: PodThing | { cluster: string }): boolean {
-  const { cluster, ns, of } = about as PodThing
-  return n.vars?.['cluster'] === cluster && n.vars['ns'] === ns && n.vars['of'] === of
+  const { cluster, ns, of, ahead } = about as PodThing & { ahead?: string }
+  return n.vars?.['cluster'] === cluster && n.vars['ns'] === ns && n.vars['of'] === of && n.vars['ahead'] === ahead
 }
 /** P40: why it fell stays to be read, and is no longer of the pod that is down now. */
 function pastFall(n: Notice, about: PodThing | { cluster: string }): Notice {
@@ -239,7 +239,8 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
         return s.items
       }),
     /** P20, P21: it is well again, or read again. */
-    podWell: (about: PodThing | { cluster: string }): Promise<Notice[]> =>
+    /** Of what is ahead of it (P94), only the one named. */
+    podWell: (about: (PodThing & { ahead?: string }) | { cluster: string }): Promise<Notice[]> =>
       change((s) => {
         s.items = s.items.map((n) => (ofPod(n, about) ? { ...pastFall(n, about), read: true } : n))
         return s.items

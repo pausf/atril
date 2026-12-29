@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { t } from '../lang'
+import { getLang, t } from '../lang'
 import { userHome } from '../paths'
 import type { AgentState, AgentWait, ActivityLine, Bot, BotDraft, BotResult, Bots, ChatMessage, ChatPage, ChatStep, CloneAnswer, Clusters, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, Notice, PodList, PodState, QaEntry, QaReport, QaStatus, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, UsageResult, UsageWindow, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
@@ -328,7 +328,7 @@ async function notices(go: Go): Promise<PhoneNotice[]> {
     .toSorted((a, b) => b.at - a.at)
     .slice(0, NOTICES)
     .map((n) => {
-      const { tag, words, detail: how } = noticeWords(t, n)
+      const { tag, words, detail: how } = noticeWords(t, n, getLang())
       // P38: with why it fell, once Claude has looked.
       const detail = [how, n.vars?.['looks']].filter(Boolean).join('. ')
       const path = open.find((w) => w.id === n.workspaceId)?.path
