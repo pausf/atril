@@ -1,21 +1,20 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { CiState, ForgeId, MrItem, MrListName, MrScoreState, NetFix } from '../../preload/api'
+import type { CiState, MrItem, MrListName, MrScoreState, NetFix } from '../../preload/api'
 import { Blank } from '../components/Blank'
 import { FoldSection } from '../components/Fold'
 import { Problem, fixLabel } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { NavigationContext } from '../settings/navigation'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { Branches, useBranches } from './Branches'
+import { ForgeTabs, NAME, type ForgeChoice } from './ForgeTabs'
 import { MrPage } from './MrPage'
 import { createdText, NewMr, type Created } from './NewMr'
 import { Criticality, levelName } from './Criticality'
 import { criticalityOf, groupsOf, isSerious, type Criticality as Level, type GroupId } from './groups'
 import { isStale } from './ScoreView'
 import type { MrsState } from './useMrs'
-
-const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 /** `openUrl`: a row to open in its page once it is listed (an Notices notice). */
 export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | null }) {
@@ -34,6 +33,13 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   const escape = useRef<(() => boolean) | null>(null)
   const { openSettings, openConnection } = useContext(NavigationContext)
   const t = useT()
+  const { ui, setMrForge } = useUi()
+  const [picked, setPicked] = useState<{ forge: ForgeChoice; pressed: boolean } | null>(null)
+  // Read at each drawing, never copied: ui.json may arrive after the lists.
+  const kept: ForgeChoice = ui?.mrForge ?? 'all'
+  const wanted = picked?.forge ?? kept
+  const chosen = result?.connected.find((f) => f === wanted) ?? 'all'
+  const inSight = (rows: MrItem[]): MrItem[] => rows.filter((m) => chosen === 'all' || m.forge === chosen)
   // M43: leaving the page, for the inbox or another row, asks first while a reply waits unsent.
   const go = (url: string | null): void => {
     if (url === opened) return
@@ -104,8 +110,13 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   const openList = opened ? listOf(opened) : undefined
   const openRow = opened && openList ? result![openList].find((r) => r.url === opened) : undefined
   const levelOf = (m: MrItem) => criticalityOf(known[m.url])
+  // M117: opened from outside the list, one of the forge out of sight still has its place.
+  const openForge = openRow?.forge
+  useEffect(() => {
+    if (openForge && chosen !== 'all' && openForge !== chosen) setPicked({ forge: 'all', pressed: false })
+  }, [openForge, chosen])
   const groups = result
-    ? groupsOf(result, known).map((g) => {
+    ? groupsOf({ ...result, mine: inSight(result.mine), review: inSight(result.review), following: inSight(result.following) }, known).map((g) => {
         const shown = g.rows.filter((m) => g.id === 'following' || !serious || isSerious(levelOf(m)))
         return { ...g, shown, hidden: g.rows.length - shown.length }
       })
@@ -213,6 +224,21 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
         </Blank>
       ) : (
         <>
+        <div className="mr-forges">
+          <ForgeTabs
+            connected={result.connected}
+            failed={result.errors.map((e) => e.forge)}
+            rows={[...result.mine, ...result.review, ...result.following]}
+            chosen={chosen}
+            onChoose={(forge) => setPicked({ forge, pressed: true })}
+            onConnect={openConnection ?? openSettings}
+          />
+          {picked?.pressed && chosen !== kept && (
+            <button type="button" className="linklike" onClick={() => setMrForge(chosen === 'all' ? undefined : chosen)}>
+              {t('Always open on {name}', { name: chosen === 'all' ? t('All@@mr') : NAME[chosen] })}
+            </button>
+          )}
+        </div>
         <div className="mr-tools">
           <button type="button" className="btn" aria-pressed={serious} onClick={() => setSerious(!serious)}>
             {t('Only high and critical')}
@@ -232,7 +258,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
             {rows.length === 0 && result.errors.length === 0 && <p className="f-note">{t('Nothing here.')}</p>}
             {shown.map((m) => (
               <div key={m.url} className="mr-line">
-                <Row m={m} list={listOf(m.url)!} level={levelOf(m)} current={last === m.url} onOpen={() => go(m.url)} />
+                <Row m={m} list={listOf(m.url)!} forge={chosen === 'all' && result.connected.length > 1 ? NAME[m.forge] : undefined} level={levelOf(m)} current={last === m.url} onOpen={() => go(m.url)} />
                 {/* M12: never «Sigo». */}
                 {id !== 'following' && (
                   <ScoreCell m={m} state={scores[m.url] ?? { state: 'none' }} onScore={() => score(m.url)} onView={() => go(m.url)} tour={!openRow} />
@@ -242,7 +268,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
             {hidden > 0 && <p className="f-note">{t('{n} more, less critical', { n: hidden })}</p>}
           </FoldSection>
         ))}
-        {[...new Set(Object.values(result.more).flat())].map((f) => (
+        {[...new Set(Object.values(result.more).flat())].filter((f) => chosen === 'all' || f === chosen).map((f) => (
           <p key={f} className="f-note">
             {t('There are more: open them on {forge}', { forge: NAME[f] })}
           </p>
@@ -315,7 +341,7 @@ function ScoreCell({ m, state, onScore, onView, tour }: { m: MrItem; state: MrSc
   )
 }
 
-function Row({ m, list, level, current, onOpen }: { m: MrItem; list: MrListName; level: Level | undefined; current?: boolean; onOpen: () => void }) {
+function Row({ m, list, forge, level, current, onOpen }: { m: MrItem; list: MrListName; forge?: string; level: Level | undefined; current?: boolean; onOpen: () => void }) {
   const t = useT()
   const ci: Record<CiState, string> = { pass: t('Passing'), fail: t('Failing'), running: t('In progress'), none: t('No CI') }
   const files = m.files === undefined ? '—' : t('{n} files', { n: m.files })
@@ -326,7 +352,7 @@ function Row({ m, list, level, current, onOpen }: { m: MrItem; list: MrListName;
         <span className="s" title={m.title}>
           {m.title}
         </span>
-        <small>{[list === 'mine' ? t('Yours') : list === 'review' ? t('{author} asks you to review it', { author: m.author }) : t('By {author}', { author: m.author }), m.project, m.branch].filter(Boolean).join(' · ')}</small>
+        <small>{[forge, list === 'mine' ? t('Yours') : list === 'review' ? t('{author} asks you to review it', { author: m.author }) : t('By {author}', { author: m.author }), m.project, m.branch].filter(Boolean).join(' · ')}</small>
       </span>
       {list !== 'following' && <Criticality level={level} />}
       {!!m.waiting && <span className="tag your-turn">{t('{n} unanswered', { n: m.waiting })}</span>}

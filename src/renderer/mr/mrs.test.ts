@@ -61,14 +61,14 @@ describe('mr screen', () => {
     // The first ones also hold Puntuar (M12): the rows are the other buttons.
     const rows = within(you).getAllByRole('button').slice(1).filter((b) => b.textContent !== 'Puntuar')
     expect(rows.map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/^Arreglar el envíoTuya · acme\/web · fix\/envio.*Sin puntuar.*Falla.*\+12 −3 · 4 archivos.*hace 3 h$/),
-      expect.stringMatching(/^Nuevo filtroeva te pide revisión · grp\/shop.*Sin puntuar.*Pasa.*7 archivos.*hace 2 d$/)
+      expect.stringMatching(/^Arreglar el envíoGitHub · Tuya · acme\/web · fix\/envio.*Sin puntuar.*Falla.*\+12 −3 · 4 archivos.*hace 3 h$/),
+      expect.stringMatching(/^Nuevo filtroGitLab · eva te pide revisión · grp\/shop.*Sin puntuar.*Pasa.*7 archivos.*hace 2 d$/)
     ])
     expect(rows[1]!.textContent).not.toMatch(/[+−]/)
     // Once per forge, under them all.
     expect(screen.getAllByText(/^Hay más/).map((e) => [e.textContent, e.closest('section')?.className])).toEqual([['Hay más: ábrelas en GitHub', expect.stringContaining('mr-screen')]])
     expect(within(following).getAllByRole('button').slice(1).map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/^En marchaDe ana · acme\/web(?!.*Sin puntuar).*En curso/),
+      expect.stringMatching(/^En marchaGitHub · De ana · acme\/web(?!.*Sin puntuar).*En curso/),
       expect.stringMatching(/Sin pipeline.*Sin CI/),
       expect.stringMatching(/Sin detalles.*—.*—/)
     ])

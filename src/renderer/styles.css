@@ -4438,6 +4438,32 @@ button.auto-last:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mr-forges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+}
+.mr-forges .seg {
+  flex-wrap: wrap;
+}
+.mr-forges .seg button {
+  font-size: 13px;
+  padding: 4px 12px;
+}
+.mr-n {
+  font-weight: 400;
+}
+.mr-connect {
+  margin-left: 4px;
+  color: var(--ring);
+  font-weight: 600;
+}
+.mr-forges .linklike {
+  font-size: 12px;
+  color: var(--sub);
+}
 .mr-tools {
   display: flex;
   flex-wrap: wrap;
