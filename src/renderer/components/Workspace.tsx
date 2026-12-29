@@ -14,7 +14,7 @@ import { StateLabel } from './StateLabel'
 import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
 import { AgentCard, type Asks } from './AgentCard'
-import { ContextLine } from './Compact'
+import { ContextLine, useCompact } from './Compact'
 import { EffortButton } from './Effort'
 import { Composer, takesFiles } from './Composer'
 import { tellChat } from '../code/asks'
@@ -98,6 +98,23 @@ function CarriedLines({ carried }: { carried: Carried }) {
   )
 }
 
+/** W1762: in both languages the sentence ends in the key, which may be a link. */
+function SitsOn({ below, open }: { below: string; open?: () => void }) {
+  const t = useT()
+  return (
+    <span className="ws-radar">
+      {t('This branch starts from the one of {key}', { key: '' })}
+      {open ? (
+        <button type="button" className="linklike" onClick={open}>
+          {below}
+        </button>
+      ) : (
+        below
+      )}
+    </span>
+  )
+}
+
 export function Workspace({
   ws,
   files = null,
@@ -110,6 +127,8 @@ export function Workspace({
   goTo = null,
   onWent = () => undefined,
   fresh = null,
+  next,
+  openBelow,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
@@ -128,6 +147,10 @@ export function Workspace({
   onSub?: (id: string) => void
   /** W1560: a new task in that repo, with that text. */
   onTask?: (repoId: string, text: string | undefined) => void
+  /** W1762: opens the work this one starts from, while it is open. */
+  openBelow?: () => void
+  /** W1762: the sub-task that comes after this work. */
+  next?: { key: string; title: string; start: () => void }
   /** W1668: a message to go to, that this takes once. */
   goTo?: GoTo | null
   onWent?: () => void
@@ -140,6 +163,7 @@ export function Workspace({
   const t = useT()
   const panes = useRef<HTMLDivElement>(null)
   const id = ws?.id ?? ''
+  const compacts = useCompact()
   // W1700: by work, whose id is never given again: a closed one leaves only names.
   const [byWork, setByWork] = useState<Record<string, WorkTabs>>({})
   const tabs = byWork[id] ?? NO_TABS
@@ -291,6 +315,15 @@ export function Workspace({
         <div className="wnotes">
           {stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
           <RadarLine hits={radar[ws.id]} />
+          {ws.on && <SitsOn below={ws.on.key} open={openBelow} />}
+          {next && (
+            <div className="stuck-line">
+              <span className="stuck-text">{t('Next: {key} {title}', { key: next.key, title: next.title })}</span>
+              <button type="button" className="quick-reply" aria-label={t('Start {key}', { key: next.key })} onClick={next.start}>
+                {t('Start')}
+              </button>
+            </div>
+          )}
           {ws.carried && <CarriedLines carried={ws.carried} />}
         </div>
       )}
@@ -362,7 +395,7 @@ export function Workspace({
             </button>
           )}
           {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
-          {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
+          {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} compacts={compacts} />}
         </>
       } />}
       </div>

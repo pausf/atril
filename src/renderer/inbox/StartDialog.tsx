@@ -38,6 +38,8 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
   })
   const [auto, setAuto] = useState(true)
   const [proposal, setProposal] = useState<StartProposal | null>(null)
+  // I58: a branch of the person's own, asked about when its field is left.
+  const [asked, setAsked] = useState<string>()
   const [error, setError] = useState<string | null>(null)
   // W130: a refusal with its way past (a worktree this once, or Terminal in the repo).
   const [problem, setProblem] = useState<WorkRefusal | null>(null)
@@ -67,14 +69,17 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
 
   // The repo decides the branch (taken names get a suffix); model and effort only change the command line.
   useEffect(() => {
-    void window.atril.jira.proposeStart(issue, repoId || undefined, model, auto, effort).then((p) => {
+    let last = true
+    void window.atril.jira.proposeStart(issue, repoId || undefined, model, auto, effort, ...(asked ? [asked] : [])).then((p) => {
+      if (!last) return
       if ('error' in p) return 'fix' in p ? setProblem(p) : setError(p.error)
       setProposal(p)
       if (p.repoId && !repoId) setRepoId(p.repoId)
       if (p.branch && lastRepo.current !== p.repoId) setBranch(p.branch)
       lastRepo.current = p.repoId
     })
-  }, [issue, repoId, model, auto, effort])
+    return () => void (last = false)
+  }, [issue, repoId, model, auto, effort, asked])
 
   useEffect(() => dialog.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus(), [repos])
 
@@ -132,7 +137,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
 
         <div className="f">
           <label htmlFor="start-repo">{t('Repo')}</label>
-          <select id="start-repo" value={repoId} onChange={(e) => setRepoId(e.target.value)} disabled={!repos?.length || !!warning}>
+          <select id="start-repo" value={repoId} onChange={(e) => (setRepoId(e.target.value), setAsked(undefined))} disabled={!repos?.length || warning !== null}>
             {repoId === '' && <option value="">{repos?.length === 0 ? t('No repos registered') : t('Pick a repo…')}</option>}
             {(repos ?? []).map((r) => (
               <option key={r.id} value={r.id}>
@@ -148,7 +153,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
 
         <div className="f">
           <label htmlFor="start-branch">{t('Branch')}</label>
-          <input id="start-branch" value={branch} onChange={(e) => setBranch(e.target.value)} disabled={!!warning} spellCheck={false} />
+          <input id="start-branch" value={branch} onChange={(e) => setBranch(e.target.value)} onBlur={() => branch.trim() !== (asked ?? proposal?.branch ?? '') && setAsked(branch.trim())} disabled={!!warning} spellCheck={false} />
         </div>
         {proposal?.note && <div className="f-note">{proposal.note}</div>}
 
@@ -195,7 +200,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
 
         <div className="f">
           <span className="lbl">{t('Runs')}</span>
-          <code aria-label={t('Command that will run')}>{proposal?.command ?? '…'}</code>
+          <code className="launch" aria-label={t('Command that will run')}>{proposal?.command ?? '…'}</code>
         </div>
         <div className="f">
           <span className="lbl">Jira</span>
@@ -224,7 +229,8 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
           </div>
         )}
 
-        <div className="btns">
+        {/* I58: a press takes no focus from the branch field: asking again then moves the buttons from under it. */}
+        <div className="btns" onMouseDown={(e) => e.preventDefault()}>
           {warning ? (
             <button type="button" className="btn p" onClick={() => onOpenWorkspace(warning.ws.id)}>
               {t('Go to the work')}

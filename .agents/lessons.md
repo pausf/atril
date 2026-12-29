@@ -3588,6 +3588,38 @@ Class: should-fix · sometimes · sticks
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
 
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · sometimes · sticks
+
+A new option of a door is offered in the other doors: the MCP shape refuses what it does not list, so what only the window can say no other AI can.
+Check: src/main/mcp/door.test.ts «another AI says which pieces build on the one before»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · sometimes · sticks
+
+A dependency that every test injects is proved by none: one test builds it as `index.ts` does, with the real names and answers.
+Check: src/main/jira/stack.test.ts «what the Board looks at is asked by the names main answers to»
+## 2026-12-29 · lessons-debt · 6→7
+Class: should-fix · rare · sticks
+
+A second reader of a format (the panel, beside Libretto's own command) took the first `Resolved:` to the end of the text, and the first reader takes the last one and its wrapped lines. Read the other one's code before writing yours, and try each rule of it.
+Check: src/main/libretto.test.ts «entries with one heading are told apart by the reason»
+## 2026-12-29 · small-things · 6→7
+Class: should-fix · rare · self-heals
+
+State moved up to outlive a screen also outlives what used to end it: list what ended it before (an unmount, a new key) and end it on purpose.
+Check: src/renderer/context.test.ts «a refusal goes once the work started again or was compacted»
+
+## 2026-12-29 · loose-ends · 6→7
+Class: blocks · always · sticks
+«Go on» did not come back when the plan refilled: the timer first ran with no time (NaN goes off at once) and set the flag, so setting it again drew nothing. The proof passed only after other tests of its file.
+A state that only serves to draw again must change every time.
+Check: src/renderer/components/agentcard.test.tsx «a limit offers to go on only once the plan refills»
+
+## 2026-12-29 · loose-ends · 6→7
+Class: nit · rare · sticks
+Earlier messages pressed from under 80 px of the end sent the view to the end: the distance was rounded to zero for another purpose.
+Check: src/renderer/phone/phone.test.tsx «what is seen of a conversation is what it says»
 ## 2026-12-29 · attacca-default · 6→7
 Class: blocker · sometimes · sticks
 
@@ -3623,3 +3655,20 @@ Class: nit · always · sticks
 
 A new first screen left ⌘1–9 and ⌘↩ doing nothing there: the shortcuts asked for the screen by name. A screen added is looked for in every condition that names another.
 Check: src/renderer/batuta/batuta.test.tsx «the shortcuts work from it»
+## 2026-12-29 · lessons-debt · 6→7
+Class: blocker · sometimes · sticks
+
+GitHub went red where the Mac never did: on Linux a pane just born is still in the folder of tmux's server for a moment, and a test looked at once. What another program does on its own time is waited for.
+Check: src/main/rules.test.ts «the folder of a pane is waited for»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · rare · sticks
+
+With what is its own not known, a work with commits read as finished: «none» and «not known» went down the same path. Not known returns before anything is concluded from it.
+Check: src/main/flow/stage.test.ts «a stacked work leaves out the folders it started with»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · rare · sticks
+
+A test counted the calls so far as its starting point while one was still on its way: green here, red on GitHub's slower machine. The starting point is the number that has to come, waited for.
+Check: none — the count is written in the two tests of src/renderer/inbox/start.test.ts

@@ -459,7 +459,7 @@ describe('libretto', () => {
           'Second 6→7.',
           '',
           '## 2026-11-05 · odd',
-          'Two parts only.',
+          'Two parts only, and ## mid-line.',
           '## 2026-11-06 · a · b · 8',
           'Change name with a dot.',
           '## 2026-11-07 · add-e · 10',
@@ -488,7 +488,7 @@ describe('libretto', () => {
       expect(r.groups.find((g) => g.seam === '8')?.lessons[0]?.change).toBe('a · b')
       expect(r.groups.at(-1)?.lessons).toEqual([
         { date: 'lonely', change: '', seam: '', text: 'One part.', resolved: false },
-        { date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only.', resolved: false }
+        { date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only, and ## mid-line.', resolved: false }
       ])
       // «Resolved:» counts only at a line's start; CRLF reads as LF.
       expect(r.groups[0]?.lessons).toEqual([
@@ -504,6 +504,85 @@ describe('libretto', () => {
         expect(await readLessons(repo)).toEqual({ error: 'No he podido leer las lecciones de este repo.', detail: 'EACCES' })
       } finally {
         chmodSync(file, 0o644)
+      }
+    })
+
+    /** A `libretto` that answers `lessons` as said, and keeps what it was asked. */
+    const cli = (stdout: string, code = 0) => {
+      const asked: unknown[] = []
+      const fake: Runner = async (cmd, args, opts) => {
+        asked.push([cmd, args, opts])
+        return { code, stdout, stderr: '' }
+      }
+      return { asked, run: fake }
+    }
+    const summary = 'lessons: 1 open · 0 one-off · 0 flow defect · 1 checked · 1 debt · 1 broken · 0 legacy prose\n'
+    const broken = (header: string, why: string): string => `BROKEN  ${header} — Check: ${why}\n`
+    const debt = (header: string): string => `DEBT    ${header} — resolved as prose; land a test, lint rule, hook or CLI refusal and add \`Check: <path> [<test>]\`\n`
+    const marked = async (fake: Runner): Promise<string[]> => {
+      const r = await readLessons(repo, fake)
+      if (!('groups' in r)) throw new Error(r.error)
+      return r.groups.flatMap((g) => g.lessons).filter((l) => l.noCheck === true).map((l) => l.text.split('\n')[0]!)
+    }
+
+    it('the lessons the CLI names have no check', async () => {
+      const none = cli(summary)
+      expect(await readLessons(repo, none.run)).toEqual({ groups: [] })
+      ledger('# Lessons\n')
+      expect(await readLessons(repo, none.run)).toEqual({ groups: [] })
+      expect(none.asked).toEqual([])
+
+      ledger('## 2026-12-20 · a · 6\nWords.\nCheck: none — why\n\n## 2026-12-21 · b · 6\nHeld.\nCheck: a.test.ts name\n\n## 2026-12-22 · c · 7\nSpent as prose.\nResolved: 2026-12-23 · prose\n')
+      const two = cli(summary + broken('2026-12-20 · a · 6', 'none does not exist') + debt('2026-12-22 · c · 7'))
+      expect(await marked(two.run)).toEqual(['Words.', 'Spent as prose.'])
+      expect(two.asked).toEqual([['libretto', ['lessons'], { cwd: repo, timeoutMs: 2000 }]])
+      expect(await marked(cli(summary).run)).toEqual([])
+      // Windows line ends, in the file and from the CLI, change nothing.
+      ledger('## 2026-12-20 · a · 6\r\nWords.\r\nCheck: none\r\n')
+      expect(await marked(cli(`${summary}BROKEN  2026-12-20 · a · 6 \r — Check: none does not exist\r\n`).run)).toEqual(['Words.'])
+    })
+
+    it('entries with one heading are told apart by the reason', async () => {
+      const header = '2026-12-20 · a · 6'
+      const entry = (...lines: string[]): string => [`## ${header}  `, ...lines, '', ''].join('\n')
+      ledger(
+        entry('No file.', 'Check:   gone.ts  name') +
+          entry('No name.', 'Check: a.test.ts \t missing', 'Not a Check: line.') +
+          entry('Held.', 'Check: b.test.ts there') +
+          entry('The last check counts.', 'Check: gone.ts', 'Check: b.test.ts there') +
+          entry('Prose.', 'Resolved: kept as words') +
+          entry('Prose with an empty check.', 'Check:  ', 'Resolved: kept as words') +
+          entry('One-off.', 'Resolved: One-Off') +
+          entry('Flow defect, wrapped.', 'Resolved: 2026-12-21 · flow', '  defect') +
+          entry('Open.') +
+          entry('Open that names a one-off.', 'It was a one-off.') +
+          entry('Prose after a one-off story.', 'Not a one-off.', 'Resolved: kept') +
+          entry('Prose with a later note.', 'Resolved: kept as words', '', 'Later: the sibling was a flow defect.') +
+          entry('The last reading counts.', 'Resolved: one-off', 'Resolved: kept as words') +
+          entry('One-off at last.', 'Resolved: kept as words', 'Resolved: one-off') +
+          entry('Mid-line is no reading.', 'Resolved: one-off', '', 'Not Resolved: kept') +
+          entry('Wrapped with a dash alone.', 'Resolved: seen once', '—', 'one-off')
+      )
+      expect(await marked(cli(summary + broken(header, 'gone.ts does not exist')).run)).toEqual(['No file.'])
+      expect(await marked(cli(summary + broken(header, 'a.test.ts has no missing')).run)).toEqual(['No name.'])
+      expect(await marked(cli(summary + debt(header)).run)).toEqual(['The last reading counts.', 'Prose with a later note.', 'Prose after a one-off story.', 'Prose with an empty check.', 'Prose.'])
+      // Another heading's line, and a line that is neither, mark nothing.
+      expect(await marked(cli(summary + broken('2026-12-20 · a · 7', 'gone.ts does not exist') + debt('2026-12-19 · a · 6') + `  ${debt(header)}` + `x ${broken(header, 'gone.ts does not exist')}`).run)).toEqual([])
+    })
+
+    it('a check written with angle quotes is not judged', async () => {
+      ledger('## 2026-12-20 · a · 6\nQuoted.\nCheck: a.test.ts «a name»\n')
+      expect(await marked(cli(summary + broken('2026-12-20 · a · 6', 'a.test.ts has no «a')).run)).toEqual([])
+      // The same file gone is judged: the CLI did read that.
+      expect(await marked(cli(summary + broken('2026-12-20 · a · 6', 'a.test.ts does not exist')).run)).toEqual(['Quoted.'])
+    })
+
+    it('with no CLI or an old one the lessons are as before', async () => {
+      ledger('## 2026-12-20 · a · 6\nWords.\nCheck: none\n')
+      const before = { groups: [{ seam: '6', lessons: [{ date: '2026-12-20', change: 'a', seam: '6', text: 'Words.\nCheck: none', resolved: false }] }] }
+      const line = broken('2026-12-20 · a · 6', 'none does not exist')
+      for (const [stdout, code] of [['', 127], ['', 1], ['', 0], [summary + line, 1], [`libretto-automata v0.1.0\n${line}`, 0]] as const) {
+        expect(await readLessons(repo, cli(stdout, code).run), `${code} ${stdout}`).toStrictEqual(before)
       }
     })
 

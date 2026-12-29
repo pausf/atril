@@ -18,7 +18,7 @@ const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 /** `openUrl`: a row to open in its page once it is listed (an Notices notice). */
 export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | null }) {
-  const { result, loading, refresh, scores, score, known, serious, setSerious } = mrs
+  const { result, loading, broken, refresh, scores, score, known, serious, setSerious } = mrs
   const [opened, setOpened] = useState<string | null>(null)
   const [tab, setTab] = useState<'mrs' | 'branches'>('mrs')
   const branches = useBranches(tab === 'branches')
@@ -96,8 +96,10 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     setMaking(null)
     setOpened(m.url)
   }, [result, openUrl])
-  const titles: Record<GroupId, string> = { you: t('Your turn@@mr'), others: t('Waiting for others'), ready: t('Ready to merge'), following: t('Following') }
   const listOf = (url: string): MrListName | undefined => (['mine', 'review', 'following'] as const).find((l) => result?.[l].some((r) => r.url === url))
+  // M108: every forge answered and none of them has the one asked for.
+  const gone = !opened && !!openUrl && handled.current !== openUrl && !loading && result?.errors.length === 0 && result.connected.length > 0 && !listOf(openUrl)
+  const titles: Record<GroupId, string> = { you: t('Your turn@@mr'), others: t('Waiting for others'), ready: t('Ready to merge'), following: t('Following') }
   const openList = opened ? listOf(opened) : undefined
   const openRow = opened && openList ? result![openList].find((r) => r.url === opened) : undefined
   const levelOf = (m: MrItem) => criticalityOf(known[m.url])
@@ -155,6 +157,11 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
           detail={e.detail}
         />
       ))}
+      {gone && (
+        <p className="f-note mr-merged" role="status">
+          {t('This MR is no longer in the list')}
+        </p>
+      )}
       {opened && created?.created === opened && created.missing.length > 0 && (
         <p className="f-note mr-merged" role="status">
           {createdText(t, created.missing)}
@@ -182,6 +189,8 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
         />
       ) : onBranches ? (
         <Branches b={branches} lists={result} onMr={go} onNew={setMaking} />
+      ) : !result && broken !== null ? (
+        <Problem what={t('Atril could not read your MRs.')} cant={t('I cannot show you your MRs up to date.')} fix={t('Check again')} onFix={() => void refresh()} detail={broken} />
       ) : !result ? (
         <div className="empty">{t('Loading your MRs…')}</div>
       ) : result.connected.length === 0 ? (

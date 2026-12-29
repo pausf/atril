@@ -382,6 +382,11 @@ export interface Carried {
   failed: { file: string; why: CarryFail }[]
 }
 
+export interface WorkOn {
+  key: string
+  branch: string
+}
+
 export interface WorkspaceRecord {
   id: string
   repoId: string
@@ -394,8 +399,10 @@ export interface WorkspaceRecord {
   talk?: true
   path: string
   baseCommit: string
-  /** W300: origin's default branch the work started from (`origin/main`); a size is measured from where HEAD left it (W303). */
+  /** W300: origin's default branch the work started from (`origin/main`), or the branch below (`refs/heads/…`); a size is measured from where HEAD left it (W303). */
   baseRef?: string
+  /** W1760: the sub-task branch it started from; dropped from what is read once the branch leaves it (W1763). */
+  on?: WorkOn
   /** W306, W307: its branch has landed; sticky. */
   merged?: true
   previousBranch?: string
@@ -509,6 +516,12 @@ export interface JiraIssue {
   workspaceId?: string
   /** I41: the repo it goes to, or its work's. */
   repoId?: string
+  /** W1766: what its work sits on. */
+  on?: WorkOn
+  /** I59: with no work yet, the task whose branch it will start from. */
+  goesOn?: string
+  /** I59: it is the next of its split, after the task `after`, whose open work is `workId`. */
+  next?: { after: string; workId?: string }
 }
 
 export interface StartIssue {
@@ -572,7 +585,7 @@ export interface JiraApi {
   inbox(): Promise<InboxResult>
   /** I42: the first choice places its Jira project and component; a later one, only that task. */
   place(issue: StartIssue, repoId: string): Promise<PlaceResult>
-  proposeStart(issue: StartIssue, repoId?: string, model?: Model, auto?: boolean, effort?: Effort): Promise<StartProposalResult>
+  proposeStart(issue: StartIssue, repoId?: string, model?: Model, auto?: boolean, effort?: Effort, branch?: string): Promise<StartProposalResult>
   start(req: StartRequest): Promise<StartResult>
 }
 
@@ -1176,6 +1189,8 @@ export interface AgentWait {
   since?: number
   /** W293: why a turn end shows: the same stop again, or the keep-going cap with the box it is on. */
   why?: 'loop' | 'cap' | 'stuck' | ClaudeFailure
+  /** W1781: of a `limit`, when the plan refills. */
+  until?: string
   box?: string
   /** W293: the agent's own last sentence. */
   said?: string
@@ -1348,6 +1363,8 @@ export interface HistoryEntry {
   createdAt?: number
   closedAt: number
   cost: WorkCost | null
+  /** W306: it was marked merged when it closed. */
+  merged?: true
   /** W172: seconds in each Libretto step; a step whose ends are unknown is absent. */
   steps?: HistorySteps
   /** W1517: by local day (`YYYY-MM-DD`), the last 7 when it closed. */
@@ -1766,6 +1783,8 @@ export interface Lesson {
   text: string
   /** A body line starts with `Resolved:` (the retro spent it). */
   resolved: boolean
+  /** W1719: `libretto lessons` names it: no working check catches it. */
+  noCheck?: true
 }
 export interface LessonGroup {
   seam: string
@@ -2333,6 +2352,8 @@ export type RefineResult = { questions: string[] } | { error: string; detail: st
 export interface SplitPiece {
   title: string
   criteria: number[]
+  /** I54: it builds on the one before; unsaid, it does. */
+  onTop?: boolean
 }
 export interface SplitProposal {
   title: string
@@ -2347,7 +2368,7 @@ export interface SplitProposal {
 }
 export type SplitError = { error: string; detail?: string; fix?: NetFix }
 /** I38: on an error, `created` holds what was made before it. */
-export type SplitCreated = { created: { key: string; piece: number }[] } & Partial<SplitError>
+export type SplitCreated = { created: { key: string; piece: number }[]; unordered?: string[]; unsaved?: true } & Partial<SplitError>
 
 export interface SplitApi {
   /** One Claude call per press (I35); nothing is written to Jira. */
