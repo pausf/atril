@@ -980,6 +980,11 @@ A task started in Atril, through any door, runs Libretto's attacca unless the pe
 
 A notice leads where it says, a person reading keeps their place, and no button offers what cannot work yet.
 
+### Slow git (slow-git, 29 dic 2026)
+
+- A git that hangs no longer holds its reader for ever, nor do reads pile up behind it.
+- A press that shares one of those reads fails in 30 s and says so, instead of waiting for ever.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2088,6 +2093,14 @@ Out: a new screen or colour, filtering or ordering by it, running `--check`, cou
 In: `src/renderer/{inbox/ModePicker.tsx,App.tsx,mr/MrScreen.tsx,mr/useMrs.ts}`, `src/renderer/phone/{Talk,Answer}.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/chat/{Happened,Event}.tsx`, `src/main/stop.ts`, `src/preload/{api,i18n-es}.ts`.
 Out: the bots' conversation on the phone; going on by itself when the plan refills.
 
+### Slow git (slow-git, 29 dic 2026)
+
+In: the reads of git that are asked again by themselves (clash radar, worktrees, the Code tab, the panel's boxes and new
+tests, the QA report's HEAD, the merged sweep, the check of stuck works), and the presses that read through the same
+paths: publishing the QA or preparing it, the «Create MR» page, a file of the Code tab, «Open in the editor», a box's
+diff; the away card reads boxes too, and is not shown when that fails. Out: clones, fetches, pushes, merges, worktree
+creation and removal, agents' commands; any other read asked by a press, or by a file event (`watchFlow`, `stageOf`).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2984,6 +2997,10 @@ its ceiling of lines.
 ### Loose ends (loose-ends, 29 dic 2026)
 
 - No new call to Claude and no new dependency.
+
+### Slow git (slow-git, 29 dic 2026)
+
+- No new dependency, no Claude call, no new text.
 
 ## Prior decisions
 
@@ -7267,6 +7284,35 @@ After the cold reading, all (assumed):
 - Q: The grey line under «En cola» has no subject → A: the sentence said on its own gets one, «Lo que empieces sigue solo…», wherever it stands with no card; the «Automático» card keeps its words.
 - Q: `small-things` gave the phone its own `until` → A: one source, the wait's, that also serves the Mac; main computes it the same way at each reading, so PH9's comparison holds (assumed).
 
+### Slow git (slow-git, 29 dic 2026)
+
+- Who reads by itself, N works, W worktrees. Status (2 s) reads tmux and no git, and already runs one at a time.
+- Clash radar, every 10 s, no guard: up to 6 gits a work (rev-parse, merge-base, three of the diff, grep), all works at
+  once, so 120 processes and 60 at a time with 20; none while nothing changed in the last 30 s, up to twelve works. Past
+  twelve, F48 closes the watcher of the one asked longest ago, so every round computes all of them again.
+- Worktrees, every 10 s while seen, no guard: 2 gits a project and 2 a worktree with a change folder, every project at
+  once.
+- Code tab (3 s), boxes and new tests (3 s from Build on), QA report (3 s): one selected work or those on screen; the
+  window already asks one at a time, save the board's live tests (5 s).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a default timeout in `run` | clones, pushes and installs may be long |
+| return code 124 and let each reader look | several read a non-zero exit as «nothing changed», and would show that |
+| sharing inside `quietly` | an edit during a long compute would get the older answer (F47) |
+
+#### Decision log, answers as given (2026-12-29)
+- 2026-12-29: the limit is 30 s: a diff of a large tree on a cold disk takes seconds, not half a minute (assumed).
+- 2026-12-29: a read out of time is stopped with SIGTERM, not SIGKILL: `git diff` takes `index.lock` to refresh the index,
+  even with `GIT_OPTIONAL_LOCKS=0`, and git 2.49 removes it on SIGTERM and leaves it on SIGKILL (measured).
+- 2026-12-29: «a work» of the worktrees round is its project, which is what git is asked about (assumed).
+- 2026-12-29: forty watched works: on a Mac16,1, 80 recursive `fs.watch` over 40 worktrees cost no file descriptor,
+  under 2 MB and no CPU in 30 s at rest (1,000 writes and a commit: 84 ms).
+- 2026-12-29: past forty, a place is taken only from a work nobody asked for in 30 s, so a round keeps its own.
+- 2026-12-29: the QA report gets the limit and no guard of its own: it reads one ref (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7990,8 +8036,9 @@ After the cold reading, all (assumed):
 
 - **W166** Main shall answer, for every workspace record that is neither a review nor `merged` (W308), the other such records of the same repo that change at least one of the same files against W303's base (committed or not) or own at least one of the same criterion ids (W310), as `{ id, branch, files, ids }` with repo-relative files sorted; records of different repos never collide, and a record sharing no file and no id gets an empty list.
   Proof: src/main/radar.test.ts two works on one file collide and nothing else does
-- **W167** While nothing counted (F46) changed in any workspace, asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
+- **W167** While nothing counted (F46) changed in any workspace and there are forty at most (F48), asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
   Proof: src/main/radar.test.ts the radar costs nothing while nothing changes
+  Proof: src/main/reads.test.ts thirteen quiet works cost nothing on the second round
 - **W168** The header of a work whose collisions share files shall show, in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; without shared files it shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding work says with whom and where
   Proof: src/renderer/radar.test.ts a work without collisions shows nothing new
@@ -9889,3 +9936,38 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/workspaces.test.ts a stacked work does not take the change of the one below for its own
 - **W1766** The works main lists shall carry `on`, and the tasks it lists `on`, `goesOn` and `next`, so MCP's `list_works` and `list_tasks` give them with no new channel or tool.
   Proof: src/main/jira/stack.test.ts the tasks carry what they sit on and which one is next
+
+### Slow git (slow-git, 29 dic 2026)
+
+- **W1790** When a git read asked through a path that is asked again by itself has not ended after 30 s, whether asked by itself or by a press of W1797, main shall stop it with SIGTERM and take nothing it said; no other command shall gain a limit.
+  Proof: src/main/reads.test.ts a read that runs out of time is no answer
+  Proof: src/main/run.test.ts a read out of time is told to stop so it can clean up
+- **W1791** While main reads git for the clash radar, the Code tab, the panel's boxes and new tests, the QA report, the card of a finished work or a repo's Libretto, each of those reads shall be under W1790's limit.
+  Proof: src/main/reads.test.ts every read asked over and over has a time limit
+  Proof: src/main/reads.test.ts what is asked each time a work is looked at has a time limit
+  Proof: src/main/reads.test.ts a watch whose git hangs is not kept
+  Proof: src/main/reads.test.ts a watch is armed under the limit whoever opens it
+  Proof: src/main/reads.test.ts a listing of a closed box that took too long is asked again
+  Proof: src/main/reads.test.ts a listing of a box diff that took too long is asked again
+- **W1792** When a work's radar read, or a project's worktrees read, runs out of time, main shall answer for it what it last knew, or nothing when it never read it, and ask again in the next round; what it knew of a work or project that is gone shall be dropped.
+  Proof: src/main/reads.test.ts a work whose radar read takes too long keeps what was known
+  Proof: src/main/reads.test.ts a project whose git takes too long keeps its worktrees
+  Proof: src/main/reads.test.ts what was known of a work that went is dropped
+  Proof: src/main/reads.test.ts what was known of a project or work that went is dropped from the worktrees
+- **W1793** While a round of the radar or of the worktrees is going, whoever asks for one shall get that round's answer and no other shall start.
+  Proof: src/main/reads.test.ts the radar reads four works at a time and one round at a time
+  Proof: src/main/reads.test.ts the worktrees of four projects are read at a time and one round at a time
+- **W1794** While a round of the radar reads works, or one of the worktrees reads projects, main shall read four of them at once at most.
+  Proof: src/main/reads.test.ts the radar reads four works at a time and one round at a time
+  Proof: src/main/reads.test.ts the worktrees of four projects are read at a time and one round at a time
+- **W1795** When a read of the merged sweep runs out of time, that work shall stay as it was, with no reason said of it, and the sweep shall go on with the rest; a commit read of the stuck check that does shall be said as unread.
+  Proof: src/main/reads.test.ts a merged work whose git hangs is left as it was and the rest are swept
+  Proof: src/main/reads.test.ts a slow list of ignored files is not said as ignored files
+  Proof: src/main/reads.test.ts a default branch that takes too long to read ends the sweep for that work
+  Proof: src/main/reads.test.ts commits that take too long to read are said as unread
+- **W1797** When a press that reads git fails to read, the window shall say it could not and leave a way to press again.
+  Proof: src/renderer/qa-publish.test.ts a press that git did not answer says so and can be pressed again
+  Proof: src/renderer/mr/create.test.ts the page of a new mr
+  Proof: src/renderer/code.test.ts the changed files and their lines show in the panel
+  Proof: src/renderer/flow/boxes.test.ts a diff that could not be read says so and is asked again on a press
+  Proof: src/main/flow/changes.test.ts a diff that git could not give is an error, not a file with no changes

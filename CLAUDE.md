@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`stack-sub-tasks` (W1760–W1766): stacked sub-tasks
+`slow-git` (W1790–W1797): slow git
 
 ## Next
 
