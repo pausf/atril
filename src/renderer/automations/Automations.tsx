@@ -1,57 +1,60 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { AgentState, Automation, AutomationDraft, AutomationResult, AutomationRun, Automations as Data, RepoView } from '../../preload/api'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Automation, AutomationDraft, AutomationResult, Automations as Data, RepoView } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
-import { ScreenHeader } from '../components/ScreenHeader'
-import { ago } from '../flow/ActivityFeed'
-import { useLocale, useT, type T } from '../ui'
+import { useLocale, useT } from '../ui'
 import { AutomationDialog } from './AutomationDialog'
+import { AutomationList, type Pick } from './AutomationList'
 import { Line } from './Line'
+import { RunRow, wrong, type RunActions } from './RunRow'
 import { templates, whenText } from './when'
 
 const LIMITS = [25, 50, 75, 90]
 const NEW: AutomationDraft = { name: '', kind: 'ask', when: { every: 'weekdays', at: 9 }, text: '' }
 
-/** What a run came to, in a few words. */
-function outcome(t: T, r: AutomationRun): string {
-  if (r.state === 'running') return t('Running…')
-  if (r.state === 'fine') return t('all fine')
-  if (r.state === 'found') return r.lines.length === 1 ? t('1 thing to look at') : t('{n} things to look at', { n: r.lines.length })
-  if (r.state === 'started') return t('its work is open')
-  return r.state === 'skipped' ? t('it did not start') : t('it could not finish')
+/** AU23: the first with something to look at, else the first. */
+function choose({ items, runs }: Data): Pick {
+  const found = items.find((a) => a.on && wrong(runs.find((r) => r.automationId === a.id)))
+  const one = found ?? items[0]
+  return one ? { id: one.id } : 'new'
 }
-const wrong = (r: AutomationRun): boolean => r.state === 'found' || r.state === 'failed'
-const lasted = (t: T, ms: number): string => (ms < 60_000 ? t('{n} s', { n: Math.max(1, Math.round(ms / 1000)) }) : t('{n} min', { n: Math.round(ms / 60_000) }))
 
-const TABS = ['list', 'runs', 'line'] as const
-type Tab = (typeof TABS)[number]
-/** AU15: the notice of the line is about no run. */
-const tabOf = (id: string): Tab => (id === 'line' ? 'line' : 'runs')
-
-interface Props {
+interface Props extends RunActions {
   repos: RepoView[]
   /** V26: the run a notice is about; a new object each time. */
   shown: { id: string } | undefined
-  /** The works there are, to know whether a run's is still open. */
-  works: ReadonlyMap<string, AgentState>
-  onOpenWorkspace: (id: string) => void
-  onTask: (repoId: string | undefined, text: string) => void
-  onBot: (id: string) => void
+  /** AU21: the bots, and whether there is a sidebar to put them in. */
+  bots: ReactNode
+  sidebar: boolean
 }
 
-export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBot }: Props) {
+export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) {
   const t = useT()
   const locale = useLocale()
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState<{ error: string; detail: string; retry?: () => void } | null>(null)
-  const [tab, setTab] = useState<Tab>('list')
+  const [pick, setPick] = useState<Pick>()
   const [lit, setLit] = useState<string>()
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const [asked, setAsked] = useState<{ id: string }>()
   const [only, setOnly] = useState('')
-  const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
+  const [form, setForm] = useState<{ from: AutomationDraft | Automation; had: string[] } | null>(null)
   const row = useRef<HTMLLIElement>(null)
+  /** `save` answers no id: the one just made is the one that was not there before. */
+  const had = useRef<string[]>(undefined)
 
   const load = (): void => {
     window.atril.automations.get().then(
-      (d) => (setData(d), setFailed(null)),
+      (d) => {
+        setData(d)
+        setFailed(null)
+        const made = had.current && d.items.find((a) => !had.current!.includes(a.id))
+        if (made) had.current = undefined
+        setPick((now) => {
+          if (made) return { id: made.id }
+          const kept = typeof now === 'string' || d.items.some((a) => a.id === now?.id)
+          return kept ? now : choose(d)
+        })
+      },
       (e: unknown) => setFailed({ error: t('I could not read your automations.'), detail: rejection(e), retry: load })
     )
   }
@@ -59,194 +62,182 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
     load()
     return window.atril.automations.onChange(load)
   }, [])
-  const show = (id: string): void => {
-    setTab(tabOf(id))
-    setOnly('')
-    setLit(id)
-  }
   useEffect(() => {
-    if (shown) show(shown.id)
+    // App forgets it on the way in: what was asked waits here for what has to be read.
+    if (shown) setAsked(shown)
   }, [shown])
-  useEffect(() => void row.current?.scrollIntoView({ block: 'center' }), [lit, tab, !data])
+  // AU25: once what the notice is about has been read.
+  useEffect(() => {
+    if (!asked) return
+    if (asked.id === 'line') {
+      setPick('line')
+    } else {
+      if (!data) return
+      const run = data.runs.find((r) => r.id === asked.id)
+      const own = data.items.find((a) => a.id === run?.automationId)
+      setPick(own ? { id: own.id } : 'runs')
+      setOnly('')
+      setLit(run?.id)
+      if (run) setOpened((o) => new Set(o).add(run.id))
+    }
+    setAsked(undefined)
+  }, [asked, data])
+  useEffect(() => void row.current?.scrollIntoView({ block: 'center' }), [lit, pick])
 
+  const go = (to: Pick): void => {
+    setPick(to)
+    setLit(undefined)
+  }
   const ask = (call: Promise<AutomationResult>): void =>
     void call.then(
       (r) => setFailed('error' in r ? { error: r.error, detail: '' } : null),
       (e: unknown) => setFailed({ error: t('I could not save the automation.'), detail: rejection(e) })
     )
-  const go = (to: Tab): void => {
-    setTab(to)
-    document.getElementById(`auto-tab-${to}`)!.focus()
-  }
-  const onTabKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    go(TABS[(TABS.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!)
+  const toggle = (id: string): void =>
+    setOpened((o) => {
+      const next = new Set(o)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const edit = (from: AutomationDraft | Automation): void => setForm({ from, had: items.map((a) => a.id) })
+  const saved = (): void => {
+    if (form!.from.id) setPick({ id: form!.from.id })
+    else had.current = form!.had
+    setForm(null)
+    load()
   }
 
   const items = data?.items ?? []
   const runs = data?.runs ?? []
-  const on = items.filter((a) => a.on).length
+  const one = typeof pick === 'object' ? items.find((a) => a.id === pick.id) : undefined
+  const [newest, ...older] = one ? runs.filter((r) => r.automationId === one.id) : []
   const filters = [...new Set(runs.flatMap((r) => r.repoId ?? []))]
   const listed = runs.filter((r) => only === '' || (only === '!' ? wrong(r) : r.repoId === only.slice(1)))
   const cost = ({ kind, bot }: AutomationDraft) => (bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
+  const head = (title: string, more?: ReactNode): ReactNode => (
+    <header className="auto-head">
+      <h2 title={title}>{title}</h2>
+      {more}
+    </header>
+  )
 
   const limit = data && (
-      <p className="auto-limit">
-        <label>
-          {t('Those that use your plan stop when your week is at')}{' '}
-          <select value={data.limit} onChange={(e) => ask(window.atril.automations.limit(Number(e.target.value)))}>
-            {LIMITS.map((n) => (
-              <option key={n} value={n}>
-                {t('{n} %', { n })}
-              </option>
-            ))}
-          </select>
-        </label>{' '}
-        {data.week === null ? t('I cannot read how much you have spent, so for now they wait.') : t('Now it is at {n} %.', { n: data.week })}
-      </p>
+    <p className="auto-limit">
+      <label>
+        {t('Those that use your plan stop when your week is at')}{' '}
+        <select value={data.limit} onChange={(e) => ask(window.atril.automations.limit(Number(e.target.value)))}>
+          {LIMITS.map((n) => (
+            <option key={n} value={n}>
+              {t('{n} %', { n })}
+            </option>
+          ))}
+        </select>
+      </label>{' '}
+      {data.week === null ? t('I cannot read how much you have spent, so for now they wait.') : t('Now it is at {n} %.', { n: data.week })}
+    </p>
   )
 
   return (
-    <section className="tasks-screen autos">
-      <ScreenHeader title={t('Automations')} lead={t('What Atril does by itself while it is open. It never merges, pushes or publishes.')}>
-        {data && <span className="where">{on === 1 ? t('1 on') : t('{n} on', { n: on })}</span>}
-        <button type="button" className="btn p" onClick={() => setForm(NEW)}>
-          {t('New automation')}
-        </button>
-      </ScreenHeader>
-      <div>
-        <div className="seg" role="tablist" aria-label={t('Automations')}>
-          {TABS.map((v) => (
-            <button key={v} id={`auto-tab-${v}`} type="button" role="tab" aria-selected={tab === v} aria-controls="auto-panel" tabIndex={tab === v ? 0 : -1} onKeyDown={onTabKey} onClick={() => setTab(v)}>
-              {v === 'list' ? t('Automations') : v === 'runs' ? t('Runs@@list') : t('In line')}
-            </button>
-          ))}
-        </div>
-      </div>
-      {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
-      {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
-      <div id="auto-panel" role="tabpanel" aria-labelledby={`auto-tab-${tab}`}>
-        {data && tab === 'list' && (
-          <>
-            {items.length > 0 && (
-              <ul className="auto-list" aria-label={t('Automations')}>
-                {items.map((a) => {
-                  const last = runs.find((r) => r.automationId === a.id)
-                  return (
-                    <li key={a.id}>
-                      <button type="button" role="switch" className="sw" aria-checked={a.on} aria-label={a.name} onClick={() => ask(window.atril.automations.turn(a.id, !a.on))} />
-                      <div className="auto-what">
-                        <b title={a.name}>{a.name}</b>
-                        <span className="auto-meta">
-                          {cost(a)}
-                          <span>{whenText(t, locale, a.when)}</span>
-                          <span>{a.repoId ?? t('All the projects')}</span>
-                        </span>
-                        {(last?.state === 'skipped' || last?.state === 'failed') && <p className="auto-why">{last.lines[0]}</p>}
-                      </div>
-                      <div className="auto-acts">
-                        {last ? (
-                          <button type="button" className={`auto-last${wrong(last) ? ' wrong' : ''}`} onClick={() => show(last.id)}>
-                            {last.state === 'running' ? outcome(t, last) : `${ago(t, last.at / 1000, Date.now())} · ${outcome(t, last)}`}
+    <div className={sidebar ? 'autos' : 'autos flat'}>
+      <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} />
+      <section className="tasks-screen auto-pane">
+        {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
+        {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
+        <div id="auto-panel">
+          {one && (
+            <>
+              {head(one.name, <button type="button" role="switch" className="sw" aria-checked={one.on} aria-label={one.name} onClick={() => ask(window.atril.automations.turn(one.id, !one.on))} />)}
+              <p className="auto-meta auto-about">
+                {cost(one)}
+                <span>{whenText(t, locale, one.when)}</span>
+                <span>{one.repoId ?? t('All the projects')}</span>
+              </p>
+              <div className="auto-acts">
+                <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
+                  {t('Run now')}
+                </button>
+                <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: one.name })} onClick={() => edit(one)}>
+                  {t('Edit@@action')}
+                </button>
+              </div>
+              {one.kind === 'ask' && limit}
+              {newest ? (
+                <ul className="auto-list runs" aria-label={t('Runs@@list')}>
+                  <RunRow key={newest.id} run={newest} lit={newest.id === lit} row={row} {...actions} />
+                </ul>
+              ) : (
+                <div className="empty">{one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
+              )}
+              {older.length > 0 && (
+                <>
+                  <h3 className="auto-g">{t('Before')}</h3>
+                  <ul className="auto-list runs" aria-label={t('Before')}>
+                    {older.map((r) => (
+                      <RunRow key={r.id} run={r} lit={r.id === lit} row={row} open={opened.has(r.id)} onToggle={() => toggle(r.id)} {...actions} />
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+          {pick === 'new' && (
+            <>
+              {head(t('New automation'))}
+              <p className="lead">{t('What Atril does by itself while it is open. It never merges, pushes or publishes.')}</p>
+              {data && (
+                <>
+                  <button type="button" className="btn p" onClick={() => edit(NEW)}>
+                    {t('Write my own')}
+                  </button>
+                  <h2 className="auto-h">{t('Start from a template')}</h2>
+                  {templates(t).map(({ title, items: some }) => (
+                    <section key={title} aria-label={title}>
+                      <h3 className="auto-g">{title}</h3>
+                      <div className="auto-tpls">
+                        {some.map(({ about, ...draft }) => (
+                          <button key={draft.name} type="button" onClick={() => edit(draft)}>
+                            <b>{draft.name}</b>
+                            <span>{about}</span>
+                            {cost(draft)}
                           </button>
-                        ) : (
-                          <span className="auto-last">{a.on ? t('Not run yet') : t('Off@@switch')}</span>
-                        )}
-                        <button type="button" className="btn" disabled={last?.state === 'running'} aria-label={t('Run «{name}» now', { name: a.name })} onClick={() => ask(window.atril.automations.run(a.id))}>
-                          {t('Run now')}
-                        </button>
-                        <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: a.name })} onClick={() => setForm(a)}>
-                          {t('Edit@@action')}
-                        </button>
+                        ))}
                       </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-            {items.some((a) => a.kind === 'ask') && limit}
-            <h2 className="auto-h">{t('Start from a template')}</h2>
-            {templates(t).map(({ title, items: some }) => (
-              <section key={title} aria-label={title}>
-                <h3 className="auto-g">{title}</h3>
-                <div className="auto-tpls">
-                  {some.map(({ about, ...draft }) => (
-                    <button key={draft.name} type="button" onClick={() => setForm(draft)}>
-                      <b>{draft.name}</b>
-                      <span>{about}</span>
-                      {cost(draft)}
+                    </section>
+                  ))}
+                </>
+              )}
+            </>
+          )}
+          {pick === 'line' && (
+            <>
+              {head(t('In line'))}
+              <Line works={actions.works} onOpenWorkspace={actions.onOpenWorkspace} onFail={setFailed} />
+              {limit}
+            </>
+          )}
+          {pick === 'runs' && (
+            <>
+              {head(t('All the runs'))}
+              {runs.length > 0 && (
+                <div className="seg" role="group" aria-label={t('Filter the runs')}>
+                  {[['', t('All@@runs')], ['!', t('With something to look at')], ...filters.map((r) => [`:${r}`, r])].map(([k, label]) => (
+                    <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(k!)}>
+                      {label}
                     </button>
                   ))}
                 </div>
-              </section>
-            ))}
-          </>
-        )}
-        {tab === 'line' && (
-          <>
-            <Line works={works} onOpenWorkspace={onOpenWorkspace} onFail={setFailed} />
-            {limit}
-          </>
-        )}
-        {data && tab === 'runs' && (
-          <>
-            {runs.length > 0 && (
-              <div className="seg" role="group" aria-label={t('Filter the runs')}>
-                {[['', t('All@@runs')], ['!', t('With something to look at')], ...filters.map((r) => [`:${r}`, r])].map(([k, label]) => (
-                  <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(k!)}>
-                    {label}
-                  </button>
+              )}
+              {listed.length === 0 && <div className="empty">{runs.length ? t('Nothing like that.') : t('Nothing has run yet. Here you will see what each one found.')}</div>}
+              <ul className="auto-list runs" aria-label={t('Runs@@list')}>
+                {listed.map((r) => (
+                  <RunRow key={r.id} run={r} lit={r.id === lit} row={row} {...actions} />
                 ))}
-              </div>
-            )}
-            {listed.length === 0 && <div className="empty">{runs.length ? t('Nothing like that.') : t('Nothing has run yet. Here you will see what each one found.')}</div>}
-            <ul className="auto-list runs" aria-label={t('Runs@@list')}>
-              {listed.map((r) => (
-                <li key={r.id} ref={r.id === lit ? row : undefined} className={r.id === lit ? 'lit' : undefined}>
-                  <span className={`auto-mark${wrong(r) ? ' wrong' : ''}`} aria-hidden="true">
-                    {wrong(r) ? '!' : r.state === 'fine' ? '✓' : '·'}
-                  </span>
-                  <div className="auto-what">
-                    <b>{r.name}</b>
-                    <span className="auto-meta">
-                      <span className={wrong(r) ? 'wrong' : undefined}>{outcome(t, r)}</span>
-                      <span>{r.repoId ?? t('All the projects')}</span>
-                      <span title={new Date(r.at).toLocaleString(locale)}>{ago(t, r.at / 1000, Date.now())}</span>
-                      {r.ms !== undefined && <span>{lasted(t, r.ms)}</span>}
-                    </span>
-                    {r.lines.length > 0 && (
-                      <ul>
-                        {r.lines.map((l) => (
-                          <li key={l}>{l}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                  <div className="auto-acts">
-                    {r.state === 'found' && (
-                      <button type="button" className="btn" onClick={() => onTask(r.repoId, [`${r.name}:`, ...r.lines.map((l) => `- ${l}`)].join('\n').slice(0, 2000))}>
-                        {t('Create task')}
-                      </button>
-                    )}
-                    {r.botId && (
-                      <button type="button" className="btn" onClick={() => onBot(r.botId!)}>
-                        {t('See the bot')}
-                      </button>
-                    )}
-                    {r.workspaceId && works.has(r.workspaceId) && (
-                      <button type="button" className="btn" onClick={() => onOpenWorkspace(r.workspaceId!)}>
-                        {t('Open')}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-      {form && <AutomationDialog from={form} repos={repos} onClose={() => setForm(null)} onSaved={() => (setForm(null), load())} />}
-    </section>
+              </ul>
+            </>
+          )}
+        </div>
+      </section>
+      {form && <AutomationDialog from={form.from} repos={repos} onClose={() => setForm(null)} onSaved={saved} />}
+    </div>
   )
 }

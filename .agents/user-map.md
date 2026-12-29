@@ -12,7 +12,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `notices` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
-- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the tab «En fila» (`#auto-tab-line`) holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
+- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the row «En fila» of its list holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
 - `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (its face in three ways, «Personajes», «Tu imagen» and «Dibújalo»; name, what it takes care of (`.bot-label`: five labels, «Ver las 67», and its icon, that opens the 67 with a box to search), title, description, instructions). «Nuevo bot», or «+» beside «Bots» of the sidebar, opens a dialog (`.bot-new`): a face, name, what you want it to do, label; «Crear bot» leaves what is left to do in OpenBot (`.bot-left`), «Abrir OpenBot» and «Olvidarlo», and asks «¿Es …?» of one with another name. Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it, each with its label under its name (`.bot-cares`), and the one that waits to be made last.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, phone (its code to scan), other AIs, dictation, diagnostics, failures.
@@ -135,11 +135,11 @@ Selectors:
 
 ## Automations (`automations`)
 
-- Rail → «Automatizaciones». Tabs «Automatizaciones» and «Ejecuciones».
-- «Nueva automatización», the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
-- Each row: its switch, «Ejecutar ahora», and its last result, which opens that run.
-- «Ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
-- `.autos`, `.auto-list`, `.auto-tpls`
+- Rail → «Automatizaciones». In place of the projects, the sidebar is the list `.auto-side` («Tus automatizaciones»): one row each with its mark, when and the state of its last run, the chosen one `aria-current`; under them the rows «Nueva automatización», «Todas las ejecuciones» and «En fila», and the bots at the foot. It opens on the first one on with something to look at. With the sidebar hidden or under 1240 px, the list is over the right side (`.autos.flat`).
+- Right side (`.auto-pane`). An automation: its switch, «Ejecutar ahora», «Editar», the newest run open and the older ones («Antes», `.auto-fold`) that open on press.
+- «Nueva automatización»: «Escribir la mía» and the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan»). They and «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- «Todas las ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
+- `.autos`, `.auto-rows`, `.auto-list`, `.auto-tpls`
 
 ## Batuta (`batuta`)
 

@@ -459,8 +459,8 @@ function Shell() {
     setSelected(id)
     setAll(false)
   }
-  // The projects stay beside every other screen while the window has room for both.
-  const beside = screen !== 'work' && screen !== 'batuta' && wide && !sideHidden
+  // The projects stay beside every other screen while the window has room for both; Automations has a list of its own (AU21).
+  const beside = screen !== 'work' && screen !== 'batuta' && screen !== 'automations' && wide && !sideHidden
   /** There is a place for it, and nothing else decides about it. */
   const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || (wide && screen !== 'batuta'))
   const flipSide = (): void => {
@@ -473,6 +473,7 @@ function Shell() {
     if (sideFolded) flushSync(toggleSide)
   }
   const overviewAvailable = screen === 'work' && workspaces.length > 0
+  const botRows = <BotRows data={openbot} current={screen === 'bots' ? botOn : null} onPick={showBot} onNew={() => setNewBot(true)} onNext={() => (setScreen('bots'), setNewBot(true))} />
   useEffect(() => window.atril.menu.setOverview(overviewAvailable), [overviewAvailable])
 
   const go = (s: Screen): void => {
@@ -752,7 +753,7 @@ function Shell() {
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
-                  bots={<BotRows data={openbot} current={screen === 'bots' ? botOn : null} onPick={showBot} onNew={() => setNewBot(true)} onNext={() => (setScreen('bots'), setNewBot(true))} />}
+                  bots={botRows}
                 />
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
@@ -873,6 +874,8 @@ function Shell() {
           {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
           {screen === 'automations' && (
             <Automations
+              bots={botRows}
+              sidebar={wide && !sideHidden}
               repos={repos ?? []}
               shown={autoRun}
               works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}
