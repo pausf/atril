@@ -65,11 +65,16 @@ Keep each thing where it outlives the screen that showed it, and reuse what the 
 
 ## Checklist
 
-- [ ] isolate the pods watch's test · Closes: W1752
-- [ ] the compact refusal stays · Closes: W1751, PH72
-- [ ] an opened MR takes the focus · Closes: M107
-- [ ] the phone: scroll, failed step, limit · Closes: PH68, PH70, PH71
-- [ ] the repeated id (the earlier W76 is gone) and heading, edited in the specs
+- [x] isolate the pods watch's test · Closes: W1752
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (65/65), podwatch.ts 100.0% (1/1), Happened.tsx 100.0% (8/8), Compact.tsx 100.0% (38/38), Workspace.tsx 100.0% (4/4), context.ts 100.0% (16/16), MrPage.tsx 90.0% (9/10), Answer.tsx 100.0% (18/18), Bot.tsx 100.0% (22/22), Talk.tsx 100.0% (35/35), Team.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] the compact refusal stays · Closes: W1751, PH72
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (65/65), podwatch.ts 100.0% (1/1), Happened.tsx 100.0% (8/8), Compact.tsx 100.0% (38/38), Workspace.tsx 100.0% (4/4), context.ts 100.0% (16/16), MrPage.tsx 90.0% (9/10), Answer.tsx 100.0% (18/18), Bot.tsx 100.0% (22/22), Talk.tsx 100.0% (35/35), Team.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] an opened MR takes the focus · Closes: M107
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (65/65), podwatch.ts 100.0% (1/1), Happened.tsx 100.0% (8/8), Compact.tsx 100.0% (38/38), Workspace.tsx 100.0% (4/4), context.ts 100.0% (16/16), MrPage.tsx 90.0% (9/10), Answer.tsx 100.0% (18/18), Bot.tsx 100.0% (22/22), Talk.tsx 100.0% (35/35), Team.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] the phone: scroll, failed step, limit · Closes: PH68, PH70, PH71
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (65/65), podwatch.ts 100.0% (1/1), Happened.tsx 100.0% (8/8), Compact.tsx 100.0% (38/38), Workspace.tsx 100.0% (4/4), context.ts 100.0% (16/16), MrPage.tsx 90.0% (9/10), Answer.tsx 100.0% (18/18), Bot.tsx 100.0% (22/22), Talk.tsx 100.0% (35/35), Team.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] the repeated id (the earlier W76 is gone) and heading, edited in the specs
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (65/65), podwatch.ts 100.0% (1/1), Happened.tsx 100.0% (8/8), Compact.tsx 100.0% (38/38), Workspace.tsx 100.0% (4/4), context.ts 100.0% (16/16), MrPage.tsx 90.0% (9/10), Answer.tsx 100.0% (18/18), Bot.tsx 100.0% (22/22), Talk.tsx 100.0% (35/35), Team.tsx 100.0% (5/5); survivors justified in the allowlist
 
 ## Review findings
 
