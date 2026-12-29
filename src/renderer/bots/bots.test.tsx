@@ -318,3 +318,10 @@ it('a notice leads to its bot, once', async () => {
   await user.click(screen.getByRole('button', { name: 'Skills' }))
   expect(off).toHaveBeenCalledTimes(1)
 })
+
+it('no answer wears a face in bots', async () => {
+  const { area } = await open(ok(bot('Ada', { turns: [turn('mira', { answer: 'Hecho' })] })))
+  await area.findByText('Hecho')
+  expect(document.querySelectorAll('.bot-answer')).toHaveLength(1)
+  expect(document.querySelector('.bot-answer .bot-face')).toBeNull()
+})

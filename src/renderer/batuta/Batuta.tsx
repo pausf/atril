@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ActivityLine, AgentState, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
+import type { ActivityLine, AgentState, Bot, Bots, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
+import { BotFaces } from './BotFaces'
+import { BotProblem, BotTalk, type BotTalking } from '../bots/BotTalk'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
 import { nameOf as subName, useTeam } from '../chat/Team'
 import { AgentCard, useAsking } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
+import { Problem } from '../components/Problem'
 import { StateLabel } from '../components/StateLabel'
 import { ago } from '../flow/ActivityFeed'
 import { StepLine } from '../flow/Steps'
@@ -21,43 +25,111 @@ interface Props {
   onOpen: (id: string) => void
   onNewTask: () => void
   onOpenProject: () => void
+  openbot: Bots
+  /** Kept above, so that what is half written outlives the screen. */
+  talk: BotTalking
+  onBots: () => void
+  onTask: (text: string) => void
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject, openbot, talk, onBots, onTask }: Props) {
   const t = useT()
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
   const flows = useFlows(ids)
   const subs = useSubagents(ids)
   const latest = useLatestActivity()
+  const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
   return (
     <section className="col center batuta" aria-label={t('Batuta')}>
       <h1 className="sr-only">{t('Batuta')}</h1>
-      {!listed ? null : shown.length === 0 ? (
-        <div className="bt-none">
-          <p>{t('Nothing in progress')}</p>
-          <button type="button" className="btn p" onClick={onNewTask}>
-            {t('New task')}
-          </button>
-          <button type="button" className="btn" onClick={onOpenProject}>
-            {t('Open project')}
-          </button>
-        </div>
-      ) : (
-        <div className="bt-cols">
-          {shown.map((p) => (
-            <section className="bt-col" key={p.id} aria-label={p.id}>
-              <h2>{p.id}</h2>
-              {p.works.map((w) => (
-                <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id] ?? null} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} />
-              ))}
-            </section>
-          ))}
-        </div>
+      <div className="bt-stage">
+        {!listed ? null : shown.length === 0 ? (
+          <div className="bt-none">
+            <p>{t('Nothing in progress')}</p>
+            <button type="button" className="btn p" onClick={onNewTask}>
+              {t('New task')}
+            </button>
+            <button type="button" className="btn" onClick={onOpenProject}>
+              {t('Open project')}
+            </button>
+          </div>
+        ) : (
+          <div className="bt-cols">
+            {shown.map((p) => (
+              <section className="bt-col" key={p.id} aria-label={p.id}>
+                <h2>{p.id}</h2>
+                {p.works.map((w) => (
+                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id] ?? null} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} />
+                ))}
+              </section>
+            ))}
+          </div>
+        )}
+        {bot && (
+          <aside className="bt-side" onKeyDown={onEscape}>
+            <BotTalk
+              key={bot.id}
+              bot={bot}
+              talk={talk}
+              onTask={onTask}
+              faces
+              focus
+              action={
+                <button type="button" className="btn" onClick={close}>
+                  {t('Close')}
+                </button>
+              }
+            >
+              {openbot.state !== 'ok' && <Problem what={t('OpenBot does not answer.')} cant={t('Until it does, what is here may be out of date.')} fix={t('Open OpenBot')} onFix={talk.openBot} detail={openbot.state === 'error' ? openbot.detail : ''} />}
+              <BotProblem talk={talk} />
+            </BotTalk>
+          </aside>
+        )}
+      </div>
+      {bots.length > 0 && (
+        <footer className="bt-foot">
+          <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />
+        </footer>
       )}
     </section>
   )
+}
+
+/** BT28: which bot's conversation is open; OpenBot is asked more often meanwhile (BT4). */
+function useOpenBot(openbot: Bots, talk: BotTalking) {
+  const [open, setOpen] = useState<string | null>(null)
+  // What it last had, for while OpenBot is quiet.
+  const [kept, setKept] = useState<Bot[]>([])
+  if (openbot.state === 'ok' && openbot.bots !== kept) setKept(openbot.bots)
+  const bots = openbot.state === 'ok' ? openbot.bots : open === null ? [] : kept
+  const bot = bots.find((b) => b.id === open)
+  if (open !== null && !bot) setOpen(null)
+  const watching = open !== null
+  useEffect(() => {
+    if (!watching) return
+    window.atril.bots.watch(true)
+    return () => window.atril.bots.watch(false)
+  }, [watching])
+  const close = (): void => {
+    const button = (): HTMLElement | null => document.querySelector(`.bt-bots [data-bot="${open}"]`)
+    button()?.focus()
+    flushSync(() => setOpen(null))
+    // One that was only there for being open has gone with it.
+    if (!button()) document.querySelector<HTMLElement>('.bt-bots button:last-child')?.focus()
+  }
+  const press = (id: string): void => {
+    if (id === open) return close()
+    talk.setFailed(null)
+    setOpen(id)
+  }
+  const onEscape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || open === null || e.nativeEvent.isComposing || document.querySelector('[aria-modal="true"]')) return
+    e.preventDefault()
+    close()
+  }
+  return { bots, bot, open, press, close, onEscape }
 }
 
 /** W1804, W1805, W1807. */

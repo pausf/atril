@@ -48,6 +48,7 @@ import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
 import { Batuta } from './batuta/Batuta'
+import { useBotTalk } from './bots/BotTalk'
 import { Board, type BoardKept } from './board/Board'
 import { inOrder, projectsOf } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
@@ -155,6 +156,8 @@ function Shell() {
   useEffect(() => setPodsDown(0), [ui?.podsCluster])
   const [podAsked, setPodAsked] = useState<PodsAsked>()
   const [botOn, setBotOn] = useState<string | null>(null)
+  /** BT29: what is half written to each bot in Batuta. */
+  const botTalk = useBotTalk()
   useEffect(() => {
     const load = (): void => void window.atril.bots.get().then(setOpenbot, () => undefined)
     load()
@@ -169,6 +172,11 @@ function Shell() {
     setJiraOpen(false)
     setReveal(undefined)
   }, [screen])
+  /** BT8: a bot's answer becomes a task. */
+  const seedTask = (text: string): void => {
+    setOwnSeed({ text })
+    setDialog('task')
+  }
   const showBot = (id: string): void => {
     setBotShown({ id })
     setScreen('bots')
@@ -538,7 +546,7 @@ function Shell() {
     if (a.kind === 'next') {
       // W204: ⌘↩ in the composer sends it; elsewhere it is N2 / W79.
       const typing = document.activeElement
-      if (typing instanceof HTMLTextAreaElement && typing.form?.classList.contains('composer')) return void typing.form.requestSubmit()
+      if (typing instanceof HTMLTextAreaElement && typing.form?.matches('.composer, .bot-box')) return void typing.form.requestSubmit()
       if (!focused) return openNext(next[0])
       if (waiting[0]) jump(waiting[0].id)
       return
@@ -814,7 +822,7 @@ function Shell() {
             </div>
           </div>
           {screen === 'batuta' && (
-            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} />
+            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} />
           )}
           {screen === 'tasks' && (
             <Inbox
@@ -873,10 +881,7 @@ function Shell() {
               listed={beside}
               onShown={setBotOn}
               onNew={() => setNewBot(true)}
-              onTask={(text) => {
-                setOwnSeed({ text })
-                setDialog('task')
-              }}
+              onTask={seedTask}
             />
           )}
           {screen === 'skills' && <Skills />}
