@@ -985,6 +985,13 @@ A notice leads where it says, a person reading keeps their place, and no button 
 - A git that hangs no longer holds its reader for ever, nor do reads pile up behind it.
 - A press that shares one of those reads fails in 30 s and says so, instead of waiting for ever.
 
+### Batuta (batuta, 29 dic 2026)
+
+- With Batuta chosen in Settings, the rail has it right after Work, and Atril opens there.
+- All the projects with work in progress are seen side by side, each work with its state, its step and what it asks, answered there.
+- A subagent appears while it runs and folds into a count when it ends.
+- With the usual design, nothing in the window differs from today.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2101,6 +2108,14 @@ paths: publishing the QA or preparing it, the «Create MR» page, a file of the 
 diff; the away card reads boxes too, and is not shown when that fails. Out: clones, fetches, pushes, merges, worktree
 creation and removal, agents' commands; any other read asked by a press, or by a file event (`watchFlow`, `stageOf`).
 
+### Batuta (batuta, 29 dic 2026)
+
+In: the choice (Settings and MCP), the section on the Mac, the palette.
+
+Out, next deliveries: writing from Batuta, threads and pulses, bots and their conversation, accepting several recommended answers, undoing an answer, the conversation of what matters, code changes and their counts, messages between projects, the phone.
+
+Out: any change to another section; a new reading of the disk or a new IPC channel; Claude calls.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3001,6 +3016,12 @@ its ceiling of lines.
 ### Slow git (slow-git, 29 dic 2026)
 
 - No new dependency, no Claude call, no new text.
+
+### Batuta (batuta, 29 dic 2026)
+
+- Questions are answered with `AgentCard`, so they carry its rules (W76, W82, W200–W202, W1712, W1713).
+- Subagents with a bot's face or a letter are forbidden: only the state and the person icon.
+- Colours are the tokens there are; minimal, thin lines; light, dark and the ten themes.
 
 ## Prior decisions
 
@@ -7313,6 +7334,29 @@ After the cold reading, all (assumed):
 - 2026-12-29: past forty, a place is taken only from a work nobody asked for in 30 s, so a round keeps its own.
 - 2026-12-29: the QA report gets the limit and no guard of its own: it reads one ref (assumed).
 
+### Batuta (batuta, 29 dic 2026)
+
+- Batuta is one more section behind a choice; the usual design stays whole and is the default (Pau, 2026-12-29).
+- It reads what the window already has (`useAgentStates`, `useFlows`, `useSubagents`, `useLatestActivity`) and `subagents.team` for the branch (assumed, 2026-12-29).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Batuta as another mode of Work | Pau asked that the sections of before stay as they were |
+| a card of question of its own | a second place for the rules of answering, which are many |
+| always in the rail | he asked to choose it in Settings |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: does Batuta replace anything? → A: «todo lo de mr toda la secciones deantes dejala como estaban original»
+- Q: is it always there? → A: «que sea en ajstes si quiere ese diseño o el anterior»
+- Q: which one comes chosen? → A: the usual one (assumed). If wrong: one constant.
+- Q: where does Atril open with Batuta chosen? → A: on Batuta (assumed). If wrong: one line.
+- Q: what opens when a work is pressed? → A: its conversation in Work, the one of always: «me gustaría que se abriera como el chat que se está viendo en ese momento»
+- Q: how is a subagent told from a bare worktree? → A: «a los subagentes pues ponles un icono»: a person for a subagent, a branch and a dashed border for a work where nobody is working (assumed)
+- Q: which projects show? → A: the ones with a work not merged; the others are in the sidebar of Work (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9193,10 +9237,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1482** The rail shall be 52 px wide and draw each screen as an icon whose button keeps the screen's name as its accessible name and as its `title`.
   Proof: src/renderer/look.test.ts the rail shows icons that keep their names
-- **W1483** While the window is at least 1240 px wide, a screen other than Trabajo is open and the sidebar is not
-  hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the
-  person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the
-  hidden case is W1573's.
+- **W1483** While the window is at least 1240 px wide, a screen other than Trabajo and Batuta (W1803) is open and the sidebar is not hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the hidden case is W1573's.
   Proof: src/renderer/look.test.ts the projects stay beside every screen when there is room
 - **W1491** While the sidebar is beside Ajustes, it shall show every list of repos Ajustes shows, so one added or removed there is added or removed beside it.
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
@@ -9422,14 +9463,9 @@ And in `spec-flow-status.md`: F28 (amended).
 
 ### The left bar, hidden (fold-sidebar, 25 dic 2026)
 
-- **W1573** The window's top bar shall hold, before «Atril», a button «Sidebar» with `aria-expanded` saying whether the
-  sidebar is on screen. When the person presses it, or chooses Trabajo → «Show or hide the sidebar» (⌘B), the window shall
-  hide the sidebar on every screen, give its room to what is beside it, and keep that choice across screens and restarts;
-  pressing again shall bring it back. When it hides holding the focus, the button shall take it. While focus mode is on
-  (W77), on a screen other than Trabajo below 1240 px (W1484), with the tutorial open or with a list of works that cannot be read (W148), the button shall be
-  disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as
-  the class and its CSS rules, and by eye in the app.
+- **W1573** The window's top bar shall hold, before «Atril», a button «Sidebar» with `aria-expanded` saying whether the sidebar is on screen. When the person presses it, or chooses Trabajo → «Show or hide the sidebar» (⌘B), the window shall hide the sidebar on every screen, give its room to what is beside it, and keep that choice across screens and restarts; pressing again shall bring it back. When it hides holding the focus, the button shall take it. While focus mode is on (W77), on a screen other than Trabajo below 1240 px (W1484), on Batuta (W1803), with the tutorial open or with a list of works that cannot be read (W148), the button shall be disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as the class and its CSS rules, and by eye in the app.
   Proof: src/renderer/foldside.test.ts the sidebar hides and stays hidden
+  Proof: src/renderer/batuta/batuta.test.tsx every project with work in progress has its column
 - **W1575** The conversation, the box to write and what is shown between them shall share one column, 720 px wide at most,
   880 px with one bar hidden and 1040 px with both.
   Proof: src/renderer/foldside.test.ts the conversation takes the room of a hidden bar
@@ -9971,3 +10007,32 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/code.test.ts the changed files and their lines show in the panel
   Proof: src/renderer/flow/boxes.test.ts a diff that could not be read says so and is asked again on a press
   Proof: src/main/flow/changes.test.ts a diff that git could not give is an error, not a file with no changes
+
+### Batuta (batuta, 29 dic 2026)
+
+- **W1800** `ui.json` shall keep `view: 'batuta'` and drop any other value; without it the design is the usual one. MCP's `set_atril` shall take `view` as `usual` or `batuta`; as with its other choices, a window already open wears it from its next start.
+  Proof: src/main/ui.test.ts the design is kept only when it is Batuta
+  Proof: src/main/mcp/door.test.ts another AI chooses the design
+- **W1801** Settings, Appearance shall show a group «How you see your agents» («Cómo ves a tus agentes») with two buttons, «The usual» («El de siempre») and «Batuta», the one worn pressed, and one line that says what Batuta adds and that the other sections do not change. A press shall wear it at once and store it.
+  Proof: src/renderer/batuta/batuta.test.tsx the design is chosen in appearance
+- **W1802** While Batuta is chosen, the rail shall have «Batuta» right after «Work», the palette shall offer it among the screens, and the first screen after a start shall be Batuta, unless something else had already been opened. While it is not, the rail and the palette shall not have it, and Atril shall open on Work. While the list of works cannot be read (W148), which is told in the sidebar (W1574), the window shall be as with the usual design.
+  Proof: src/renderer/batuta/batuta.test.tsx the section is there only when chosen
+  Proof: src/renderer/batuta/batuta.test.tsx atril opens on it
+- **W1803** Batuta shall show one column for each project with a work not merged, in the sidebar's order (W1452), headed by the project's name, and in it its works in order; the sidebar shall not be beside it. Columns shall share the width and never be narrower than 220 px: past that they scroll sideways inside the section. Ceiling: the test reads the width in `styles.css`; the photos at 900 px show the scroll.
+  Proof: src/renderer/batuta/batuta.test.tsx every project with work in progress has its column
+- **W1804** Each work shall show its name, its Jira key when it has one, its state (`StateLabel`), its Libretto step with the bar of six and «{closed}/{total}» while building, and its latest activity with how long ago; pressing its name shall open it in Work as its row in the sidebar does, with the focus in the box to write to it, or on «Work» in the rail where there is none.
+  Proof: src/renderer/batuta/batuta.test.tsx a work says what it is doing and opens
+- **W1805** While a work needs the person, its card shall hold `AgentCard` as «Todos» has it (W82, W644) in place of the latest activity, with `data-kind` on its root and, first, an icon and words: `question` «Question», `permission` «Permission», `failed` «It has stopped» for an end of turn that has a `why`, else `done` «Finished». Each kind shall have its tint. Answering shall not leave Batuta. Under it, «See its conversation» («Ver su conversación») shall open the work as its name does: a question of several answers, or with no options, is answered there. No other card shall say its kind.
+  Proof: src/renderer/batuta/batuta.test.tsx a question is answered without leaving
+  Proof: src/renderer/batuta/batuta.test.tsx each kind of wait has its own mark
+- **W1806** Under a work that is not stopped, each subagent with no end shall have a card with the person icon, its description (its type without one), how long it has been running, its last step and its own branch when `team` gives them, read at once and every 10 s while one runs. The ones that ended shall be one line, «{n} finished» («{n} terminados»).
+  Proof: src/renderer/batuta/batuta.test.tsx a subagent shows while it runs and folds when it ends
+  Proof: src/renderer/batuta/batuta.test.tsx a subagent says its own branch
+- **W1807** A stopped work shall have a dashed border, the branch icon, its branch and «Nobody is working here now» («Ahora no trabaja nadie aquí») in place of its activity, and nothing of its subagents, running or ended.
+  Proof: src/renderer/batuta/batuta.test.tsx a work with nobody in it is told apart
+- **W1808** With no work in progress, Batuta shall say «Nothing in progress» («Nada en marcha») with «New task» and «Open project», which do what the sidebar's do.
+  Proof: src/renderer/batuta/batuta.test.tsx with nothing in progress it says how to begin
+- **W1809** On Batuta, ⌘1–9 shall open in Work the n-th work not merged, and ⌘↩ shall go to what comes next (N2) as it does in Work. A project opened from it (W1808) shall be seen in Work, with the focus on its name in the sidebar. Until the works have been read once it shall say nothing.
+  Proof: src/renderer/batuta/batuta.test.tsx the shortcuts work from it
+  Proof: src/renderer/batuta/batuta.test.tsx a project opened from batuta is seen in work
+  Proof: src/renderer/batuta/batuta.test.tsx nothing is said until the works are read
