@@ -98,7 +98,8 @@ export const stop = (id: string, type: string): [string, object] => ['SubagentSt
 
 export const finished = (i: number): Entry => ({ id: `f${i}`, type: 'explorer', startedAt: i, endedAt: i + 1 })
 
-export const running = (i: number): Entry => ({ id: `r${i}`, type: 'explorer', startedAt: 100 + i })
+/** Started after its session, as a real one is. */
+export const running = (i: number): Entry => ({ id: `r${i}`, type: 'explorer', startedAt: 9e9 + i })
 
 export const stateOf = (session: string): Record<string, unknown> => JSON.parse(readFileSync(join(home, 'state', `${session}.json`), 'utf8'))
 

@@ -92,6 +92,52 @@ it('a project is chosen by its name', async () => {
   expect(pressed()).toBe('Prices')
 })
 
+it('the one pressed is not lost on the way', async () => {
+  const { api, compose } = await open()
+  pick('Rates')
+  write('about the prices')
+  // Its turn ends: until it is read whether it asks, nothing goes to another.
+  let tell: (w: AgentWait | null) => void = () => undefined
+  vi.spyOn(window.atril.status, 'wait').mockImplementationOnce(() => new Promise((r) => (tell = r)))
+  act(() => api.pushState('b', 'needs-you'))
+  expect(pressed()).toBeNull()
+  enter()
+  expect([box().value, bar()]).toEqual(['about the prices', null])
+  await act(async () => tell({ kind: 'turn-end', idle: false } as AgentWait))
+  expect(pressed()).toBe('Rates')
+  // Nor by going elsewhere and coming back.
+  go('Trabajo')
+  go('Batuta')
+  await screen.findByRole('group', { name: 'Va a' })
+  await vi.waitFor(() => expect(pressed()).toBe('Rates'))
+  expect(box().value).toBe('about the prices')
+  press('api')
+  go('Trabajo')
+  go('Batuta')
+  expect(project()).toBe('@api')
+  // One that asks is let go of, and does not come back by itself.
+  press('shop')
+  await screen.findByRole('button', { name: 'Dates · Prices' })
+  pick('Dates · Prices')
+  go('Trabajo')
+  go('Batuta')
+  await vi.waitFor(() => expect(pressed()).toBe('Dates · Prices'))
+  act(() => api.pushState('a', 'stopped'))
+  expect(pressed()).toBe('Rates')
+  act(() => api.pushState('a', 'working'))
+  expect(pressed()).toBe('Prices')
+  expect(compose).not.toHaveBeenCalled()
+})
+
+it('a project of that very name goes before a longer one', async () => {
+  await open({ repos: [{ ...repos[0]!, id: 'shop-web' }, ...repos], workspaces: [work('w', 'Front', 'shop-web'), ...base.workspaces!] })
+  write('@shop fix it')
+  write('@shop')
+  expect(project()).toBe('@shop')
+  write('@shop-')
+  expect(project()).toBe('@shop-web')
+})
+
 it('nothing leaves until it can no longer be undone', async () => {
   const { api, compose, tell } = await open()
   vi.useFakeTimers()
