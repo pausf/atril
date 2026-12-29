@@ -726,7 +726,8 @@ describe('workspaces', () => {
       expect(flag(fresh, '--model')).toBe('sonnet')
       expect(flag(fresh, '--effort')).toBe('low')
       expect(plain.workspace).toMatchObject({ id, session, path, alive: true, effort: 'low' })
-      expect(tmuxOut(sock, 'display-message', '-p', '-t', `=${session}:`, '#{pane_id} #{pane_current_path}').trim()).toBe(`${plain.workspace.paneId} ${path}`)
+      // On Linux a pane just born is still in the server's folder for a moment.
+      await until(() => tmuxOut(sock, 'display-message', '-p', '-t', `=${session}:`, '#{pane_id} #{pane_current_path}').trim(), (v) => v === `${plain.workspace.paneId} ${path}`)
       expect((await readRecords())[0]!.paneId).toBe(plain.workspace.paneId)
       // W141: each start stamps openedAt, stored and answered.
       const opened = (await readRecords())[0]!.openedAt!
