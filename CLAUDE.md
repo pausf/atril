@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`loose-ends` (W1780–W1781): loose ends
+`stack-sub-tasks` (W1760–W1766): stacked sub-tasks
 
 ## Next
 
