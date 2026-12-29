@@ -169,7 +169,8 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
 
   const type = (text: string, caret: number): void => {
     setRefused(false)
-    const name = /(?:^|\s)@([\w.-]+)$/.exec(text.slice(0, caret))?.[1]!.toLowerCase()
+    const at = /(?:^|\s)@([\w.-]+)$/.exec(text.slice(0, caret))
+    const name = at ? at[1]!.toLowerCase() : undefined
     const named = name ? (open.find((p) => p.id.toLowerCase() === name) ?? open.find((p) => p.id.toLowerCase().startsWith(name))) : undefined
     // From the first letter on, the activity of others no longer moves it.
     onSaid((was) => ({ ...was, text, picked: named?.id ?? picked ?? project?.id ?? null }))
