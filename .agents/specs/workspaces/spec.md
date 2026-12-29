@@ -967,6 +967,10 @@ A work whose agent stopped because Claude failed asks for the person in the side
 
 A task started in Atril, through any door, runs Libretto's attacca unless the person picked Manual in that dialog; pushing and opening requests are still asked.
 
+### Small faults (small-things, 29 dic 2026)
+
+- A compact refusal is there when the person comes back to that conversation.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2058,6 +2062,12 @@ Out: testing what `index.ts` already decides, or moving it out; skipping any oth
 
 **Out:** `forge/openmr.ts`, reviews, conversations, retro, automations; the bundled Libretto payload; remembering the mode; the «Sigue» of W206.
 
+### Small faults (small-things, 29 dic 2026)
+
+In: the compact refusal (Mac and phone); focus on an opened MR; in the phone, a bot's scroll, a subagent's failed step and «Go on» during the plan's limit; a test of `podwatch` that writes into the next one's folder; a repeated id and a repeated heading in the specs.
+
+Out: the Mac's card, that keeps «Go on» during the limit (W1686); how the phone's work chat scrolls.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2941,6 +2951,10 @@ its ceiling of lines.
 
 - No attacca work starts without the marker of W59.
 - No new screen and no new colour.
+
+### Small faults (small-things, 29 dic 2026)
+
+- No new dependency, no Claude call.
 
 ## Prior decisions
 
@@ -7177,6 +7191,17 @@ After the cold reading, all (assumed):
 - Q: what does Automatic ask before, now that it is everybody's? → A: also a merge and a release (W59), and Atril never answers a question about merging, pushing, publishing or releasing (W205) (assumed).
 - Q: a start with no mode control → A: it shows the Automatic card's text: a grey line on the phone's sheet and over the queued ideas, the tooltip of the one-click Start (assumed).
 
+### Small faults (small-things, 29 dic 2026)
+
+- The older of the two W76, that speaks of the strip above the terminal, is gone: it is the earlier wording of the other, with the same proof, and says of the card's place what is no longer true (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| focus in `openMr` and in `openNotice` | the page is not there yet, and the row and J/K would be left out |
+| `until` in the wait | the wait is compared with main's before answering (PH9) |
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9750,3 +9775,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
   Proof: src/renderer/board/board.test.tsx each step does what it says
   Proof: src/renderer/tutorial.test.ts the tour says what a start does
+
+### Small faults (small-things, 29 dic 2026)
+
+- **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight. It shall be on the line under that box, over nothing that can be pressed.
+  Proof: src/renderer/chat.test.ts a compact refusal waits for who went elsewhere
+  Proof: src/renderer/chat.test.ts a compact refusal is over nothing
+  Proof: src/renderer/context.test.ts a refusal goes once the work started again or was compacted
+- **W1752** When a test of the pods watch ends with a round in hand, that round shall have ended before its folder goes, so that it writes nothing in the next one's.
+  Proof: src/main/podwatch.test.ts nothing of the test before writes into this folder
