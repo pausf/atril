@@ -442,7 +442,7 @@ function Shell() {
   /** W1804: what was pressed goes away with Batuta, so the focus goes to the box, or to Work itself where nobody listens. */
   const openFromBatuta = (id: string): void => {
     flushSync(() => openWorkspace(id))
-    ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]'))?.focus()
+    ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
   }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {

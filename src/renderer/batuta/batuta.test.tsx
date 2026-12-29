@@ -96,6 +96,7 @@ it('atril opens on it', async () => {
 it('every project with work in progress has its column', async () => {
   open({ workspaces: [work('b', 'Rates', { repoId: 'api' }), work('a', 'Prices'), work('c', 'Guide'), work('d', 'Old', { merged: true })] })
   const s = await section()
+  expect(within(s).getByRole('heading', { level: 1 }).textContent).toBe('Batuta')
   await waitFor(() => expect(within(s).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['shop', 'api']))
   const names = (p: string): (string | null)[] => within(within(s).getByRole('region', { name: p })).getAllByRole('article').map((a) => a.getAttribute('aria-label'))
   expect([names('shop'), names('api')]).toEqual([['Prices', 'Guide'], ['Rates']])
@@ -113,8 +114,11 @@ it('a work says what it is doing and opens', async () => {
     flows: { a: { stage: 'build', change: 'prices', others: [], checklist: { file: 'p', total: 5, closed: 3 } } },
     activity: { a: [{ kind: 'edit', text: 'cart.ts', at: seconds() - 120 }] }
   })
+  // Before its subagents are read, a work shows none.
+  window.atril.subagents.get = () => new Promise(() => undefined)
   const a = await card('Prices')
   await within(a).findByText('Construir 3/5')
+  expect([a.querySelector('.bt-sub'), within(a).queryByRole('button', { name: 'Ver su conversación' })]).toEqual([null, null])
   expect([...a.querySelectorAll('.stp')].map((s) => s.className)).toEqual(['stp d', 'stp d', 'stp d', 'stp c', 'stp p', 'stp p'])
   expect(a.querySelector('.bt-meta')!.textContent).toBe('PF-2 trabajando')
   expect(a.querySelector('.bt-act')!.textContent).toBe('cart.ts hace 2 min')
@@ -190,10 +194,38 @@ it('a subagent says its own branch', async () => {
   await act(() => vi.advanceTimersByTimeAsync(10_000))
   expect(one.querySelector('.tm-branch')!.textContent).toBe('feat/dates')
   expect(one.querySelector('.bt-act')!.textContent).toBe('Edit cart.ts')
+  team.a = [member('dates', { steps: [{ name: 'Think', arg: '', failed: false }] })]
+  await act(() => vi.advanceTimersByTimeAsync(10_000))
+  expect(one.querySelector('.bt-act')!.textContent).toBe('Think')
   const read = vi.mocked(window.atril.subagents.team)
   const n = read.mock.calls.length
   await act(() => vi.advanceTimersByTimeAsync(9000))
   expect(read.mock.calls.length).toBe(n)
+})
+
+it('the clocks tick, the second one only while a subagent runs', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const started = vi.spyOn(window, 'setInterval')
+  const cleared = vi.spyOn(window, 'clearInterval')
+  const clocks = (): unknown[] => started.mock.calls.flatMap((c, i) => (c[1] === 1000 ? [started.mock.results[i]!.value] : []))
+  const done = sub('dates', { endedAt: seconds() })
+  const { api } = open({ workspaces: [work('a', 'Prices')], states: { a: 'working' }, subagents: { a: [done] }, activity: { a: [{ kind: 'edit', text: 'cart.ts', at: seconds() - 120 }] } })
+  const a = await card('Prices')
+  await within(a).findByText('1 terminado')
+  await waitFor(() => expect(a.querySelector('.bt-act')!.textContent).toBe('cart.ts hace 2 min'))
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+  expect(a.querySelector('.bt-act')!.textContent).toBe('cart.ts hace 3 min')
+  expect(clocks()).toEqual([])
+  expect(window.atril.subagents.team).not.toHaveBeenCalled()
+  // One that starts later is timed from the present, not from when the card appeared.
+  act(() => api.pushSubagents('a', [done, sub('texts', { startedAt: seconds() - 5 })]))
+  const time = (): string => within(a).getByRole('group', { name: 'Do texts' }).querySelector('time')!.textContent!
+  expect(time()).toMatch(/^[4-9] s$/)
+  await act(() => vi.advanceTimersByTimeAsync(10_000))
+  expect(time()).toMatch(/^1[4-9] s$/)
+  act(() => api.pushSubagents('a', [done]))
+  expect(clocks()).not.toEqual([])
+  for (const id of clocks()) expect(cleared).toHaveBeenCalledWith(id)
 })
 
 it('a work with nobody in it is told apart', async () => {
@@ -246,6 +278,9 @@ it('the shortcuts work from it', async () => {
   await card('Rates')
   // ⌘B has nothing to hide here.
   act(() => api.menu({ kind: 'sidebar' }))
+  // A digit with no work behind it does nothing.
+  act(() => api.menu({ kind: 'select', index: 5 }))
+  expect(current()).toBe('Batuta')
   act(() => api.menu({ kind: 'select', index: 1 }))
   expect(document.querySelector('.col.left')).not.toBeNull()
   expect([current(), (await screen.findByRole('heading', { level: 1, name: /Rates/ })).tagName]).toEqual(['Trabajo', 'H1'])
@@ -254,4 +289,8 @@ it('the shortcuts work from it', async () => {
   expect(window.atril.menu.setNext).toHaveBeenLastCalledWith(true)
   act(() => api.menu({ kind: 'next' }))
   expect(current()).toBe('Trabajo')
+  // From any other section a digit only chooses the work.
+  await user.click(screen.getByRole('button', { name: 'Tareas' }))
+  act(() => api.menu({ kind: 'select', index: 0 }))
+  expect(current()).toBe('Tareas')
 })
