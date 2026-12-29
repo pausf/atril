@@ -2,7 +2,7 @@
 // Atril's own Electron is the Node here: a Finder-launched app has no node or jq on PATH.
 // The payload is read once and never written anywhere; only a short summary and the transcript's path leave this process.
 import { execFile, execFileSync, spawnSync } from 'node:child_process'
-import { accessSync, closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, fstatSync, writeFileSync, writeSync } from 'node:fs'
+import { accessSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, fstatSync, writeFileSync, writeSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -200,9 +200,66 @@ const MOVED = 'The person used Atril to move the files of this folder to an earl
 /** W1542: said once, with the first message after the move. */
 function tellMoved(home, session) {
   const mark = join(home, 'moved', session)
-  if (!existsSync(mark)) return
+  if (!existsSync(mark)) return ''
   rmSync(mark, { force: true })
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: MOVED } }))
+  return MOVED
+}
+
+// W1811: what the person wrote to a subagent from Atril (main/tell.ts), taken out as it is handed over.
+const WRITTEN = 'The person wrote this to you from Atril while you were working:'
+const UNREAD = 'The person wrote these from Atril to subagents that ended before reading them:'
+function take(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((f) => !f.endsWith('.tmp'))
+    .sort()
+    .flatMap((f) => {
+      // Claimed first: two calls of the same subagent can end at once.
+      const mine = join(dir, `${f}.${process.pid}.tmp`)
+      try {
+        renameSync(join(dir, f), mine)
+        const said = readFileSync(mine, 'utf8')
+        rmSync(mine, { force: true })
+        return [said]
+      } catch {
+        return []
+      }
+    })
+}
+
+/** What this event hands over to the subagent it is of; null with nothing kept, or for any other event. */
+function handOver(home, session, event, payload) {
+  const id = text(payload?.agent_id)
+  if (!['PostToolUse', 'PostToolUseFailure', 'SubagentStop'].includes(event) || !/^[\w-]+$/.test(id)) return null
+  const told = take(join(home, 'tell', session, id))
+  if (!told.length) return null
+  const words = [WRITTEN, ...told].join('\n\n')
+  return event === 'SubagentStop' ? { decision: 'block', reason: words } : { hookSpecificOutput: { hookEventName: event, additionalContext: words } }
+}
+
+/** What was kept for subagents that run no more, for the agent to read with the person's message. */
+function unread(home, session) {
+  const dir = join(home, 'tell', session)
+  if (!existsSync(dir)) return ''
+  let entries = []
+  try {
+    entries = JSON.parse(readFileSync(join(home, 'subagents', `${session}.json`), 'utf8')).entries
+  } catch {
+    /* none listed: none runs */
+  }
+  const nameOf = (id, e) => {
+    try {
+      return text(JSON.parse(readFileSync(e.transcript.replace(/\.jsonl$/, '.meta.json'), 'utf8')).description) || e.type
+    } catch {
+      return e?.type ?? id
+    }
+  }
+  const lines = readdirSync(dir).sort().flatMap((id) => {
+    const e = entries.find((x) => x.id === id)
+    if (e && e.endedAt === undefined) return []
+    return take(join(dir, id)).map((said) => `To «${nameOf(id, e)}»: ${said}`)
+  })
+  return lines.length ? [UNREAD, ...lines].join('\n\n') : ''
 }
 
 const FAILURES = ['limit', 'login', 'failed']
@@ -329,6 +386,14 @@ try {
   } catch {
     /* a worktree not shown never costs the state its write */
   }
+  try {
+    const out = handOver(home, name, event, payload)
+    if (out) writeSync(1, JSON.stringify(out))
+    // Sent back to work, it has not ended.
+    if (out?.decision) process.exit(0)
+  } catch {
+    /* a message not handed over stays for later */
+  }
   // Neither subagent event is the agent working or waiting: no state, no activity line.
   if (!STATES[event]) {
     trackSubagents(home, name, event, payload, at)
@@ -340,11 +405,15 @@ try {
     process.exit(0)
   }
   if (event === 'UserPromptSubmit') {
-    try {
-      tellMoved(home, name)
-    } catch {
-      /* the word about the move never costs the state its write */
-    }
+    // Read before the list drops the ones that ended; one answer carries both.
+    const more = [tellMoved, unread].flatMap((say) => {
+      try {
+        return say(home, name) || []
+      } catch {
+        return [] /* neither word costs the state its write */
+      }
+    })
+    if (more.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: more.join('\n\n') } }))
   }
   let blocked = null
   if (event === 'PreToolUse') {

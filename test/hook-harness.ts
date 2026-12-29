@@ -32,7 +32,7 @@ export interface Entry { id: string; type: string; description?: string; transcr
 
 export interface Pending { type: string; description: string; at: number }
 
-export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; allowed?: string; mode?: 'review' | 'in-place' }
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; allowed?: string; mode?: 'review' | 'in-place'; tell?: Record<string, string[]> }
 
 export const NOW = (): number => Math.floor(Date.now() / 1000)
 
@@ -80,6 +80,10 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
   if (seed && !seed.state && !seed.paused && !seed.permanent && !seed.noState && !seed.mode && seed.allowed === undefined) {
     mkdirSync(join(home, 'subagents'), { recursive: true })
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
+  }
+  for (const [agent, texts] of Object.entries(seed?.tell ?? {})) {
+    mkdirSync(join(home, 'tell', session, agent), { recursive: true })
+    texts.forEach((t, i) => writeFileSync(join(home, 'tell', session, agent, String(i)), t))
   }
   writeFileSync(gate, '')
   await until(() => existsSync(join(dir, 'done')))

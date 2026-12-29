@@ -48,6 +48,7 @@ import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
 import { Batuta } from './batuta/Batuta'
+import type { Saying } from './batuta/Say'
 import { Board, type BoardKept } from './board/Board'
 import { inOrder, projectsOf } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
@@ -136,6 +137,8 @@ function Shell() {
   // W1802: until something is opened, the design chosen says where. A list that cannot be read is told in Work's sidebar (W1574).
   const batuta = ui?.view === 'batuta' && wsProblem === null
   const screen = asked === null ? (batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
+  /** W1816: Batuta's box; what did not arrive is there on coming back. */
+  const [saying, setSaying] = useState<Saying>({ text: '', failed: [] })
   // «Conecta Jira» in Tasks lands on Settings with the Jira row open; any other way out of Settings forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
@@ -536,9 +539,9 @@ function Shell() {
   // between the DOM commit and the passive effects never sees the previous render's lists.
   const onMenu = useEffectEvent((a: MenuAction): void => {
     if (a.kind === 'next') {
-      // W204: ⌘↩ in the composer sends it; elsewhere it is N2 / W79.
+      // W204, W1814: ⌘↩ in a box that writes to an agent sends it; elsewhere it is N2 / W79.
       const typing = document.activeElement
-      if (typing instanceof HTMLTextAreaElement && typing.form?.classList.contains('composer')) return void typing.form.requestSubmit()
+      if (typing instanceof HTMLTextAreaElement && typing.form?.matches('.composer, .say')) return void typing.form.requestSubmit()
       if (!focused) return openNext(next[0])
       if (waiting[0]) jump(waiting[0].id)
       return
@@ -814,7 +817,7 @@ function Shell() {
             </div>
           </div>
           {screen === 'batuta' && (
-            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} />
+            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} said={saying} onSaid={setSaying} />
           )}
           {screen === 'tasks' && (
             <Inbox

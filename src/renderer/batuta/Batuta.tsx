@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { ActivityLine, AgentState, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
@@ -12,6 +12,8 @@ import { duration, type SubView } from '../flow/Subagents'
 import { fullName, nameOf, type Project } from '../projects'
 import { useSubagents } from '../subagents'
 import { useT } from '../ui'
+import { Say, type Saying } from './Say'
+import { Threads, type Sent } from './Threads'
 
 interface Props {
   /** False until the works have been read once. */
@@ -21,16 +23,23 @@ interface Props {
   onOpen: (id: string) => void
   onNewTask: () => void
   onOpenProject: () => void
+  /** The box's, kept by App while Batuta is away. */
+  said: Saying
+  onSaid: Dispatch<SetStateAction<Saying>>
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject, said, onSaid }: Props) {
   const t = useT()
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
   const flows = useFlows(ids)
   const subs = useSubagents(ids)
   const latest = useLatestActivity()
+  const [pressed, setPressed] = useState<{ id: string } | null>(null)
+  const [aim, setAim] = useState<string[]>([])
+  const [sent, setSent] = useState<Sent | null>(null)
+  const onSent = useCallback((to: string[]) => setSent((was) => ({ n: (was?.n ?? 0) + 1, to })), [])
   return (
     <section className="col center batuta" aria-label={t('Batuta')}>
       <h1 className="sr-only">{t('Batuta')}</h1>
@@ -47,14 +56,26 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
       ) : (
         <div className="bt-cols">
           {shown.map((p) => (
-            <section className="bt-col" key={p.id} aria-label={p.id}>
-              <h2>{p.id}</h2>
+            <section className="bt-col" key={p.id} aria-label={p.id} data-col={p.id}>
+              <h2>
+                <button type="button" onClick={() => setPressed({ id: p.id })}>
+                  {p.id}
+                </button>
+              </h2>
               {p.works.map((w) => (
                 <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id] ?? null} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} />
               ))}
             </section>
           ))}
         </div>
+      )}
+      {listed && (shown.length > 0 || said.failed.length > 0) && (
+        <>
+          <footer className="bt-foot">
+            <Say projects={shown} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} />
+          </footer>
+          <Threads chosen={aim} sent={sent} />
+        </>
       )}
     </section>
   )
