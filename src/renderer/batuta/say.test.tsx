@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { turn } from '../../../test/wait'
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -35,6 +36,8 @@ async function open(o: Options = {}) {
   const api = mockApi({ ...base, ...o }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
   render(<App />)
   await screen.findByRole('button', { name: 'Prices', pressed: true })
+  // The states, the waits and the subagents are readings of their own, and some hang from another.
+  for (let i = 0; i < 3; i++) await act(turn)
   return { api, compose: vi.mocked(window.atril.status.compose), tell: vi.mocked(window.atril.status.tell) }
 }
 const box = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Escribe a tus agentes' })
