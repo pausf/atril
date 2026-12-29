@@ -1379,8 +1379,9 @@ Aterrizado**.
   Proof: src/main/flow/quiet.test.ts an answer older than thirty seconds is computed again
 - **F47** When a file of the workspace is written or a commit is made, a `boxRanges` asked one second later or more shall compute again and show it.
   Proof: src/main/flow/quiet.test.ts an edit or a commit is seen on the next read
-- **F48** At most twelve workspaces shall have a watcher open; opening a thirteenth closes the least recently asked; closing or forgetting a workspace shall close its watcher and drop its saved answer.
+- **F48** At most forty workspaces shall have a watcher open; one more, asked, shall take the place of the least recently asked only if that one has not been asked for 30 s, and else shall have none and compute on each ask; closing or forgetting a workspace shall close its watcher and drop its saved answer.
   Proof: src/main/flow/quiet.test.ts watchers are bounded and close with their work
+  Proof: src/main/reads.test.ts past forty works only those without a watcher are computed again
 ### Panel never blank (flow-empty, 11 nov 2026)
 
 - **F49** While a workspace is selected and its flow has not answered yet, the Libretto tab shall show «Leyendo el flujo de este trabajo…».
@@ -1500,11 +1501,11 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 - **W1125** While the stage is Construir, Terminado or Aterrizado, with or without a checklist, when `flow.tests` answers at least one file, the Libretto panel shall show after the boxes a section named «Pruebas nuevas» with one row per file in the answer's order: its last path segment, the whole path as `title`, and before it a dot `.rg.both` named «Vista en rojo y luego en verde» for `red-green`, `.rg.green` «Solo vista en verde» for `green`, `.rg.red` «Vista en rojo, aún no en verde» for `red`, and no dot with the row named «{file}: aún no se ha ejecutado» for `null`; `.rg.both` is half `--bad` and half `--ok`, `.rg.green` `--ok`, `.rg.red` `--bad`, and `--ok` is defined in `:root`, `[data-theme='dark']` and both Grafito blocks. With no files, a `null` answer, or in an earlier stage, there is no section. The window shall ask again on each boxes answer (F38's 3-s `tick`) and never while an ask is pending. Ceiling: one test holds a case per clause; the colours are read from `styles.css`.
   Proof: src/renderer/flow/newtests.test.ts new tests show a dot per verdict
   Proof: src/renderer/flow/newtests.test.ts there is no section without files, outside the flow or before construir
-- **W1126** An `{ error, detail }` answer, or an ask that rejects (then with «No he podido leer las pruebas nuevas de este trabajo.» and the rejection's text as `detail`), shall show in that section's place a `Problem` with main's text, «Sus puntos rojo y verde no se ven hasta que se lean.», «Volver a intentar», which asks main again at once even while a poll's ask is pending (only the newest ask's answer shows), and `detail` under «Ver detalle»; the next answer replaces it: with files, by the list; with no files or `null`, by nothing. Ceiling: one test holds a case per clause.
+- **W1126** An `{ error, detail }` answer, or an ask that rejects (then with «No he podido leer las pruebas nuevas de este trabajo.» and the rejection's text as `detail`), shall show in that section's place a `Problem` with main's text, «Sus puntos rojo y verde no se ven hasta que se lean.», «Volver a intentar», which asks main again at once even while a poll's ask is pending (only the newest ask's answer shows), and `detail` under «Ver detalle»; the next answer replaces it: with files, by the list; with no files or `null`, by nothing. While a list is on screen, an error or a rejection shall leave it there. Ceiling: one test holds a case per clause.
   Proof: src/renderer/flow/newtests.test.ts a failed listing shows a problem that retries
   Proof: src/renderer/flow/newtests.test.ts an error then a null answer leaves nothing, and a rejected ask is a problem
   Proof: src/renderer/flow/newtests.test.ts volver a intentar asks at once even while a poll ask is pending
-
+  Proof: src/renderer/flow/newtests.test.ts a list on screen outlives an answer that git could not give
 ### QA status and flow (qa-status-flow, 16 dic 2026)
 
 - **W1160** `changeFolders(dir)` shall leave out every folder whose `proposal.md` is queued by `isQueued(text)`, exported from `stage.ts` and the only definition (`librettoState` and `startQueued` use it too): the text before its first line starting `## ` (the whole text when it has none; a fence is not looked at, as today) holds a line `Queued: YYYY-MM-DD` with only spaces or tabs around the date. With `{ queued: true }` it shall list them too, and only `librettoState` asks for that. A folder with no `proposal.md`, or with `Queued:` below its first heading, is listed. Every reader of a work's current change takes it from `changeFolders` (stage, documents `readDocs`, the report W1041, QA criteria, the «while away» card, the lens review's ask, the panel's `currentChange`). Ceiling: one test holds a case per clause.
@@ -1573,3 +1574,8 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 - **F60** When the window asks main to post words in the work's task, main shall add one new comment to it, with its paragraphs, headings, code blocks, lists of one level, bulleted or numbered, bold and code in a line as Jira's own, and everything else as it was written; for a work with no task, without credentials, or with words that are empty or over 30,000 characters, it shall send nothing and say why. A second press with the same words while they are being sent shall not add another; other words shall.
   Proof: src/main/flow/comment.test.ts a message becomes a comment of the work's task
+
+### Slow git (slow-git, 29 dic 2026)
+
+- **W1796** When reading the panel's boxes or its new tests fails, the panel shall keep what it showed and ask again at its next turn.
+  Proof: src/renderer/flow/newtests.test.ts a read that fails keeps what was shown and is asked again

@@ -9,7 +9,7 @@ import { isObject, readEntries } from './qa-entries'
 import { isHeld } from './qa-live'
 import { qaTargets } from './qa-targets'
 import { readCriteria } from './qa-criteria'
-import type { Runner } from './run'
+import { reading, type Runner } from './run'
 import { liveWorkspace, replyGone, waitOf } from './status'
 import { paneText, pasteText, sendText } from './tmux'
 import { readRecords } from './workspaces'
@@ -26,7 +26,7 @@ export async function qaReport(id: string, run: Runner): Promise<QaReport | null
   const [{ entries, at }, listed, head] = await Promise.all([
     readEntries(id, new Set(criteria.map((c) => c.id))),
     qaTargets(id),
-    run('git', ['-C', ws.path, 'rev-parse', '--short', 'HEAD'])
+    reading(run)('git', ['-C', ws.path, 'rev-parse', '--short', 'HEAD'])
   ])
   const targets = listed?.targets ?? []
   return { change, criteria, entries, at, target: targets.find((x) => x.key === listed?.chosen) ?? null, targets, note: listed?.note ?? null, branch: ws.branch, head: head.code === 0 ? head.stdout.trim() : '' }

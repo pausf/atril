@@ -8,8 +8,8 @@ import { t } from './lang'
 import { readChecklist } from './flow/checklist'
 import { changeFolders, isQueued, QUEUED, queuedOn } from './flow/stage'
 import { readRepos } from './repos'
-import { run as defaultRun, type Runner } from './run'
-import { listWorkspaces, openWorktree, readRecordsOrNone, flowPrompt } from './workspaces'
+import { reading as limited, run as defaultRun, type Runner } from './run'
+import { flowPrompt, listWorkspaces, openWorktree, readRecordsOrNone } from './workspaces'
 import { netProblem } from './net-problem'
 
 const MAX_NAME = 40
@@ -49,7 +49,7 @@ async function inFlightOf(dir: string): Promise<{ queued: Array<[string, string]
 export async function librettoState(repoPath: string, run: Runner = defaultRun, works: string[] = []): Promise<LibrettoState> {
   const dir = changesDir(repoPath)
   if (!(await stat(dir).then((s) => s.isDirectory(), () => false))) return { none: true }
-  const branches = new Set((await run('git', ['-C', repoPath, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/feat/'])).stdout.split('\n'))
+  const branches = new Set((await limited(run)('git', ['-C', repoPath, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/feat/'])).stdout.split('\n'))
   const own = await inFlightOf(dir)
   const queued: LibrettoQueued[] = own.queued.map(([name, text]) => {
     const r = reading(text) ?? firstLine(text)
@@ -84,9 +84,10 @@ export async function librettoStateFor(repoId: string, run: Runner = defaultRun)
     .map((r) => r.path)
   const s = await librettoState(repo.path, run, works)
   if (!('queued' in s)) return s
-  const ls = await run('git', ['-C', repo.path, 'ls-files', '--', '.agents'])
+  const git = limited(run)
+  const ls = await git('git', ['-C', repo.path, 'ls-files', '--', '.agents'])
   if (ls.code !== 0 || ls.stdout.trim() !== '') return s
-  const ignored = (await run('git', ['-C', repo.path, 'check-ignore', '-q', '.agents'])).code === 0
+  const ignored = (await git('git', ['-C', repo.path, 'check-ignore', '-q', '.agents'])).code === 0
   return ignored ? s : { ...s, untracked: true }
 }
 
@@ -174,8 +175,9 @@ export async function startRetro(repoId: string, run: Runner = defaultRun): Prom
   return openWorktree({ repoId, branch, agent: 'claude', prompt: '/libretto:libretto-retro', worktree: true }, run)
 }
 
-export async function librettoCounts(repoId: string, run: Runner = defaultRun): Promise<LibrettoCounts> {
-  const s = await librettoStateFor(repoId, run)
+/** The counts are all in the files: git is not asked, so no repo waits for another's. */
+export async function librettoCounts(repoId: string): Promise<LibrettoCounts> {
+  const s = await librettoStateFor(repoId, async () => ({ code: 1, stdout: '', stderr: '' }))
   return 'queued' in s ? { none: false, queued: s.queued.length, inFlight: s.inFlight.length } : { none: true, queued: 0, inFlight: 0 }
 }
 
