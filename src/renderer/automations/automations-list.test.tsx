@@ -181,12 +181,17 @@ it('it opens on the one with something to look at', async () => {
   const form = within(screen.getByRole('dialog', { name: 'Nueva automatización' }))
   await user.type(form.getByLabelText('Nombre'), 'Mía')
   await user.type(form.getByLabelText('Qué tiene que hacer'), 'Mira')
-  const more = [...items.filter((x) => x.id !== 'c'), auto('n', { kind: 'ask', text: 'Mira' })]
+  // Another AI made one of its own meanwhile.
+  const more = [...items.filter((x) => x.id !== 'c'), auto('m'), auto('n', { kind: 'ask', text: 'Mira' })]
+  a.save.mockResolvedValueOnce({ ok: true, id: 'n' })
   await pushed({ items: more, runs })
   await user.click(form.getByRole('button', { name: 'Guardar' }))
   await waitFor(() => expect(chosen()).toEqual(['A n']))
   // Only once: what is chosen afterwards stays.
+  const before = pane()
   await user.click(row(/^A a/))
+  // Another one is read from its top.
+  expect(pane()).not.toBe(before)
   await pushed({ items: more, runs })
   expect(chosen()).toEqual(['A a'])
   await user.click(row(/^A n/))
@@ -262,6 +267,15 @@ it('without a sidebar the list is over it', async () => {
   expect(within(list()).queryByRole('region', { name: 'Tus bots' })).toBeNull()
   act(() => narrow.api.menu({ kind: 'focus', target: 'sidebar' }))
   expect(document.activeElement).toBe(rows()[0])
+  // What is pressed under a long list comes in sight; beside it, nothing moves.
+  const seen: unknown[] = []
+  Element.prototype.scrollIntoView = function (this: Element, how) {
+    seen.push([this.className, how])
+  }
+  await narrow.user.click(row(/^A b/))
+  expect(seen).toEqual([['tasks-screen auto-pane', { block: 'nearest' }]])
+  await narrow.pushed({ items })
+  expect(seen).toHaveLength(1)
   cleanup()
 
   const folded = await open({ items }, { ui: { folded: { sidebar: true } }, bots: true })
@@ -271,6 +285,8 @@ it('without a sidebar the list is over it', async () => {
 
   const wide = await open({ items }, { bots: true })
   expect([list().className, wide.el.className]).toEqual(['col left auto-side', 'autos'])
+  await wide.user.click(row(/^A b/))
+  expect([chosen(), seen.length]).toEqual([['A b'], 1])
   expect(await within(list()).findByRole('region', { name: 'Tus bots' })).toBeTruthy()
 
   const css = readFileSync('src/renderer/styles.css', 'utf8')

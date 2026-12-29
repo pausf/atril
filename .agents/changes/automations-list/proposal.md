@@ -68,13 +68,13 @@ In: the screen «Automations» on the Mac. Out: new kinds of automation (cleanin
   Proof: src/renderer/automations/automations-list.test.tsx the sidebar is the person's automations
 - **AU22** When a row is pressed, the right side shall show that automation: what AU8 says of it and its runs among those kept, newest first, the newest open with what it found and each other one with when it was and what it came to, that a press opens and another closes, each on its own; with no run, that it has not run yet and when it will, or that it is off. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations-list.test.tsx one shows what it found, now and before
-- **AU23** When the screen opens by itself, it shall choose the first automation whose last run found something or could not finish and that is on, else the first; with none, the templates. What is chosen shall not move when the automations are read again, unless it is deleted: then it chooses anew. One just saved shall be the one chosen, new or edited. Ceiling: one test holds a case per clause.
+- **AU23** When the screen opens by itself, it shall choose the first automation whose last run found something or could not finish and that is on, else the first; with none, the templates. What is chosen shall not move when the automations are read again, unless it is deleted: then it chooses anew. One just saved shall be the one chosen, new or edited, also when another one was made meanwhile; what is chosen shall be read from its top. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations-list.test.tsx it opens on the one with something to look at
 - **AU24** Under the automations the list shall have «New automation», which shows the templates and a button to write one's own, «All the runs» and «In line» (AU16), each showing at the right what it says. The heading of the screen, how many are on, and no other «New automation», shall be over the list. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations-list.test.tsx templates, runs and the line are in the list
 - **AU25** When a notice about a run opens the screen (V26), it shall choose its automation with that run open and in sight; if the automation is gone, «All the runs» with it marked, and if the run is no longer kept, «All the runs»; the notice of the line (AU15), «In line». Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations.test.tsx its notice opens the run
-- **AU26** Where the sidebar is hidden (W1573) or the window is under 1240 px (W1484), the same list shall be over what is chosen, whole and in the same order, without the bots, as on every other screen there.
+- **AU26** Where the sidebar is hidden (W1573) or the window is under 1240 px (W1484), the same list shall be over what is chosen, whole and in the same order, without the bots, as on every other screen there; what is pressed in it shall be brought in sight. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations-list.test.tsx without a sidebar the list is over it
 
 ## Approach

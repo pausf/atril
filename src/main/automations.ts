@@ -247,7 +247,8 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
         ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask' && !d.bot, since: now() }), { ok: true as const }))
         : // What it asks changed under a switch that was turned on for something else.
           only(id, (a, s) => void (s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && sameBot(d, a), since: now(), ...(a.sent && sameBot(d, a) && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }) } : i)))))
-      return andRun === true && 'ok' in kept ? launch(id ?? fresh) : kept
+      const r = andRun === true && 'ok' in kept ? await launch(id ?? fresh) : kept
+      return id === undefined && 'ok' in r ? { ...r, id: fresh } : r
     },
     turn: (id: unknown, on: unknown): Promise<AutomationResult> => only(id, (a) => Object.assign(a, { on: on === true, since: now() })),
     remove: (id: unknown): Promise<AutomationResult> => only(id, (a, s) => void (s.items = s.items.filter((i) => i !== a))),

@@ -37,30 +37,28 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const [asked, setAsked] = useState<{ id: string }>()
   const [only, setOnly] = useState('')
-  const [form, setForm] = useState<{ from: AutomationDraft | Automation; had: string[] } | null>(null)
+  const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
   const row = useRef<HTMLLIElement>(null)
-  /** `save` answers no id: the one just made is the one that was not there before. */
-  const had = useRef<string[]>(undefined)
+  const pane = useRef<HTMLElement>(null)
+  const pressed = useRef(false)
 
-  const load = (): void => {
+  const load = (saved?: string): void => {
     window.atril.automations.get().then(
       (d) => {
         setData(d)
         setFailed(null)
-        const made = had.current && d.items.find((a) => !had.current!.includes(a.id))
-        if (made) had.current = undefined
-        setPick((now) => {
-          if (made) return { id: made.id }
+        setPick((was) => {
+          const now = saved ? { id: saved } : was
           const kept = typeof now === 'string' || d.items.some((a) => a.id === now?.id)
           return kept ? now : choose(d)
         })
       },
-      (e: unknown) => setFailed({ error: t('I could not read your automations.'), detail: rejection(e), retry: load })
+      (e: unknown) => setFailed({ error: t('I could not read your automations.'), detail: rejection(e), retry: () => load(saved) })
     )
   }
   useEffect(() => {
     load()
-    return window.atril.automations.onChange(load)
+    return window.atril.automations.onChange(() => load())
   }, [])
   useEffect(() => {
     // App forgets it on the way in: what was asked waits here for what has to be read.
@@ -83,8 +81,14 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
     setAsked(undefined)
   }, [asked, data])
   useEffect(() => void row.current?.scrollIntoView({ block: 'center' }), [lit, pick])
+  // AU26: under a long list, what was pressed would be out of sight.
+  useEffect(() => {
+    if (pressed.current && !sidebar) pane.current!.scrollIntoView({ block: 'nearest' })
+    pressed.current = false
+  }, [pick])
 
   const go = (to: Pick): void => {
+    pressed.current = true
     setPick(to)
     setLit(undefined)
   }
@@ -99,13 +103,6 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
       if (!next.delete(id)) next.add(id)
       return next
     })
-  const edit = (from: AutomationDraft | Automation): void => setForm({ from, had: items.map((a) => a.id) })
-  const saved = (): void => {
-    if (form!.from.id) setPick({ id: form!.from.id })
-    else had.current = form!.had
-    setForm(null)
-    load()
-  }
 
   const items = data?.items ?? []
   const runs = data?.runs ?? []
@@ -140,7 +137,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   return (
     <div className={sidebar ? 'autos' : 'autos flat'}>
       <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} />
-      <section className="tasks-screen auto-pane">
+      <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} className="tasks-screen auto-pane">
         {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
         {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
         <div id="auto-panel">
@@ -156,7 +153,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
                 <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
                   {t('Run now')}
                 </button>
-                <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: one.name })} onClick={() => edit(one)}>
+                <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: one.name })} onClick={() => setForm(one)}>
                   {t('Edit@@action')}
                 </button>
               </div>
@@ -186,7 +183,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
               <p className="lead">{t('What Atril does by itself while it is open. It never merges, pushes or publishes.')}</p>
               {data && (
                 <>
-                  <button type="button" className="btn p" onClick={() => edit(NEW)}>
+                  <button type="button" className="btn p" onClick={() => setForm(NEW)}>
                     {t('Write my own')}
                   </button>
                   <h2 className="auto-h">{t('Start from a template')}</h2>
@@ -195,7 +192,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
                       <h3 className="auto-g">{title}</h3>
                       <div className="auto-tpls">
                         {some.map(({ about, ...draft }) => (
-                          <button key={draft.name} type="button" onClick={() => edit(draft)}>
+                          <button key={draft.name} type="button" onClick={() => setForm(draft)}>
                             <b>{draft.name}</b>
                             <span>{about}</span>
                             {cost(draft)}
@@ -237,7 +234,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
           )}
         </div>
       </section>
-      {form && <AutomationDialog from={form.from} repos={repos} onClose={() => setForm(null)} onSaved={saved} />}
+      {form && <AutomationDialog from={form} repos={repos} onClose={() => setForm(null)} onSaved={(id = form.id) => (setForm(null), load(id))} />}
     </div>
   )
 }
