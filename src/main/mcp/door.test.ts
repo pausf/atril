@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from '../test-helpers'
 import { createLeave } from './leave'
 import { createDoor, heard, serveDoor, type DoorDeps } from './door'
+import { createSplitter } from '../jira/split'
 import { ACTS, LOOKS } from './tools'
 
 let home: string
@@ -503,6 +504,44 @@ it('the handlers of the window are kept as they come', () => {
   ipc.handle('atril:x', f)
   expect(handle).toHaveBeenCalledWith('atril:x', f)
   expect(kept.get('atril:x')).toBe(f)
+})
+
+it('another AI says which pieces build on the one before', async () => {
+  const sent: string[] = []
+  let n = 0
+  const fetchImpl = (async (url: URL, init: RequestInit = {}) => {
+    const at = url.pathname + url.search
+    if (init.method === 'POST') {
+      sent.push(JSON.stringify((JSON.parse(String(init.body)) as { fields: { description: unknown } }).fields.description))
+      return new Response(JSON.stringify({ key: `WEB-${++n + 1}` }))
+    }
+    if (at.includes('createmeta')) return new Response(JSON.stringify({ issueTypes: [{ id: '5', subtask: true }] }))
+    if (at.endsWith('/myself')) return new Response(JSON.stringify({ accountId: 'u1' }))
+    return new Response(JSON.stringify({ fields: { project: { key: 'WEB' }, subtasks: [] } }))
+  }) as typeof fetch
+  const splitter = createSplitter({ run: async () => ({ code: 1, stdout: '', stderr: '' }), creds: async () => ({ site: 'https://acme.atlassian.net', email: 'a@acme.test', token: 't' }), fetchImpl })
+  const leave = createLeave({ changed: (shown) => shown.forEach((a) => void leave.answer(a.id, true)), tell: () => undefined })
+  const { d, url, key } = await door({ 'split:create': (_e: unknown, k: unknown, c: unknown, p: unknown) => splitter.create(k, c, p) }, { leave })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const piece = (title: string, i: number, onTop?: boolean) => ({ title, criteria: [i], ...(onTop !== undefined && { onTop }) })
+  const r = await c.callTool({ name: 'create_split', arguments: { key: 'WEB-1', criteria: ['a', 'b', 'c'], pieces: [piece('One', 0), piece('Two', 1), piece('Three', 2, false)] } })
+  expect(said(r)).toContain('WEB-4')
+  // Unsaid is ticked, as the dialog's box; the first has none below.
+  expect(sent.map((x) => /(Va encima de|Goes on top of) (WEB-\d)/.exec(x)?.[2])).toEqual([undefined, 'WEB-2', undefined])
+})
+
+it('another AI asks what a typed branch would do', async () => {
+  const propose = vi.fn<(...a: unknown[]) => unknown>(() => ({ command: 'x' }))
+  const { d, url, key } = await door({ 'jira:proposeStart': propose })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const task = { key: 'WEB-2', components: [] }
+  await c.callTool({ name: 'propose_start', arguments: { task, project: 'web', branch: 'mine' } })
+  await c.callTool({ name: 'propose_start', arguments: { task } })
+  expect(propose.mock.calls.map((call) => [call[2], call[6]])).toEqual([['web', 'mine'], [undefined, undefined]])
 })
 
 it('an agent that goes on alone waits for the yes', async () => {

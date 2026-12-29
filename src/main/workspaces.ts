@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, lstat, mkdir, realpath, rename, rm as unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
-import type { Agent, Notice, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
+import type { Agent, Notice, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkOn, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
 import { boxDiff, boxRanges } from './flow/boxes'
 import { quietly } from './flow/quiet'
 import { agentArgv, hasLessons, EFFORTS } from './agent'
@@ -43,6 +43,8 @@ export interface OpenInput {
   talk?: true
   /** W129: a worktree this once, even for an in-place repo; the repo keeps its mode. */
   worktree?: boolean
+  /** W1760: a new branch starts from that local branch, the sub-task below. */
+  on?: WorkOn
   /** Tests swap the agent for a harmless long-running command; the prompt is still appended. */
   argv?: string[]
 }
@@ -104,24 +106,56 @@ export function changeRecords(next: (records: WorkspaceRecord[]) => WorkspaceRec
 export async function defaultRef(path: string, run: Runner): Promise<{ ref: string; sha: string; fetched: boolean } | null> {
   if ((await run('git', ['-C', path, 'remote', 'get-url', 'origin'])).code !== 0) return null
   const fetched = (await run('git', ['-C', path, 'fetch', 'origin'], { timeoutMs: 15_000 })).code === 0
+  const main = await mainRef(path, run)
+  return main && { ...main, fetched }
+}
+
+/** The default branch as last fetched. */
+export async function mainRef(path: string, run: Runner): Promise<{ ref: string; sha: string } | null> {
   const head = await run('git', ['-C', path, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'])
   for (const ref of [...(head.code === 0 && head.stdout.trim() ? [head.stdout.trim()] : []), 'origin/main', 'origin/master']) {
     const sha = await run('git', ['-C', path, 'rev-parse', '--verify', '--quiet', `refs/remotes/${ref}^{commit}`])
-    if (sha.code === 0 && sha.stdout.trim()) return { ref, sha: sha.stdout.trim(), fetched }
+    if (sha.code === 0) return { ref, sha: sha.stdout.trim() }
   }
   return null
 }
 
-type Based = Pick<WorkspaceRecord, 'path' | 'baseCommit' | 'baseRef'>
+type Based = Pick<WorkspaceRecord, 'path' | 'baseCommit' | 'baseRef'> & Partial<Pick<WorkspaceRecord, 'branch' | 'on'>>
+
+/**
+ * W1763: a stacked work whose branch no longer carries what it started from, and shares with the branch below only
+ * what the default branch already has (a rebase onto it), sits on nothing: it is read as a work of the default branch.
+ * Worked out from git and never stored, so it cannot disagree with it.
+ */
+export async function standing<R extends Based & Pick<WorkspaceRecord, 'on'>>(rec: R, run: Runner = defaultRun): Promise<R> {
+  const { on } = rec
+  if (!on || !rec.branch || !existsSync(rec.path)) return rec
+  const left = await quietly(rec.path, `on:${rec.baseCommit}:${rec.branch}:${on.branch}`, run, async () => {
+    const git = (...args: string[]) => run('git', ['-C', rec.path, ...args])
+    // The work's own branch, whatever its folder has checked out. Only a clear «no» moves it: a git that fails says nothing.
+    const own = `refs/heads/${rec.branch}`
+    if ((await git('merge-base', '--is-ancestor', rec.baseCommit, own)).code !== 1) return null
+    const main = await mainRef(rec.path, run)
+    if (!main) return null
+    const shared = await git('merge-base', own, `refs/heads/${on.branch}`)
+    if (shared.code === 0 && (await git('merge-base', '--is-ancestor', shared.stdout.trim(), main.sha)).code !== 0) return null
+    const fork = await git('merge-base', own, main.sha)
+    return fork.code === 0 ? { baseRef: main.ref, baseCommit: fork.stdout.trim() } : null
+  })
+  if (!left) return rec
+  return { ...without(rec as R & WorkspaceRecord, 'on'), ...left } as unknown as R
+}
 
 /** W303: where HEAD left the work's base ref; `baseCommit` without one. Cached per work until its git refs move. */
-export const workBase = (rec: Based, run: Runner = defaultRun): Promise<string> =>
-  rec.baseRef
+export const workBase = async (record: Based, run: Runner = defaultRun): Promise<string> => {
+  const rec = await standing(record, run)
+  return rec.baseRef
     ? quietly(rec.path, `base:${rec.baseCommit}:${rec.baseRef}`, run, async () => {
         const mb = await run('git', ['-C', rec.path, 'merge-base', 'HEAD', rec.baseRef!])
         return (mb.code === 0 && mb.stdout.trim()) || rec.baseCommit
       })
-    : Promise.resolve(rec.baseCommit)
+    : rec.baseCommit
+}
 
 /** W1493: where a work's code is, and what it is compared with. */
 export async function codeOf(id: string): Promise<{ path: string; base: string } | null> {
@@ -151,6 +185,9 @@ export async function markMergedFrom(added: Notice[], closable: (a: Notice) => P
     const id = await closable(a)
     if (id) ids.add(id)
   }
+  // W306: a request can be merged into the branch below; a work that still sits on one is marked only by W307.
+  if (ids.size === 0) return
+  for (const rec of await readRecords()) if (ids.has(rec.id) && (await standing(rec)).on) ids.delete(rec.id)
   await setMerged(ids)
 }
 
@@ -311,7 +348,13 @@ export async function openWorktree(
   let previousBranch: string | undefined
   let fetched: string | undefined
   let madeBranch = !review && input.existing !== true
-  let base = madeBranch ? await defaultRef(repo.path, run) : null
+  const tip = async (name: string): Promise<string | undefined> => {
+    const r = await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${name}`])
+    return r.code === 0 ? r.stdout.trim() : undefined
+  }
+  // W1760: no fetch, the branch below is this Mac's own. A branch already there starts where it started.
+  const under = input.on && madeBranch && !(await tip(branch)) ? await tip(input.on.branch) : undefined
+  let base = !madeBranch ? null : under ? { ref: `refs/heads/${input.on!.branch}`, sha: under, fetched: false } : await defaultRef(repo.path, run)
   let carried: Carried | undefined
   if (review) {
     path = repo.path
@@ -434,6 +477,7 @@ export async function openWorktree(
     path,
     baseCommit: head,
     ...(base && { baseRef: base.ref }),
+    ...(under && { on: input.on }),
     ...(previousBranch !== undefined && { previousBranch }),
     agent,
     ...(input.model && { model: input.model }),
@@ -463,7 +507,7 @@ export async function openWorktree(
 export const listWorkspacesOrNone = (run: Runner = defaultRun): Promise<WorkspaceView[]> => listWorkspaces(run).catch(noneIfDamaged<WorkspaceView>)
 
 export async function listWorkspaces(run: Runner = defaultRun): Promise<WorkspaceView[]> {
-  return Promise.all((await readRecords()).map(async (r) => ({ ...r, alive: await sessionListed(r.id, run) })))
+  return Promise.all((await readRecords()).map(async (r) => ({ ...(await standing(r, run)), alive: await sessionListed(r.id, run) })))
 }
 
 export async function removeWorkspace(id: string, run: Runner = defaultRun): Promise<RemoveResult> {

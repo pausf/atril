@@ -101,6 +101,12 @@ describe('stop', () => {
       expect((await waitWithStop(ws, run))?.stop).toEqual({ question: 0, approve: 0, halt: 2 })
       expect([await at('needs-you'), await at('working'), await at('needs-you', [{ ...ws, id: 'w2' }])]).toEqual([['w1'], [], []])
 
+      // On another work, a checklist it started with is not its own.
+      git(path, 'add', '.')
+      git(path, 'commit', '-q', '-m', 'below')
+      const onTop = { ...ws, baseCommit: git(path, 'rev-parse', 'HEAD').trim(), on: { key: 'WEB-1', branch: 'below' } }
+      expect((await waitWithStop(onTop, run))?.stop).toBeUndefined()
+
       // Not waiting: nothing.
       writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'working', at: 6 }))
       expect(await waitWithStop(ws, run)).toBeNull()

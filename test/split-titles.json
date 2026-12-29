@@ -94,6 +94,7 @@
   ["src/main/status-lifecycle.test.ts", "an agent going round", "a command failing three times in a row tops the feed while working"],
   ["src/main/status-lifecycle.test.ts", "an agent going round", "a pause drops the stuck line from the feed without a hook event"],
   ["src/main/status-lifecycle.test.ts", "an agent going round", "a stuck agent is announced once per streak and never interrupted"],
+  ["src/main/status-lifecycle.test.ts", "a turn before the checklist", "a stacked work is judged by its own change, and one that cannot be read by none"],
   ["src/main/status-lifecycle.test.ts", "a turn before the checklist", "a turn that ends before the change has a checklist needs you"],
   ["src/main/status-lifecycle.test.ts", "a turn before the checklist", "automatic says go on to a turn before the checklist"],
   ["src/main/status-lifecycle.test.ts", "an agent at its prompt", "an agent started with nothing to do waits at its prompt"],

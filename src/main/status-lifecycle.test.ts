@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
@@ -446,10 +446,32 @@ describe('an agent going round', () => {
 })
 
 describe('a turn before the checklist', () => {
-  const change = (path: string, body: string): void => {
-    mkdirSync(join(path, '.agents', 'changes', 'c'), { recursive: true })
-    writeFileSync(join(path, '.agents', 'changes', 'c', 'proposal.md'), body)
+  const change = (path: string, body: string, name = 'c'): void => {
+    mkdirSync(join(path, '.agents', 'changes', name), { recursive: true })
+    writeFileSync(join(path, '.agents', 'changes', name, 'proposal.md'), body)
   }
+
+  it('a stacked work is judged by its own change, and one that cannot be read by none', async () => {
+    const { agentState } = await import('./status')
+    const { readRecords, writeRecords } = await import('./workspaces')
+    const ws = await open(SLEEP)
+    change(ws.path, '# below\n\n## Checklist\n- [x] a\n', 'below')
+    git(ws.path, 'add', '.')
+    git(ws.path, 'commit', '-q', '-m', 'below')
+    const baseCommit = git(ws.path, 'rev-parse', 'HEAD').trim()
+    await writeRecords((await readRecords()).map((r) => ({ ...r, baseCommit, on: { key: 'WEB-1', branch: 'below' } })))
+    wait(ws.session, { state: 'done', at: 5, text: 'Claude dice: listo' })
+    expect(await agentState(ws)).toBe('needs-you')
+
+    const shut = join(ws.path, '.agents', 'changes', 'shut')
+    mkdirSync(shut)
+    chmodSync(shut, 0)
+    try {
+      expect(await agentState(ws)).toBe('done')
+    } finally {
+      chmodSync(shut, 0o755)
+    }
+  }, 30_000)
 
   it('a turn that ends before the change has a checklist needs you', async () => {
     const { agentState, createStatus, waitOf, compactAgent } = await import('./status')

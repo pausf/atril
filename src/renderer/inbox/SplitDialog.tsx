@@ -48,6 +48,7 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
   const [extra, setExtra] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<SplitError | null>(null)
+  const [order, setOrder] = useState<Pick<SplitCreated, 'unordered' | 'unsaved'>>({})
 
   const ask = async (): Promise<void> => {
     setFailed(null)
@@ -73,9 +74,10 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
     box.current!.focus()
     setFailed(null)
     const r: SplitCreated = await window.atril.split
-      .create(key, criteria, pieces.map(({ title, criteria: own }) => ({ title, criteria: own })))
+      .create(key, criteria, pieces.map(({ title, criteria: own, onTop }, i) => ({ title, criteria: own, onTop: i > 0 && onTop !== false })))
       .catch((e: unknown) => ({ created: [], error: t('I could not create the sub-tasks.'), detail: rejection(e) }))
     setBusy(false)
+    setOrder({ unordered: r.unordered, unsaved: r.unsaved })
     setPieces((now) => now.map((p, i) => ({ ...p, key: r.created.find((c) => c.piece === i)?.key ?? p.key })))
     if (r.error !== undefined) setFailed({ error: r.error, detail: r.detail, fix: r.fix })
   }
@@ -150,8 +152,18 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
                   )}
                 </div>
                 <ul>{p.criteria.map((c) => row(c, i))}</ul>
+                {i > 0 && (
+                  <label className="why-inline">
+                    <input type="checkbox" aria-describedby="split-stack" checked={p.onTop !== false} disabled={busy || !!p.key} onChange={(e) => edit(i, { onTop: e.target.checked })} /> {t('Builds on the one before')}
+                  </label>
+                )}
               </fieldset>
             ))}
+            {pieces.length > 1 && (
+              <p className="why-inline" id="split-stack">
+                {t('The ticked ones start from the branch of the one before, without waiting for its merge.')}
+              </p>
+            )}
             {loose.length > 0 && (
               <fieldset className="loose" aria-label={t('Unassigned')}>
                 <div className="sp-h">
@@ -195,6 +207,16 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
             }}
             detail={failed.detail ?? ''}
           />
+        )}
+        {order.unordered && (
+          <p className="note" role="alert">
+            {t("Jira's order is not right in: {keys}.", { keys: order.unordered.join(', ') })}
+          </p>
+        )}
+        {order.unsaved && (
+          <p className="note" role="alert">
+            {t("Atril couldn't keep the order of these sub-tasks.")}
+          </p>
         )}
         {several && problems.length > 0 && <p className="note">{problems.flatMap((p) => words(t, p)).join(' · ')}</p>}
         <div className="btns">

@@ -40,11 +40,35 @@ export async function changeFolders(changes: string, { queued = false }: { queue
     .map((d) => d.name)
 }
 
-export async function stageOf(workspacePath: string, baseCommit: string, run: Runner): Promise<FlowStage> {
+// A commit never changes, so what it holds is asked once; a git that failed is asked again.
+const held = new Map<string, Promise<string[] | null>>()
+/** The change folders a commit holds; null when git cannot say. */
+function foldersAt(path: string, commit: string, run: Runner): Promise<string[] | null> {
+  let asked = held.get(commit)
+  if (!asked) {
+    asked = run('git', ['-C', path, 'ls-tree', '-d', '--name-only', commit, '--', '.agents/changes/']).then((r) => {
+      if (r.code === 0) return r.stdout.split('\n').map((line) => line.slice(line.lastIndexOf('/') + 1))
+      held.delete(commit)
+      return null
+    })
+    held.set(commit, asked)
+  }
+  return asked
+}
+
+/** `stacked`: what the work started with is the change of the sub-task below, so only other folders are its own. */
+export async function stageOf(workspacePath: string, baseCommit: string, run: Runner, stacked: boolean): Promise<FlowStage> {
   const agents = join(workspacePath, '.agents')
   if (!(await exists(agents))) return { stage: 'no-libretto', others: [] }
 
-  const [latest, ...others] = await changeFolders(join(agents, 'changes'))
+  let own = await changeFolders(join(agents, 'changes'))
+  if (stacked) {
+    const inherited = await foldersAt(workspacePath, baseCommit, run)
+    // Not known which are its own: it is not taken for finished.
+    if (!inherited) return { stage: 'intake', others: [] }
+    own = own.filter((name) => !inherited.includes(name))
+  }
+  const [latest, ...others] = own
   if (!latest) {
     const ahead = await run('git', ['-C', workspacePath, 'rev-list', '--count', `${baseCommit}..HEAD`])
     return { stage: ahead.code === 0 && Number(ahead.stdout) > 0 ? 'landed' : 'intake', others: [] }
