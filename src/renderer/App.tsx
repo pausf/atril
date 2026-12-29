@@ -850,7 +850,7 @@ function Shell() {
               onTask={taskIn}
             />
           )}
-          {screen === 'pods' && <Pods asked={podAsked} notices={notices.items} kept={ui?.podsCluster} compared={ui?.podsCompare} onCompared={setPodsCompare} onCluster={setPodsCluster} onDown={setPodsDown} onTask={taskIn} />}
+          {screen === 'pods' && ui && <Pods asked={podAsked} notices={notices.items} kept={ui.podsCluster} compared={ui.podsCompare} onCompared={setPodsCompare} onCluster={setPodsCluster} onDown={setPodsDown} onTask={taskIn} />}
           {screen === 'bots' && (
             <Bots
               shown={botShown}

@@ -113,6 +113,7 @@ it('what counts as the same version', async () => {
   expect(await pair(`api:1${c} api:1${c}`, `api:1${c}`)).toEqual([true, 'api 1>1', undefined])
   // With two digests their tags still say which is which, when they are not the same tag.
   expect(await pair(`api:1${a}`, `api:2${b}`)).toEqual([false, 'api 1>2', ['api:1' + a, 'api:2' + b]])
+  expect(await pair('api:1 api:2', 'api:2 api:1')).toEqual([true, 'api 1, 2>2, 1', undefined])
   // One of them in common is not enough, and only one against one is asked for.
   expect(await pair('api:1 api:2', 'api:1 api:3')).toEqual([false, 'api 1, 2>1, 3', undefined])
   expect(await pair('api:3', 'api:1 api:2')).toEqual([false, 'api 3>1, 2', undefined])

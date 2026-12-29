@@ -79,7 +79,7 @@ function rowOf(from: Deployment | undefined, to: Deployment | undefined): PodVer
   const [one, ...others] = apart
   const [a, b] = [one?.a[0], one?.b[0]]
   // P98: one version against another of one image, told apart by their tags.
-  const single = a && b && others.length === 0 && one!.a.length === 1 && one!.b.length === 1 && a.tag && b.tag && a.tag !== b.tag
+  const single = a?.tag && b?.tag && a.tag !== b.tag && others.length === 0 && one!.a.length === 1 && one!.b.length === 1
   return {
     name: (from ?? to)!.metadata.name,
     ns: [from?.metadata.namespace ?? '', to?.metadata.namespace ?? ''],

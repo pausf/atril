@@ -155,10 +155,12 @@ it('what is not the same comes first', async () => {
   expect(cells(table).at(-1)).toEqual(['mailpay → mail', '7', '7'])
   await user.click(rest)
   expect(cells(table)).toHaveLength(6)
+  expect(within(table).getByRole('rowheader', { name: /^api/ }).querySelector('small')!.textContent).toBe('pay')
   // With both namespaces chosen they are not said again in each row.
   await user.selectOptions(side('De').ns, 'pay')
   await user.selectOptions(side('A').ns, 'pay')
   await waitFor(() => expect(cells(screen.getByRole('table')).slice(0, 2)).toEqual([['Servicio', 'test · pay', 'live · pay'], ['api', '2.1', '2.0']]))
+  expect(screen.getByRole('rowheader', { name: 'api' }).querySelector('small')).toBeNull()
 })
 
 it('what one may not see is not said to be missing', async () => {
@@ -226,6 +228,8 @@ it('what is left to go up', async () => {
   const up = await screen.findByRole('list', { name: 'Falta por subir a live' })
   expect(within(up).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Totals', 'n0', 'n1', 'n2', 'n3'])
   expect(within(screen.getByRole('list', { name: 'Solo está en live' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['In a hurry'])
+  // It takes the focus only from what was pressed, never from Tab.
+  expect(up.tabIndex).toBe(-1)
   await user.click(screen.getByRole('button', { name: '2 más' }))
   // What was pressed is gone: the focus stays with what it brought.
   expect(document.activeElement).toBe(up)
@@ -245,6 +249,9 @@ it('what is left to go up', async () => {
     await user.click(api)
     expect(await screen.findByText(says)).toBeDefined()
   }
+  // As many times as it takes.
+  await user.click(screen.getByRole('button', { name: 'Volver a intentar' }))
+  await screen.findByText('No he podido leer lo que falta.')
   left = async () => 'nowhere'
   await user.click(screen.getByRole('button', { name: 'Volver a intentar' }))
   expect(document.activeElement).toBe(api)

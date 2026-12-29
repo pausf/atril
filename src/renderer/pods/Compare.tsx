@@ -63,7 +63,6 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
   const { from, to } = sides
   const of = JSON.stringify([from.cluster, from.ns, to.cluster, to.ns])
   const both = from.cluster !== '' && to.cluster !== ''
-  useEffect(() => second.current!.focus(), [])
   useEffect(() => {
     if (!both) return
     let live = true
@@ -79,7 +78,7 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
       })
     return () => void (live = false)
   }, [of, round])
-  // The button that was pressed may go with what it answered: Escape is heard only from here.
+  // What was pressed may be gone, here as it opens and with each answer: Escape is heard only from here.
   useLayoutEffect(() => {
     if (document.activeElement === document.body) second.current!.focus()
   }, [got])
@@ -120,7 +119,7 @@ export function Compare({ names, cluster, kept, onKept, onBack }: { names: strin
     const apart = [...rows.filter((r) => !r.same && here(r)), ...rows.filter((r) => !here(r))]
     const same = rows.filter((r) => r.same)
     const row = (r: PodVersions) => {
-      const id = `${r.name} ${r.ns.join(' ')}`
+      const id = JSON.stringify([r.name, r.ns])
       const where = from.ns && to.ns ? '' : [...new Set(r.ns.filter(Boolean))].join(' → ')
       // Alone and called as the service, its name says nothing.
       const alone = r.images.length === 1 && r.images[0]!.name === r.name
