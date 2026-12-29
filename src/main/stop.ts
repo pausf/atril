@@ -3,6 +3,7 @@ import { stageOf } from './flow/stage'
 import type { Runner } from './run'
 import { unmarked, isRecommended } from '../preload/recommended'
 import { waitOf } from './status'
+import { chatPage } from './chat'
 
 // The skill's «stop here» option, in the words Claude tends to use for it (review-spec, «The stop»).
 const STOP_WORD = /^(stop|halt|parar|para|detener|detente)(?![\p{L}])/iu
@@ -20,9 +21,20 @@ export function stopOf(wait: AgentWait, flow: FlowStage | null): ApprovalStop | 
   return approve === halt ? undefined : { question: wait.next, approve, halt }
 }
 
-/** The work's wait with W870's `stop`; the change folder is read only for a question. */
-export async function waitWithStop(ws: Pick<WorkspaceView, 'session' | 'path' | 'baseCommit'>, run: Runner): Promise<AgentWait | null> {
+/** W1781: when the plan refills, as the conversation says it (W1677). */
+async function refillsAt(id: string): Promise<string | undefined> {
+  const page = await chatPage(id)
+  const last = 'messages' in page ? page.messages.findLast((m) => m.kind === 'event' && m.what === 'limit') : undefined
+  return last?.kind === 'event' ? last.until : undefined
+}
+
+/** The work's wait with W870's `stop` and W1781's `until`; the change folder is read only for a question. */
+export async function waitWithStop(ws: Pick<WorkspaceView, 'id' | 'session' | 'path' | 'baseCommit'>, run: Runner): Promise<AgentWait | null> {
   const wait = await waitOf(ws.session)
+  if (wait?.why === 'limit') {
+    const until = await refillsAt(ws.id)
+    return until ? { ...wait, until } : wait
+  }
   if (wait?.kind !== 'question') return wait
   const stop = stopOf(wait, await stageOf(ws.path, ws.baseCommit, run).catch(() => null))
   return stop ? { ...wait, stop } : wait
