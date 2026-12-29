@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock, workThatMergedMain } from './test-helpers'
 import { closeQuiet, openWatchers } from './flow/quiet'
-import { changeRecords, flowWorkspace, forgetWorkspace, listWorkspaces, lockWorks, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, terminalAt, workBase, writeRecords } from './workspaces'
+import { changeRecords, flowWorkspace, forgetWorkspace, listWorkspaces, lockWorks, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, standing, terminalAt, workBase, writeRecords } from './workspaces'
 import { trustFolder } from './trust'
 import { qaStatus } from './qa'
 import { run, type Runner } from './run'
@@ -1083,6 +1083,9 @@ describe('a merged work', () => {
     expect(merged).toEqual({ w1: true, w2: false, w3: false, w4: false })
     // A closed notice is never even matched.
     expect(closable.mock.calls.map(([a]) => a.branch)).toEqual(['feat/one', 'feat/nowhere', 'feat/four'])
+    // With nothing to mark the works are not even read: a damaged list stops nothing.
+    writeFileSync(join(home, 'workspaces.json'), '{')
+    await expect(markMergedFrom([], closable)).resolves.toBeUndefined()
   })
 
   it("a new work's fetch marks siblings whose branch already landed", async () => {
@@ -1286,6 +1289,8 @@ describe('a work on another work', () => {
     expect(git(r.workspace.path, 'rev-parse', 'HEAD').trim()).toBe(tip)
     expect(calls.filter((a) => a.includes('fetch'))).toEqual([])
     expect(await workBase(r.workspace)).toBe(tip)
+    // Nothing was fetched, so nothing is read as landed: the one below is not merged for being its own branch.
+    expect((await at(lower.id)).merged).toBeUndefined()
 
     // No such branch: from where any new work starts. A branch that was there: as it is.
     expect(await opened('alone', 'nowhere')).toMatchObject({ baseRef: 'origin/main' })
@@ -1361,6 +1366,40 @@ describe('a work on another work', () => {
     closeQuiet(upper.path)
     expect((await at(upper.id)).on).toBeUndefined()
     expect(await hook()).toBe(main)
+  }, 60_000)
+
+  it('a stacked work stays on the one below until only the main branch explains it', async () => {
+    const lower = await opened('lower')
+    commit(lower.path, 'lower')
+    const upper = await opened('upper', 'lower')
+    const sits = async (more: object = {}) => {
+      closeQuiet(upper.path)
+      const rec = (await readRecords()).find((r) => r.id === upper.id)!
+      return (await standing({ ...rec, ...more })).on?.branch
+    }
+    // With no main branch to compare with, a rewritten start says nothing.
+    git(upper.path, 'commit', '-q', '--amend', '-m', 'mine now')
+    expect(await sits()).toBe('lower')
+
+    origin()
+    git(upper.path, 'reset', '-q', '--hard', 'lower')
+    commit(upper.path, 'upper')
+    // The one below reaches main by a merge commit: what this one started from is still in it.
+    git(repo, 'merge', '-q', '--no-ff', '-m', 'lower lands', 'lower')
+    git(repo, 'push', '-q', 'origin', 'main')
+    expect(await sits()).toBe('lower')
+
+    // Rebased onto the one below, rewritten and not in main: still on it.
+    git(lower.path, 'commit', '-q', '--amend', '-m', 'rewritten')
+    git(upper.path, 'reset', '-q', '--hard', 'lower')
+    expect(await sits()).toBe('lower')
+
+    git(repo, 'merge', '-q', '--no-ff', '-m', 'lands again', 'lower')
+    git(repo, 'push', '-q', 'origin', 'main')
+    expect(await sits()).toBeUndefined()
+    // Without closing the watcher: another start is another answer, never the saved one.
+    const rec = (await readRecords()).find((r) => r.id === upper.id)!
+    expect((await standing({ ...rec, baseCommit: git(upper.path, 'rev-parse', 'HEAD').trim() })).on?.branch).toBe('lower')
   }, 60_000)
 
   it('a stacked work does not take the change of the one below for its own', async () => {

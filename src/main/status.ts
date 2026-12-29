@@ -179,7 +179,7 @@ async function finishedBefore220(session: string, file: HookFile): Promise<boole
 async function beforeChecklist(session: string): Promise<boolean> {
   const rec = (await readRecords()).find((r) => r.session === session)
   if (!rec || rec.mode === 'review' || !existsSync(rec.path)) return false
-  const stage = (await stageOf(rec.path, rec.baseCommit, defaultRun, !!rec.on).catch(() => null))?.stage
+  const stage = (await stageOf(rec.path, rec.baseCommit, defaultRun, !!rec.on).catch(() => undefined))?.stage
   return stage === 'intake' || stage === 'spec' || stage === 'plan'
 }
 

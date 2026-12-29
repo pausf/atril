@@ -137,7 +137,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
 
         <div className="f">
           <label htmlFor="start-repo">{t('Repo')}</label>
-          <select id="start-repo" value={repoId} onChange={(e) => (setRepoId(e.target.value), setAsked(undefined))} disabled={!repos?.length || !!warning}>
+          <select id="start-repo" value={repoId} onChange={(e) => (setRepoId(e.target.value), setAsked(undefined))} disabled={!repos?.length || warning !== null}>
             {repoId === '' && <option value="">{repos?.length === 0 ? t('No repos registered') : t('Pick a repo…')}</option>}
             {(repos ?? []).map((r) => (
               <option key={r.id} value={r.id}>

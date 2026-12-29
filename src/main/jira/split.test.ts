@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
-import { mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { keepOrder, readOrder } from './stack'
 import { join } from 'node:path'
 import { atrilHome } from '../paths'
-import { readOrder } from './stack'
 import type { Runner } from '../run'
 import { createSplitter, serveSplit } from './split'
 
@@ -250,11 +250,37 @@ describe('split a task', () => {
     expect(await again(['b'], ['c', 'Goes on top of WEB-9.'])).toEqual(['WEB-9', 'WEB-10'])
     expect(await again(['b', 'Va encima de WEB-7.'], ['c'])).toEqual(['WEB-9'])
 
-    // Remembered in this run as already read only while it asks for the same criteria.
-    const c = make({ ...routes(there), 'GET /rest/api/3/issue/WEB-9?fields=description': read('b', 'Va encima de WEB-8.'), 'POST /rest/api/3/issue': [] })
-    const known = make({ ...routes(), 'POST /rest/api/3/issue': [{ key: 'WEB-8' }, { key: 'WEB-9' }, { key: 'WEB-10' }] })
+    // What this Atril wrote, line and all, is not read again while it asks for the same criteria.
+    const parent = 'GET /rest/api/3/issue/WEB-1?fields=project,subtasks'
+    const known = make({
+      ...routes(),
+      [parent]: [{ fields: fields() }, { fields: fields({ subtasks: there }) }, { fields: fields({ subtasks: there }) }],
+      'POST /rest/api/3/issue': [{ key: 'WEB-8' }, { key: 'WEB-9' }, { key: 'WEB-10' }],
+      'GET /rest/api/3/issue/WEB-8?fields=description': read('a')
+    })
     await known.api.create('WEB-1', criteria, pieces)
-    expect(c.calls).toEqual([])
+    expect((await known.api.create('WEB-1', criteria, pieces)).created).toHaveLength(3)
+    expect(known.calls.filter((x) => x.call.endsWith('fields=description'))).toEqual([])
+    expect(await known.api.create('WEB-1', ['z', 'b', 'c'], pieces)).toEqual({ created: [], error: 'WEB-8 ya se llama «Uno» y dice otra cosa: cambia el título de esa subtarea.' })
+
+    // Two criteria and the line under them: the line is the last one, and the rest is compared whole.
+    const two = [{ title: 'Uno', criteria: [0] }, { title: 'Dos', criteria: [1, 2] }]
+    const compare = async (...nine: string[]) => {
+      const b = make({ ...routes(there.slice(0, 2)), 'GET /rest/api/3/issue/WEB-8?fields=description': read('a'), 'GET /rest/api/3/issue/WEB-9?fields=description': read(...nine) })
+      return b.api.create('WEB-1', criteria, two)
+    }
+    expect(await compare('c', 'b', 'Va encima de WEB-8.')).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
+    expect(await compare('bc', 'Va encima de WEB-8.')).toMatchObject({ error: expect.stringContaining('WEB-9') })
+
+    // The first one kept has none below, whatever comes after it.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    await keepOrder('WEB-1', [{ key: 'WEB-9', onTop: true }, { key: 'WEB-8', onTop: true }])
+    expect(await again(['b'], ['c'])).toBeUndefined()
+
+    // Nothing made: nothing is written.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    await make({ ...routes(), 'POST /rest/api/3/issue': 400 }).api.create('WEB-1', criteria, pieces)
+    expect(existsSync(join(atrilHome(), 'stacks.json'))).toBe(false)
 
     // Atril cannot keep the order: the sub-tasks are made, and it says so.
     rmSync(atrilHome(), { recursive: true, force: true })

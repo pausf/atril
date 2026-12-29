@@ -117,6 +117,15 @@ describe('start', () => {
     expect(await go({ branch: 'PF-9' })).toMatchObject({ workspace: { mode: 'in-place' } })
   })
 
+  it('the window starts with its credentials and says that something changed', async () => {
+    const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
+    let asked = 0
+    let changes = 0
+    serveStart({ handle: (c: string, f: never) => void handlers.set(c, f) } as never, { run, creds: async () => (asked++, null), finished: async () => true, changed: () => void changes++ })
+    expect(await handlers.get('atril:jira:start')!(null, { ...req, key: 'bad' })).toEqual({ error: expect.stringContaining('«bad»') })
+    expect([asked, changes]).toEqual([1, 1])
+  })
+
   it('refuses a malformed issue key', async () => {
     const spy = agentSpy(run)
     const jira = fakeJira()
@@ -223,6 +232,14 @@ describe('start', () => {
     // Merged into main.
     await only({ merged: true })
     expect((await go('PF-2', 'PF-2b')).head).toBe(main)
+    // Started in another repo of the same folder: the work below is not there.
+    await only({})
+    const repos = JSON.parse(readFileSync(join(home, 'repos.json'), 'utf8'))
+    writeFileSync2(join(home, 'repos.json'), JSON.stringify({ ...repos, repos: [...repos.repos, { id: 'twin', path: repo }] }))
+    const twin = await start({ ...req, key: 'PF-2', branch: 'PF-2t', repoId: 'twin' }, { creds: null, run: spy.run })
+    expect(twin).toHaveProperty('workspace')
+    expect(spy.argvs.at(-1)!.at(-1)).toBe('/libretto:libretto-attacca PF-2')
+    await writeRecords((await readRecords()).filter((r) => r.repoId !== 'twin'))
     // In another repo.
     await only({ repoId: 'other' })
     expect((await go('PF-2', 'PF-2c')).on).toBeUndefined()
@@ -252,6 +269,8 @@ describe('start', () => {
     await keepOrder('PF-10', [{ key: 'PF-8', onTop: false }, { key: 'PF-9', onTop: true }])
     expect(await ask('PF-9', false)).toEqual(['PF-8 no ha empezado: esta sale de main', '/libretto:libretto-attacca PF-9'])
     await stack()
+    // Told nothing of what is finished, the one below is not.
+    expect(await proposeStart({ key: 'PF-2', components: [] }, { repoId: 'demo' })).toMatchObject({ note: 'Va encima de PF-1, que aún no está terminada' })
     expect(await ask('PF-2', false)).toEqual(['Va encima de PF-1, que aún no está terminada', `/libretto:libretto-attacca PF-2\n${words('PF-1')}`])
     expect(await ask('PF-2', true)).toEqual(['Va encima de PF-1', `/libretto:libretto-attacca PF-2\n${words('PF-1')}`])
     // The first and the unticked one: only the note their own branch's name gives.
@@ -310,15 +329,20 @@ describe('start', () => {
     git(repo, 'branch', 'mine')
     const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
     serveStart({ handle: (c: string, f: never) => void handlers.set(c, f) } as never, { run, creds: async () => null, finished: async () => true, changed: () => undefined })
+    const propose = async (auto: unknown, branch?: unknown) =>
+      (await handlers.get('atril:jira:proposeStart')!(null, { key: 'PF-2', components: [] }, 'demo', undefined, auto, undefined, branch)) as { note?: string; command: string; branch: string }
     const ask = async (branch?: unknown) => {
-      const p = (await handlers.get('atril:jira:proposeStart')!(null, { key: 'PF-2', components: [] }, 'demo', undefined, false, undefined, branch)) as { note?: string; command: string; branch: string }
+      const p = await propose(false, branch)
       return [p.branch, p.note, p.command.split('\n').length]
     }
+    for (const [auto, command] of [[false, 'flow'], [undefined, 'attacca'], [true, 'attacca']] as const) expect((await propose(auto)).command.split('\n')[0]).toBe(`/libretto:libretto-${command} PF-2`)
     git(repo, 'branch', 'PF-2')
     expect(await ask()).toEqual(['PF-2B', '«PF-2» ya existe en este repo: se propone «PF-2B» · Va encima de PF-1', 2])
     // A new name of the person's own stacks; one that is already there is used as it is.
     expect(await ask(' fresh ')).toEqual(['PF-2B', 'Va encima de PF-1', 2])
     expect(await ask('mine')).toEqual(['PF-2B', undefined, 1])
-    for (const none of ['', 'PF-2B', 7]) expect((await ask(none))[2]).toBe(2)
+    expect(await ask(' mine ')).toEqual(['PF-2B', undefined, 1])
+    // Nothing typed, or the proposed name: the note of that name stays.
+    for (const none of ['', 'PF-2B', 7]) expect(await ask(none), String(none)).toEqual(['PF-2B', '«PF-2» ya existe en este repo: se propone «PF-2B» · Va encima de PF-1', 2])
   }, 60_000)
 })

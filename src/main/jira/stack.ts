@@ -19,8 +19,9 @@ export interface Piece {
 export type Order = Record<string, Piece[]>
 
 const file = (): string => join(atrilHome(), 'stacks.json')
+/** A null entry throws: `load` reads that as not an order too. */
 const isOrder = (o: unknown): o is Order =>
-  typeof o === 'object' && o !== null && !Array.isArray(o) && Object.values(o).every((l) => Array.isArray(l) && l.every((p) => typeof p?.key === 'string' && typeof p.onTop === 'boolean'))
+  o instanceof Object && !Array.isArray(o) && Object.values(o).every((l) => Array.isArray(l) && l.every((p) => typeof p.key === 'string' && typeof p.onTop === 'boolean'))
 
 /** The file that was set aside, told until Atril quits. */
 let aside: string | undefined
@@ -31,17 +32,18 @@ type Read = { order: Order; aside?: string }
 async function load(): Promise<Read | null> {
   let raw: string
   try {
-    raw = await readFile(file(), 'utf8')
+    raw = String(await readFile(file()))
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { order: {} }
     throw err
   }
   try {
     const order: unknown = JSON.parse(raw)
-    return isOrder(order) ? { order } : null
+    if (isOrder(order)) return { order }
   } catch {
-    return null
+    // Not JSON: not an order either.
   }
+  return null
 }
 
 /** Only inside the queue: it reads again there, so that no one renames what another already set aside or wrote. */
@@ -90,8 +92,9 @@ export function finishedBy(handlers: Map<string, Handler>, run: Runner): Finishe
     try {
       return (await handlers.get(`atril:${channel}`)?.({ sender: { id: 0 } } as never, ...(args as never[]))) as T | undefined
     } catch {
-      return undefined
+      // A handler that fails answers nothing.
     }
+    return undefined
   }
   return async (w) => {
     const [states, tried, report, flow] = await Promise.all([
@@ -123,23 +126,20 @@ export async function sitsOn(
 ): Promise<{ on?: WorkOn; note?: string }> {
   // An order that cannot be read never stops a start: the task list is what says it.
   const { order } = await readOrder().catch(() => ({ order: {} as Order }))
-  const list = Object.values(order).find((l) => l.some((p) => p.key === key)) ?? []
-  const at = list.findIndex((p) => p.key === key)
-  if (at < 1 || !list[at]!.onTop) return {}
-  const tip = async (b: string): Promise<string | undefined> => {
-    const r = await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`])
-    return r.code === 0 ? r.stdout.trim() : undefined
-  }
-  if (branch !== undefined && (await tip(branch))) return {}
+  const list = Object.values(order).find((l) => l.some((p) => p.key === key))
+  const at = list?.findIndex((p) => p.key === key) ?? 0
+  if (at < 1 || !list![at]!.onTop) return {}
+  const exists = async (b: string): Promise<boolean> => (await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`])).code === 0
+  if (branch !== undefined && (await exists(branch))) return {}
 
-  const under = list[at - 1]!.key
+  const under = list![at - 1]!.key
   const { works, closed } = await lived(run)
   const work = linkedWork(under, works)
   const open = linkedWork(under, works.filter((w) => w.repoId === repo.id))
   const gone = open ? undefined : linkedWork(under, closed.filter((e) => e.repoId === repo.id))
   const source = open ?? gone
   // Marked merged, open or closed, it is in the main branch whatever git sees of its commits (squashed, not fetched).
-  let there = !!source && !source.merged && !!(await tip(source.branch))
+  let there = !!source && !source.merged && (await exists(source.branch))
   // Unmarked: git says whether the main branch has all of it. One with no commit of its own has nothing to sit on.
   if (there) {
     const main = await mainRef(repo.path, run)
@@ -160,18 +160,17 @@ export async function sitsOn(
 /** I59, W1766: each task says what its work sits on, and the one that is next says after which. */
 export async function markStacks(result: InboxResult, run: Runner, finished: Finished): Promise<InboxResult> {
   if (!('issues' in result)) return result
-  const told = (text: string, detail?: string): InboxResult => ({ ...result, notice: result.notice ?? { text, ...(detail && { detail }) } })
-  let kept: Awaited<ReturnType<typeof readOrder>>
+  let order: Order
   try {
-    kept = await readOrder()
+    order = (await readOrder()).order
   } catch (err) {
-    return told(t("Atril couldn't read the order of your splits."), (err as NodeJS.ErrnoException).code)
+    return { ...result, notice: result.notice ?? { text: t("Atril couldn't read the order of your splits."), detail: (err as NodeJS.ErrnoException).code } }
   }
   const { works, closed } = await lived(run)
   const nexts = new Map<string, { after: string; workId?: string }>()
   const goes = new Map<string, string>()
   const started = (key: string): boolean => !!linkedWork(key, works) || !!linkedWork(key, closed)
-  for (const list of Object.values(kept.order)) {
+  for (const list of Object.values(order)) {
     list.forEach((p, at) => {
       const under = list[at - 1]?.key
       // Below one marked merged it will start from main.
@@ -193,6 +192,5 @@ export async function markStacks(result: InboxResult, run: Runner, finished: Fin
       return { ...i, ...(on && { on }), ...(goesOn && { goesOn }), ...(next && { next }) }
     })
   }
-  const damaged = kept.aside ?? aside
-  return damaged && !marked.notice ? { ...marked, notice: { text: t('I set aside the order of your splits, which could not be read ({file}).', { file: damaged }) } } : marked
+  return aside && !marked.notice ? { ...marked, notice: { text: t('I set aside the order of your splits, which could not be read ({file}).', { file: aside }) } } : marked
 }

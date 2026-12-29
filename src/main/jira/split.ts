@@ -17,7 +17,7 @@ const MAX_TEXT = 12_000
 const ORDER = /^(Goes on top of|Va encima de) ([A-Z][A-Z0-9]+-\d+)\.$/
 /** I54: unsaid is ticked, as the dialog's box, so both doors agree; the first has none below. */
 const builds = (p: SplitPiece, at: number): boolean => at > 0 && p.onTop !== false
-const criteriaOf = (said: string[]): string => (ORDER.test(said.at(-1) ?? '') ? said.slice(0, -1) : [...said]).sort().join('\n')
+const criteriaOf = (said: string[]): string => (ORDER.test(said.at(-1)!) ? said.slice(0, -1) : [...said]).sort().join('\n')
 
 const line = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength })
 const SCHEMA = {
@@ -73,11 +73,11 @@ const readCriteria = (v: unknown): string[] | undefined => {
   const out = all(v, SPLIT.criteria, (c) => oneLine(c, SPLIT.criterion))
   return out?.length ? out : undefined
 }
-const readPieces = (v: unknown): { title: string; criteria: unknown[]; onTop?: false }[] | undefined =>
+const readPieces = (v: unknown): { title: string; criteria: unknown[]; onTop: boolean }[] | undefined =>
   all(v, SPLIT.pieces, (p) => {
     const { title: raw, criteria, onTop } = (p ?? {}) as { title?: unknown; criteria?: unknown; onTop?: unknown }
     const title = oneLine(raw, SPLIT.title)
-    return title && Array.isArray(criteria) ? { title, criteria, ...(onTop === false && { onTop }) } : undefined
+    return title && Array.isArray(criteria) ? { title, criteria, onTop: onTop !== false } : undefined
   })
 
 /** I35: Claude's answer, each position given once and to a criterion that exists; undefined when it cannot be used. */
@@ -200,7 +200,7 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
         if (typeof k !== 'string') return { created, error: t('Jira did not return the key.') }
         said ??= line ? [...own, line] : own
         mine.set(k, said)
-        const found = ORDER.exec(said.at(-1) ?? '')?.[2]
+        const found = ORDER.exec(said.at(-1)!)?.[2]
         // Never rewritten: what Jira says of the order is only said when it is not right.
         if (made && found !== (line ? under : undefined)) unordered.push(k)
         order = merge(order, [{ key: k, onTop }])

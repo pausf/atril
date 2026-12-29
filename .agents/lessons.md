@@ -3631,3 +3631,9 @@ Class: blocker · sometimes · sticks
 
 GitHub went red where the Mac never did: on Linux a pane just born is still in the folder of tmux's server for a moment, and a test looked at once. What another program does on its own time is waited for.
 Check: src/main/rules.test.ts «the folder of a pane is waited for»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · rare · sticks
+
+With what is its own not known, a work with commits read as finished: «none» and «not known» went down the same path. Not known returns before anything is concluded from it.
+Check: src/main/flow/stage.test.ts «a stacked work leaves out the folders it started with»

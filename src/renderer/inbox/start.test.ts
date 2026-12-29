@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { JiraIssue, WorkspaceView } from '../../preload/api'
@@ -119,8 +119,13 @@ describe('start dialog', () => {
     const branch = screen.getByLabelText<HTMLInputElement>('Rama')
     await waitFor(() => expect(branch.value).toBe('PF-1'))
     const asked = proposeStart.mock.calls.length
+    expect(branch.getAttribute('spellcheck')).toBe('false')
+    // Spaces around the proposed one are still the proposed one.
+    await user.type(branch, ' ')
+    await user.tab()
+    expect(proposeStart).toHaveBeenCalledTimes(asked)
     await user.clear(branch)
-    await user.type(branch, 'mine')
+    await user.type(branch, ' mine ')
     // Not asked yet: what was said stays.
     screen.getByText('Va encima de PF-0')
     expect(proposeStart).toHaveBeenCalledTimes(asked)
@@ -128,7 +133,7 @@ describe('start dialog', () => {
     await waitFor(() => expect(screen.queryByText('Va encima de PF-0')).toBeNull())
     expect(proposeStart).toHaveBeenLastCalledWith(expect.anything(), 'shop-web', 'default', true, 'default', 'mine')
     expect(command.textContent).toBe('x')
-    expect(branch.value).toBe('mine')
+    expect(branch.value).toBe(' mine ')
     // Left again with the same value: nothing new to ask.
     await user.click(branch)
     await user.tab()
@@ -155,5 +160,52 @@ describe('start dialog', () => {
     await waitFor(() => expect(start).toHaveBeenCalledWith(expect.objectContaining({ branch: 'mine' })))
     // Asked again, the note would come or go and move the button from under the press.
     expect(proposeStart).toHaveBeenCalledTimes(asked)
+  })
+
+  it('before an answer nothing is asked twice, and an answer that comes late says nothing', async () => {
+    const answers: Array<(command: string) => void> = []
+    const proposeStart = vi.fn<(...args: unknown[]) => Promise<unknown>>(() => new Promise((done) => answers.push((command) => done({ repoId: 'shop-web', branch: 'PF-1', mode: 'worktree', reason: '', command }))))
+    let listed: () => void = () => undefined
+    const repo = (id: string) => ({ id, path: '/r', mode: 'worktree', reason: '' })
+    const list = () => new Promise<unknown>((done) => (listed = () => done([repo('shop-web'), repo('acme')])))
+    mockApi({}, undefined, { repos: { list: list as never }, jira: { proposeStart: proposeStart as never } })
+    render(createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined }))
+    const user = userEvent.setup()
+    const command = screen.getByLabelText('Comando que se ejecutará')
+    const picker = screen.getByLabelText<HTMLSelectElement>('Repo')
+    expect([command.textContent, picker.disabled]).toEqual(['…', true])
+    await user.click(screen.getByLabelText('Rama'))
+    await user.tab()
+    expect(proposeStart).toHaveBeenCalledTimes(1)
+
+    await act(async () => (listed(), answers[0]!('first')))
+    expect([command.textContent, picker.disabled]).toEqual(['first', false])
+    await user.selectOptions(picker, 'acme')
+    expect(picker.value).toBe('acme')
+    expect(proposeStart.mock.lastCall![1]).toBe('acme')
+    const late = answers.at(-1)!
+    await user.selectOptions(screen.getByLabelText('Modelo'), 'sonnet')
+    await act(async () => answers.at(-1)!('new'))
+    await act(async () => late('old'))
+    expect(command.textContent).toBe('new')
+  })
+
+  it('the repo cannot be changed with none registered, nor once the work is running', async () => {
+    const proposeStart = vi.fn(async () => ({ repoId: 'shop-web', branch: 'PF-1', mode: 'worktree', reason: '', command: 'x' }))
+    const start = vi.fn(async () => ({ workspace: { id: 'w1', branch: 'PF-1' } as WorkspaceView, transitionError: 'Jira no responde' }))
+    const list = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }])
+    mockApi({}, undefined, { repos: { list }, jira: { proposeStart, start } })
+    const dialog = createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined })
+    const user = userEvent.setup()
+    render(dialog)
+    await screen.findByText(/Registra un repo/)
+    expect(screen.getByLabelText<HTMLSelectElement>('Repo').disabled).toBe(true)
+    cleanup()
+
+    render(dialog)
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'Empezar' }))
+    await screen.findByRole('alert')
+    expect(screen.getByLabelText<HTMLSelectElement>('Repo').disabled).toBe(true)
   })
 })

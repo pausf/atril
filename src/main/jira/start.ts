@@ -49,7 +49,7 @@ export async function proposeStart(
   if (!free) return { error: t('All the branches {key}, {key}B… {key}Z are taken', { key: issue.key }) }
   // What will happen to the branch asked for; the note of the proposed one's name is not about another.
   const typed = opts.branch?.trim() || undefined
-  const sits = await sitsOn(issue.key, repo, run, finished, typed === free.branch ? undefined : typed)
+  const sits = await sitsOn(issue.key, repo, run, finished, typed)
   const note = [typed && typed !== free.branch ? undefined : free.note, sits.note].filter(Boolean).join(' · ')
   return { repoId: repo.id, branch: free.branch, mode: repo.mode, reason: repo.reason, command: request(issue.key, opts.auto, sits.on), ...(note && { note }) }
 }
@@ -84,7 +84,7 @@ export async function start(req: StartRequest, deps: Deps): Promise<StartResult>
   if (badEffort) return { error: badEffort }
 
   const repo = (await readRepos()).find((r) => r.id === req.repoId)
-  const { on } = repo ? await sitsOn(req.key, repo, run, undefined, req.branch) : { on: undefined }
+  const on = repo && (await sitsOn(req.key, repo, run, undefined, req.branch)).on
   const opened = await openWorktree(
     { ...(on && { on }), repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, title: req.summary, auto: unattended(req.auto), prompt: request(req.key, req.auto, on), ...(req.worktree === true && { worktree: true }) },
     run

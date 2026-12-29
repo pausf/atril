@@ -63,6 +63,36 @@ describe('watchFlow', () => {
   })
 })
 
+describe('a work that sits on another', () => {
+  it('never tells the change it started with', async () => {
+    const { path } = repo()
+    const below = join(path, '.agents', 'changes', 'below')
+    mkdirSync(below, { recursive: true })
+    writeFileSync(join(below, 'proposal.md'), '## Checklist\n- [x] a\n')
+    git(path, 'add', '.')
+    git(path, 'commit', '-q', '-m', 'below')
+    // With no change of its own, each reading ends by counting the commits.
+    let read = 0
+    const counted: typeof run = async (cmd, args, opts) => {
+      const r = await run(cmd, args, opts)
+      if (args.includes('rev-list')) read++
+      return r
+    }
+    const told: FlowStage[] = []
+    watcher = await watchFlow({ path, baseCommit: git(path, 'rev-parse', 'HEAD').trim(), on: {}, run: counted, onChange: (s) => told.push(s) })
+    await untilWatched(below, () => read, undefined, 700)
+    expect(told).toEqual([])
+
+    const mine = join(path, '.agents', 'changes', 'mine')
+    const write = (): void => {
+      mkdirSync(mine, { recursive: true })
+      writeFileSync(join(mine, 'proposal.md'), '# mine\n')
+    }
+    await tellsWithin(1000, write, () => told.length > 0)
+    expect(told[0]).toEqual({ stage: 'intake', change: 'mine', others: [] })
+  })
+})
+
 describe('createFlowHub', () => {
   it('every asked work keeps telling its step until it is forgotten', async () => {
     const works = Object.fromEntries(

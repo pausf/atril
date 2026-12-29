@@ -515,14 +515,14 @@ function Shell() {
   }
 
   // W1762: a finished turn may free the next sub-task, or leave a work rebased.
-  const done = workspaces.filter((w) => (w.jiraKey || w.on) && states[w.id] === 'done').map((w) => w.id).join()
+  const done = workspaces.filter((w) => w.jiraKey && states[w.id] === 'done').map((w) => w.id).join()
   useEffect(() => {
     if (!done) return
     void inbox.refresh()
     void listWorkspaces()
   }, [done])
-  const below = workspaces.find((w) => w.id !== selected && w.mode !== 'review' && w.repoId === selectedWs?.repoId && w.branch === selectedWs?.on?.branch)
-  const after = inbox.issues.find((i) => i.next?.workId === selected && !i.workspaceId)
+  const below = workspaces.find((w) => w.mode !== 'review' && w.repoId === selectedWs?.repoId && w.branch === selectedWs.on?.branch)
+  const after = inbox.issues.find((i) => i.next?.workId === selected)
 
   const openNext = (item: NextItem | undefined): void => {
     if (item?.kind === 'agent') openWorkspace(item.id)

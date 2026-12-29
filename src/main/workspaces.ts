@@ -115,7 +115,7 @@ export async function mainRef(path: string, run: Runner): Promise<{ ref: string;
   const head = await run('git', ['-C', path, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'])
   for (const ref of [...(head.code === 0 && head.stdout.trim() ? [head.stdout.trim()] : []), 'origin/main', 'origin/master']) {
     const sha = await run('git', ['-C', path, 'rev-parse', '--verify', '--quiet', `refs/remotes/${ref}^{commit}`])
-    if (sha.code === 0 && sha.stdout.trim()) return { ref, sha: sha.stdout.trim() }
+    if (sha.code === 0) return { ref, sha: sha.stdout.trim() }
   }
   return null
 }
@@ -186,7 +186,8 @@ export async function markMergedFrom(added: Notice[], closable: (a: Notice) => P
     if (id) ids.add(id)
   }
   // W306: a request can be merged into the branch below; a work that still sits on one is marked only by W307.
-  for (const rec of ids.size ? await readRecords() : []) if (ids.has(rec.id) && (await standing(rec)).on) ids.delete(rec.id)
+  if (ids.size === 0) return
+  for (const rec of await readRecords()) if (ids.has(rec.id) && (await standing(rec)).on) ids.delete(rec.id)
   await setMerged(ids)
 }
 

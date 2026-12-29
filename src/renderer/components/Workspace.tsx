@@ -98,13 +98,12 @@ function CarriedLines({ carried }: { carried: Carried }) {
   )
 }
 
-/** W1762: the key inside the sentence, wherever the language puts it. */
+/** W1762: in both languages the sentence ends in the key, which may be a link. */
 function SitsOn({ below, open }: { below: string; open?: () => void }) {
   const t = useT()
-  const [before, after] = t('This branch starts from the one of {key}', { key: '\u0000' }).split('\u0000')
   return (
     <span className="ws-radar">
-      {before}
+      {t('This branch starts from the one of {key}', { key: '' })}
       {open ? (
         <button type="button" className="linklike" onClick={open}>
           {below}
@@ -112,7 +111,6 @@ function SitsOn({ below, open }: { below: string; open?: () => void }) {
       ) : (
         below
       )}
-      {after}
     </span>
   )
 }

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
 import { appendHistory } from '../history'
 import { heard } from '../mcp/door'
@@ -10,7 +10,7 @@ import type { JiraIssue } from '../../preload/api'
 import type { Runner } from '../run'
 import { writeRecords } from '../workspaces'
 import { atrilHome } from '../paths'
-import { finishedBy, keepOrder, markStacks, readOrder } from './stack'
+import { finishedBy, keepOrder, markStacks, readOrder, sitsOn } from './stack'
 
 const file = (): string => join(atrilHome(), 'stacks.json')
 const none: Runner = async () => ({ code: 1, stdout: '', stderr: '' })
@@ -33,7 +33,8 @@ describe('the order of a split', () => {
     await keepOrder('WEB-9', [p('WEB-10', false)])
     expect((await readOrder()).order).toEqual({ 'WEB-1': [p('WEB-2', false), p('WEB-3', false), p('WEB-4')], 'WEB-9': [p('WEB-10', false)] })
 
-    for (const bad of ['{', '[]', '{"WEB-1":1}', '{"WEB-1":[{"key":1,"onTop":true}]}', '{"WEB-1":[null]}']) {
+    const good = '{"key":"A","onTop":true}'
+    for (const bad of ['{', '5', 'null', '[]', '{"WEB-1":1}', `{"WEB-1":[${good}],"WEB-2":1}`, `{"WEB-1":[${good},{"key":1,"onTop":true}]}`, '{"WEB-1":[{"key":"A"}]}', '{"WEB-1":[null]}']) {
       rmSync(atrilHome(), { recursive: true, force: true })
       await keepOrder('WEB-1', [p('WEB-2')])
       writeFileSync(file(), bad)
@@ -70,12 +71,69 @@ describe('the order of a split', () => {
     expect(await read(list(), false)).toEqual([['WEB-2'], ['WEB-3', 'WEB-2'], ['WEB-4'], ['WEB-5']])
     // A work sits on what its own record says, whatever the order says.
     await writeRecords([rec('w2', 'WEB-2', { on: { key: 'WEB-7', branch: 'WEB-7' } })] as never)
-    expect((await read(linked(), false))[0]).toEqual(['WEB-2', 'WEB-7'])
+    expect(await read(linked(), false)).toEqual([['WEB-2', 'WEB-7'], ['WEB-3'], ['WEB-4'], ['WEB-5']])
 
     expect(await markStacks({ error: 'unconfigured' }, none, async () => true)).toEqual({ error: 'unconfigured' })
     writeFileSync(file(), '{')
     const damaged = await markStacks(list(), none, async () => true)
     expect('notice' in damaged && damaged.notice?.text).toMatch(/stacks\.damaged-\d+\.json/)
+  })
+
+  it('an order that cannot be read is said, and never stops a start', async () => {
+    mkdirSync(file(), { recursive: true })
+    await expect(readOrder()).rejects.toMatchObject({ code: 'EISDIR' })
+    expect(await sitsOn('WEB-2', { id: 'web', path: '/nowhere' }, none)).toEqual({})
+    const list = { issues: [issue('WEB-2')], groups: [] }
+    const said = { text: "Atril couldn't read the order of your splits.", detail: 'EISDIR' }
+    expect(await markStacks(list, none, async () => true)).toEqual({ ...list, notice: said })
+    const notice = { text: 'mine' }
+    expect(await markStacks({ ...list, notice }, none, async () => true)).toEqual({ ...list, notice })
+  })
+
+  it('a damaged order is told until Atril quits, over no other notice', async () => {
+    // A fresh module: nothing has been set aside in it yet.
+    vi.resetModules()
+    const fresh = await import('./stack')
+    ;(await import('../lang')).setLang('en')
+    const list = { issues: [issue('WEB-2')], groups: [] }
+    const notice = async (more: object = {}) => {
+      const r = await fresh.markStacks({ ...list, ...more }, none, async () => true)
+      return 'issues' in r ? r.notice?.text : 'refused'
+    }
+    expect(await notice()).toBeUndefined()
+    mkdirSync(atrilHome(), { recursive: true })
+    writeFileSync(file(), '{')
+    const told = /^I set aside the order of your splits, which could not be read \(stacks\.damaged-\d+\.json\)\.$/
+    expect(await notice()).toMatch(told)
+    expect(await notice()).toMatch(told)
+    expect(await notice({ notice: { text: 'mine' } })).toBe('mine')
+  })
+
+  it('a sub-task is found in its own split, and sits on a work of its own repo', async () => {
+    await keepOrder('WEB-1', [p('WEB-2', false), p('WEB-3')])
+    await keepOrder('WEB-9', [p('WEB-10', false), p('WEB-11')])
+    // A git where every branch is there and none is in the main one.
+    const git: Runner = async (_c, args) => ({ code: args.includes('merge-base') ? 1 : 0, stdout: 'abc\n', stderr: '' })
+    const sits = (key: string) => sitsOn(key, { id: 'web', path: '/nowhere' }, git)
+    await writeRecords([rec('w10', 'WEB-10')] as never)
+    expect(await sits('WEB-11')).toEqual({ on: { key: 'WEB-10', branch: 'WEB-10' }, note: 'It goes on top of WEB-10, which is not finished yet' })
+    expect(await sits('WEB-77')).toEqual({})
+    await writeRecords([])
+    await appendHistory({ branch: 'WEB-10', repoId: 'other', jiraKey: 'WEB-10', mode: 'worktree', closedAt: 1, cost: null })
+    expect(await sits('WEB-11')).toEqual({})
+  })
+
+  it('a merged work is finished, and so is one whose QA runs', async () => {
+    const work = (more: object = {}) => ({ ...rec('w2', 'WEB-2'), alive: true, ...more }) as never
+    expect(await finishedBy(new Map(), none)(work({ merged: true }))).toBe(true)
+    expect(await finishedBy(new Map(), none)(work())).toBe(false)
+    expect(await finishedBy(new Map([['atril:qa:status', async () => ({ live: true })]]) as never, none)(work())).toBe(true)
+    // A stage that cannot be told finishes nothing and breaks nothing.
+    mkdirSync(join(atrilHome(), 'wt', '.agents'), { recursive: true })
+    const broken: Runner = async () => {
+      throw new Error('spawn')
+    }
+    expect(await finishedBy(new Map(), broken)(work({ path: join(atrilHome(), 'wt') }))).toBe(false)
   })
 
   it('two readers of a damaged order set it aside once, and never a good one', async () => {
@@ -147,6 +205,11 @@ describe('the order of a split', () => {
       return 'issues' in r ? r.issues.map((i) => i.goesOn) : []
     }
     expect(await goes()).toEqual([undefined, 'WEB-2', 'WEB-3', undefined, undefined])
+    // A review of a request is nobody's start, open or closed.
+    await writeRecords([rec('r2', 'WEB-2', { mode: 'review', merged: true })] as never)
+    await appendHistory({ branch: 'WEB-2', repoId: 'web', jiraKey: 'WEB-2', mode: 'review', closedAt: 1, cost: null, merged: true })
+    expect(await goes()).toEqual([undefined, 'WEB-2', 'WEB-3', undefined, undefined])
+    rmSync(join(atrilHome(), 'history.jsonl'))
     // Started, open or closed: it says nothing of what is to come. Below a merged one it will start from main.
     await writeRecords([rec('w3', 'WEB-3', { merged: true })] as never)
     expect(await goes()).toEqual([undefined, undefined, undefined, undefined, undefined])
