@@ -22,13 +22,13 @@ export function NewTests({ workspaceId, tick }: { workspaceId: string; tick: num
       if (busy.current && !now) return
       const mine = ++latest.current
       busy.current = true
-      const done = (a: Answer | null, failed = false): void => {
+      const done = (a: Answer | null): void => {
         if (mine !== latest.current) return
         busy.current = false
         // W1796: a list already shown outlives a read that failed.
-        setAnswer((was) => (failed && was && !('error' in was) ? was : a))
+        setAnswer((was) => (a && 'error' in a && was && !('error' in was) ? was : a))
       }
-      void window.atril.flow.tests(workspaceId).then((a) => done(a), (e: unknown) => done({ error: t("Could not read this work's new tests."), detail: rejection(e) }, true))
+      void window.atril.flow.tests(workspaceId).then(done, (e: unknown) => done({ error: t("Could not read this work's new tests."), detail: rejection(e) }))
     },
     [workspaceId, t]
   )

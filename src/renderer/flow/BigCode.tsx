@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FlowBox } from '../../preload/api'
+import { Problem } from '../components/Problem'
 import { useT } from '../ui'
+import { useBoxDiff } from './Boxes'
 import { diffLines } from './DiffText'
 
 interface Props {
@@ -20,7 +22,6 @@ export function BigCode({ workspaceId, box, tick, start, onClose }: Props) {
   const files = box.files ?? []
   const [pick, setPick] = useState(start)
   const file = files.find((f) => f.path === pick)?.path ?? files[0]?.path
-  const [shown, setShown] = useState<{ file: string; text: string } | null>(null)
   const live = box.state === 'current'
 
   useEffect(() => root.current?.focus(), [])
@@ -37,16 +38,7 @@ export function BigCode({ workspaceId, box, tick, start, onClose }: Props) {
   }, [onClose])
 
   const version = live ? tick : 0
-  const asked = useRef('')
-  useEffect(() => {
-    if (!file) return
-    const key = `${workspaceId}\0${box.index}\0${file}`
-    asked.current = key
-    // One that failed keeps what is shown; the next boxes answer asks again.
-    void window.atril.flow.boxDiff(workspaceId, box.index, file).then((text) => asked.current === key && setShown({ file, text }), () => undefined)
-  }, [workspaceId, box.index, file, version])
-
-  const diff = shown && shown.file === file ? shown.text : null
+  const { diff, failed, retry } = useBoxDiff(workspaceId, box.index, file, version)
   const lines = (diff ?? '').replace(/\n$/, '').split('\n')
   const chosen = files.find((f) => f.path === file)
   return (
@@ -68,13 +60,14 @@ export function BigCode({ workspaceId, box, tick, start, onClose }: Props) {
             </button>
           ))}
         </nav>
+        {failed !== undefined && <Problem what={t('I could not read this diff.')} fix={t('Try again')} onFix={retry} detail={failed} />}
         <div className="edwrap">
           <div className="gutter" aria-hidden="true">
             {lines.map((_, i) => i + 1).join('\n')}
           </div>
           <div className="ed">
             <pre className="hl diffview" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
-              {!file ? t('No code changes.') : diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
+              {!file ? t('No code changes.') : failed !== undefined ? '' : diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
             </pre>
           </div>
         </div>

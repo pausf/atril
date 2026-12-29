@@ -55,6 +55,24 @@ describe('qa to the mr', () => {
     expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
   })
 
+  it('a press that git did not answer says so and can be pressed again', async () => {
+    const { api, user } = await open(async () => {
+      throw new Error('git rev-parse')
+    })
+    const press = (): Promise<HTMLElement> => screen.findByRole('button', { name: 'Publicar en la MR' })
+    const failed = async (): Promise<void> => {
+      expect((await screen.findByRole('alert')).textContent).toContain('No se ha podido hacer.')
+      expect(((await press()) as HTMLButtonElement).disabled).toBe(false)
+    }
+    // Sending, then preparing.
+    await user.click(await press())
+    await failed()
+    vi.mocked(api.qaApi.preparePublish).mockRejectedValueOnce(new Error('git rev-parse'))
+    await user.click(await press())
+    await failed()
+    expect(api.qaApi.publish).toHaveBeenCalledTimes(1)
+  })
+
   it('without an mr the button is not offered and a failure says why', async () => {
     let finish: (r: QaPublishResult) => void = () => undefined
     const answers: Array<QaPublishResult | 'wait'> = ['wait', { error: 'GitHub está fallando ahora mismo.', detail: 'HTTP 500', fix: 'retry' }, { url: MR }]

@@ -56,7 +56,11 @@ export async function keepReason(ws: WorkspaceView, checkout: string, ref: strin
   const dirty = lines(status.stdout)
   if (status.code !== 0 || dirty.length > 0) return { why: 'dirty', detail: (status.code !== 0 ? status.stderr.trim() : dirty.slice(0, MAX).join('\n')) }
   // A file that cannot be read keeps this work and never stops the sweep for the rest.
-  const ignored = await ownIgnored(ws.path, checkout, run).catch((err: unknown): Kept => ({ why: 'ignored', detail: err instanceof Error ? err.message : String(err) }))
+  const ignored = await ownIgnored(ws.path, checkout, run).catch((err: unknown): Kept => {
+    // Not a reason the person can be told: nothing was seen.
+    if (err instanceof TooSlow) throw err
+    return { why: 'ignored', detail: err instanceof Error ? err.message : String(err) }
+  })
   if (!Array.isArray(ignored)) return ignored
   if (ignored.length > 0) return { why: 'ignored', detail: ignored.slice(0, MAX).join('\n') }
   if ((await git('symbolic-ref', '-q', 'HEAD')).code !== 0) return { why: 'detached', detail: `HEAD ${(await git('rev-parse', 'HEAD')).stdout.trim()}` }
@@ -83,11 +87,12 @@ export async function sweepMerged(close: (id: string) => Promise<RemoveResult>, 
   for (const ws of works) {
     const repo = repos.find((r) => r.id === ws.repoId)
     if (!repo) continue
-    if (!refs.has(repo.id)) refs.set(repo.id, defaultRef(repo.path, run).then((d) => d?.ref ?? null))
-    const ref = await refs.get(repo.id)!
+    // The fetch has its own limit, and one out of time there only says «as last fetched».
+    const read = reading(run)
+    if (!refs.has(repo.id)) refs.set(repo.id, defaultRef(repo.path, (cmd, args, o) => (args.includes('fetch') ? run : read)(cmd, args, o)).then((d) => d?.ref ?? null))
     let kept: Kept | null
     try {
-      kept = await keepReason(ws, repo.path, ref, reading(run))
+      kept = await keepReason(ws, repo.path, await refs.get(repo.id)!, read)
     } catch (err) {
       // W1795: nothing is said of it; the next sweep asks again.
       if (err instanceof TooSlow) continue

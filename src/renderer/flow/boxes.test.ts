@@ -187,6 +187,27 @@ describe('boxes timeline', () => {
     expect(now.querySelector('.dadd')?.textContent).toBe('+DOS <script>alert(1)</script>')
   })
 
+  it('a diff that could not be read says so and is asked again on a press', async () => {
+    const { api, user } = await boot(building, boxes, true)
+    await user.click(within(await screen.findByRole('list', { name: 'Casillas del checklist' })).getByRole('button', { name: '✓ 2 casillas hechas' }))
+    const rows = Array.from(timeline().children).slice(1) as HTMLElement[]
+    const diffs = vi.mocked(api.flowApi.boxDiff)
+    // A closed box asks once: nothing else would ask again.
+    diffs.mockRejectedValueOnce(new Error('git'))
+    await user.click(within(rows[0]!).getByRole('button', { name: /ranges in main/ }))
+    await within(rows[0]!).findByText('No he podido leer este diff.')
+    await user.click(within(rows[0]!).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(rows[0]!.querySelector('.dadd')).not.toBeNull())
+
+    // The same in the large view.
+    diffs.mockRejectedValueOnce(new Error('git'))
+    await user.click(within(rows[0]!).getByRole('button', { name: 'Ampliar' }))
+    const big = await screen.findByRole('region', { name: 'Código ampliado' })
+    await within(big).findByText('No he podido leer este diff.')
+    await user.click(within(big).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(big.querySelector('.dadd')).not.toBeNull())
+  })
+
   it('the code can be seen large in the centre', async () => {
     const { api, user } = await boot(building, boxes, true)
     // The checklist arrives after the first flow read: wait for it instead of racing it.

@@ -5,6 +5,7 @@ import type { RadarHit } from '../preload/api'
 import { checkStuck } from './automations-checks'
 import { sweepMerged } from './cleanup'
 import { serveCode } from './code'
+import { boxDiff, boxRanges, forgetPlans } from './flow/boxes'
 import { clock, closeQuiet, openWatchers, quietly } from './flow/quiet'
 import { createRedGreen } from './flow/redgreen'
 import { qaReport } from './qa-report'
@@ -310,4 +311,78 @@ it('commits that take too long to read are said as unread', async () => {
   const out = await checkStuck([work('aaaa0001') as never], { run: d.runner, stateOf: async () => null })
   expect(out.unread).toHaveLength(1)
   allLimited(d)
+  // git is left to clean up after itself.
+  expect(d.git()[0]!.opts).toMatchObject({ killSignal: 'SIGTERM' })
+})
+
+/** A work whose only box was closed by a commit: the panel lists that range once and keeps it. */
+function closedBox() {
+  const path = tmp()
+  const dir = join(path, '.agents', 'changes', 'c')
+  mkdirSync(dir, { recursive: true })
+  const proposal = '## Checklist\n\n- [x] one\n'
+  writeFileSync(join(dir, 'proposal.md'), proposal)
+  const sha = 'a'.repeat(40)
+  let slow = true
+  const runner = reading(
+    double((args) => {
+      const committed = args.includes(sha) && args.includes('--numstat')
+      if (committed && slow) return LATE
+      if (args.includes('--numstat')) return said('1\t0\ta.ts\0')
+      if (args.includes('--name-status')) return said('M\0a.ts\0')
+      if (args.includes('log')) return said(`${sha}\n`)
+      if (args.includes('show')) return said(args.at(-1)!.startsWith(`${sha}:`) ? proposal : '')
+      if (args.includes('diff')) return said('the diff')
+      return said(args.includes('HEAD') ? 'head\n' : '', args.includes('--git-common-dir') ? 1 : 0)
+    }).runner
+  )
+  return { path, runner, heal: () => void (slow = false) }
+}
+
+it('a listing of a closed box that took too long is asked again', async () => {
+  const w = closedBox()
+  forgetPlans(w.path)
+  await expect(boxRanges(w.path, 'base', 'c', w.runner)).rejects.toBeInstanceOf(TooSlow)
+  await expect(boxDiff(w.path, 'base', 'c', 0, 'a.ts', w.runner)).rejects.toBeInstanceOf(TooSlow)
+  w.heal()
+  expect(await boxDiff(w.path, 'base', 'c', 0, 'a.ts', w.runner)).toBe('the diff')
+  expect((await boxRanges(w.path, 'base', 'c', w.runner)).boxes[0]!.files).toMatchObject([{ path: 'a.ts' }])
+})
+
+it('a listing of a box diff that took too long is asked again', async () => {
+  const w = closedBox()
+  await expect(boxDiff(w.path, 'base', 'c', 0, 'a.ts', w.runner)).rejects.toBeInstanceOf(TooSlow)
+  w.heal()
+  expect(await boxDiff(w.path, 'base', 'c', 0, 'a.ts', w.runner)).toBe('the diff')
+})
+
+it('a watch is armed under the limit whoever opens it', async () => {
+  const d = double()
+  await quietly('/nowhere/w', 'k', d.runner, async () => 'computed')
+  allLimited(d)
+})
+
+/** One merged work; git is `answer`. */
+async function sweep(answer: (args: string[]) => RunResult) {
+  const path = tmp()
+  saveRepos(tmp())
+  save(work('aaaa0001', path, { merged: true }))
+  const d = double(answer)
+  const close = vi.fn(async () => ({ ok: true as const }))
+  await sweepMerged(close, undefined, d.runner)
+  return { d, close, record: (await readRecords())[0]! }
+}
+
+it('a slow list of ignored files is not said as ignored files', async () => {
+  const { close, record } = await sweep((args) => (args.includes('ls-files') ? LATE : said(args.includes('rev-parse') ? 'abc\n' : '')))
+  expect(close).not.toHaveBeenCalled()
+  expect(record).not.toHaveProperty('kept')
+})
+
+it('a default branch that takes too long to read ends the sweep for that work', async () => {
+  const { d, close, record } = await sweep((args) => (args.includes('symbolic-ref') ? LATE : said(args.includes('rev-parse') ? 'abc\n' : '')))
+  expect(close).not.toHaveBeenCalled()
+  expect(record).not.toHaveProperty('kept')
+  const limits = d.git().map((c) => c.opts?.timeoutMs)
+  expect(limits).toEqual([LIMIT, 15_000, LIMIT])
 })

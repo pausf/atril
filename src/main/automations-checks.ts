@@ -94,7 +94,7 @@ export async function checkStuck(works: WorkspaceView[], d: { run: Runner; state
       if (s.state === 'stopped') out.found.push(t('{name} is stopped, with no sign since {when}', { name, when: moment(s.at) }))
     }
     // Its newest commit that no remote has.
-    const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'], { timeoutMs: READ_LIMIT_MS })
+    const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'], { timeoutMs: READ_LIMIT_MS, killSignal: 'SIGTERM' })
     if (r.code !== 0) out.unread.push(t('the commits of {name}', { name }))
     else if (r.stdout && now - Number(r.stdout) * 1000 >= DAY) out.found.push(t('{name} has commits only on this Mac', { name }))
   }

@@ -1,6 +1,6 @@
 import { realpathSync, watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, join, relative, sep } from 'node:path'
-import type { Runner } from '../run'
+import { reading, type Runner } from '../run'
 
 /** Injectable for tests (the 30 s cap). */
 export const clock = { now: (): number => Date.now() }
@@ -91,7 +91,8 @@ function open(path: string, run: Runner): Watch | undefined {
   // A watcher that errored (or never armed) is replaced, never kept as a dead slot.
   if (!w || w.closed) {
     w = { version: 0, asked: 0, ok: false, closed: false, ws: [], answers: new Map(), ready: Promise.resolve() }
-    w.ready = arm(w, path, run)
+    // Everybody waits for it, whoever opened: under the limit for all.
+    w.ready = arm(w, path, reading(run))
   }
   w.asked = clock.now()
   watchers.set(path, w)

@@ -3587,3 +3587,45 @@ Class: should-fix · sometimes · sticks
 
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+A cache that keeps a promise keeps its failure. Once a read can reject, keep the answer, not the read, or take a rejected one out.
+Check: src/main/reads.test.ts «a listing of a closed box that took too long is asked again»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+A new error goes through every catch below its handler: one written for another failure gives it that failure's name, and the person reads a false reason.
+Check: src/main/reads.test.ts «a slow list of ignored files is not said as ignored files»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+A process that is stopped is told how: SIGKILL leaves git's locks behind, so every limit on a git says its signal, and the test reads it.
+Check: src/main/reads.test.ts «commits that take too long to read are said as unread»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+What many wait for is made under the strictest of their limits, never under whoever came first.
+Check: src/main/reads.test.ts «a watch is armed under the limit whoever opens it»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+A chain that runs one after another is stopped by its first read with no limit: look at what runs before the limited part, not only inside it.
+Check: src/main/reads.test.ts «a default branch that takes too long to read ends the sweep for that work»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · sometimes · self-heals
+
+A read fails in two ways, a rejection and an answer that says error: what holds for one is proved for the other.
+Check: src/renderer/flow/newtests.test.ts «a list on screen outlives an answer that git could not give»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+A limit added to shared code reaches its presses too: follow every caller to the button, and see it says why and can be pressed again.
+Check: src/renderer/qa-publish.test.ts «a press that git did not answer says so and can be pressed again»
