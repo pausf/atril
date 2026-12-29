@@ -1395,6 +1395,40 @@ it('a compact refusal waits for who went elsewhere', async () => {
   expect(screen.getByRole('alert').textContent).toBe('Not now.')
 })
 
+it('a refusal in one work is measured against its own reading', async () => {
+  const context = (percent: number) => (mac['context'] = { ok: { percent, window: 200_000 } })
+  mac['now'] = now(work('f', { runs: {}, state: 'done' }), work('g', { runs: {}, state: 'done' }))
+  mac['page'] = pageOf([])
+  mac['compact'] = { ok: { error: 'Not now.' } }
+  await boot()
+  const refuse = async (title: string, percent: number): Promise<void> => {
+    context(percent)
+    await press(title)
+    fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+    await press('Compactar')
+    act(() => history.back())
+    await later(500)
+  }
+  await refuse('Work f', 40)
+  await refuse('Work g', 90)
+  context(40)
+  await press('Work f')
+  await later(3000)
+  expect(screen.getByRole('alert').textContent).toBe('Not now.')
+})
+
+it('what was picked for one question does not count for the next', async () => {
+  const ask = (question: string) => (mac['now'] = waiting(asking([option('Yes', { preview: '[ y ]' }), option('No')], { question })))
+  const picked = (): boolean[] => radios().map((r) => r[1])
+  ask('Tell by mail too?')
+  await boot()
+  await tap(screen.getAllByRole('radio')[1]!)
+  expect(picked()).toEqual([false, true])
+  ask('And by SMS?')
+  await later(3000)
+  expect(picked()).toEqual([false, false])
+})
+
 it('a refused compaction goes once it was compacted or the agent works', async () => {
   const at = (state: 'done' | 'working') => (mac['now'] = now(work('e', { runs: {}, state })))
   at('done')

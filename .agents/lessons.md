@@ -3588,11 +3588,6 @@ Class: should-fix · sometimes · sticks
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
 
-## 2026-12-29 · attacca-default · 6→7
-Class: blocker · sometimes · sticks
-
-Changing a default widens every gap that the old default hid: Automatic never asked before a merge and answered release questions by itself, and nobody minded while it was a choice. Look at what the mode did not ask before making it everybody's.
-Check: src/main/agent.test.ts «the hook asks before an automatic merge»
 ## 2026-12-29 · small-things · 6→7
 Class: should-fix · rare · self-heals
 
@@ -3609,3 +3604,8 @@ Check: src/renderer/components/agentcard.test.tsx «a limit offers to go on only
 Class: nit · rare · sticks
 Earlier messages pressed from under 80 px of the end sent the view to the end: the distance was rounded to zero for another purpose.
 Check: src/renderer/phone/phone.test.tsx «what is seen of a conversation is what it says»
+## 2026-12-29 · attacca-default · 6→7
+Class: blocker · sometimes · sticks
+
+Changing a default widens every gap that the old default hid: Automatic never asked before a merge and answered release questions by itself, and nobody minded while it was a choice. Look at what the mode did not ask before making it everybody's.
+Check: src/main/agent.test.ts «the hook asks before an automatic merge»

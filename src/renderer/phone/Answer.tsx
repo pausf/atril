@@ -6,7 +6,7 @@ import { permissionKind } from '../../preload/standing'
 import { takesText } from '../../preload/takes-text'
 import { Permission as What, permissionNote } from '../components/Permission'
 import { bare } from '../components/wireframe'
-import { haltWords, refills } from '../chat/Happened'
+import { refills, refillWords } from '../chat/Happened'
 import { turnWords } from '../components/turnWords'
 import { useLocale, useT } from '../ui'
 import type { Said } from './ask'
@@ -288,7 +288,7 @@ function TurnEnd({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
       {wait.why === 'login' ? (
         <p>{t('It cannot go on until you do: sign in from Atril, on your Mac.')}</p>
       ) : refills(wait) ? (
-        <p>{haltWords(t, locale, { what: 'limit', text: '', until: wait.until })}</p>
+        <p>{refillWords(t, locale, wait.until!)}</p>
       ) : (
         <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
           {t('Go on')}

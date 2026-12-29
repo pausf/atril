@@ -101,7 +101,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
     try {
       const args: Parameters<typeof window.atril.workspaces.open> = [repoId, branch.trim(), 'claude', model, blank ? undefined : composed, blank ? undefined : auto, worktree, effort === 'default' ? undefined : effort]
       // Trailing options left unset are not sent. The sixth is the mode, whose `false` is a choice (W58).
-      while (args.length > 4 && (args.at(-1) === undefined || (args.length > 6 && args.at(-1) === false))) args.pop()
+      while (args.at(-1) === undefined || (args.length > 6 && args.at(-1) === false)) args.pop()
       const r = await window.atril.workspaces.open(...args)
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)

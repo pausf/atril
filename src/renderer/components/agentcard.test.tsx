@@ -503,9 +503,12 @@ describe('agent card', () => {
   it('a limit offers to go on only once the plan refills', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 29, 10, 0), shouldAdvanceTime: true })
     wait = { kind: 'turn-end', questions: [], next: 0, idle: false, why: 'limit', text: 'Se ha parado: has llegado al límite de Claude', until: new Date(2026, 11, 29, 11, 0).toISOString() }
-    // Reading it takes a while, as it does in the app.
-    mockApi({}, undefined, { status: { wait: async () => (await new Promise((yes) => setTimeout(yes, 20)), wait), answer } })
+    // The card is drawn before it is read, as in the app.
+    let read!: (w: AgentWait | null) => void
+    mockApi({}, undefined, { status: { wait: () => new Promise<AgentWait | null>((yes) => (read = yes)), answer } })
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await act(() => vi.advanceTimersByTimeAsync(20))
+    await act(async () => read(wait))
     await screen.findByText(wait.text!)
     expect([buttons(), within(card()).getByText(/^No puede seguir/).textContent]).toEqual([[], 'No puede seguir hasta que se recargue el plan: hoy 11:00.'])
     // A digit presses nothing either.

@@ -432,9 +432,9 @@ more fields (priority, due date); changing the group's project in one go once it
   (`WEB-3535`) as the branch name.
   Proof: src/main/jira/start.test.ts proposes the issue key as the branch
 - **I6** When Start is confirmed, Atril shall launch `claude` with the bundled Libretto plugin,
-  its hooks and the prompt `/libretto:libretto-flow <KEY>` in the new workspace's agent
-  session — the plugin-namespaced name observed in box 4, because the bare `/libretto-flow`
-  exists only where Libretto is installed globally.
+  its hooks and the prompt `/libretto:libretto-attacca <KEY>`, or `/libretto:libretto-flow <KEY>` where Manual
+  was chosen, in the new workspace's agent session — the plugin-namespaced name observed in box 4, because the
+  bare command exists only where Libretto is installed globally.
   Proof: src/main/jira/start.test.ts start launches libretto with the key
 - **I7** If an issue key does not match `^[A-Z][A-Z0-9]+-[0-9]+$`, then Atril shall refuse
   to start it.
@@ -554,9 +554,8 @@ more fields (priority, due date); changing the group's project in one go once it
   Proof: src/renderer/inbox/inbox.test.ts a task with a work offers to go to it in every section
 - **W765** A Tareas row shall show its Jira status as a pill only when its section is neither «Por empezar» (`todo`) nor «En curso» (`doing`) and the status differs from the section's title once both are trimmed, lower-cased and stripped of accents; the type pill stays in every row.
   Proof: src/renderer/inbox/inbox.test.ts a row shows its status only where the section does not say it
-- **W766** The Start dialog's «Lanza» line shall show exactly `/libretto:libretto-flow <KEY>`, or `/libretto:libretto-attacca <KEY>` while Automático is chosen, built in main by the prompt the start sends; it shall hold no `claude`, flag or path, whatever the repo, model, effort or lessons file. Ceiling: one test holds a case per clause.
+- **W766** The Start dialog's «Lanza» line shall show exactly `/libretto:libretto-attacca <KEY>`, or `/libretto:libretto-flow <KEY>` while Manual is chosen, built in main by the prompt the start sends; it shall hold no `claude`, flag or path, whatever the repo, model, effort or lessons file. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/start.test.ts the shown command is the libretto command alone
-
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - **W824** While no Jira token is saved, the Trabajo sidebar's Jira summary (I12) shall read «Jira: sin conectar» and open Tareas, and the window shall show that text exactly once.

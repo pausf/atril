@@ -59,9 +59,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const heading = useRef<HTMLHeadingElement>(null)
   // M107: it is mounted each time an MR is opened, however it was.
   useEffect(() => {
-    const held = document.activeElement
+    const held = document.activeElement!
     // What is hidden, as the work that was just left, holds nothing.
-    if (held?.closest('[hidden]') || !held?.closest('[role$="dialog"], input, textarea, select, [contenteditable]')) heading.current!.focus()
+    if (held.closest('[hidden]') || !held.closest('[role$="dialog"], input, textarea, select, [contenteditable]')) heading.current!.focus()
   }, [])
 
   const load = useCallback(() => {

@@ -141,7 +141,7 @@ describe('libretto', () => {
     const r = await startQueued('demo', 'my-idea', spy.run)
     if (!('workspace' in r)) throw new Error(r.error)
 
-    expect(r.workspace.branch).toBe('feat/my-idea')
+    expect([r.workspace.branch, r.workspace.agent]).toEqual(['feat/my-idea', 'claude'])
     const text = readFileSync(join(r.workspace.path, '.agents', 'changes', 'my-idea', 'proposal.md'), 'utf8')
     expect(text).not.toMatch(/^Queued:/m)
     expect(git(r.workspace.path, 'log', '-1', '--format=%s').trim()).toBe('docs(queue): start my-idea')

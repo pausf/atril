@@ -26,10 +26,12 @@ afterEach(cleanup)
 describe('own task', () => {
   it('own task opens a workspace with its text', async () => {
     const api = mockApi({ repos })
-    const { user, dialog, text, go } = await openDialog()
+    const { user, dialog, text, branch, go } = await openDialog()
     await user.type(text, 'Añadir filtro de laboratorios')
     await user.selectOptions(within(dialog).getByLabelText('Repo'), 'web')
     await user.selectOptions(within(dialog).getByLabelText('Modelo'), 'sonnet')
+    await user.clear(branch)
+    await user.type(branch, ' anadir-filtro-de-laboratorios ')
     await user.click(go)
 
     await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro-de-laboratorios', 'claude', 'sonnet', 'Añadir filtro de laboratorios', true))

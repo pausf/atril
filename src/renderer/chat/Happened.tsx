@@ -66,9 +66,11 @@ export function useRefill(until: string | undefined): void {
     return () => clearTimeout(timer)
   }, [at])
 }
+/** W1677, PH68. */
+export const refillWords = (t: T, locale: string, until: string): string => t('It cannot go on until the plan refills: {when}.', { when: resetLabel(t, locale, until)! })
 /** W1677: what it means that it left the agent without going on. */
 export function haltWords(t: T, locale: string, e: ChatEvent): string {
-  if (refills(e)) return t('It cannot go on until the plan refills: {when}.', { when: resetLabel(t, locale, e.until!)! })
+  if (refills(e)) return refillWords(t, locale, e.until!)
   return { limit: t('The plan has refilled: it can go on.'), login: t('It cannot go on until you do.'), slept: t('Its work so far is saved.'), failed: t('Its work so far is saved. The detail has what Claude Code said.') }[e.what as 'limit']
 }
 

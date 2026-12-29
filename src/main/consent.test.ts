@@ -7,7 +7,7 @@ describe('what waits for the person', () => {
   it('a question of merging, pushing, publishing or releasing, in either language', () => {
     const texts = [
       'Merge it now?', 'Shall I be merging?', 'Push the branch?', 'Pushing to origin?', 'Upload it?', 'Publish the package?', 'Publishing now?', 'Release it?', 'Which release label?', 'Which bump?', 'Ship it?', 'Deploy to production?',
-      '¿Lo fusiono?', '¿Hacemos la fusión?', '¿Mergeo la rama?', '¿Hago push?', '¿Subo la rama?', '¿La subimos?', '¿Quieres subirlo?', '¿Puedo subir?', '¿Súbelo ya?', '¿Lo publico?', '¿Publicamos?', '¿La publicación va hoy?', '¿Lo publiques?', '¿Lanzo la versión?', '¿Liberamos la 2.0?', '¿Qué etiqueta de versión?', '¿Lo despliego?', '¿Desplegamos?'
+      '¿Lo fusiono?', '¿Hacemos la fusión?', '¿Mergeo la rama?', '¿Hago push?', '¿Subo la rama?', '¿La subimos?', '¿Quieres subirlo?', '¿Puedo subir?', '¿Súbelo ya?', '¿Lo publico?', '¿Publicamos?', '¿La publicación va hoy?', '¿Lo publiques?', '¿Lanzo la versión?', '¿Liberamos la 2.0?', '¿Qué etiqueta de versión?', '¿Lo despliego?', '¿Desplegamos?', '¿Lo lance?', '¿La súbela?', '¿Súbelos?', '¿Subirla?', '¿Subirlos?', '¿La dejo subida?', '¿Quedan subidos?'
     ]
     expect(texts.filter((x) => !needsThePerson([asked(x)]))).toEqual([])
   })
