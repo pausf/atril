@@ -6,6 +6,7 @@ import type { AgentState, ClaudeFailure, AutomationRun, Line, LineDraft, LineRes
 import { EFFORTS, MODELS } from './agent'
 import { t } from './lang'
 import { atrilHome } from './paths'
+import { unattended } from './workspaces'
 
 const MAX_WAITING = 50
 /** What was opened and is only read since. */
@@ -30,7 +31,7 @@ export function taskOf(raw: unknown, repos: readonly string[]): LineDraft | { er
   if (branch === '' || branch.length > 200) return { error: t('Give it a branch.') }
   const model = MODELS.find((m) => m === d['model'])
   const effort = EFFORTS.find((e) => e === d['effort'])
-  return { text, repoId, branch, ...(model && { model }), ...(effort && { effort }), ...(d['auto'] === true && { auto: true as const }) }
+  return { text, repoId, branch, ...(model && { model }), ...(effort && { effort }), auto: unattended(d['auto']) }
 }
 
 interface Deps {

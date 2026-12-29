@@ -2595,7 +2595,8 @@ svg.ask-look {
   background: var(--chip);
   font-size: 12.5px;
 }
-.allowed:focus {
+.allowed:focus,
+#mr-page-title:focus {
   outline: none;
 }
 .allowed p {
@@ -10915,14 +10916,39 @@ p.ch-ev :is(span, code) {
 .ctx-line {
   margin-left: auto;
 }
-/* Over the whole message box, as the saved requests. */
+/* W1751: beside the icon and as low as it can be: over the box it hid «Allow», and taller it squeezed that card. */
+.ctx-line:has(> .problem) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .ctx-line > .problem {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
-  z-index: 20;
-  width: 380px;
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ctx-line > .problem :is(b, p) {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.ctx-line > .problem b {
+  color: var(--bad-text);
+}
+.ctx-line > .problem .btn {
+  margin: 0;
+  padding: 1px 6px;
+  font-size: 12px;
 }
 .ctx-ask {
   position: relative;

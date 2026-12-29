@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { useT } from '../ui'
 import { MacContext, whyNot } from './mac'
 import { useDraft, useGoing } from './screen'
+import { goesAlone } from '../inbox/ModePicker'
 
 /** PH20: a task for a project, from below and over what was on screen; `latest`, that of the work that moved last. */
 export function NewTask({ latest, onSearch, onStarted }: { latest: string; onSearch: () => void; onStarted: (work: string) => void }) {
@@ -83,6 +84,7 @@ export function NewTask({ latest, onSearch, onStarted }: { latest: string; onSea
         {!projects && !failed && <p>{t('Reading…')}</p>}
         {projects && !usable.length && <p>{t('There are no projects: open one in Atril, on your Mac.')}</p>}
         {into?.own && <p>{t('It is done apart: it does not touch what you have half done.')}</p>}
+        <p className="ph-hint">{goesAlone(t)}</p>
         {failed && (
           <div role="alert" className="ph-failed">
             <p>{failed.why}</p>

@@ -3593,3 +3593,13 @@ Class: should-fix · rare · sticks
 
 A second reader of a format (the panel, beside Libretto's own command) took the first `Resolved:` to the end of the text, and the first reader takes the last one and its wrapped lines. Read the other one's code before writing yours, and try each rule of it.
 Check: src/main/libretto.test.ts «entries with one heading are told apart by the reason»
+## 2026-12-29 · small-things · 6→7
+Class: should-fix · rare · self-heals
+
+State moved up to outlive a screen also outlives what used to end it: list what ended it before (an unmount, a new key) and end it on purpose.
+Check: src/renderer/context.test.ts «a refusal goes once the work started again or was compacted»
+## 2026-12-29 · attacca-default · 6→7
+Class: blocker · sometimes · sticks
+
+Changing a default widens every gap that the old default hid: Automatic never asked before a merge and answered release questions by itself, and nobody minded while it was a choice. Look at what the mode did not ask before making it everybody's.
+Check: src/main/agent.test.ts «the hook asks before an automatic merge»

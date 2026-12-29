@@ -28,3 +28,6 @@ export function useContextReadings(ids: string[]): Record<string, ContextReading
 /** W914: shown from 70 %; from 90 % it asks for «Compactar». */
 export const contextLevel = (r: ContextReading | null | undefined): 'near' | 'full' | null =>
   !r || r.percent < 70 ? null : r.percent >= 90 ? 'full' : 'near'
+
+/** W915: a compaction empties the reading or lowers it, whoever asked for it; `was`, what it read when it was refused. */
+export const compacted = (was: number | undefined, now: ContextReading | null | undefined): boolean => was !== undefined && now !== undefined && (now === null || now.percent < was)

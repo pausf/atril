@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-compare` (P96–P103): pods compare
+`small-things` (W1751–W1752): small faults
 
 ## Next
 

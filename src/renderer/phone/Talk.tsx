@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ChatEvent, ChatMessage, ChatPage, ContextReading, QuickAnswer } from '../../preload/api'
 import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
 import { filesIn } from '../../preload/words'
@@ -9,15 +9,16 @@ import { Markdown, OpenWeb } from '../chat/Markdown'
 import { halts, lastSaid } from '../chat/turns'
 import { CompactIcon } from '../components/CompactIcon'
 import { Icon } from '../components/Icon'
+import { compacted } from '../context'
 import { runsWords } from '../effort'
 import { useLocale, useT } from '../ui'
 import { Answer, Changed } from './Answer'
 import { copied } from './copied'
 import { MacContext, refusal, useFollowed } from './mac'
-import { useDraft, useGoing, useStill, useWhy } from './screen'
+import { useDraft, useGoing, useStill, useTold, useWhy } from './screen'
 
 /** So near the end that what comes next is followed. */
-const NEAR = 80
+export const NEAR = 80
 export const openWeb = (url: string): void => void window.open(url, '_blank', 'noopener')
 const one = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
@@ -31,8 +32,11 @@ export function Talk({ work }: { work: PhoneWork }) {
   /** What was sent and the conversation has not yet: with how many of the person's messages it had. */
   const [sent, setSent] = useState<{ text: string; after: number }[]>([])
   const [failed, setFailed] = useWhy(id)
-  /** Why the messages before, or compacting, did not come. */
+  /** Why the messages before did not come. */
   const [undone, setUndone] = useState('')
+  /** PH72: why it was not compacted, kept for who went to another conversation. */
+  const [refused, setRefused] = useTold(`compact ${id}`)
+  const clear = (): void => (setUndone(''), setRefused(''))
   const box = useRef<HTMLElement>(null)
   /** How far from its end it is to be left: 0 follows it. */
   const fromEnd = useRef(0)
@@ -66,13 +70,13 @@ export function Talk({ work }: { work: PhoneWork }) {
     if ('ok' in r && 'messages' in r.ok) {
       const { ok } = r
       setPage((was) => (was && 'messages' in was ? { ...ok, messages: [...ok.messages, ...was.messages] } : was))
-      setUndone('')
+      clear()
     } else setUndone(t('Your Mac did not answer. Try again.'))
   }
   const send = async (text: string): Promise<boolean> => {
     const why = refusal(t, await ask<PhoneAnswer>('write', id, wait ?? null, text), t('It changed while you were writing: look at what it asks now.'))
     setFailed(why)
-    setUndone('')
+    clear()
     look()
     if (!why) {
       fromEnd.current = 0
@@ -107,20 +111,20 @@ export function Talk({ work }: { work: PhoneWork }) {
         ))}
         {waits ? (
           <article className="ph-work you">
-            <Answer id={id} wait={waits} />
+            <Answer id={id} wait={waits} until={work.until} />
           </article>
         ) : (
           <Changed id={id} />
         )}
       </main>
       <p role="alert" className="ph-why">
-        {undone || failed}
+        {undone || refused || failed}
       </p>
       {/* A question is answered in its card, that has a place for other words. */}
       {!(question && !question.multiSelect) && (
         <>
           <Box name={id} label={t('Write to the agent')} onSend={send} />
-          {work.alive && <Under work={work} onWhy={setUndone} />}
+          {work.alive && <Under work={work} onWhy={(why) => (setUndone(''), setRefused(why))} />}
         </>
       )}
     </>
@@ -156,11 +160,20 @@ function Halted({ id, e, takes }: { id: string; e: ChatEvent; takes: boolean }) 
 function Under({ work: { id, runs, state }, onWhy }: { work: PhoneWork; onWhy: (why: string) => void }) {
   const t = useT()
   const { ask, look } = useContext(MacContext)
-  const [reading, setReading] = useState<ContextReading | null>(null)
+  const [reading, setReading] = useState<ContextReading | null>()
   const [busy, going] = useGoing(`compact ${id}`)
+  const [refused] = useTold(`compact ${id}`)
+  /** How full it was when it was pressed. */
+  const [full, setFull] = useTold(`compact full ${id}`)
   useFollowed<ContextReading | null>('context', [id], useCallback((r) => void ('ok' in r && setReading(r.ok)), []))
+  // PH72: compacted by any way, or at work again, the refusal is of what is gone.
+  const over = !!refused && (state === 'working' || compacted(full ? Number(full) : undefined, reading))
+  useEffect(() => {
+    if (over) onWhy('')
+  })
   const compact = async (): Promise<void> => {
     onWhy('')
+    setFull(String(reading?.percent ?? ''))
     onWhy(refusal(t, await going(() => ask<QuickAnswer>('compact', id))))
     look()
   }

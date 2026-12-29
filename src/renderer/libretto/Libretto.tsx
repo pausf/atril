@@ -5,6 +5,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
 import { SpecCheck } from './SpecCheck'
+import { goesAlone } from '../inbox/ModePicker'
 
 type Loaded = Exclude<LibrettoState, { error: string }>
 type Mode = 'edit' | 'confirm'
@@ -261,6 +262,7 @@ export function Libretto() {
             <span className="n">{state.queued.length}</span>
           </h2>
           {state.queued.length === 0 && <div className="empty">{t('Nothing queued.')}</div>}
+          {state.queued.some((q) => !q.started) && <p className="lbhint">{goesAlone(t)}</p>}
           <ul className="lb-list" aria-label={t('Queued')}>
             {state.queued.map((q) => {
               const mine = row?.name === q.name ? row.mode : null

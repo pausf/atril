@@ -8,8 +8,6 @@ How Atril is checked, versioned and handed out on GitHub, and what its public do
 
 ### Checks, versions and public documents (delivery, 27 dic 2026)
 
-### Checks, versions and public documents (delivery, 27 dec 2026)
-
 - A pull request shows whether types, lint and both test projects pass, on machines that had nothing installed.
 - GitHub keeps one pull request open with the next version. Merged, the release appears with the `.dmg`, the `.zip` and their checksums, never without them.
 - The front page says in English what Atril does today, how to install it, what happens with one's data, and its licence with those of what it includes.

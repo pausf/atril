@@ -30,7 +30,8 @@ const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_ta
   comment_line reply_thread resolve_thread react approve_mr merge_mr apply_change create_mr update_branch publish_draft send_draft add_target report_failure publish_report
   new_bot forget_new_bot tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
-  add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository why_pod sign_in_cluster set_notices disconnect_forge disconnect_jira`.split(/\s+/)
+  add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository why_pod sign_in_cluster set_notices disconnect_forge disconnect_jira
+  start_idea line_up`.split(/\s+/)
 
 it('another AI sees what is watched', () => {
   expect(LOOKS.find((t) => t.name === 'list_watched_pods')).toMatchObject({ channel: 'atril:pods:watched', args: [] })
@@ -92,7 +93,9 @@ it('another AI asks to sign in to a cluster', () => {
 
 it('what asks for leave', () => {
   expect(ACTS.filter((t) => t.leave && !t.when).map((t) => t.name).sort()).toEqual([...LEAVE].sort())
-  expect(ACTS.filter((t) => t.when).map((t) => t.name)).toEqual(['write_to_agent', 'answer_question', 'fix_target', 'turn_pod_why'])
+  expect(ACTS.filter((t) => t.when).map((t) => t.name)).toEqual(['write_to_agent', 'answer_question', 'open_work', 'fix_target', 'turn_pod_why'])
+  // W1732: a task goes on alone, plain Claude does not.
+  expect([tool('open_work').when!({ task: 'do' }, {}), tool('open_work').when!({}, {})]).toEqual([true, false])
   const { leave, when } = tool('write_to_agent')
   expect(leave).toBeTruthy()
   const needs = (text: string, work = {}) => when!({ work: 'w', text }, work)
@@ -121,7 +124,7 @@ it('what is always allowed is read and taken back from outside', () => {
   expect(shapes.map((s) => s.additionalProperties)).toEqual([false, false, false])
 })
 
-it('nobody starts an agent in auto mode from outside', () => {
+it('from outside nobody chooses the mode', () => {
   const inside = (k: unknown): [string, Record<string, unknown>][] =>
     typeof k !== 'object' || k === null ? [] : Object.entries(k).flatMap(([name, v]) => [...(typeof v === 'object' && v !== null && !Array.isArray(v) ? [[name, v] as [string, Record<string, unknown>]] : []), ...inside(v)])
   const offered = (t: Tool) => t.args.filter(([, k]) => !('is' in k)).flatMap(([name, k]) => [[name, k as Record<string, unknown>] as const, ...inside(k)])
@@ -129,7 +132,7 @@ it('nobody starts an agent in auto mode from outside', () => {
   // Where any field gets in, none of them starts an agent but an automation, seen whole.
   expect(ACTS.filter((t) => offered(t).some(([, k]) => k['type'] === 'object' && !k['oneOf'] && k['additionalProperties'] !== false)).map((t) => t.name)).toEqual(['apply_change', 'create_mr', 'answer_bot', 'dress_bot', 'add_routine', 'save_automation', 'set_skill', 'set_notices'])
   const fixed = (name: string) => Object.fromEntries(tool(name).args.flatMap(([n, k]) => ('is' in k ? [[n, k.is]] : [])))
-  expect([fixed('open_work'), fixed('reopen_work'), fixed('propose_start')]).toEqual([{ agent: 'claude', auto: false, worktree: undefined }, { more: false }, { auto: false }])
+  expect([fixed('open_work'), fixed('reopen_work'), fixed('propose_start')]).toEqual([{ agent: 'claude', auto: undefined, worktree: undefined }, { more: false }, { auto: undefined }])
   expect(['approve_mr', 'merge_mr', 'apply_change', 'create_mr'].map((n) => fixed(n))).toEqual([1, 2, 3, 4].map(() => ({ confirmed: true })))
   expect([fixed('allow_agent'), fixed('refuse_agent')]).toEqual([{ answer: { allow: true } }, { answer: { deny: true } }])
 })
@@ -155,7 +158,7 @@ it('what is behind each name is shown', () => {
     ...['react', 'apply_change'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'jon', body: 'so' }, { threads: [] }]),
     ...['publish_draft', 'send_draft'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:draftsOf', drafts, { file: 'a.ts', line: 3, text: 'hm' }, { error: 'x' }]),
     ...['answer_bot', 'allow_bot'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada', id: 'q', kind: 'allow', what: 'install' }, { state: 'off' }]),
-    ...['idea_to_jira', 'drop_idea'].map((n): [string, string, unknown, unknown, unknown] => [n, 'libretto:state', ideas, { ask: 'do it', reading: 'this' }, { none: true }]),
+    ...['idea_to_jira', 'drop_idea', 'start_idea'].map((n): [string, string, unknown, unknown, unknown] => [n, 'libretto:state', ideas, { ask: 'do it', reading: 'this' }, { none: true }]),
     ['allow_agent', 'status:wait', { kind: 'permission', permission: { tool: 'Bash', summary: 'rm' }, since: 5, idle: false }, { permission: { tool: 'Bash', summary: 'rm' }, since: new Date(5000).toLocaleTimeString() }, { kind: 'question' }],
     ['allow_agent', 'ws:list', work, theWork, []],
     ...['merge_mr', 'approve_mr'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:page', { head: 'a', about: { body: 'why' }, files: [] }, { head: 'a', about: { body: 'why' } }, { error: 'x' }]),
@@ -211,4 +214,13 @@ it('the models of dictation are used from outside', () => {
 it('the lessons tool says what noCheck means', () => {
   const lessons = LOOKS.find((t) => t.name === 'project_lessons')!
   expect([lessons.channel, lessons.say]).toEqual(['atril:libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check."])
+})
+
+it('the card of what goes on alone says so', () => {
+  expect(['open_work', 'start_task', 'start_idea', 'line_up'].map((n) => tool(n).leave)).toEqual([
+    'Start an agent that goes on alone',
+    'Start a task of Jira that goes on alone',
+    'Start an idea that goes on alone',
+    'Put in line a task that will go on alone'
+  ])
 })
