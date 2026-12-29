@@ -109,10 +109,14 @@ The timer of `useRefill`: nothing else redraws the card when the time comes.
 
 ## Checklist
 
-- [ ] a notice before the lists · Closes: V6, M108
-- [ ] the place in the phone's conversation · Closes: PH73
-- [ ] going on only once the plan refills · Closes: W1686, W1780, W1781, PH68
-- [ ] the sentence on its own has a subject · Closes: W1733
+- [x] a notice before the lists · Closes: V6, M108
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (42/42), stop.ts 95.8% (23/24), App.tsx 93.3% (14/15), Event.tsx 100.0% (1/1), Happened.tsx 100.0% (8/8), AgentCard.tsx 100.0% (26/26), ModePicker.tsx 100.0% (5/5), MrScreen.tsx 95.6% (43/45), useMrs.tsx 100.0% (2/2), Answer.tsx 100.0% (1/1), Talk.tsx 94.1% (16/17); survivors justified in the allowlist
+- [x] the place in the phone's conversation · Closes: PH73
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (42/42), stop.ts 95.8% (23/24), App.tsx 93.3% (14/15), Event.tsx 100.0% (1/1), Happened.tsx 100.0% (8/8), AgentCard.tsx 100.0% (26/26), ModePicker.tsx 100.0% (5/5), MrScreen.tsx 95.6% (43/45), useMrs.tsx 100.0% (2/2), Answer.tsx 100.0% (1/1), Talk.tsx 94.1% (16/17); survivors justified in the allowlist
+- [x] going on only once the plan refills · Closes: W1686, W1780, W1781, PH68
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (42/42), stop.ts 95.8% (23/24), App.tsx 93.3% (14/15), Event.tsx 100.0% (1/1), Happened.tsx 100.0% (8/8), AgentCard.tsx 100.0% (26/26), ModePicker.tsx 100.0% (5/5), MrScreen.tsx 95.6% (43/45), useMrs.tsx 100.0% (2/2), Answer.tsx 100.0% (1/1), Talk.tsx 94.1% (16/17); survivors justified in the allowlist
+- [x] the sentence on its own has a subject · Closes: W1733
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ops.ts 100.0% (42/42), stop.ts 95.8% (23/24), App.tsx 93.3% (14/15), Event.tsx 100.0% (1/1), Happened.tsx 100.0% (8/8), AgentCard.tsx 100.0% (26/26), ModePicker.tsx 100.0% (5/5), MrScreen.tsx 95.6% (43/45), useMrs.tsx 100.0% (2/2), Answer.tsx 100.0% (1/1), Talk.tsx 94.1% (16/17); survivors justified in the allowlist
 
 ## Review findings
 
