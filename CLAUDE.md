@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`slow-git` (W1790–W1797): slow git
+`batuta` (W1800–W1809): batuta
 
 ## Next
 

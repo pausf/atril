@@ -18,7 +18,7 @@ export const themeName = (t: T): Record<Palette, string> => ({
 })
 
 export function Appearance() {
-  const { ui, chosen, setTheme, setPalette } = useUi()
+  const { ui, chosen, setTheme, setPalette, setView } = useUi()
   const t = useT()
   const CHOICES: ReadonlyArray<{ value: Theme; label: string }> = [
     { value: 'light', label: t('Light') },
@@ -71,6 +71,19 @@ export function Appearance() {
           <p className="hint2">{t("Auto follows your Mac's appearance and changes as soon as you change it.")}</p>
         </>
       )}
+      <div className="arow">
+        <span className="alabel" aria-hidden>
+          {t('How you see your agents')}
+        </span>
+        <div className="seg" role="group" aria-label={t('How you see your agents')}>
+          {([undefined, 'batuta'] as const).map((v) => (
+            <button key={String(v)} type="button" aria-pressed={ui?.view === v} onClick={() => setView(v)}>
+              {v ? t('Batuta') : t('The usual@@design')}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="hint2">{t('Batuta adds a section with all your projects at once. The other sections stay as they are.')}</p>
     </section>
   )
 }

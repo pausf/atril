@@ -75,6 +75,7 @@ function clean(raw: unknown): UiState {
     language: LANG_CHOICES.includes(r['language'] as LangChoice) ? (r['language'] as LangChoice) : 'system',
     // W1653: its name before.
     palette: r['palette'] === 'grafito' ? 'graphite' : PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
+    ...(r['view'] === 'batuta' && { view: 'batuta' as const }),
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),
     ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] && { librettoRepo: r['librettoRepo'] }),

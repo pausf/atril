@@ -3679,6 +3679,35 @@ Class: blocker · sometimes · sticks
 Changing a default widens every gap that the old default hid: Automatic never asked before a merge and answered release questions by itself, and nobody minded while it was a choice. Look at what the mode did not ask before making it everybody's.
 Check: src/main/agent.test.ts «the hook asks before an automatic merge»
 
+## 2026-12-29 · batuta · 6→7
+Class: blocks · sometimes · sticks
+
+A test took the rail's buttons once, as soon as one was current, while the person's choices were still being read: with a choice that adds a section, the list was already old. What a wait is for is read again inside the wait.
+Check: none — a test that keeps an old list looks like any other; the one that did reads it anew now
+
+## 2026-12-29 · batuta · 6→7
+Class: should-fix · always · sticks
+
+«Does what the sidebar's does» was proved by the dialog opening, not by what came after: the project opened was shown in a sidebar that was not on screen. A button that repeats another is proved to its end.
+Check: src/renderer/batuta/batuta.test.tsx «a project opened from batuta is seen in work»
+
+## 2026-12-29 · batuta · 6→7
+Class: nit · always · self-heals
+
+An empty screen said «Nothing in progress» before the list had been read. Empty and not read yet are told apart.
+Check: src/renderer/batuta/batuta.test.tsx «nothing is said until the works are read»
+
+## 2026-12-29 · batuta · 6→7
+Class: nit · always · sticks
+
+What was pressed went away with its screen and the focus fell to the page. Who takes a screen away says where the focus goes.
+Check: src/renderer/batuta/batuta.test.tsx «a work says what it is doing and opens»
+
+## 2026-12-29 · batuta · 6→7
+Class: nit · always · sticks
+
+A new first screen left ⌘1–9 and ⌘↩ doing nothing there: the shortcuts asked for the screen by name. A screen added is looked for in every condition that names another.
+Check: src/renderer/batuta/batuta.test.tsx «the shortcuts work from it»
 ## 2026-12-29 · lessons-debt · 6→7
 Class: blocker · sometimes · sticks
 

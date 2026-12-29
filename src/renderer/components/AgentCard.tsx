@@ -25,6 +25,8 @@ interface Props {
   skipMultiSelect?: boolean
   /** W1687: the conversation in view already says that Claude failed. */
   told?: boolean
+  /** W1805: says first, in words, what kind of wait it is. */
+  named?: boolean
   /** W800: the sidebar row says what it waits for in one line; the card itself shows in the strip. */
   compact?: boolean
 }
@@ -138,10 +140,11 @@ function Look({ id, text, sketch }: { id: string; text: string; sketch: Wirefram
   )
 }
 
+const KIND_ICON = { question: 'needs-you', permission: 'lock', failed: 'warning', done: 'done' } as const
 const toBox = (workspaceId: string): void => document.getElementById(composerId(workspaceId))?.focus()
 
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
-export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, told, compact }: Props) {
+export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, told, compact, named }: Props) {
   const t = useT()
   const locale = useLocale()
   const id = useId()
@@ -305,11 +308,18 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   }
 
   const stop = question ? wait.stop : undefined
+  const kind = wait.kind === 'question' || wait.kind === 'permission' ? wait.kind : wait.why ? 'failed' : 'done'
   const note = permissionNote(t, wait.judged)
 
   return (
     <>
-      <div ref={box} className="ask" role="group" aria-label={t('What the agent is waiting for')} tabIndex={0} onKeyDown={onKey}>
+      <div ref={box} className="ask" data-kind={kind} role="group" aria-label={t('What the agent is waiting for')} tabIndex={0} onKeyDown={onKey}>
+        {named && (
+          <p className="ask-kind">
+            <Icon name={KIND_ICON[kind]} size={14} />
+            {{ question: t('Question@@wait'), permission: t('Permission@@wait'), failed: t('It has stopped@@wait'), done: t('Finished@@wait') }[kind]}
+          </p>
+        )}
         {stop && (
           <div className="ask-stop">
             <span className="ask-ready">{t('Ready to approve')}</span>

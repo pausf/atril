@@ -40,7 +40,7 @@ describe('the new look', () => {
     }
     // With something to count, the name that says it is on the icon too.
     cleanup()
-    render(createElement(Rail, { screen: 'work', onChange: () => undefined, reviews: 3 }))
+    render(createElement(Rail, { screen: 'work', onChange: () => undefined, reviews: 3, batuta: false }))
     expect(within(rail()).getByRole('button', { name: 'MR: 3 por revisar' }).title).toBe('MR: 3 por revisar')
     expect(css).toMatch(/\.rail \{\s*width: 52px;/)
   })

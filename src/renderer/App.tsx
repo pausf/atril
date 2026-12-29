@@ -47,8 +47,9 @@ import { CloneChips, useClones } from './components/Cloning'
 import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
+import { Batuta } from './batuta/Batuta'
 import { Board, type BoardKept } from './board/Board'
-import { inOrder } from './projects'
+import { inOrder, projectsOf } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
 import { focusRegion } from './focus'
@@ -131,7 +132,10 @@ function Shell() {
   const [openDoctor, setOpenDoctor] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const selectedWs = workspaces.find((w) => w.id === selected)
-  const [screen, setScreen] = useState<Screen>('work')
+  const [asked, setScreen] = useState<Screen | null>(null)
+  // W1802: until something is opened, the design chosen says where. A list that cannot be read is told in Work's sidebar (W1574).
+  const batuta = ui?.view === 'batuta' && wsProblem === null
+  const screen = asked === null ? (batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
   // «Conecta Jira» in Tasks lands on Settings with the Jira row open; any other way out of Settings forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
@@ -424,7 +428,7 @@ function Shell() {
     if (list?.some((w) => w.id === returnTo)) setSelected(returnTo)
   }
   // N2: ⌘↩ only where the list is on screen or one click away; in focus, only for a waiting agent (W79).
-  const nextEnabled = focused ? waiting.length > 0 : (screen === 'work' || screen === 'tasks') && next.length > 0
+  const nextEnabled = focused ? waiting.length > 0 : (screen === 'work' || screen === 'tasks' || screen === 'batuta') && next.length > 0
   useEffect(() => window.atril.menu.setNext(nextEnabled), [nextEnabled])
 
   /** W1668: the message chosen in the palette, until its work takes it. */
@@ -434,6 +438,11 @@ function Shell() {
     setSelected(id)
     setAll(false)
     setScreen('work')
+  }
+  /** W1804: what was pressed goes away with Batuta, so the focus goes to the box, or to Work itself where nobody listens. */
+  const openFromBatuta = (id: string): void => {
+    flushSync(() => openWorkspace(id))
+    ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
   }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
@@ -451,9 +460,9 @@ function Shell() {
     setAll(false)
   }
   // The projects stay beside every other screen while the window has room for both.
-  const beside = screen !== 'work' && wide && !sideHidden
+  const beside = screen !== 'work' && screen !== 'batuta' && wide && !sideHidden
   /** There is a place for it, and nothing else decides about it. */
-  const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || wide)
+  const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || (wide && screen !== 'batuta'))
   const flipSide = (): void => {
     if (!sideFits) return
     const inside = document.activeElement?.closest('.col.left')
@@ -549,7 +558,8 @@ function Shell() {
     if (a.kind === 'select') {
       // W562: the digits count the rows of «Work in progress», where a merged work is not.
       const ws = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)[a.index]
-      if (ws) pick(ws.id)
+      if (ws && screen === 'batuta') openWorkspace(ws.id)
+      else if (ws) pick(ws.id)
       return
     }
     // W54: ⌘K does nothing while any dialog, the palette included, is open.
@@ -598,6 +608,8 @@ function Shell() {
   }
 
   const showProject = (id: string): void => {
+    // Batuta has no list of projects: a new one is seen in Work's.
+    if (screen === 'batuta') flushSync(() => setScreen('work'))
     showSide()
     flushSync(() => setFolded(`project:${id}`, false))
     document.getElementById(headingId(id))?.focus()
@@ -652,6 +664,7 @@ function Shell() {
   const items = () =>
     paletteItems({
       t,
+      batuta,
       workspaces,
       states,
       mrs: mrs.result,
@@ -697,7 +710,7 @@ function Shell() {
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
-        <TopBar start={<SideButton open={!focused && !sideHidden && (screen === 'work' || wide)} fits={sideFits} onClick={flipSide} />} problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
+        <TopBar start={<SideButton open={!focused && !sideHidden && (screen === 'work' || (wide && screen !== 'batuta'))} fits={sideFits} onClick={flipSide} />} problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
           {focused ? (
             <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
           ) : (
@@ -720,7 +733,7 @@ function Shell() {
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} />
+          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} batuta={batuta} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Settings. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
@@ -814,6 +827,9 @@ function Shell() {
               </div>
             </div>
           </div>
+          {screen === 'batuta' && (
+            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} />
+          )}
           {screen === 'tasks' && (
             <Inbox
               inbox={inbox}
