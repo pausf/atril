@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentWait, SubagentEntry, WorkspaceView } from '../../preload/api'
+import type { AgentWait, SubagentEntry, TeamMember, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { turn } from '../../../test/wait'
+import { projectsOf } from '../projects'
+import { Say, SILENT, type Saying } from './Say'
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -35,6 +39,8 @@ async function open(o: Options = {}) {
   const api = mockApi({ ...base, ...o }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
   render(<App />)
   await screen.findByRole('button', { name: 'Prices', pressed: true })
+  // The states, the waits and the subagents are readings of their own, and some hang from another.
+  for (let i = 0; i < 3; i++) await act(turn)
   return { api, compose: vi.mocked(window.atril.status.compose), tell: vi.mocked(window.atril.status.tell) }
 }
 const box = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Escribe a tus agentes' })
@@ -280,4 +286,309 @@ it('what failed after leaving is there on coming back', async () => {
   go('Trabajo')
   go('Batuta')
   expect(screen.getByRole('group', { name: 'No ha llegado' })).toBeTruthy()
+})
+
+/** The box alone, with whatever the test says there is. */
+type Given = Partial<Omit<ComponentProps<typeof Say>, 'projects' | 'said' | 'onSaid'>> & { works?: WorkspaceView[] }
+async function alone(given: Given = {}, o: Options = {}, start: Partial<Saying> = {}) {
+  const api = mockApi({ ...o, waits: { d: question, ...o.waits } })
+  const onAim = vi.fn()
+  const onSent = vi.fn()
+  let saying: Saying = { ...SILENT, ...start }
+  const Host = (p: Given) => {
+    const [said, onSaid] = useState(saying)
+    saying = said
+    return <Say projects={projectsOf([], p.works ?? base.workspaces!)} states={base.states!} subs={{ a: [sub('s1', 'Dates')], b: [], c: [], d: [] }} latest={{ a: at(30)[0]!, b: at(20)[0]!, c: at(10)[0]! }} pressed={null} onAim={onAim} onSent={onSent} {...p} said={said} onSaid={onSaid} />
+  }
+  const view = render(<Host {...given} />)
+  await act(turn)
+  let now = given
+  const set = async (more: Given): Promise<void> => {
+    now = { ...now, ...more }
+    view.rerender(<Host {...now} />)
+    await act(turn)
+  }
+  const { compose, tell } = window.atril.status
+  return { api, view, set, onAim, onSent, compose: vi.mocked(compose), tell: vi.mocked(tell), said: () => saying }
+}
+const menu = (): void => void fireEvent.click(document.querySelector('.bt-project')!)
+const item = (name: string | RegExp): HTMLElement => screen.getByRole('menuitemradio', { name })
+const toAll = (): void => {
+  menu()
+  fireEvent.click(item('Todos los proyectos'))
+}
+const aim = (): string | null => document.querySelector('.bt-aim')?.textContent ?? null
+const send = (): HTMLButtonElement => screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement
+const failed = (): (string | null)[] => screen.queryAllByRole('group', { name: 'No ha llegado' }).map((g) => g.querySelector('ul')!.textContent)
+/** Readings held until the test lets each go. */
+function held<T>() {
+  const calls: { id: string; give: (v: T) => Promise<void> }[] = []
+  const read = vi.fn((id: string) => new Promise<T>((r) => calls.push({ id, give: (v) => act(async () => r(v)) })))
+  return { calls, read }
+}
+const turnEnd = { kind: 'turn-end', idle: false } as AgentWait
+
+it('the button and the box say what they are', async () => {
+  await alone()
+  expect(box().placeholder).toBe('Escribe a tus agentes')
+  expect(send().title).toBe('Enviar ↩')
+  expect(screen.queryByRole('alert')).toBeNull()
+  // Nothing to say, or only blanks.
+  for (const [text, off] of [['', true], ['   ', true], ['hi', false]] as const) {
+    write(text)
+    expect(send().disabled).toBe(off)
+  }
+  // Neither Enter nor the form does what the browser would.
+  expect(fireEvent.keyDown(box(), { key: 'Enter' })).toBe(false)
+  expect(fireEvent.submit(document.querySelector('form')!)).toBe(false)
+})
+
+it('a project with nobody to write to says why, and nothing is aimed', async () => {
+  const stopped = { ...base.states, a: 'stopped', b: 'stopped' } as const
+  const { onAim, set } = await alone({ states: stopped, works: [work('a', 'Prices'), work('b', 'Rates')] })
+  write('hi')
+  expect([aim(), screen.queryByRole('group', { name: 'Va a' }), send().disabled, onAim.mock.calls]).toEqual(['Ahora no trabaja nadie aquí', null, true, [[[]]]])
+  // One stopped and one asking: somebody is there.
+  await set({ states: { ...stopped, b: 'needs-you' } })
+  await set({ works: [work('a', 'Prices'), work('d', 'Rates')], states: { ...stopped, d: 'needs-you' } })
+  expect(aim()).toBe('Espera tu respuesta')
+  toAll()
+  expect([aim(), send().disabled]).toEqual(['', true])
+})
+
+it('the threads are told whom it goes to', async () => {
+  const { onAim } = await alone()
+  expect(onAim.mock.lastCall).toEqual([['shop']])
+  toAll()
+  expect(onAim.mock.lastCall).toEqual([['shop', 'api']])
+  menu()
+  expect([item('shop').getAttribute('aria-checked'), item('Todos los proyectos').getAttribute('aria-checked')]).toEqual(['false', 'true'])
+})
+
+it('the list marks the one chosen and closes on leaving it', async () => {
+  await alone()
+  const toggle = document.querySelector<HTMLElement>('.bt-project')!
+  menu()
+  expect([item('shop').getAttribute('aria-checked'), item('api').getAttribute('aria-checked')]).toEqual(['true', 'false'])
+  fireEvent.focusOut(toggle, { relatedTarget: item('api') })
+  fireEvent.keyDown(toggle, { key: 'a' })
+  expect(screen.getByRole('menu')).toBeTruthy()
+  fireEvent.keyDown(toggle, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).toBeNull()
+  menu()
+  fireEvent.focusOut(toggle, { relatedTarget: box() })
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+it('with no project left there is still a box', async () => {
+  await alone({ works: [] })
+  expect([project(), aim()]).toEqual(['Todos los proyectos', ''])
+  write('@shop hi')
+  expect([box().value, send().disabled]).toEqual(['@shop hi', true])
+  enter()
+  expect(bar()).toBeNull()
+})
+
+it('only a name at the caret chooses, and only a leading one is taken off', async () => {
+  const { compose, view } = await alone()
+  fireEvent.change(box(), { target: { value: '@api hi', selectionStart: 4 } })
+  expect(project()).toBe('@api')
+  menu()
+  fireEvent.click(item('shop'))
+  write('@api hi there')
+  expect(project()).toBe('@shop')
+  // Each leaves at once, as the next one is sent.
+  for (const text of ['  @sh fix', 'ask @shop', 'x@shop', 'see a/b!', 'last']) {
+    write(text)
+    menu()
+    fireEvent.click(item('shop'))
+    enter()
+  }
+  await act(turn)
+  expect(compose.mock.calls.map((c) => c[1])).toEqual(['fix', 'ask @shop', 'x@shop', 'see a/b!'])
+  view.unmount()
+})
+
+it('a refusal goes away with the next letter', async () => {
+  await alone()
+  write('/x')
+  enter()
+  expect(screen.getByRole('alert')).toBeTruthy()
+  write('x')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('a press on what can no longer be written to is forgotten', async () => {
+  const s = await alone({}, { waits: { b: question } })
+  const both = { a: [sub('s1', 'Dates')], b: [], c: [], d: [] }
+  // Its subagent ended.
+  pick('Dates · Prices')
+  await s.set({ subs: { ...both, a: [{ ...sub('s1', 'Dates'), endedAt: 2 }] } })
+  await s.set({ subs: both })
+  expect([s.said().forced, pressed()]).toEqual([null, 'Prices'])
+  // Its work asks.
+  pick('Rates')
+  await s.set({ states: { ...base.states, b: 'needs-you' } })
+  await s.set({ states: base.states })
+  expect(s.said().forced).toBeNull()
+})
+
+it('one that asks is forgotten even with its subagents unread', async () => {
+  const { said } = await alone({ subs: {}, states: { ...base.states, b: 'needs-you' } }, { waits: { b: question } }, { picked: 'shop', forced: 'b' })
+  expect(said().forced).toBeNull()
+})
+
+it('undone for one that is gone, the press is not kept', async () => {
+  const s = await alone()
+  pick('Rates')
+  write('hi')
+  enter()
+  await s.set({ states: { ...base.states, b: 'stopped' } })
+  press('Deshacer')
+  await act(turn)
+  expect([box().value, s.said().forced]).toEqual(['hi', null])
+})
+
+it('each undo and each send has its own time', async () => {
+  const { compose } = await alone()
+  vi.useFakeTimers()
+  write('one')
+  enter()
+  await later(2000)
+  press('Deshacer')
+  write('two')
+  enter()
+  await later(2500)
+  expect(compose).not.toHaveBeenCalled()
+  // Undo pressed after it left, before the bar is gone, does nothing.
+  const undo = screen.getByRole('button', { name: 'Deshacer' })
+  act(() => {
+    vi.advanceTimersByTime(2000)
+    undo.click()
+  })
+  await later(0)
+  expect([compose.mock.calls, box().value]).toEqual([[['a', 'two']], ''])
+})
+
+it('a turn that ended does not hold a message, and a delivered one is told', async () => {
+  const s = await alone({}, { waits: { b: turnEnd } })
+  const answered = vi.fn((e: Event) => (e as CustomEvent<string>).detail)
+  window.addEventListener('atril-answered', answered)
+  s.compose.mockResolvedValueOnce({ error: 'no' })
+  vi.useFakeTimers()
+  toAll()
+  write('rates')
+  enter()
+  await later(4500)
+  window.removeEventListener('atril-answered', answered)
+  expect([s.compose.mock.calls.map((c) => c[0]), s.onSent.mock.calls, answered.mock.results.map((r) => r.value)]).toEqual([['b', 'c'], [[['api']]], ['c']])
+})
+
+it('closing the window types nothing over a question', async () => {
+  const s = await alone({}, { waits: { b: question } })
+  write('rates')
+  enter()
+  await s.set({ states: { ...base.states, b: 'needs-you' } })
+  await s.set({})
+  fireEvent(window, new Event('pagehide'))
+  await act(turn)
+  expect([s.compose.mock.calls, failed()]).toEqual([[], ['Rates: Espera tu respuesta']])
+})
+
+it('gone, it no longer listens for the window closing', async () => {
+  const add = vi.spyOn(window, 'addEventListener')
+  const remove = vi.spyOn(window, 'removeEventListener')
+  const { view } = await alone()
+  const bye = add.mock.calls.find(([name]) => name === 'pagehide')![1]
+  view.unmount()
+  expect(remove.mock.calls).toContainEqual(['pagehide', bye])
+})
+
+it('of two that missed, each is handled on its own', async () => {
+  const s = await alone()
+  s.tell.mockResolvedValue({ error: 'ended', ended: true })
+  s.compose.mockResolvedValue({ error: 'no' })
+  vi.useFakeTimers()
+  toAll()
+  write('dates')
+  expect(aim()).toBe('Va a Dates · Prices, Login. Se quedan fuera: docs')
+  enter()
+  await later(4500)
+  write('dates again')
+  enter()
+  await later(4500)
+  expect(failed()).toEqual(['Dates · Prices: endedDáselo a PricesLogin: no', 'Dates · Prices: endedDáselo a PricesLogin: no'])
+  fireEvent.click(screen.getAllByRole('button', { name: 'Dáselo a Prices' })[0]!)
+  expect(failed()).toEqual(['Login: no', 'Dates · Prices: endedDáselo a PricesLogin: no'])
+  fireEvent.click(screen.getAllByRole('button', { name: 'Descartar' })[0]!)
+  expect(failed()).toEqual(['Dates · Prices: endedDáselo a PricesLogin: no'])
+  press('Descartar')
+  expect(failed()).toEqual([])
+})
+
+it('two left out are both named', async () => {
+  await alone({ states: { ...base.states, c: 'stopped' } })
+  toAll()
+  expect(aim()).toBe('Va a Prices. Se quedan fuera: api, docs')
+})
+
+it('a wait is asked again with each new line, and a late answer is dropped', async () => {
+  const { calls, read } = held<AgentWait | null>()
+  const s = await alone({ states: { ...base.states, b: 'needs-you', d: 'working' }, latest: {} })
+  // Nobody waits: nothing is asked.
+  await s.set({ states: base.states, works: [work('a', 'Prices'), work('b', 'Rates')] })
+  window.atril.status.wait = read
+  await s.set({ states: { ...base.states, b: 'needs-you' } })
+  await s.set({ latest: { b: at(1)[0]! } })
+  expect(calls.map((c) => c.id)).toEqual(['b', 'b'])
+  await calls[1]!.give(question)
+  await calls[0]!.give(turnEnd)
+  expect(goes().map(([name]) => name)).toEqual(['Prices', 'Dates · Prices'])
+})
+
+it('what one waited for before is not kept, and another is not dropped meanwhile', async () => {
+  const s = await alone({ states: { ...base.states, a: 'needs-you', b: 'needs-you' } }, { waits: { a: turnEnd, b: turnEnd } })
+  const names = (): (string | null | undefined)[] => goes().map(([name]) => name)
+  expect(names()).toEqual(['Prices', 'Dates · Prices', 'Rates'])
+  window.atril.status.wait = held<AgentWait | null>().read
+  // A new line of one asks again; what both waited for stays meanwhile.
+  await s.set({ latest: { b: at(99)[0]! } })
+  expect(names()).toEqual(['Prices', 'Dates · Prices', 'Rates'])
+  await s.set({ states: base.states })
+  await s.set({ states: { ...base.states, b: 'needs-you' } })
+  expect(names()).toEqual(['Prices', 'Dates · Prices'])
+})
+
+it('nothing is asked while nobody waits', async () => {
+  mockApi()
+  const asked = vi.fn(async () => null)
+  window.atril.status.wait = asked
+  render(<Say projects={[]} states={{}} subs={{}} latest={{}} said={SILENT} onSaid={() => undefined} pressed={null} onAim={() => undefined} onSent={() => undefined} />)
+  await act(turn)
+  expect(asked).not.toHaveBeenCalled()
+})
+
+it('the branch of a running subagent is read once something is written', async () => {
+  const s = await alone({ subs: {} })
+  const member = (id: string, branch?: string) => ({ id, branch, steps: [] }) as unknown as TeamMember
+  const { calls, read } = held<TeamMember[]>()
+  window.atril.subagents.team = read
+  const running = { a: [sub('s1', 'Dates'), sub('s2', 'Other')], b: [sub('s3', 'More')], c: [{ ...sub('s4', 'Done'), endedAt: 2 }] }
+  await s.set({ subs: running })
+  expect(calls).toEqual([])
+  write('z')
+  expect(calls.map((c) => c.id)).toEqual(['a', 'b'])
+  await calls[0]!.give([member('s1', 'feat/zebra'), member('s2')])
+  await calls[1]!.give([member('s3', 'feat/yeti')])
+  write('zebra')
+  expect(pressed()).toBe('Dates · Prices')
+  write('yeti')
+  expect(pressed()).toBe('More · Rates')
+  // A reading overtaken by another is dropped.
+  await s.set({ subs: { ...running, b: [] } })
+  await s.set({ subs: { a: [sub('s1', 'Dates')] } })
+  await calls.at(-1)!.give([member('s1', 'feat/walrus')])
+  await calls.at(-2)!.give([member('s1', 'feat/zebra')])
+  write('walrus')
+  expect(pressed()).toBe('Dates · Prices')
 })
