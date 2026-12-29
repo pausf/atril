@@ -3533,3 +3533,9 @@ Class: should-fix · sometimes · sticks
 
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
+
+## 2026-12-29 · lessons-debt · 6→7
+Class: should-fix · rare · sticks
+
+A second reader of a format (the panel, beside Libretto's own command) took the first `Resolved:` to the end of the text, and the first reader takes the last one and its wrapped lines. Read the other one's code before writing yours, and try each rule of it.
+Check: src/main/libretto.test.ts «entries with one heading are told apart by the reason»

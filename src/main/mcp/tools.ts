@@ -98,7 +98,7 @@ export const LOOKS: Tool[] = [
   tool('project_carry', 'repos:carrySuggest', 'The files out of git a new work of a project could need.', { project: REPO }),
   tool('project_libretto', 'libretto:state', "A project's ideas in line, changes under way and specs.", { project: REPO }),
   tool('list_libretto', 'libretto:repos', 'How many ideas and changes each project has.'),
-  tool('project_lessons', 'libretto:lessons', "A project's lessons.", { project: REPO }),
+  tool('project_lessons', 'libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check.", { project: REPO }),
   tool('project_specs', 'libretto:specs', "Whether a project's specs still say what its code does.", { project: REPO }),
   tool('list_skills', 'skills:list', 'The skills and commands installed.', { project: { ...REPO, or: undefined } }),
   tool('read_skill', 'skills:read', 'The whole file of a skill or a command.', {

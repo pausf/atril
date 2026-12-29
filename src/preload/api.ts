@@ -1766,6 +1766,8 @@ export interface Lesson {
   text: string
   /** A body line starts with `Resolved:` (the retro spent it). */
   resolved: boolean
+  /** W1719: `libretto lessons` names it: no working check catches it. */
+  noCheck?: true
 }
 export interface LessonGroup {
   seam: string

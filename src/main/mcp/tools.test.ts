@@ -199,3 +199,8 @@ it('the models of dictation are used from outside', () => {
   expect(LOOKS.filter((t) => t.name.includes('dictation')).map((t) => t.name)).toEqual(['list_dictation_models'])
   expect(LEFT_OUT['atril:dictation:hear']).toMatch(/microphone/)
 })
+
+it('the lessons tool says what noCheck means', () => {
+  const lessons = LOOKS.find((t) => t.name === 'project_lessons')!
+  expect([lessons.channel, lessons.say]).toEqual(['atril:libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check."])
+})

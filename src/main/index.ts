@@ -704,7 +704,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:libretto:init', (_e, id: unknown) => initLibretto(String(id), run))
   ipcMain.handle('atril:libretto:lessons', async (_e, id: unknown) => {
     const path = await repoPath(id)
-    return path === undefined ? noRepo(id) : readLessons(path)
+    return path === undefined ? noRepo(id) : readLessons(path, run)
   })
   ipcMain.handle('atril:libretto:retro', (_e, id: unknown) => startRetro(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
