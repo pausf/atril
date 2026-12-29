@@ -132,6 +132,9 @@ Tests with the mock API, then the real app with doubles: five projects, light an
 
 ## Checklist
 
-- [ ] the design is chosen in Settings and by MCP, and the section is in the rail, the palette and the start only then · Closes: W1800, W1801, W1802, W1808, W1809
-- [ ] the columns with their works, steps and questions · waits on box 1 · Closes: W1803, W1804, W1805, W1807
-- [ ] the subagents under their work · waits on box 2 · Closes: W1806
+- [x] the design is chosen in Settings and by MCP, and the section is in the rail, the palette and the start only then · Closes: W1800, W1801, W1802, W1808, W1809
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), ui.ts 100.0% (8/8), App.tsx 95.0% (133/140), Batuta.tsx 100.0% (99/99), Team.tsx 100.0% (12/12), AgentCard.tsx 100.0% (20/20), Appearance.tsx 100.0% (11/11), Rail.tsx 100.0% (4/4), Steps.tsx 100.0% (79/79), items.ts 100.0% (2/2), ui.tsx 100.0% (2/2); survivors justified in the allowlist
+- [x] the columns with their works, steps and questions · waits on box 1 · Closes: W1803, W1804, W1805, W1807
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), ui.ts 100.0% (8/8), App.tsx 95.0% (133/140), Batuta.tsx 100.0% (99/99), Team.tsx 100.0% (12/12), AgentCard.tsx 100.0% (20/20), Appearance.tsx 100.0% (11/11), Rail.tsx 100.0% (4/4), Steps.tsx 100.0% (79/79), items.ts 100.0% (2/2), ui.tsx 100.0% (2/2); survivors justified in the allowlist
+- [x] the subagents under their work · waits on box 2 · Closes: W1806
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), ui.ts 100.0% (8/8), App.tsx 95.0% (133/140), Batuta.tsx 100.0% (99/99), Team.tsx 100.0% (12/12), AgentCard.tsx 100.0% (20/20), Appearance.tsx 100.0% (11/11), Rail.tsx 100.0% (4/4), Steps.tsx 100.0% (79/79), items.ts 100.0% (2/2), ui.tsx 100.0% (2/2); survivors justified in the allowlist
