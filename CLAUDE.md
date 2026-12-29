@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`small-things` (W1751–W1752): small faults
+`lessons-debt` (W1719–W1725): lessons debt
 
 ## Next
 
