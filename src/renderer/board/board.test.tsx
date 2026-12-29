@@ -179,6 +179,9 @@ it('each step does what it says', async () => {
   await waitFor(() => expect(titles('Test')).toEqual(['Bad', 'Live']))
   expect(['Resumen de PF-1', 'Doing', 'Bad', 'Live'].map(buttons)).toEqual([['Empezar'], ['Probar'], ['Devolver al agente', 'Probar', 'Fusionar…'], ['Fusionar…']])
 
+  // Only the one that starts an agent says what it will do.
+  expect([press('Resumen de PF-1', 'Empezar').title, press('Doing', 'Probar').title]).toEqual(['Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar', ''])
+
   await user.click(press('Doing', 'Probar'))
   expect(window.atril.qa.launch).toHaveBeenCalledWith('doing', 'chrome:')
   // Read at once: it moves by itself.

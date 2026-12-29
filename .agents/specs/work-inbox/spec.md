@@ -435,7 +435,7 @@ more fields (priority, due date); changing the group's project in one go once it
   its hooks and the prompt `/libretto:libretto-flow <KEY>` in the new workspace's agent
   session — the plugin-namespaced name observed in box 4, because the bare `/libretto-flow`
   exists only where Libretto is installed globally.
-  Proof: src/main/jira/start.test.ts start launches libretto-flow with the key
+  Proof: src/main/jira/start.test.ts start launches libretto with the key
 - **I7** If an issue key does not match `^[A-Z][A-Z0-9]+-[0-9]+$`, then Atril shall refuse
   to start it.
   Proof: src/main/jira/start.test.ts refuses a malformed issue key

@@ -7642,7 +7642,7 @@ After the cold reading, all (assumed):
   remove the `Queued:` line from that workspace's `proposal.md` and commit it there as `docs(queue): start <name>`,
   and send `/libretto:write-spec <name>` as the first message; if opening fails, then it shall return the error and
   commit nothing.
-  Proof: src/main/libretto.test.ts starting a queued idea opens its work at write-spec
+  Proof: src/main/libretto.test.ts starting a queued idea opens its work at attacca
 - **W103** The «Libretto» screen shall show, for the picked repo, the queue with «Empezar» per idea (or «Empezada · feat/<name>» when started), the work in flight with «{closed}/{total}» and its first open box or «Lista para aterrizar», a text box whose «Encolar» is disabled while blank, an error from queueing or starting under what caused it, and for `{ none: true }` «Este repo no usa Libretto» without the text box, followed by the line «Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.» and an «Iniciar Libretto» button.
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
   Proof: src/renderer/libretto.test.ts a repo without Libretto offers to start it

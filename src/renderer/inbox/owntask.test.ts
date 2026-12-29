@@ -32,7 +32,7 @@ describe('own task', () => {
     await user.selectOptions(within(dialog).getByLabelText('Modelo'), 'sonnet')
     await user.click(go)
 
-    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro-de-laboratorios', 'claude', 'sonnet', 'Añadir filtro de laboratorios'))
+    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledWith('web', 'anadir-filtro-de-laboratorios', 'claude', 'sonnet', 'Añadir filtro de laboratorios', true))
     await vi.waitFor(() => expect(rail(/Trabajo/).getAttribute('aria-current')).toBe('page'))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -105,7 +105,7 @@ describe('own task', () => {
     await start('')
     expect(vi.mocked(api.ws.open).mock.calls.at(-1)).toEqual(['web', 'mi-rama', 'claude', 'default'])
     await start('Arreglar el aviso')
-    expect(vi.mocked(api.ws.open).mock.calls.at(-1)).toEqual(['web', 'mi-rama', 'claude', 'default', 'Arreglar el aviso'])
+    expect(vi.mocked(api.ws.open).mock.calls.at(-1)).toEqual(['web', 'mi-rama', 'claude', 'default', 'Arreglar el aviso', true])
   })
 
   it('a rejected call is a problem with a retry', async () => {

@@ -13,6 +13,7 @@ import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 import { columnOf, type Column } from '../../preload/columns'
 import { useTests } from './useTests'
+import { goesAlone } from '../inbox/ModePicker'
 
 const CLOSED = 10
 
@@ -33,6 +34,7 @@ interface Why {
 
 /** W1581, W1583: what a card can do; its button and the drop on `to` are the same call. */
 interface Step {
+  title?: string
   label: string
   to?: Column
   main?: boolean
@@ -188,7 +190,7 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
     ...groups
       .flatMap((g) => g.keys.flatMap((k) => issues.get(k) ?? []))
       .filter((i) => !i.workspaceId && !carried.has(i.key))
-      .map((i): Card => ({ id: taskId(i), at: 'todo', project: i.repoId, tag: i.key, name: i.summary, open: () => onTask(i.key), steps: [{ label: t('Start'), to: 'doing', main: true, run: () => start(i) }] })),
+      .map((i): Card => ({ id: taskId(i), at: 'todo', project: i.repoId, tag: i.key, name: i.summary, open: () => onTask(i.key), steps: [{ label: t('Start'), title: goesAlone(t), to: 'doing', main: true, run: () => start(i) }] })),
     ...own
       .map((w): Card => {
         const state = stateOf(states, w)
@@ -311,7 +313,7 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
                     c.steps.length > 0 && (
                       <div className="bd-acts">
                         {c.steps.map((s) => (
-                          <button key={s.label} type="button" className={s.main ? 'btn p' : 'btn'} disabled={busy !== null} onClick={() => void run(c.id, s.run)}>
+                          <button key={s.label} title={s.title} type="button" className={s.main ? 'btn p' : 'btn'} disabled={busy !== null} onClick={() => void run(c.id, s.run)}>
                             {s.label}
                           </button>
                         ))}
