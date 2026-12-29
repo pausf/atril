@@ -118,7 +118,9 @@ describe('start dialog', () => {
     expect(command.className).toBe('launch')
     const branch = screen.getByLabelText<HTMLInputElement>('Rama')
     await waitFor(() => expect(branch.value).toBe('PF-1'))
-    const asked = proposeStart.mock.calls.length
+    // Once the repo is known it is asked again for it.
+    await waitFor(() => expect(proposeStart).toHaveBeenCalledTimes(2))
+    const asked = 2
     expect(branch.getAttribute('spellcheck')).toBe('false')
     // Spaces around the proposed one are still the proposed one.
     await user.type(branch, ' ')
@@ -153,7 +155,9 @@ describe('start dialog', () => {
     const user = userEvent.setup()
     const branch = screen.getByLabelText<HTMLInputElement>('Rama')
     await waitFor(() => expect(branch.value).toBe('PF-1'))
-    const asked = proposeStart.mock.calls.length
+    // Once the repo is known it is asked again for it.
+    await waitFor(() => expect(proposeStart).toHaveBeenCalledTimes(2))
+    const asked = 2
     await user.clear(branch)
     await user.type(branch, 'mine')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))

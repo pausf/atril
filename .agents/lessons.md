@@ -3637,3 +3637,9 @@ Class: should-fix · rare · sticks
 
 With what is its own not known, a work with commits read as finished: «none» and «not known» went down the same path. Not known returns before anything is concluded from it.
 Check: src/main/flow/stage.test.ts «a stacked work leaves out the folders it started with»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · rare · sticks
+
+A test counted the calls so far as its starting point while one was still on its way: green here, red on GitHub's slower machine. The starting point is the number that has to come, waited for.
+Check: none — the count is written in the two tests of src/renderer/inbox/start.test.ts
