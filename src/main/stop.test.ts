@@ -67,6 +67,10 @@ describe('stop', () => {
       const failed = (resetsAt: number, uuid: string): string => JSON.stringify({ type: 'assistant', uuid, isApiErrorMessage: true, error: 'rate_limit', quotaLimits: { resetsAt }, message: { content: [{ type: 'text', text: 'You have hit your limit' }] } })
       writeFileSync(file, `${failed(1_000, 'a')}\n${JSON.stringify({ type: 'user', uuid: 'b', message: { content: 'go on' } })}\n${failed(2_000, 'c')}\n`)
       expect((await waitWithStop(ws, run))?.until).toBe(new Date(2_000_000).toISOString())
+      // What came after the limit has no time of its own, and does not hide the limit's.
+      const later = { type: 'assistant', uuid: 'd', isApiErrorMessage: true, error: 'server_error', message: { content: [{ type: 'text', text: 'API Error' }] } }
+      writeFileSync(file, `${failed(2_000, 'c')}\n${JSON.stringify(later)}\n`)
+      expect((await waitWithStop(ws, run))?.until).toBe(new Date(2_000_000).toISOString())
       wait('failed')
       expect(await waitWithStop(ws, run)).not.toHaveProperty('until')
     })

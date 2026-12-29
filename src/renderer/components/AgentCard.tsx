@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProp
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { unmarked, isRecommended } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
-import { haltWords, refills, useRefill } from '../chat/Happened'
+import { refills, refillWords, useRefill } from '../chat/Happened'
 import { useLocale, useT } from '../ui'
 import { Icon } from './Icon'
 import { Permission, permissionNote } from './Permission'
@@ -332,7 +332,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
           </div>
         )}
         {wait.kind === 'permission' ? <Permission key={wait.permission?.summary} wait={wait} copy={copy} /> : <p className="ask-q">{head}</p>}
-        {refills(wait) && <p className="ask-note">{haltWords(t, locale, { what: 'limit', text: '', until: wait.until })}</p>}
+        {refills(wait) && <p className="ask-note">{refillWords(t, locale, wait.until!)}</p>}
         {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
         <div className={drawn.length > 0 && widest <= SIDE_BY_SIDE ? 'ask-cmp' : question ? 'ask-opts' : wait.kind === 'permission' ? 'ask-acts perm-acts' : 'ask-acts'} style={{ '--w': widest } as CSSProperties}>
           <div className="ask-list">

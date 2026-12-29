@@ -32,9 +32,10 @@ describe('notices', () => {
   it('a notice clicked before the lists waits for them', async () => {
     const user = userEvent.setup()
     /** Opens the one notice while the lists are still being read, then gives what `then` does with that reading. */
+    let api!: ReturnType<typeof mockApi>
     const click = async (then: (come: (l: MrLists) => void, fail: (e: Error) => void) => void): Promise<void> => {
       cleanup()
-      const api = mockApi({ notices: [notice('r', 'review', 'Envío con IVA', 5, { url: GH })] })
+      api = mockApi({ notices: [notice('r', 'review', 'Envío con IVA', 5, { url: GH })] })
       const asked: [(l: MrLists) => void, (e: Error) => void][] = []
       vi.mocked(api.mrApi.list).mockImplementation(() => new Promise((come, fail) => asked.push([come, fail])))
       render(createElement(App))
@@ -53,6 +54,17 @@ describe('notices', () => {
     await click((come) => come(lists()))
     expect((await screen.findByRole('status')).textContent).toBe('Esta MR ya no está en la lista')
 
+    // Another one opened by hand is not told that the first is gone.
+    await click((come) => come(lists({ mine: [mr(`${GH}9`, { title: 'Otra' })] })))
+    await user.click(await screen.findByRole('button', { name: /Otra/ }))
+    expect(await screen.findByRole('region', { name: 'Otra' })).toBeTruthy()
+    expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
+
+    // With no forge connected nobody has said that it is gone.
+    await click((come) => come(lists({ connected: [] })))
+    expect(await screen.findByText('Conecta GitHub o GitLab en Ajustes')).toBeTruthy()
+    expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
+
     await click((come) => come(lists({ errors: [{ forge: 'github', error: 'GitHub no responde', fix: 'retry', detail: '' }] })))
     expect(await screen.findByText('GitHub no responde')).toBeTruthy()
     expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
@@ -60,7 +72,11 @@ describe('notices', () => {
     await click((_come, fail) => fail(new Error('boom')))
     expect(await screen.findByText('Atril no ha podido leer tus MR.')).toBeTruthy()
     expect(screen.queryByText('Cargando tus MR…')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Volver a comprobar' })).toBeTruthy()
+    // Asked again and answered, the failure goes; a later one does not bring it back over what was read.
+    vi.mocked(api.mrApi.list).mockResolvedValueOnce(lists({ review: [mr(GH, { title: 'Envío con IVA' })] }))
+    await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+    expect(await screen.findByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
+    expect(screen.queryByText('Atril no ha podido leer tus MR.')).toBeNull()
   })
 
   it('the feed lists, filters and marks read', async () => {
