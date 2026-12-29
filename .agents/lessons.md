@@ -3629,3 +3629,9 @@ Class: should-fix · rare · sticks
 
 A limit added to shared code reaches its presses too: follow every caller to the button, and see it says why and can be pressed again.
 Check: src/renderer/qa-publish.test.ts «a press that git did not answer says so and can be pressed again»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+Seen in the app and in no test: with a git that hangs, each look at its work left three more processes for ever. A read on selecting is asked over and over too: count the processes alive, not only the ones of the timers.
+Check: src/main/reads.test.ts «what is asked each time a work is looked at has a time limit»

@@ -543,7 +543,7 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('atril:libretto:retro', (_e, id: unknown) => startRetro(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
-    Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.id, run)] as const)))
+    Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.id)] as const)))
   )
   ipcMain.handle('atril:libretto:edit', async (_e, id: unknown, name: unknown, text: unknown) => {
     const path = await repoPath(id)

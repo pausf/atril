@@ -63,8 +63,9 @@ creation and removal, agents' commands; any other read asked by a press, or by a
 - **W1790** When a git read asked through a path that is asked again by itself has not ended after 30 s, whether asked by itself or by a press of W1797, main shall stop it with SIGTERM and take nothing it said; no other command shall gain a limit.
   Proof: src/main/reads.test.ts a read that runs out of time is no answer
   Proof: src/main/run.test.ts a read out of time is told to stop so it can clean up
-- **W1791** While main reads git for the clash radar, the Code tab, the panel's boxes and new tests or the QA report, each of those reads shall be under W1790's limit.
+- **W1791** While main reads git for the clash radar, the Code tab, the panel's boxes and new tests, the QA report, the card of a finished work or a repo's Libretto, each of those reads shall be under W1790's limit.
   Proof: src/main/reads.test.ts every read asked over and over has a time limit
+  Proof: src/main/reads.test.ts what is asked each time a work is looked at has a time limit
   Proof: src/main/reads.test.ts a watch whose git hangs is not kept
   Proof: src/main/reads.test.ts a watch is armed under the limit whoever opens it
   Proof: src/main/reads.test.ts a listing of a closed box that took too long is asked again
@@ -135,3 +136,4 @@ the one that threw, share a round while it goes and go through `pool` (`forge/mr
 - should-fix: the sweep's read of the default branch had no limit: limited, the fetch keeping its own.
 - should-fix: an `{ error }` answer took away the list of new tests: a list on screen outlives it (W1126).
 - should-fix: presses gained the limit unsaid, and some ended mute or with their button held: W1797.
+- should-fix, found by driving the app: the card of a finished work and a repo's Libretto read git with no limit on each selection, and the processes piled up. Under the limit; the counts of every repo ask git nothing.

@@ -631,7 +631,7 @@ describe('libretto across works and repos', () => {
     const said = { error: `La carpeta de docs ya no existe (${gone}).`, fix: 'settings' }
     expect(await librettoStateFor('docs', spy)).toEqual(said)
     expect(await initLibretto('docs', spy)).toEqual(said)
-    expect(await librettoCounts('docs', spy)).toEqual({ none: true, queued: 0, inFlight: 0 })
+    expect(await librettoCounts('docs')).toEqual({ none: true, queued: 0, inFlight: 0 })
     expect(calls).toEqual([])
   })
 

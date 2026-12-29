@@ -8,7 +8,9 @@ import { serveCode } from './code'
 import { boxDiff, boxRanges, forgetPlans } from './flow/boxes'
 import { clock, closeQuiet, openWatchers, quietly } from './flow/quiet'
 import { createRedGreen } from './flow/redgreen'
+import { readReview } from './flow/review'
 import { qaReport } from './qa-report'
+import { librettoCounts, librettoState } from './libretto'
 import { radar, serveRadar } from './radar'
 import { reading, TooSlow, type Runner, type RunOptions, type RunResult } from './run'
 import { cleanTmp, tmp } from './test-helpers'
@@ -57,6 +59,29 @@ const served = (serve: (ipc: Parameters<typeof serveCode>[0]) => void) => {
   return (name: string, ...args: unknown[]): Promise<unknown> => handlers.get(name)!(null, ...args)
 }
 const at = (args: string[]): string => args[args.indexOf('-C') + 1]!
+
+it('what is asked each time a work is looked at has a time limit', async () => {
+  const repo = join(home, 'repo')
+  for (const [name, text] of [['idea', 'Queued: 2026-12-01\n\n# Idea\n\nx\n'], ['doing', '# Doing\n\n## Checklist\n\n- [x] one\n']] as const) {
+    mkdirSync(join(repo, '.agents', 'changes', name), { recursive: true })
+    writeFileSync(join(repo, '.agents', 'changes', name, 'proposal.md'), text)
+  }
+  saveRepos(repo)
+  save()
+
+  const review = double(() => LATE)
+  await expect(readReview(repo, 'x', review.runner)).rejects.toBeInstanceOf(TooSlow)
+  allLimited(review)
+  const landed = double(() => LATE)
+  await expect(readReview('/nowhere', 'x', landed.runner)).rejects.toBeInstanceOf(TooSlow)
+  allLimited(landed)
+
+  const ideas = double(() => LATE)
+  await expect(librettoState(repo, ideas.runner)).rejects.toBeInstanceOf(TooSlow)
+  allLimited(ideas)
+  // How many there are is in the files: no repo waits for another's git.
+  expect(await librettoCounts('demo')).toEqual({ none: false, queued: 1, inFlight: 1 })
+})
 
 it('a read that runs out of time is no answer', async () => {
   const d = double((args) => (args[0] === 'slow' ? LATE : said('no', 1)))
