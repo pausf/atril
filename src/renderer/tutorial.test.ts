@@ -410,7 +410,7 @@ describe('tutorial', () => {
 })
 
 it('the tour says what a start does', () => {
-  expect(STEPS.find((s) => s.target === 'start-mode')?.screen).toBe('tasks')
+  expect(stepsOf((k) => k).find((s) => s.target === 'start-mode')!.screen).toBe('tasks')
   const texts = Object.fromEntries(stepsOf((k) => k).map((s) => [s.target, renderToStaticMarkup(createElement('p', null, s.text))]))
   expect(texts['start-mode']).toContain('Automatic goes on alone, taking the recommended answers, and asks you before pushing, opening a request or merging.')
   expect(texts['libretto']).toContain('“Start” opens its work on a feat/ branch, where Libretto goes on alone.')
