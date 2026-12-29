@@ -1,12 +1,12 @@
 import { useContext, useId, useState, type ReactNode } from 'react'
-import type { AgentWait, BotQuestion, BotResult, BotWait, ChatEvent, QuickChoice, WaitQuestion } from '../../preload/api'
+import type { AgentWait, BotQuestion, BotResult, BotWait, QuickChoice, WaitQuestion } from '../../preload/api'
 import { canAllow, type PhoneAnswer, type PhoneBot } from '../../preload/phone'
 import { isRecommended, unmarked } from '../../preload/recommended'
 import { permissionKind } from '../../preload/standing'
 import { takesText } from '../../preload/takes-text'
 import { Permission as What, permissionNote } from '../components/Permission'
 import { bare } from '../components/wireframe'
-import { haltWords, refills } from '../chat/Happened'
+import { refills, refillWords } from '../chat/Happened'
 import { turnWords } from '../components/turnWords'
 import { useLocale, useT } from '../ui'
 import type { Said } from './ask'
@@ -283,14 +283,13 @@ function TurnEnd({ wait, until, busy, onGive }: Piece & { wait: AgentWait; until
   const t = useT()
   const locale = useLocale()
   // PH68: until the plan refills there is nothing to go on with.
-  const limit: ChatEvent | undefined = wait.why === 'limit' && until ? { what: 'limit', text: '', until } : undefined
   return (
     <>
       <p className="ph-asks">{turnWords(t, wait)}</p>
       {wait.why === 'login' ? (
         <p>{t('It cannot go on until you do: sign in from Atril, on your Mac.')}</p>
-      ) : limit && refills(limit) ? (
-        <p>{haltWords(t, locale, limit)}</p>
+      ) : until && refills({ until }) ? (
+        <p>{refillWords(t, locale, until)}</p>
       ) : (
         <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
           {t('Go on')}

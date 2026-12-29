@@ -110,6 +110,8 @@ describe('the page takes the focus (M107)', () => {
     // From its row, and on to the next with J.
     await openView(user, 'Calendario')
     await heading('Calendario')
+    // Tab does not stop there.
+    expect((document.activeElement as HTMLElement).tabIndex).toBe(-1)
     await user.keyboard('j')
     await heading('Ya abierta')
 

@@ -248,6 +248,9 @@ it('who reads older turns of a bot is left there', async () => {
   tall(700)
   scroll(200)
   expect(await more(800, '3')).toBe(200)
+  // As far from the end as is no longer near.
+  scroll(620)
+  expect(await more(800, '3b')).toBe(620)
   // Near the end it is followed again.
   scroll(650)
   expect(await more(900, '4')).toBe(900)

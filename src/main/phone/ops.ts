@@ -115,7 +115,7 @@ async function allow(go: Go, bot: string, request: string, yes: boolean): Promis
 /** PH68: when the plan refills, as its conversation says it. */
 async function refillsAt(go: Go, id: string): Promise<string | undefined> {
   const p = await go<ChatPage>('chat:page', id, '').catch(() => undefined)
-  return p && 'messages' in p ? p.messages.flatMap((m) => (m.kind === 'event' && m.what === 'limit' ? [m.until] : [])).at(-1) : undefined
+  return p && 'messages' in p ? p.messages.flatMap((m) => ('until' in m ? [m.until] : [])).at(-1) : undefined
 }
 
 /** PH8. */
