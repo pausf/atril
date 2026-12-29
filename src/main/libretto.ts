@@ -9,7 +9,7 @@ import { readChecklist } from './flow/checklist'
 import { changeFolders, isQueued, QUEUED, queuedOn } from './flow/stage'
 import { readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
-import { listWorkspaces, openWorktree, readRecordsOrNone } from './workspaces'
+import { listWorkspaces, openWorktree, readRecordsOrNone, flowPrompt } from './workspaces'
 import { netProblem } from './net-problem'
 
 const MAX_NAME = 40
@@ -234,7 +234,7 @@ export async function startQueued(repoId: string, name: string, run: Runner = de
     const commit = await run('git', ['-C', path, 'commit', '-q', '-m', `docs(queue): start ${name}`, '--', rel(name)])
     return commit.code === 0 ? undefined : gitRefused(t('git could not mark the idea as started.'), commit)
   }
-  return openWorktree({ repoId, branch: `feat/${name}`, agent: 'claude', prompt: `/libretto:write-spec ${name}` }, run, prepare)
+  return openWorktree({ repoId, branch: `feat/${name}`, agent: 'claude', auto: true, prompt: flowPrompt(name) }, run, prepare)
 }
 
 const unsafe = (name: unknown): boolean => typeof name !== 'string' || !SAFE_NAME.test(name) || name.includes('..')

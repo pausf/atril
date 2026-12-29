@@ -1,13 +1,18 @@
 import { useId } from 'react'
-import { useT } from '../ui'
+import { type T, useT } from '../ui'
 
-/** W61: Manual stops at the spec and plan; Automático goes on to build. Each option carries its own line. */
+/** W1733: what Automatic does, wherever a start is told. */
+export function goesAlone(t: T): string {
+  return t('Goes on alone, taking the recommended answers; asks before pushing, opening a request or merging')
+}
+
+/** W61: Manual stops at the spec and plan; Automático, the default, does not stop. Each option carries its own line. */
 export function ModePicker({ auto, onChange, disabled }: { auto: boolean; onChange: (auto: boolean) => void; disabled?: boolean }) {
   const t = useT()
   const id = useId()
   const options = [
     { value: false, title: t('Manual'), line: t('Stops once the spec and plan are written and asks you') },
-    { value: true, title: t('Auto'), line: t('No stop at spec and plan; asks before pushing') }
+    { value: true, title: t('Auto'), line: goesAlone(t) }
   ]
   return (
     <div className="f">

@@ -44,6 +44,8 @@ describe('libretto screen', () => {
     expect(within(row('add-discounts')).getByRole('button', { name: 'Empezar' })).toBeTruthy()
     expect(within(row('add-export')).queryByRole('button', { name: 'Empezar' })).toBeNull()
     expect(within(row('add-export')).getByText('Empezada · feat/add-export')).toBeTruthy()
+    // What «Empezar» does, said once.
+    expect(screen.getByText('Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar').className).toBe('lbhint')
     // In flight: the count and the first open box, or «Lista para aterrizar».
     expect(within(row('fix-login')).getByText('1/3')).toBeTruthy()
     expect(within(row('fix-login')).getByText('Siguiente: write the tests')).toBeTruthy()
@@ -197,6 +199,14 @@ describe('libretto screen', () => {
     expect(lib(api).init).toHaveBeenLastCalledWith('api')
     await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No encuentro el comando libretto en este Mac.'))
     expect(screen.getByRole('button', { name: 'Iniciar Libretto' })).toBeTruthy()
+  })
+
+  it('with every idea started nothing says what a start does', async () => {
+    mockApi({ repos, libretto: { web: { ...web, queued: web.queued.filter((q) => q.started) }, api: { none: true } } })
+    render(createElement(App))
+    await userEvent.click(rail(/Libretto/))
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^En cola/ }).textContent).toBe('En cola1'))
+    expect(screen.queryByText(/^Sigue solo con las respuestas/)).toBeNull()
   })
 
   it('the Libretto screen is reachable and keeps its repo', async () => {
