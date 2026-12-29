@@ -21,6 +21,7 @@ Shown a before and after of the Mac, he was asked whether to do only the empty s
 - Q: the buttons? → A: «Connect GitHub» and «Connect GitLab», each on its own row of Settings already open, in place of «Open Settings» (the sketch)
 - Q: «New task» and «Open project» are already in the sidebar: the same thing? → A: yes, one label does one thing (the cold reader's finding, assumed)
 - Q: Tasks without Jira was announced as an alert; still? → A: no, nothing has failed; it is found by its heading (the cold reader's finding, assumed)
+- Q: a filter of Notices whose last notice goes? → A: the filter goes back to «All»; before, a grey line said wrongly that there was nothing yet (the work reviewer's finding, assumed)
 
 ## Outcomes
 
@@ -54,6 +55,9 @@ In: MR with no forge, Tasks with no Jira and with no open task, QA with no work,
   Proof: src/renderer/qa-list.test.ts with no work it says what qa is for
 - **W1823** While there is no repo, Libretto shall show W1821's block, «Follow every idea until it lands», with a button «Open project» that does what the sidebar's does, and no example.
   Proof: src/renderer/libretto.test.ts with no repo it says what libretto is for
+- **W1824** While the works or the repos have not been read, or their file is damaged, neither QA nor Libretto shall say that there are none. Ceiling: Libretto's test covers the damaged file.
+  Proof: src/renderer/qa-list.test.ts qa does not say there is no work before it knows
+  Proof: src/renderer/libretto.test.ts a damaged list of repos is not an empty one
 
 ## Approach
 
@@ -94,4 +98,4 @@ None.
 ## Checklist
 
 - [ ] the piece, and MR with its two buttons · Closes: W1821, M7
-- [ ] Tasks, QA, Notices and Libretto · waits on the first · Closes: W726, W729, W1822, W1823, I61
+- [ ] Tasks, QA, Notices and Libretto · waits on the first · Closes: W726, W729, W1822, W1823, W1824, V28, I61

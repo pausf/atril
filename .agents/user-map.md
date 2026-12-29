@@ -41,7 +41,7 @@ Reach: rail click, palette «Tablero».
 
 ## A section with nothing (`Blank`, `.blank`)
 
-MR with no forge («Conectar GitHub», «Conectar GitLab»: Ajustes with that row open), Tareas with no Jira or no open task, QA with no work («Nueva tarea»), Avisos with none, Libretto with no repo («Abrir proyecto»): an `h2`, a line or two, its buttons and, on MR, Tareas, QA and Avisos, a faded example (`.blank-as`, not read out nor pressed). Under 900 px of block the example goes below.
+MR with no forge («Conectar GitHub», «Conectar GitLab»: Ajustes with that row open), Tareas with no Jira or no open task, QA with no work («Nueva tarea»), Avisos with none, Libretto with no repo («Abrir proyecto»): an `h2`, a line or two, its buttons and, on MR, Tareas, QA and Avisos, a faded example (`.blank-as`, not read out nor pressed). Under 760 px of block the example goes below.
 
 ## Tareas (`tasks`)
 

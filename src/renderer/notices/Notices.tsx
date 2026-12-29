@@ -12,6 +12,8 @@ const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle',
 
 export interface NoticesState {
   items: Notice[]
+  /** False until the first reading: nothing read is not nothing there. */
+  loaded: boolean
   unread: number
   markRead: (ids: string[] | 'all') => void
 }
@@ -26,7 +28,7 @@ export function badgeCount(items: Notice[]): number {
 
 // One reader for the whole app: the rail counter and the screen share it.
 export function useNotices(): NoticesState {
-  const [items, setItems] = useState<Notice[]>([])
+  const [read, setItems] = useState<Notice[] | null>(null)
   useEffect(() => {
     let live = true
     void window.atril.notices.list().then((l) => live && setItems(l), () => undefined)
@@ -39,7 +41,8 @@ export function useNotices(): NoticesState {
   const markRead = useCallback((ids: string[] | 'all') => {
     void window.atril.notices.markRead(ids).then(setItems, () => undefined)
   }, [])
-  return { items, unread: badgeCount(items), markRead }
+  const items = read ?? []
+  return { items, loaded: read !== null, unread: badgeCount(items), markRead }
 }
 
 /** V6: where a notice leads; `forge` opens the MR in the browser, `close` the work's close confirmation (V15). */
@@ -79,6 +82,8 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
     }
   }, [ends])
   const kinds = KINDS.filter((k) => notices.items.some((n) => n.kind === k))
+  // The last of its kind gone, its filter would leave a page with nothing and no way back in sight.
+  if (filter && !kinds.includes(filter)) setFilter(null)
   const shown = [...notices.items].sort((a, b) => b.at - a.at).filter((n) => !filter || n.kind === filter)
   const pick = (n: Notice): void => {
     if (!n.read) notices.markRead([n.id])
@@ -111,7 +116,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           {said}
         </p>
       )}
-      {notices.items.length === 0 && (
+      {notices.loaded && notices.items.length === 0 && (
         <Blank
           icon="notices"
           title={t('What needs you, in one place')}

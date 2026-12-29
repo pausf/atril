@@ -48,7 +48,7 @@ export function Libretto({ onOpenProject }: { /** W1823: what the sidebar's «Op
 
   useEffect(() => {
     let live = true
-    void window.atril.repos.list().then((l) => live && setRepos(Array.isArray(l) ? l : []), () => live && setRepos([]))
+    void window.atril.repos.list().then((l) => live && Array.isArray(l) && setRepos(l), () => undefined)
     void window.atril.settings.jira.status().then((s) => live && setJiraReady(s.saved && s.board !== undefined), () => undefined)
     return () => {
       live = false

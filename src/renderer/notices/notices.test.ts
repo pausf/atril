@@ -164,11 +164,27 @@ describe('notices', () => {
     const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
     expect(screen.queryByRole('heading', { name: title })).toBeNull()
 
-    // A filter that finds nothing is not an empty feed.
+    // A kind whose last notice goes takes its filter with it: what is left shows, and stays when the kind comes back.
     await user.click(within(filters).getByRole('button', { name: 'Te piden revisión' }))
-    api.pushNotices([notice('c', 'ci', 'Cola de pagos', 1, { url: GH })])
-    await waitFor(() => expect(rows()).toHaveLength(0))
-    expect(screen.queryByRole('heading', { name: title })).toBeNull()
+    const ci = notice('c', 'ci', 'Cola de pagos', 1, { url: GH })
+    api.pushNotices([ci])
+    expect(await screen.findByText('Cola de pagos')).toBeTruthy()
+    expect(within(filters).getByRole('button', { name: 'Todos' }).getAttribute('aria-pressed')).toBe('true')
+    api.pushNotices([ci, notice('r2', 'review', 'Sello nuevo', 5, { url: GH })])
+    expect(await screen.findByText('Sello nuevo')).toBeTruthy()
+    expect(rows()).toHaveLength(2)
+  })
+
+  it('an empty feed is not told before it is read', async () => {
+    let answer!: (list: Notice[]) => void
+    mockApi()
+    vi.mocked(window.atril.notices.list).mockReturnValue(new Promise((ok) => (answer = ok)))
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Avisos' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Avisos' })).toBeTruthy()
+    expect(document.querySelector('.blank')).toBeNull()
+    await act(async () => answer([]))
+    await waitFor(() => expect(document.querySelector('.blank')).not.toBeNull())
   })
 
   it('a quota notice that says nothing more is the general one', async () => {

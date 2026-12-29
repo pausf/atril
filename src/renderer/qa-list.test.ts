@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ChatMessage, QaEntry, QaReport } from '../preload/api'
+import type { ChatMessage, QaEntry, QaReport, WorkspaceView } from '../preload/api'
 import { App } from './App'
 import { Chat } from './chat/Chat'
 import { QaScreen } from './qa/QaScreen'
@@ -114,6 +114,26 @@ describe('every QA run', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     await user.click(within(block as HTMLElement).getByRole('button', { name: 'Nueva tarea' }))
     expect(await screen.findByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
+  })
+
+  it('qa does not say there is no work before it knows', async () => {
+    const block = (): Element | null => document.querySelector('.blank')
+    const { user } = await start({ workspaces: [], qaReports: {}, wsProblem: { error: 'No puedo leer workspaces.json: está dañado.', detail: 'x', fix: 'reveal', file: 'workspaces' } })
+    await screen.findByText('No puedo leer workspaces.json: está dañado.')
+    await user.click(await screen.findByRole('button', { name: 'QA' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'QA' })).toBeTruthy()
+    expect(block()).toBeNull()
+
+    cleanup()
+    mockApi({ workspaces: [] })
+    let answer!: (list: WorkspaceView[]) => void
+    vi.spyOn(window.atril.workspaces, 'list').mockReturnValue(new Promise((ok) => (answer = ok)))
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: 'QA' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'QA' })).toBeTruthy()
+    expect(block()).toBeNull()
+    await act(async () => answer([]))
+    await waitFor(() => expect(block()).not.toBeNull())
   })
 
   it('captures are asked for when their row opens', async () => {
@@ -454,7 +474,7 @@ describe('every QA run', () => {
     // One that was closed since opens on all of them too.
     cleanup()
     const none = (): void => undefined
-    render(createElement(QaScreen, { workspaces: works, start: { id: 'aaaaaaa9' }, onChat: none, pending: {}, setPending: none, openSettings: none, onNewTask: none }))
+    render(createElement(QaScreen, { workspaces: works, start: { id: 'aaaaaaa9' }, onChat: none, pending: {}, setPending: none, openSettings: none, known: true, onNewTask: none }))
     expect(await screen.findByRole('region', { name: 'Ficha' })).toBeTruthy()
   })
 

@@ -6,6 +6,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LessonsState, LibrettoState, RepoView, UiState, SpecCheck } from '../preload/api'
+import { turn } from '../../test/wait'
 import { App } from './App'
 import { blankSays, drawn, mockApi, mockSystemTheme, workspace } from './mockApi'
 
@@ -47,6 +48,15 @@ describe('libretto screen', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     await user.click(within(block as HTMLElement).getByRole('button', { name: 'Abrir proyecto' }))
     expect(await screen.findByRole('dialog', { name: 'Abrir proyecto' })).toBeTruthy()
+  })
+
+  it('a damaged list of repos is not an empty one', async () => {
+    mockApi({ repos: [], reposProblem: { error: 'No puedo leer repos.json: está dañado.', detail: 'x', fix: 'reveal', file: 'repos' } })
+    render(createElement(App))
+    await userEvent.setup().click(rail(/Libretto/))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Libretto' })).toBeTruthy()
+    for (let i = 0; i < 3; i++) await act(turn)
+    expect(document.querySelector('.blank')).toBeNull()
   })
 
   it('the Libretto screen shows the queue and queues an idea', async () => {

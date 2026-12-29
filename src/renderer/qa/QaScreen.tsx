@@ -17,7 +17,7 @@ import { settled, TESTING_MS, type QaPending } from './pending'
 const POLL_MS = 3000
 
 /** W113: the QA screen; it asks main only while it is shown. «Probando…» lives in the App (`pending`), so it survives a visit elsewhere. */
-export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings, onNewTask }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void; /** W1822: what the sidebar's «New task» does. */ onNewTask: () => void }) {
+export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings, onNewTask, known }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void; /** W1822: what the sidebar's «New task» does. */ onNewTask: () => void; /** False while the works are not listed, or their file is damaged. */ known: boolean }) {
   const t = useT()
   const list = workspaces.filter((w) => w.mode !== 'review')
   const [picked, setPicked] = useState<string | null>(start.id)
@@ -229,7 +229,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   return (
     <section className="tasks-screen qa-screen" data-tour="qa">
       <ScreenHeader title={t('QA')} lead={t('Test live what each work builds, in a browser or an emulator.')} />
-      {list.length === 0 && (
+      {known && list.length === 0 && (
         <Blank
           icon="qa"
           title={t('Try what each work builds')}
