@@ -180,7 +180,7 @@ describe('tmux', () => {
     const agent = ['sh', '-c', 'printf %s "$#" > "$0.n"; for a; do printf "%s\\0" "$a"; done > "$0.args"; : > "$0.done"', out]
     const text = `--dangerously-skip-permissions $(touch ${home}/pwned); echo "a" 'b'\nsecond line`
     for (const [i, command] of ['flow', 'attacca'].entries()) {
-      const r = await openWorktree({ repoId: 'demo', branch: `feat/own${i}`, agent: 'claude', task: `  ${text} `, ...(i === 1 && { auto: true }), argv: agent })
+      const r = await openWorktree({ repoId: 'demo', branch: `feat/own${i}`, agent: 'claude', task: `  ${text} `, auto: i === 1, argv: agent })
       if (!('workspace' in r)) throw new Error(r.error)
       await until(() => existsSync(`${out}.done`))
 

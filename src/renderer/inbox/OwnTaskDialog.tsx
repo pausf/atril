@@ -48,7 +48,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
     setModel(s.model)
     setEffort(s.effort)
   })
-  const [auto, setAuto] = useState(false)
+  const [auto, setAuto] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // W130: a refusal main can get past with a worktree this once, or from Terminal in the repo.
   const [problem, setProblem] = useState<WorkRefusal | null>(null)
@@ -99,9 +99,9 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
     setProblem(null)
     setFailed(null)
     try {
-      const args: Parameters<typeof window.atril.workspaces.open> = [repoId, branch.trim(), 'claude', model, blank ? undefined : composed, !blank && auto, worktree, effort === 'default' ? undefined : effort]
-      // Trailing options left unset are not sent: main reads a missing argument as off.
-      while (args.length > 4 && (args.at(-1) === undefined || args.at(-1) === false)) args.pop()
+      const args: Parameters<typeof window.atril.workspaces.open> = [repoId, branch.trim(), 'claude', model, blank ? undefined : composed, blank ? undefined : auto, worktree, effort === 'default' ? undefined : effort]
+      // Trailing options left unset are not sent. The sixth is the mode, whose `false` is a choice (W58).
+      while (args.length > 4 && (args.at(-1) === undefined || (args.length > 6 && args.at(-1) === false))) args.pop()
       const r = await window.atril.workspaces.open(...args)
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)
@@ -120,7 +120,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
     setProblem(null)
     setFailed(null)
     try {
-      const r = await window.atril.automations.line.add({ text: composed, repoId, branch: branch.trim(), model, effort, ...(auto && { auto }) })
+      const r = await window.atril.automations.line.add({ text: composed, repoId, branch: branch.trim(), model, effort, auto })
       if ('error' in r) setError(r.error)
       else onClose()
     } catch (e) {

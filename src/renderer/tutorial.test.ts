@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -406,4 +407,10 @@ describe('tutorial', () => {
       expect(spot()).toBeNull()
     })
   })
+})
+
+it('the tour says what a start does', () => {
+  const texts = Object.fromEntries(stepsOf((k) => k).map((s) => [s.target, renderToStaticMarkup(createElement('p', null, s.text))]))
+  expect(texts['start-mode']).toContain('Automatic goes on alone, taking the recommended answers, and asks you before pushing, opening a request or merging.')
+  expect(texts['libretto']).toContain('“Start” opens its work on a feat/ branch, where Libretto goes on alone.')
 })

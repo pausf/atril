@@ -114,7 +114,7 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 - Acting has a switch of its own, apart from looking (assumed, 2026-12-26).
 - Leave is given one thing at a time, in Atril, with everything in sight; there is no «always» (assumed, 2026-12-26).
 - What asks for leave is decided by what it does, in the table of tools, and not by who calls (assumed, 2026-12-26).
-- From outside no agent starts in auto mode (assumed, 2026-12-26).
+- From outside nobody chooses the mode; what starts an agent that goes on alone waits for the person's yes (assumed, attacca-default; it was «no agent starts in auto mode», 2026-12-26).
 
 #### Alternatives that lost
 
@@ -129,7 +129,7 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 - Q: does turning the door on let them act? → A: no: a second switch, «Dejarlas hacer cosas», off until the person turns it on. Who only wants a robot that listens never opens more (assumed)
 - Q: what needs the person's leave each time? → A: what is seen by others or cannot be taken back (a comment, an approval, a merge, Jira, a bot's message), what deletes, what installs or changes skills and plugins, what runs by itself later, and answering an agent's own request for permission. The rest does not: writing to an agent, starting a work, running tests, keeping, ordering (assumed)
-- Q: may an outside AI start a work in auto mode? → A: no, that choice is not offered: the agent it starts asks the person as any other (assumed)
+- Q: may an outside AI start a work in auto mode? → A: it does not choose the mode; what starts an agent that goes on alone waits for the person's yes (assumed, attacca-default)
 - Q: and if the person is not there? → A: the call waits up to 50 s and then says it is still waiting, with a number to ask again with. The request lasts 10 minutes and then is a no (assumed)
 - Q: is there «always allow»? → A: no. A leave is for one thing, seen whole (assumed)
 
@@ -197,7 +197,7 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
   Proof: src/main/mcp/tools.test.ts what asks for leave
 - **MC15** When a tool that needs no leave is called while acting is on, the server shall call the window's handler with the same arguments and answer what it answers. No tool shall take `auto` from who calls, however deep, but in an automation, which is seen whole.
   Proof: src/main/mcp/door.test.ts what needs no leave is done at once
-  Proof: src/main/mcp/tools.test.ts nobody starts an agent in auto mode from outside
+  Proof: src/main/mcp/tools.test.ts from outside nobody chooses the mode
 - **MC16** When a tool that needs leave is called, nothing shall be done until the person says yes in Atril; then it shall be done once, with the arguments shown, and its answer given to the one who asked. While it waits, the same call again shall be the same request.
   Proof: src/main/mcp/leave.test.ts it is done after the yes and only once
 - **MC22** Where the arguments only name a thing (an agent's request, an MR to approve or merge, a thread or a comment of it, a draft, a bot, its request or its routine, an automation, a change, a report, the line, a work), the thing itself shall be read and shown with the request; if it is not there, the call shall fail at once; and if on the yes it is not the same any more, it shall not be done and both shall be told that it changed.

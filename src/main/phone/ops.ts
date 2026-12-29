@@ -165,7 +165,7 @@ async function projects(go: Go): Promise<PhoneProject[] | { error: string }> {
 /** PH20: as «New task» does with nothing touched; `own`, in a folder of its own this once. */
 async function start(go: Go, project: string, text: string, own: boolean): Promise<PhoneStarted> {
   const { model, effort } = (await go<UiState>('ui:get')).startWith ?? { model: 'default', effort: 'default' }
-  const r = await go<WorkspaceResult>('ws:open', project, slugBranch(text) || 'task', 'claude', model, text, false, own, effort === 'default' ? undefined : effort)
+  const r = await go<WorkspaceResult>('ws:open', project, slugBranch(text) || 'task', 'claude', model, text, undefined, own, effort === 'default' ? undefined : effort)
   return 'error' in r ? { error: r.error, own: r.fix === 'worktree' } : { work: r.workspace.id }
 }
 

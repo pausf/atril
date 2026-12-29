@@ -133,7 +133,7 @@ describe('libretto', () => {
     expect(git(repo, 'status', '--porcelain').trim()).toBe('')
   })
 
-  it('starting a queued idea opens its work at write-spec', async () => {
+  it('starting a queued idea opens its work at attacca', async () => {
     proposal('my-idea', queuedBody('my-idea', '2026-11-02'))
     commitAll()
     const spy = agentSpy(run)
@@ -146,9 +146,12 @@ describe('libretto', () => {
     expect(text).not.toMatch(/^Queued:/m)
     expect(git(r.workspace.path, 'log', '-1', '--format=%s').trim()).toBe('docs(queue): start my-idea')
     expect(git(r.workspace.path, 'status', '--porcelain').trim()).toBe('')
-    // The commit is in before the agent is given its first message, which is the write-spec step.
+    // The commit is in before the agent is given its first message, which starts the flow.
     expect(spy.argvs).toHaveLength(1)
-    expect(spy.argvs[0]?.at(-1)).toBe('/libretto:write-spec my-idea')
+    expect(spy.argvs[0]?.at(-1)).toBe('/libretto:libretto-attacca my-idea')
+    // W59: it goes on alone, so it asks before a push.
+    expect(r.workspace.auto).toBe(true)
+    expect(existsSync(join(process.env['ATRIL_HOME']!, 'auto', r.workspace.session))).toBe(true)
     // The queued file in the repo's own checkout is untouched.
     expect(readFileSync(join(changes(), 'my-idea', 'proposal.md'), 'utf8')).toMatch(/^Queued:/m)
 

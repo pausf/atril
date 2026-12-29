@@ -44,6 +44,8 @@ describe('libretto screen', () => {
     expect(within(row('add-discounts')).getByRole('button', { name: 'Empezar' })).toBeTruthy()
     expect(within(row('add-export')).queryByRole('button', { name: 'Empezar' })).toBeNull()
     expect(within(row('add-export')).getByText('Empezada · feat/add-export')).toBeTruthy()
+    // What «Empezar» does, said once.
+    expect(screen.getByText('Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar').className).toBe('lbhint')
     // In flight: the count and the first open box, or «Lista para aterrizar».
     expect(within(row('fix-login')).getByText('1/3')).toBeTruthy()
     expect(within(row('fix-login')).getByText('Siguiente: write the tests')).toBeTruthy()

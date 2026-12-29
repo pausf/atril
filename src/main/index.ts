@@ -680,7 +680,7 @@ app.whenReady().then(async () => {
     void pushNext()
   })
   ipcMain.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort) =>
-    proposeStart(issue, { repoId, model, auto: auto === true, effort }, run)
+    proposeStart(issue, { repoId, model, auto: auto !== false, effort }, run)
   )
   ipcMain.handle('atril:jira:start', async (_e, req: StartRequest) => {
     const r = await start(req, { run, creds: await savedJira() })
@@ -802,7 +802,7 @@ app.whenReady().then(async () => {
         ...(model && MODELS.includes(model) && { model }),
         ...(effort && { effort }),
         ...(task !== undefined && { task: task as string }),
-        ...(auto === true && { auto: true }),
+        ...(typeof auto === 'boolean' && { auto }),
         ...(worktree === true && { worktree: true })
       },
       run

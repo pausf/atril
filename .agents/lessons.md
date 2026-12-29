@@ -3533,3 +3533,9 @@ Class: should-fix · sometimes · sticks
 
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
+
+## 2026-12-29 · attacca-default · 6→7
+Class: blocker · sometimes · sticks
+
+Changing a default widens every gap that the old default hid: Automatic never asked before a merge and answered release questions by itself, and nobody minded while it was a choice. Look at what the mode did not ask before making it everybody's.
+Check: src/main/agent.test.ts «the hook asks before an automatic merge»
