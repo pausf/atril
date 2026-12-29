@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Bot, Bots, BotTurn } from '../../preload/api'
+import type { Bot, BotResult, Bots, BotTurn } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -189,7 +189,7 @@ it('a half-written message is kept', async () => {
 })
 
 it('a message that does not leave says so', async () => {
-  const { user, b, press, box } = await open(ok(bot('Ada'), bot('Otto')))
+  const { user, b, press, face, box } = await open(ok(bot('Ada'), bot('Otto')))
   const region = await press('Ada')
   b.send.mockResolvedValueOnce({ error: 'OpenBot ha dicho que no.', detail: 'x', inOpenBot: true })
   await user.type(box(), 'mira')
@@ -202,6 +202,15 @@ it('a message that does not leave says so', async () => {
   expect(within(otto).queryByRole('alert')).toBeNull()
   const ada = await press('Ada')
   expect([within(ada).queryByRole('alert'), box().value]).toEqual([null, 'mira'])
+  // One that comes back with the conversation closed is there on opening it, and in no other.
+  let fail: (r: BotResult) => void = () => undefined
+  b.send.mockImplementationOnce(() => new Promise((r) => (fail = r)))
+  await user.click(within(ada).getByRole('button', { name: 'Enviar' }))
+  const open2 = await press('Otto')
+  await act(async () => fail({ error: 'No ha llegado.' }))
+  expect(within(open2).queryByRole('alert')).toBeNull()
+  await user.click(face('Otto'))
+  expect(within(await press('Ada')).getByRole('alert').textContent).toContain('No ha llegado.')
 })
 
 it('an open conversation is asked about more often', async () => {

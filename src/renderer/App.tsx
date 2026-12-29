@@ -49,7 +49,7 @@ import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
 import { Batuta } from './batuta/Batuta'
 import { useBotTalk } from './bots/BotTalk'
-import type { Saying } from './batuta/Say'
+import { SILENT } from './batuta/Say'
 import { Board, type BoardKept } from './board/Board'
 import { inOrder, projectsOf } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
@@ -139,7 +139,7 @@ function Shell() {
   const batuta = ui?.view === 'batuta' && wsProblem === null
   const screen = asked === null ? (batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
   /** W1816: Batuta's box; what did not arrive is there on coming back. */
-  const [saying, setSaying] = useState<Saying>({ text: '', failed: [] })
+  const [saying, setSaying] = useState(SILENT)
   // «Conecta Jira» in Tasks lands on Settings with the Jira row open; any other way out of Settings forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */

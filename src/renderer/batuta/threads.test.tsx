@@ -66,6 +66,12 @@ it('a dot runs once to each that gets it', () => {
   expect(dots()).toEqual(['shop', 'api'])
   rerender(stage(['shop'], { n: 1, to: ['shop', 'api', 'far'] }))
   expect(dots()).toEqual(['shop', 'api'])
+  // One that was off screen does not run late.
+  shift = 400
+  act(() => resized())
+  expect(dots()).not.toContain('far')
+  shift = 0
+  act(() => resized())
   // jsdom has no AnimationEvent, so React listens for the prefixed name.
   for (const c of document.querySelectorAll('.bt-pulse')) fireEvent(c, new Event('webkitAnimationEnd', { bubbles: true }))
   expect(dots()).toEqual([])

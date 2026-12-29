@@ -31,9 +31,12 @@ function measure(root: Element): Thread[] {
 export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
+  const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const read = useCallback(() => {
     const next = measure(svg.current!.parentElement!)
     setThreads((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next))
+    // One whose column has left the screen would never end, and run when it came back.
+    setDots((was) => (was.every((d) => next.some((t) => t.to === d.to)) ? was : was.filter((d) => next.some((t) => t.to === d.to))))
   }, [])
   // Every render may have moved something; unchanged threads render nothing more.
   useLayoutEffect(read)
@@ -49,13 +52,12 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
     }
   }, [read, ids])
 
-  const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const seen = useRef(sent?.n)
   useEffect(() => {
     if (!sent || sent.n === seen.current) return
     seen.current = sent.n
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    setDots((was) => [...was, ...sent.to.map((to) => ({ key: `${sent.n}:${to}`, to }))])
+    setDots((was) => [...was, ...sent.to.filter((to) => threads.some((t) => t.to === to)).map((to) => ({ key: `${sent.n}:${to}`, to }))])
   }, [sent])
 
   return (

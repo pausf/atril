@@ -10,11 +10,17 @@ import { asks, keyOf, labelOf, sessionsOf, whom, type Session } from './whom'
 const UNDO_MS = 4500
 const ALL = '*'
 
-/** What the box keeps while the person is elsewhere: what is written and what did not arrive. */
+/** What the box keeps while the person is elsewhere: what is written, for whom, and what did not arrive. */
 export interface Saying {
   text: string
+  /** The project chosen, or `ALL`. */
+  picked: string | null
+  /** The session pressed. */
+  forced: string | null
   failed: Failure[]
 }
+export const SILENT: Saying = { text: '', picked: null, forced: null, failed: [] }
+
 interface Failure {
   id: number
   text: string
@@ -56,15 +62,20 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const newest = (p: Project): number => Math.max(0, ...p.works.map((w) => latest[w.id]?.at ?? 0))
   const first = [...(open.length ? open : projects)].sort((a, b) => newest(b) - newest(a))[0]
 
-  const [picked, setPicked] = useState<string | null>(null)
+  const { picked, forced } = said
   const project = picked === ALL ? undefined : (projects.find((p) => p.id === picked) ?? first)
   const all = picked === ALL
-  const [forced, setForced] = useState<string | null>(null)
   const sessions = project ? of(project) : []
   const kept = sessions.find((s) => keyOf(s) === forced)
+  const owner = project?.works.find((w) => forced === w.id || forced?.startsWith(`${w.id}/`))
+  // Whether it asks, or whether its subagent runs, may not have been read yet: nothing goes to another meanwhile.
+  const unread = owner && !kept && !isStopped(states, owner) && ((stateOf(states, owner) === 'needs-you' && waits[owner.id] === undefined) || (forced !== owner.id && !subs[owner.id]))
   // Once it cannot be written to, the press is forgotten: it does not come back with it.
-  if (forced && !kept) setForced(null)
-  const session = kept ?? whom(said.text, sessions, latest)
+  const gone = forced !== null && !kept && !unread
+  useEffect(() => {
+    if (gone) onSaid((was) => ({ ...was, forced: null }))
+  }, [gone])
+  const session = unread ? undefined : kept ?? whom(said.text, sessions, latest)
   const to = all ? open.flatMap((p) => whom(said.text, of(p), latest) ?? []) : session ? [session] : []
   const out = all ? projects.filter((p) => !open.includes(p)).map((p) => p.id) : []
   const whomTo = (m: { to: Session[]; out: string[] }): string => [m.to.map(labelOf).join(', '), ...(m.out.length ? [t('Left out: {names}', { names: m.out.join(', ') })] : [])].join('. ')
@@ -74,8 +85,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
 
   const [choosing, setChoosing] = useState(false)
   const choose = (id: string): void => {
-    setPicked(id)
-    setForced(null)
+    onSaid((was) => ({ ...was, picked: id, forced: null }))
     setChoosing(false)
     box.current?.focus()
   }
@@ -146,8 +156,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const undo = (): void => {
     const m = take()
     if (!m) return
-    setForced(m.forced)
-    onSaid((was) => ({ ...was, text: was.text ? `${m.typed}\n${was.text}` : m.typed }))
+    onSaid((was) => ({ ...was, forced: m.forced, text: was.text ? `${m.typed}\n${was.text}` : m.typed }))
   }
 
   const [refused, setRefused] = useState(false)
@@ -157,19 +166,15 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
     if (!text || !to.length) return
     if (/^[/!]/.test(text)) return setRefused(true)
     queue({ text, to, out, typed: said.text, forced })
-    onSaid((was) => ({ ...was, text: '' }))
-    setForced(null)
+    onSaid((was) => ({ ...was, text: '', forced: null }))
   }
 
   const type = (text: string, caret: number): void => {
     setRefused(false)
-    onSaid((was) => ({ ...was, text }))
     const name = /(?:^|\s)@([\w.-]+)$/.exec(text.slice(0, caret))?.[1]?.toLowerCase()
-    const named = name ? open.find((p) => p.id.toLowerCase().startsWith(name)) : undefined
-    if (named && named.id !== picked) setForced(null)
+    const named = name ? (open.find((p) => p.id.toLowerCase() === name) ?? open.find((p) => p.id.toLowerCase().startsWith(name))) : undefined
     // From the first letter on, the activity of others no longer moves it.
-    const stays = named?.id ?? picked ?? project?.id
-    if (stays) setPicked(stays)
+    onSaid((was) => ({ ...was, text, picked: named?.id ?? picked ?? project?.id ?? null, forced: named && named.id !== picked ? null : was.forced }))
   }
   const onKey = (e: KeyboardEvent): void => {
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
@@ -270,7 +275,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
           ) : sessions.length > 0 ? (
             <div className="bt-to" role="group" aria-label={t('Goes to')}>
               {sessions.map((s) => (
-                <button key={keyOf(s)} type="button" aria-pressed={s === session} onClick={() => setForced(keyOf(s))}>
+                <button key={keyOf(s)} type="button" aria-pressed={s === session} onClick={() => onSaid((was) => ({ ...was, picked: s.work.repoId, forced: keyOf(s) }))}>
                   {labelOf(s)}
                 </button>
               ))}

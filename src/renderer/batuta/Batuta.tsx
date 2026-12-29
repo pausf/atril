@@ -97,7 +97,7 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
               }
             >
               {openbot.state !== 'ok' && <Problem what={t('OpenBot does not answer.')} cant={t('Until it does, what is here may be out of date.')} fix={t('Open OpenBot')} onFix={talk.openBot} detail={openbot.state === 'error' ? openbot.detail : ''} />}
-              <BotProblem talk={talk} />
+              <BotProblem talk={talk} of={bot.id} />
             </BotTalk>
           </aside>
         )}
@@ -141,7 +141,7 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
   }
   const press = (id: string): void => {
     if (id === open) return close()
-    talk.setFailed(null)
+    if (talk.failed?.to !== id) talk.setFailed(null)
     setOpen(id)
   }
   const onEscape = (e: KeyboardEvent): void => {

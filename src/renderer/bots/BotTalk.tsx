@@ -11,13 +11,13 @@ import { Wait } from './Wait'
 /** What is half written to each bot, the message on its way and why the last thing did not go. */
 export function useBotTalk() {
   const t = useT()
-  const [failed, setFailed] = useState<{ error: string; detail?: string; inOpenBot?: true } | null>(null)
+  const [failed, setFailed] = useState<{ error: string; detail?: string; inOpenBot?: true; /** The bot a message did not reach. */ to?: string } | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
   /** Whether it went well; otherwise it says what happened. */
-  const go = async (call: Promise<BotResult>): Promise<boolean> => {
+  const go = async (call: Promise<BotResult>, to?: string): Promise<boolean> => {
     const r = await call.catch((e: unknown): BotResult => ({ error: t('OpenBot does not answer.'), detail: rejection(e) }))
-    setFailed('error' in r ? r : null)
+    setFailed('error' in r ? { ...r, ...(to && { to }) } : null)
     return !('error' in r)
   }
   const send = async (id: string): Promise<void> => {
@@ -25,7 +25,7 @@ export function useBotTalk() {
     if (sending || text.trim() === '') return
     setSending(true)
     // What is typed meanwhile stays.
-    if (await go(window.atril.bots.send(id, text))) setDrafts((d) => ({ ...d, [id]: d[id]!.startsWith(text) ? d[id]!.slice(text.length).trimStart() : d[id]! }))
+    if (await go(window.atril.bots.send(id, text), id)) setDrafts((d) => ({ ...d, [id]: d[id]!.startsWith(text) ? d[id]!.slice(text.length).trimStart() : d[id]! }))
     setSending(false)
   }
   return {
@@ -41,10 +41,11 @@ export function useBotTalk() {
 }
 export type BotTalking = ReturnType<typeof useBotTalk>
 
-export function BotProblem({ talk }: { talk: BotTalking }) {
+/** With `of`, what is of another bot is left out. */
+export function BotProblem({ talk, of }: { talk: BotTalking; of?: string }) {
   const t = useT()
   const { failed } = talk
-  if (!failed) return null
+  if (!failed || (of && failed.to && failed.to !== of)) return null
   return <Problem what={failed.error} detail={failed.detail ?? ''} {...(failed.inOpenBot ? { fix: t('Open OpenBot'), onFix: talk.openBot } : {})} onClose={() => talk.setFailed(null)} />
 }
 

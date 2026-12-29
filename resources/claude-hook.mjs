@@ -100,7 +100,20 @@ const lines = (v) => {
   return v.slice(from, to)
 }
 
-function trackSubagents(home, name, event, payload, at) {
+/**
+ * W1811: cut short, a subagent says nothing: its own log ends with the interruption, or its session began before this one.
+ * ponytail: one killed with nothing written stays as running until the work is reopened.
+ */
+function runs(entry, born) {
+  if (entry.endedAt !== undefined || entry.startedAt < born) return false
+  try {
+    return !/"(text|content)":"\[Request interrupted by user/.test(readTail(entry.transcript).trimEnd().split('\n').at(-1))
+  } catch {
+    return true
+  }
+}
+
+function trackSubagents(home, name, event, payload, at, born) {
   if (!SUBAGENT_EVENTS.includes(event) && event !== 'UserPromptSubmit') return
   const file = join(home, 'subagents', `${name}.json`)
   let entries = []
@@ -116,7 +129,7 @@ function trackSubagents(home, name, event, payload, at) {
   const id = text(payload?.agent_id)
 
   if (event === 'UserPromptSubmit') {
-    entries = entries.filter((e) => e.endedAt === undefined)
+    entries = entries.filter((e) => runs(e, born))
   } else if (event === 'SubagentStart') {
     if (!type || !id) return
     // Claude Code keeps each subagent's transcript beside the session's (internal layout, verified on disk).
@@ -238,7 +251,7 @@ function handOver(home, session, event, payload) {
 }
 
 /** What was kept for subagents that run no more, for the agent to read with the person's message. */
-function unread(home, session) {
+function unread(home, session, born) {
   const dir = join(home, 'tell', session)
   if (!existsSync(dir)) return ''
   let entries = []
@@ -256,7 +269,7 @@ function unread(home, session) {
   }
   const lines = readdirSync(dir).sort().flatMap((id) => {
     const e = entries.find((x) => x.id === id)
-    if (e && e.endedAt === undefined) return []
+    if (e && runs(e, born)) return []
     return take(join(dir, id)).map((said) => `To «${nameOf(id, e)}»: ${said}`)
   })
   return lines.length ? [UNREAD, ...lines].join('\n\n') : ''
@@ -343,16 +356,16 @@ function session(remember) {
   const sock = process.env.ATRIL_TMUX_SOCKET
   const env = { ...process.env, PATH: `${process.env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin` }
   const target = process.env.TMUX_PANE ? ['-t', process.env.TMUX_PANE] : []
-  const args = ['display', '-p', ...target, '#S\n#{@atril-tool}']
+  const args = ['display', '-p', ...target, '#S\n#{session_created}\n#{@atril-tool}']
   if (remember) args.push(';', 'set-option', '-q', ...target, '@atril-tool', JSON.stringify(remember))
-  const [name = '', tool = ''] = execFileSync('tmux', [...(sock ? ['-L', sock] : []), ...args], { env, encoding: 'utf8' }).split('\n')
+  const [name = '', born = '', tool = ''] = execFileSync('tmux', [...(sock ? ['-L', sock] : []), ...args], { env, encoding: 'utf8' }).split('\n')
   let lastTool
   try {
     lastTool = tool.trim() ? JSON.parse(tool) : undefined
   } catch {
     /* not ours */
   }
-  return { name: name.trim(), lastTool }
+  return { name: name.trim(), born: Number(born), lastTool }
 }
 
 const started = Date.now()
@@ -372,7 +385,7 @@ try {
   // W1712: Claude's own two questions are told by their own events.
   if (asks && ['AskUserQuestion', 'ExitPlanMode'].includes(payload?.tool_name)) process.exit(0)
 
-  const { name, lastTool } = session(event === 'PreToolUse' ? toolOf(payload) : undefined)
+  const { name, born, lastTool } = session(event === 'PreToolUse' ? toolOf(payload) : undefined)
   if (!name) process.exit(0)
   const home = process.env.ATRIL_HOME ?? join(homedir(), '.atril')
   const at = Math.floor(Date.now() / 1000)
@@ -396,7 +409,7 @@ try {
   }
   // Neither subagent event is the agent working or waiting: no state, no activity line.
   if (!STATES[event]) {
-    trackSubagents(home, name, event, payload, at)
+    trackSubagents(home, name, event, payload, at, born)
     process.exit(0)
   }
   if (asks && isAllowed(home, name, payload)) {
@@ -408,7 +421,7 @@ try {
     // Read before the list drops the ones that ended; one answer carries both.
     const more = [tellMoved, unread].flatMap((say) => {
       try {
-        return say(home, name) || []
+        return say(home, name, born) || []
       } catch {
         return [] /* neither word costs the state its write */
       }
@@ -537,7 +550,7 @@ try {
   }
 
   try {
-    trackSubagents(home, name, event, payload, at)
+    trackSubagents(home, name, event, payload, at, born)
   } catch {
     /* the subagent list never costs the state its write */
   }

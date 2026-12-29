@@ -3623,3 +3623,9 @@ Class: nit · always · sticks
 
 A new first screen left ⌘1–9 and ⌘↩ doing nothing there: the shortcuts asked for the screen by name. A screen added is looked for in every condition that names another.
 Check: src/renderer/batuta/batuta.test.tsx «the shortcuts work from it»
+
+## 2026-12-29 · batuta-bots · 6→7
+Class: nit · rare · sticks
+
+What failed with its screen closed was cleared by opening that screen. Something said late is kept with whom it is about, and cleared only by another.
+Check: src/renderer/batuta/bots.test.tsx «a message that does not leave says so»

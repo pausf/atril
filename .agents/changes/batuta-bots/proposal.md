@@ -54,7 +54,7 @@ In: the faces, the conversation at the right, on the Mac's Batuta. Out: making, 
   Proof: src/renderer/batuta/bots.test.tsx what is written goes only to that bot
   Proof: src/renderer/batuta/bots.test.tsx the send shortcut is the bot's while its box has the focus
   Proof: src/renderer/batuta/bots.test.tsx the conversation stays while openbot is quiet
-- **BT29** What is half written to each bot in Batuta shall be kept when another is opened, when its conversation is closed and when Batuta is left, until it is sent or Atril closes. If a message cannot be sent, then the conversation shall say what happened as Bots does, and keep the text; opening another bot shall clear what it said, not the text.
+- **BT29** What is half written to each bot in Batuta shall be kept when another is opened, when its conversation is closed and when Batuta is left, until it is sent or Atril closes. If a message cannot be sent, then the conversation shall say what happened as Bots does, and keep the text; opening another bot shall clear what it said, not the text; what fails with its conversation closed, or with another open, shall be said on opening it, and in no other.
   Proof: src/renderer/batuta/bots.test.tsx a half-written message is kept
   Proof: src/renderer/batuta/bots.test.tsx a message that does not leave says so
 - **BT30** «Bots» shall look and act as before: the same conversation, with no face on any answer.

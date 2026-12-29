@@ -1,6 +1,7 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { tmp } from './test-helpers'
 import { fireIn, home, running, stop, useHook } from '../../test/hook-harness'
 
 useHook()
@@ -47,5 +48,26 @@ describe('what the person wrote to a subagent', () => {
     })
     expect(outs[1]).toBe('')
     expect([left(session, 'r1'), left(session, 'gone'), left(session, 'r2').length]).toEqual([[], [], 1])
+  }, 60000)
+
+  it('one cut without a word is known by its own log, or by a session older than this one', async () => {
+    const log = (...lines: object[]): string => {
+      const file = join(tmp(), 'agent.jsonl')
+      writeFileSync(file, lines.map((l) => JSON.stringify(l) + '\n').join(''))
+      return file
+    }
+    const cut = { type: 'user', message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] } }
+    const entries = [
+      { ...running(1), transcript: log({ type: 'assistant' }, cut) },
+      // It went on after it.
+      { ...running(2), transcript: log(cut, { type: 'assistant' }) },
+      { ...running(3), startedAt: 100 },
+      { ...running(4), transcript: '/nowhere/agent.jsonl' }
+    ]
+    const { session, outs, file } = await fireIn([['UserPromptSubmit', { prompt: 'go on' }]], { entries, tell: { r1: ['one'], r2: ['two'], r3: ['three'], r4: ['four'] } })
+    expect(said(outs[0]!)?.hookSpecificOutput?.additionalContext).toBe('The person wrote these from Atril to subagents that ended before reading them:\n\nTo «explorer»: one\n\nTo «explorer»: three')
+    expect(['r1', 'r2', 'r3', 'r4'].map((id) => left(session, id).length)).toEqual([0, 1, 0, 1])
+    // Nor are they listed as running any more.
+    expect(file?.entries?.map((e) => e.id)).toEqual(['r2', 'r4'])
   }, 60000)
 })
