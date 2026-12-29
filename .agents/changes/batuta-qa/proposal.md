@@ -31,7 +31,7 @@ Screen 1 of `bocetos/batuta-qa-30dic.jpg` (local): while a work is being tested,
 
 ## Scope boundaries
 
-In: Batuta on the Mac. Out: a view at the right for the device, sending a failure to the agent from Batuta, starting a QA from Batuta, the phone, main.
+In: Batuta on the Mac. Out: a QA only on Safari, which cannot be seen live (W1622), a view at the right for the device, sending a failure to the agent from Batuta, starting a QA from Batuta, the phone, main.
 
 ## Constraints
 
@@ -50,16 +50,18 @@ In: Batuta on the Mac. Out: a view at the right for the device, sending a failur
 
 ## Verification criteria
 
-- **W1828** While `qa.live` answers a run for a work on Batuta, its card shall show, between its step and what its agent does, «Testing» with the name of each device (W1633) and, once its report has changed since Batuta first saw that run, «{n} of {m}», the criteria that already have a result (`pass` or `fail`) of those of the change; and for the one work that W1830 says, beside them, the last picture of the first device that has given one, or «Starting up…» with none yet. Without a run there shall be nothing of this. Ceiling: one test holds a case per clause.
+- **W1828** While a work on Batuta is being tested, its card shall show, after its step and its question and before what its agent does, «Testing» with the name of each device (W1633) and, once its report has changed since Batuta first saw that run, «{n} of {m}», the criteria of the change that already have an entry; and, for the one work that W1830 says, beside them the last picture of the device it asks for, or «Starting up…» with none yet. Being tested is that `qa.live` answers a run that is not over; a run is over when its report, changed since Batuta first saw it, has an entry for every criterion, or when `qa.live` answers none. Otherwise there shall be nothing of this. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-qa.test.tsx a work being tested shows its device
-- **W1829** When a run that Batuta saw is over, the card shall say «QA passed · {n} checks» if its report has every criterion as `pass`, and otherwise «QA: {n} do not pass», counting those that fail and those not tried; until another run begins or the report's `head` is no longer the one it had. With no report changed by that run, nothing. Ceiling: one test holds a case per clause.
+- **W1829** When a run whose report changed is over, the card shall say in that place «QA passed · {n} checks» if every criterion is `pass`, and otherwise «QA: {n} do not pass», counting those that fail and those not tried; it shall follow the report while the run's pane lives, as one tested again there (W116) rewrites it, and go when another run begins or the work's agent goes back to `working`. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-qa.test.tsx a QA that ends says how it went
-- **W1830** Batuta shall ask for the picture of one work at a time: of those being tested, the one whose name, card or QA was pressed last on Batuta or, without one, the first in its order, again 3 s after each answer and only of the device that it shows. Of the others it shall ask every 5 s with `only: 'none'`, which main answers without looking at any device; of none while the window is hidden or Batuta is not on screen; and never twice at once for one work. Ceiling: one test holds a case per clause.
+- **W1830** Batuta shall ask for the picture of one work at a time: of those being tested, the one whose name, project or QA was pressed last on Batuta or, without one, the first in its order; again 3 s after each answer, and of one device at a time: the first, and after an answer without a picture the next, until one gives it. Of every other work not merged, and of a run that is over, it shall ask every 5 s with `only: 'none'`, which main answers without looking at any device, and, while there is a run, for its report with each answer; of none while the window is hidden or Batuta is not on screen; and never twice at once for one work. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-qa.test.tsx one device live at a time
   Proof: src/main/qa-live.test.ts it can be asked who is being tested without a picture
-- **W1831** When the QA of a card is pressed, live or over, Atril shall open the QA screen on that work; it is one button, whose name says the work, the devices and the count.
+- **W1833** What Batuta knows of each run (when it saw it, whether its report changed, how it ended) and which work was pressed last shall outlive leaving Batuta and coming back, until Atril is closed.
+  Proof: src/renderer/batuta/batuta-qa.test.tsx what it knew is there on coming back
+- **W1831** When the QA of a card is pressed, live or over, Atril shall open the QA screen on that work; it is one button, whose name is the work's followed by the words it shows.
   Proof: src/renderer/batuta/batuta-qa.test.tsx its QA opens from the card
-- **W1832** Each project's heading on Batuta shall have a button «New task in {project}», an icon with that name, that opens «New task» with that project chosen, as the sidebar's does (W1457).
+- **W1832** The heading on Batuta of each project whose sidebar group has a «+» (W1457) shall have a button «New task in {project}», an icon with that name, that opens «New task» with that project chosen, as that «+» does.
   Proof: src/renderer/batuta/batuta-qa.test.tsx a task is made from its project
 
 ## Approach
@@ -70,7 +72,7 @@ One hook that asks for each work's QA, one small button inside the card, one ico
 
 ### Technical context
 
-`window.atril.qa.live(id, only)` and `qa.report(id)`; main compares `only` with each platform, so a value that is none of them already looks at nothing: the type gains `'none'` and a test holds it. The agent rewrites its report after each criterion (`qaPrompt`), for the whole work, not per device. Blast radius: `src/renderer/batuta/Batuta.tsx`, new `Testing.tsx` beside it, `App.tsx` (to open QA and the new task), `src/preload/api.ts` (the type), `styles.css`, `src/preload/i18n-es.ts`, `.agents/user-map.md`.
+`window.atril.qa.live(id, only)` and `qa.report(id)`; main compares `only` with each platform, so a value that is none of them already looks at nothing: the type gains `'none'` and a test holds it. The agent rewrites its report after each criterion (`qaPrompt`), for the whole work, not per device. Blast radius: `src/renderer/batuta/Batuta.tsx`, new `Testing.tsx` beside it, `App.tsx` (to open QA and the new task, and to keep what W1833 says, as it keeps what is written in the box), `src/preload/api.ts` (the type), `styles.css`, `src/preload/i18n-es.ts`, `.agents/user-map.md`.
 
 ### The alternatives it beat
 
@@ -98,4 +100,4 @@ None.
 ## Checklist
 
 - [ ] a task from its project's heading · Closes: W1832
-- [ ] the QA in the card, live and over · Closes: W1828, W1829, W1830, W1831
+- [ ] the QA in the card, live and over · Closes: W1828, W1829, W1830, W1831, W1833
