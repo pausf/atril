@@ -26,14 +26,14 @@ Five improvements were offered and taken, on one condition: Batuta's design stay
 
 ## Outcomes
 
-- With five projects and a bot's conversation open in a 1440 px window, the five columns are whole.
+- With five projects and a bot's conversation open in a 1440 px window, the five columns are whole while three of them at most need me.
 - When a work asks before it writes code, I read on its card what it will do, what it will not and how much there is to check, and I answer there.
 - When a work finishes, its card says how much of what it promised has proof and what the reviewer found, before I open it.
 - Each work says how many lines it has changed, and a press shows them.
 
 ## Scope boundaries
 
-In: the cards and the columns of Batuta on the Mac. Out: clashes and the order to merge, leaving the plan, accepting a work from Batuta, «Lo importante», the phone, `AgentCard` itself, any change of what is where.
+In: the cards and the columns of Batuta on the Mac. Out: clashes and the order to merge, leaving the plan, accepting a work from Batuta, «Lo importante», the phone, what `AgentCard` shows, any change of what is where.
 
 ## Constraints
 
@@ -58,16 +58,16 @@ In: the cards and the columns of Batuta on the Mac. Out: clashes and the order t
 
 - **W1803** (amended) Batuta shall show one column for each project with a work not merged, in the sidebar's order (W1452), headed by the project's name, and in it its works in order; the sidebar shall not be beside it. Columns shall share the width and never be narrower than 220 px, or 150 px for one with no work in `needs-you`: past that they scroll sideways inside the section. Ceiling: the test reads the widths in `styles.css`; the photos at 900 px show the scroll.
   Proof: src/renderer/batuta/batuta.test.tsx one column for each project with work in progress
-- **W1819** While a work on Batuta has changed files (W1493), it shall show a button with the lines added and removed in all of them, «+{added} −{removed}», named «See its changes: {n} files, {added} lines added and {removed} removed» for a screen reader; it shall follow the changes as the panel does (W1496). With none, or before the first answer, there shall be no button; when a later reading fails, the last count shall stay.
+- **W1819** While a work on Batuta has changed files (W1493), it shall show a button with the lines added and removed in all of them, «+{added} −{removed}», named «See its changes: {n} files, {added} lines added and {removed} removed» for a screen reader; it shall follow the changes as the panel does (W1496). With none, or before the first answer, there shall be no button; when a later reading is refused, the last count shall stay. Ceiling: one test holds a case per clause; a git that fails answers with no files, as the panel has it (W1493).
   Proof: src/renderer/batuta/batuta-proof.test.tsx a work says how much code it has changed
-- **W1820** When that button is pressed, Atril shall open the work in Work as its name does (W1804), with its code open on the file written last.
+- **W1820** When that button is pressed, Atril shall open the work in Work as its name does (W1804), with the «Code» tab of its right panel open (W1496), on the file that panel chooses (W1497).
   Proof: src/renderer/batuta/batuta-proof.test.tsx the changes open in the work
-- **W1825** While a work's wait has `stop` (W870), its card shall show under the question what its `proposal.md` says: «It will» with the first two items or, without a list, the first paragraph of «Outcomes»; «It will not» with what follows «Out:» in «Scope boundaries»; and «{n} things to check · {m} parts» with the criteria and the boxes of its checklist. Each of the first two shall take two lines at most, whole in its `title`; one that the document does not have shall not be there, and with no document, nothing. The marks of the text (`**`, backticks) shall not be seen. Ceiling: one test holds a case per clause.
+- **W1825** While a work's wait has `stop` (W870), its card shall show, between its step and the question, what the change's documents say: «It will» with the first two items or, without a list, the first paragraph of «Outcomes»; «It will not» with what follows «Out:» in «Scope boundaries», up to the end of its paragraph or of the list item that holds it; and «{n} things to check · {m} parts» with the criteria of `proposal.md` and of every `spec-*.md` beside it, and the boxes of its «Checklist». Each of the first two shall take two lines at most, whole in its `title`; one that the document does not have shall not be there, and with no document, nothing. The marks of the text (`**`, backticks) shall not be seen. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/plan.test.ts the plan is read from the proposal
   Proof: src/renderer/batuta/batuta-proof.test.tsx before code the card says the plan
-- **W1826** While a work is `done`, or `needs-you` with every point closed, and `flow.review` answers a review whose commit was not accepted (W1447), its card shall show «{n} of {m} parts with proof» as W1444 counts them; «Not finished: {k}» when some is open; when the change is landed and has findings, «The reviewer found {n}, {k} not fixed», or «The reviewer found {n}, all fixed», with `findingsOf` as W1445; and «Review», that opens the work in Work. With no review, nothing. Ceiling: one test holds a case per clause.
+- **W1826** While a work is `done`, or `needs-you` with every point closed, and `flow.review` answers a review whose commit was not accepted (W1447), its card shall show «{n} of {m} parts with proof» as W1444 counts them; «Not finished: {k}» when some is open; when the change is landed and has findings, «The reviewer found {n}, {k} still open», counting as open those of `findingsOf` that say `stopped` or `not-ours`, or «The reviewer found {n}, all settled»; and «Review», that opens the work in Work. With no review, nothing. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-proof.test.tsx finished comes with its proof
-- **W1827** The plan and the review shall be read once when W1825 or W1826 begins to apply and again when the work's step or its state changes; an answer that comes after they stopped applying shall not be shown, and one that fails shall show nothing. Ceiling: one test holds a case per clause.
+- **W1827** The plan and the review shall be read once when W1825 or W1826 begins to apply and again when the work's step, its state or its question changes; an answer that comes after they stopped applying shall not be shown, and one that fails shall show nothing. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-proof.test.tsx it is read when it matters and not again
 
 ## Approach
@@ -78,11 +78,11 @@ Three small pieces inside `Work` of `Batuta.tsx`, each with its reading, and one
 
 ### Technical context
 
-`useCode` reads the changed files; `window.atril.flow.review` and `flow.docs` answer for any work; `ReviewCard.tsx` holds the counting of W1444 and `findingsOf`. Blast radius: `src/renderer/batuta/Batuta.tsx`, new `Changed.tsx`, `Plan.tsx`, `plan.ts` and `Proof.tsx` beside it, `ReviewCard.tsx` only to export what is shared, `App.tsx` to open a work on its code, `styles.css`, `src/preload/i18n-es.ts`, `.agents/user-map.md`.
+`useCode` reads the changed files; `window.atril.flow.review` and `flow.docs` answer for any work; `ReviewCard.tsx` holds the counting of W1444 and `findingsOf`. Blast radius: `src/renderer/batuta/Batuta.tsx`, `AgentCard.tsx` only to tell who holds it whether the question it shows is a stop, new `Changed.tsx`, `Plan.tsx`, `plan.ts` and `Proof.tsx` beside it, `ReviewCard.tsx` only to export what is shared, `App.tsx` to open a work on its code, `styles.css`, `src/preload/i18n-es.ts`, `.agents/user-map.md`.
 
 ### The approach
 
-`plan.ts` is a pure function from the text of the proposal to `{ will, wont, checks, parts }`, with `sections` and the box reader that exist already where the window can import them. The columns become a flex row: equal while they fit, with a minimum of 220 or 150 px each. The threads measure the columns as they do now.
+`plan.ts` is a pure function from the text of the proposal to `{ will, wont, checks, parts }`, a reader of its own beside `findings.ts` and `assumed.ts`, which read the same documents in the window: main's `sections` cannot be imported there (it lives with `node:fs`). A criterion is a list item that begins with a bold or bracketed id, as `listedCriteria` of main has it. The columns become a flex row: equal while they fit, with a minimum of 220 or 150 px each. The threads measure the columns as they do now.
 
 ### The alternatives it beat
 
