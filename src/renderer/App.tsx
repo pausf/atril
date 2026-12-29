@@ -507,7 +507,8 @@ function Shell() {
       return null
     }
     const r = mrs.result
-    if (!r || ![...r.mine, ...r.review, ...r.following].some((m) => m.url === to.url)) return t('This MR is no longer in the list')
+    // M108: not listed yet, or a forge that failed, is not gone: the MR screen says which.
+    if (r && r.errors.length === 0 && ![...r.mine, ...r.review, ...r.following].some((m) => m.url === to.url)) return t('This MR is no longer in the list')
     setOpenUrl(to.url)
     setScreen('mr')
     return null

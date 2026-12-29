@@ -552,6 +552,12 @@ it('two phones share one reading, and a cluster that is slow keeps nothing else 
   }
 })
 
+it('a work stopped by the limit says until when', async () => {
+  const wait = { kind: 'turn-end', why: 'limit', until: '2026-12-29T15:00:00.000Z', questions: [], next: 0, idle: false }
+  const go = goes({ 'ws:list': [work('a')], 'status:list': { a: 'needs-you' }, 'status:wait': wait, 'activity:latest': {}, 'flow:get': null, 'ui:get': {} })
+  expect(((await OPS.get('now')!.run(go)) as { works: { wait?: { until?: string } }[] }).works[0]!.wait!.until).toBe(wait.until)
+})
+
 it('the lists go without where things are', async () => {
   const home = userHome()
   const run = (op: string, over: Record<string, unknown> = {}, ...args: unknown[]) => OPS.get(op)!.run(goes({ ...MORE, ...over }), ...(args as never[]))
@@ -605,23 +611,4 @@ it('the lists go without where things are', async () => {
     { work: 'c', title: 'fix/c', project: 'shop-web', on: [], entries: [{ id: 'W1', status: 'pass', text: 'The cart says it', note: '' }] }
   ])
   for (const op of ['notices', 'pods', 'tests']) expect([OPS.get(op)!.takes([]), OPS.get(op)!.takes(['x'])], op).toEqual([true, false])
-})
-
-it('a work stopped by the limit says until when', async () => {
-  const event = (id: string, until: string) => ({ id, at: '', kind: 'event', what: 'limit', text: '', until })
-  const page = vi.fn(() => ({ messages: [event('1', '2026-01-01T00:00:00.000Z'), event('2', '2026-12-29T14:00:00.000Z'), event('3', '2026-12-29T15:00:00.000Z'), { id: '4', at: '', kind: 'event', what: 'stopped', text: '' }], more: false, cursor: '' }))
-  const look = async (why: string) => {
-    const wait = { kind: 'turn-end', why, questions: [], next: 0, idle: false }
-    const go = goes({ 'ws:list': [work('a')], 'status:list': { a: 'needs-you' }, 'status:wait': wait, 'activity:latest': {}, 'flow:get': null, 'ui:get': {}, 'chat:page': page })
-    return ((await OPS.get('now')!.run(go)) as { works: { until?: string }[] }).works[0]!.until
-  }
-  expect(await look('failed')).toBeUndefined()
-  expect(page).not.toHaveBeenCalled()
-  expect(await look('limit')).toBe('2026-12-29T15:00:00.000Z')
-  expect(page).toHaveBeenCalledWith('a', '')
-  // Its conversation cannot be read, or nobody answers.
-  page.mockReturnValueOnce({ unreadable: true } as never)
-  expect(await look('limit')).toBeUndefined()
-  page.mockRejectedValueOnce(new Error('gone') as never)
-  expect(await look('limit')).toBeUndefined()
 })

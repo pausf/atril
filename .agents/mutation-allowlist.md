@@ -476,3 +476,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/libretto.ts | ArrayDeclaration | ["Stryker was here"] — a reason the CLI never gives matches no line of it
 - src/main/libretto.ts | StringLiteral | "" — `PROSE` is both what is kept and what is looked for
 - src/renderer/mr/MrPage.tsx | ArrayDeclaration | ["Stryker was here"] — a word that never changes runs the effect once, as none does; an equivalent mutant
+- src/main/stop.ts | ConditionalExpression | true — `kind` is asked for the types: only an event has `what`; an equivalent mutant
+- src/renderer/phone/Talk.tsx | BooleanLiteral | true — until something is put above, the person is at the end, and both ways leave them there; an equivalent mutant
