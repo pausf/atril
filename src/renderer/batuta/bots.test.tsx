@@ -28,7 +28,8 @@ async function open(data: Bots, o: Options = {}) {
   const b = vi.mocked(window.atril.bots)
   b.get.mockResolvedValue(data)
   render(<App />)
-  await screen.findByRole('article', { name: 'Prices' })
+  if (o.workspaces) await screen.findByText('Nada en marcha')
+  else await screen.findByRole('article', { name: 'Prices' })
   const set = async (d: Bots): Promise<void> => {
     b.get.mockResolvedValue(d)
     await act(async () => b.onChange.mock.calls.forEach(([cb]) => cb()))
@@ -69,6 +70,7 @@ it('the bots are at hand in batuta', async () => {
   expect(noGroup()).toBeNull()
   await set(ok(...many))
   const more = within(group()).getByRole('button', { name: 'Ver todos los bots' })
+  expect(more.title).toBe('Ver todos los bots')
   await user.click(more)
   expect(current()).toMatch(/^Bots/)
   expect(await screen.findByRole('heading', { name: 'Bots', level: 1 })).toBeTruthy()
@@ -159,12 +161,18 @@ it('the conversation stays while openbot is quiet', async () => {
   const alert = within(region).getByRole('alert')
   expect(alert.textContent).toContain('OpenBot no responde.')
   expect(alert.textContent).toContain('HTTP 500')
+  expect(alert.querySelector('p')!.textContent).toBe('Hasta que lo haga, lo que ves aquí puede estar atrasado.')
   await user.click(within(alert).getByRole('button', { name: 'Abrir OpenBot' }))
   expect(b.open).toHaveBeenCalledTimes(1)
   await set({ state: 'off' })
   expect(within(region).getByRole('alert').textContent).toContain('OpenBot no responde.')
+  expect(within(region).getByRole('alert').querySelector('details')).toBeNull()
   await set(ok(bot('Ada')))
   expect(within(region).queryByRole('alert')).toBeNull()
+  // Closed while it is quiet, its face goes too.
+  await set({ state: 'off' })
+  await user.click(within(region).getByRole('button', { name: 'Cerrar' }))
+  expect([talk('Ada'), noGroup()]).toEqual([null, null])
 })
 
 it('a half-written message is kept', async () => {
@@ -234,4 +242,42 @@ it('the conversation covers the columns in a narrow window', () => {
   expect(css).toMatch(/\n\.bt-side \{(?![^}]*position:)[^}]*flex: none;/)
   expect(css).toMatch(/\.bt-stage \{[^}]*position: relative;/)
   expect(css).toMatch(/\.bt-cols \{[^}]*grid-auto-columns: minmax\(220px, 1fr\);/)
+})
+
+it('with nothing in progress the foot holds only the bots, and nothing without them', async () => {
+  const { set, face } = await open({ state: 'missing' }, { workspaces: [] })
+  expect(document.querySelector('.bt-foot')).toBeNull()
+  await set(ok(bot('Ada')))
+  await waitFor(() => face('Ada'))
+  expect(screen.queryByRole('textbox', { name: 'Escribe a tus agentes' })).toBeNull()
+})
+
+it('a bot that is gone does not come back open', async () => {
+  const { b, set, press, face } = await open(ok(bot('Ada'), bot('Otto')))
+  await press('Ada')
+  await set(ok(bot('Otto')))
+  expect(talk('Ada')).toBeNull()
+  expect(b.watch.mock.calls).toEqual([[true], [false]])
+  await set(ok(bot('Ada'), bot('Otto')))
+  expect([talk('Ada'), face('Ada').getAttribute('aria-pressed')]).toEqual([null, 'false'])
+})
+
+it('escape is the conversation\'s only while one is open', async () => {
+  const { press, face } = await open(ok(bot('Ada')))
+  const ada = await waitFor(() => face('Ada'))
+  // `fireEvent` answers false when the key was taken.
+  expect(fireEvent.keyDown(ada, { key: 'Escape' })).toBe(true)
+  await press('Ada')
+  expect(fireEvent.keyDown(ada, { key: 'Escape' })).toBe(false)
+  expect(talk('Ada')).toBeNull()
+})
+
+it('closing a bot that had its face only for being open leaves the focus on the rest', async () => {
+  const many = ['Ada', 'Otto', 'Vera', 'Dan', 'Eve'].map((n) => bot(n))
+  const { user, set, press } = await open(ok(...many))
+  const region = await press('Ada')
+  await set(ok(many[0]!, ...many.slice(1).map((m) => ({ ...m, waits: there }))))
+  await user.click(within(region).getByRole('button', { name: 'Cerrar' }))
+  expect(faces()).not.toContain('Ada')
+  expect(document.activeElement).toBe(within(group()).getByRole('button', { name: 'Ver todos los bots' }))
 })

@@ -67,12 +67,8 @@ interface Props {
 export function BotTalk({ bot, talk, onTask, faces, focus, action, children }: Props) {
   const t = useT()
   const end = useRef<HTMLDivElement>(null)
-  const box = useRef<HTMLTextAreaElement>(null)
   const count = bot.turns.length + bot.waits.length
-  useEffect(() => void end.current?.scrollIntoView({ block: 'end' }), [count])
-  useEffect(() => {
-    if (focus) box.current?.focus()
-  }, [])
+  useEffect(() => void end.current!.scrollIntoView({ block: 'end' }), [count])
   const text = talk.drafts[bot.id] ?? ''
   const send = (): void => void talk.send(bot.id)
   const onKey = (e: KeyboardEvent): void => {
@@ -125,7 +121,7 @@ export function BotTalk({ bot, talk, onTask, faces, focus, action, children }: P
           send()
         }}
       >
-        <textarea ref={box} rows={2} aria-label={t('Message to {name}', { name: bot.name })} placeholder={t('Ask {name} for something…  ⌘↩ sends', { name: bot.name })} value={text} onChange={(e) => talk.setDraft(bot.id, e.target.value)} onKeyDown={onKey} />
+        <textarea autoFocus={focus} rows={2} aria-label={t('Message to {name}', { name: bot.name })} placeholder={t('Ask {name} for something…  ⌘↩ sends', { name: bot.name })} value={text} onChange={(e) => talk.setDraft(bot.id, e.target.value)} onKeyDown={onKey} />
         <div>
           <small>{t('It uses the plan this bot has in OpenBot.')}</small>
           <button type="submit" className="btn p" disabled={talk.sending || text.trim() === ''}>

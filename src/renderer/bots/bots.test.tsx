@@ -54,6 +54,10 @@ it('a bot is talked to', async () => {
   expect(box().placeholder).toBe('Pídele algo a Ada…  ⌘↩ envía')
   const sendIt = area.getByRole('button', { name: 'Enviar' })
   expect(sendIt).toHaveProperty('disabled', true)
+  // The box waits to be chosen, and one nothing was written in sends nothing.
+  expect(document.activeElement).not.toBe(box())
+  submits(document.querySelector('.bot-box')!)
+  expect(b.send).not.toHaveBeenCalled()
   await user.type(box(), '  ')
   await user.keyboard('{Meta>}{Enter}{/Meta}')
   expect([(sendIt as HTMLButtonElement).disabled, b.send.mock.calls.length]).toEqual([true, 0])

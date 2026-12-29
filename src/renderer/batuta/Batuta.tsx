@@ -134,7 +134,7 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
   }, [watching])
   const close = (): void => {
     const button = (): HTMLElement | null => document.querySelector(`.bt-bots [data-bot="${open}"]`)
-    button()?.focus()
+    button()!.focus()
     flushSync(() => setOpen(null))
     // One that was only there for being open has gone with it.
     if (!button()) document.querySelector<HTMLElement>('.bt-bots button:last-child')?.focus()
