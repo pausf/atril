@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { clusters, podDetail, podOf, pods, servePods, troubleOf } from './pods'
+import { clusters, itemsIn, podDetail, podOf, pods, servePods, troubleOf } from './pods'
+import { createPodAhead } from './podahead'
 import { createPodChange } from './podchange'
 import { rollouts } from './podrollout'
 import { createPodUsage } from './podusage'
@@ -33,7 +34,7 @@ const kube = (answers: Record<string, RunResult | ((args: string[]) => RunResult
 const ASK = { ns: 'pay', name: 'api-1', container: 'app', before: false }
 
 it('kubectl is only ever asked', async () => {
-  const run = kube({ logs: ok('') })
+  const run = kube({ logs: ok(''), 'get ingresses': ok('{"items":[{"spec":{"tls":[]}}]}') })
   await clusters(run)
   await pods('-odd', run)
   await podDetail('shop', { ...ASK, before: true, verb: '--delete' }, run)
@@ -41,6 +42,8 @@ it('kubectl is only ever asked', async () => {
   await createPodChange({ run, gitlab: async () => undefined }).change('shop', 'pay', 'Deployment/api', { flag: '--force' })
   await createPodUsage({ run }).ask('shop', 'pay', 'api-1')
   await rollouts('shop', run)
+  const item = { metadata: { name: 'api-1', namespace: 'pay', creationTimestamp: '', labels: { app: 'api' } }, spec: { nodeName: 'n1', volumes: [{ name: 'd', persistentVolumeClaim: { claimName: 'data' } }] } }
+  await createPodAhead({ run, seen: () => new Map(), ends: async () => undefined }).look('shop', 'pay', [{ of: 'CronJob/x', pods: [item], told: [] }])
   expect(run.mock.calls.every(([cmd, , opts]) => cmd === 'kubectl' && opts?.timeoutMs === 20_000)).toBe(true)
   const asked = run.mock.calls.map(([, args]) => args.join(' '))
   expect([...new Set(asked)]).toEqual([
@@ -53,7 +56,11 @@ it('kubectl is only ever asked', async () => {
     'logs api-1 --namespace=pay --container=app --tail=40 --previous --context=shop --request-timeout=15s',
     'get replicasets --namespace=pay -o json --context=shop --request-timeout=15s',
     'get pods.metrics.k8s.io --namespace=pay -o json --context=shop --request-timeout=15s',
-    'get deployments --all-namespaces -o json --context=shop --request-timeout=15s'
+    'get deployments --all-namespaces -o json --context=shop --request-timeout=15s',
+    'get cronjobs --namespace=pay -o json --context=shop --request-timeout=15s',
+    'get ingresses --namespace=pay -o json --context=shop --request-timeout=15s',
+    'get services --namespace=pay -o json --context=shop --request-timeout=15s',
+    'get --raw /api/v1/nodes/n1/proxy/stats/summary --context=shop --request-timeout=15s'
   ])
 })
 
@@ -251,4 +258,10 @@ it('the window asks for the pods', async () => {
   expect(await call('detail', 'shop', ASK)).toEqual({ lines: ['hi'], events: [] })
   await call('install')
   expect(browse).toHaveBeenCalledWith('https://kubernetes.io/docs/tasks/tools/')
+})
+
+it('one that may open the browser is not asked again for its pods after a failure', async () => {
+  const run = kube({ 'config view': ok(JSON.stringify({ users: [{ user: { exec: { command: 'sign-me-in' } } }] })), 'get pods': no('Unauthorized') })
+  for (let i = 0; i < 2; i++) expect(await itemsIn('shop', 'pay', run)).toMatchObject({ trouble: 'signed-out' })
+  expect(run.mock.calls.filter(([, args]) => args[0] === 'get')).toHaveLength(1)
 })

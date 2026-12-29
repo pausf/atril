@@ -268,6 +268,17 @@ describe('notify permission and test', () => {
     expect(present(notice('pod', { title: 'api', vars: { cluster: 'shop', ns: 'pay', of: 'Deployment/api', stuck: 1 } }))).toEqual({ title: 'api no termina de desplegarse', body: 'pay · shop' })
   })
 
+  it('what is ahead says what and when', () => {
+    const says = (vars: object) => present(notice('pod', { title: 'api', vars: { cluster: 'shop', ns: 'pay', of: 'Deployment/api', ...vars } }))
+    expect(says({ ahead: 'memory', minutes: 40 })).toEqual({ title: 'api se quedará sin memoria', body: 'En unos 40 min · pay · shop' })
+    const due = new Date(2026, 11, 27, 4, 5).toISOString()
+    expect(says({ ahead: 'late', due })).toEqual({ title: 'api no se ha ejecutado', body: 'Tocaba el 27 de diciembre a las 04:05 · pay · shop' })
+    expect(says({ ahead: 'disk data-api-0', full: 93 })).toEqual({ title: 'api tiene el disco casi lleno', body: 'data-api-0 al 93 % · pay · shop' })
+    const cert = (days: number) => says({ ahead: 'cert shop.example.com', days })
+    expect([cert(3), cert(-1)]).toEqual([{ title: 'El certificado de shop.example.com caduca', body: 'api · En 3 días · pay · shop' }, { title: 'El certificado de shop.example.com ha caducado', body: 'api · pay · shop' }])
+    expect([cert(1).body, cert(0).body]).toEqual(['api · En 1 día · pay · shop', 'api · Hoy · pay · shop'])
+  })
+
   it("a click on a fallen pod's notice takes the window to it", async () => {
     const { notifier: ntf, calls } = notifier({ s: settings({ group: false }) })
     await ntf.notify([notice('pod', { title: 'api', vars: POD }), notice('pod', { title: 'shop', vars: { cluster: 'shop', trouble: 'silent' } })])
