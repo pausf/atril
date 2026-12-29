@@ -2,7 +2,9 @@ import { useId } from 'react'
 import { type T, useT } from '../ui'
 
 /** W1733: what Automatic does, wherever a start is told. */
-export const goesAlone = (t: T): string => t('Goes on alone, taking the recommended answers; asks before pushing, opening a request or merging')
+export function goesAlone(t: T): string {
+  return t('Goes on alone, taking the recommended answers; asks before pushing, opening a request or merging')
+}
 
 /** W61: Manual stops at the spec and plan; Automático, the default, does not stop. Each option carries its own line. */
 export function ModePicker({ auto, onChange, disabled }: { auto: boolean; onChange: (auto: boolean) => void; disabled?: boolean }) {

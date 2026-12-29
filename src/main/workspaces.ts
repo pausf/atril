@@ -170,10 +170,14 @@ async function markLanded(repoId: string, repoPath: string, ref: string, run: Ru
 const MAX_TASK = 2000
 
 /** W1730: the one place that reads the mode: a task goes on alone unless the person said no. */
-export const unattended = (auto: unknown): boolean => auto !== false
+export function unattended(auto: unknown): boolean {
+  return auto !== false
+}
 
 /** W58: attacca is Libretto's flow without stops. */
-export const flowPrompt = (request: string, auto?: boolean): string => `/libretto:libretto-${unattended(auto) ? 'attacca' : 'flow'} ${request}`
+export function flowPrompt(request: string, auto?: boolean): string {
+  return `/libretto:libretto-${unattended(auto) ? 'attacca' : 'flow'} ${request}`
+}
 
 /** W41: the flow command and the text are one argv element, so the text can never be a flag. */
 export function taskPrompt(task: unknown, auto?: boolean): string | null {
