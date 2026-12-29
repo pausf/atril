@@ -388,6 +388,7 @@ export function Libretto() {
           {lessons !== null && lessons.length === 0 && <div className="empty">{t('No lessons in this repo yet.')}</div>}
           {lessons !== null && lessons.length > 0 && (
             <>
+              <LessonsDebt groups={lessons} />
               <p className="lbhint">{t('Retro opens a new work that runs /libretto:libretto-retro over these lessons.')}</p>
               {lessons.map((g) => (
                 <details key={g.seam} className="lbles-g">
@@ -401,6 +402,7 @@ export function Libretto() {
                         <div>
                           <span>
                             {`${ISO.test(l.date) ? day(l.date) : l.date} · ${l.change}`}
+                            {l.noCheck && <span className="k lbles-words">{t('no check@@lesson')}</span>}
                             {l.resolved && <span className="k lbles-done">{t('resolved@@lesson')}</span>}
                           </span>
                           <p>{l.text}</p>
@@ -415,6 +417,20 @@ export function Libretto() {
         </section>
       )}
     </section>
+  )
+}
+
+/** W1723: how many lessons are still only words. */
+function LessonsDebt({ groups }: { groups: LessonGroup[] }) {
+  const t = useT()
+  const all = groups.flatMap((g) => g.lessons)
+  const n = all.filter((l) => l.noCheck).length
+  if (n === 0) return null
+  const total = all.length
+  return (
+    <p className="lbhint">
+      {total === 1 ? t('The only lesson has no check yet') : n === 1 ? t('1 of {total} lessons has no check yet', { total }) : t('{n} of {total} lessons have no check yet', { n, total })}
+    </p>
   )
 }
 

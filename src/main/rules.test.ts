@@ -191,6 +191,13 @@ describe('rules', () => {
     expect(split.filter((f) => !slow.includes(`'${f}'`))).toEqual([])
   })
 
+  it('the folder of a pane is waited for', () => {
+    // On Linux a pane just born is still in the folder of tmux's server for a moment.
+    const field = ['pane', 'current', 'path'].join('_')
+    const bare = tests().flatMap((f) => read(f).split('\n').flatMap((l, i) => (l.includes(field) && !l.includes('until(') ? [`${f}:${i + 1}`] : [])))
+    expect(bare).toEqual([])
+  })
+
   it('no test waits a fixed time', () => {
     const waits = tests().flatMap((f) => fixedWaits(read(f)).map((l) => `${f}:${l}`))
     expect(waits, 'wait for the thing itself: test/wait.ts').toEqual([])
