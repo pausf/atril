@@ -17,7 +17,9 @@ import { Why } from './Why'
 
 const AGAIN_MS = 10_000
 const idOf = (p: Pod): string => `${p.ns}/${p.name}`
-const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+function same(a: PodThing, b: PodThing): boolean {
+  return a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+}
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
 
@@ -102,7 +104,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   const [round, setRound] = useState(0)
   const [seen, setSeen] = useState<{ of: string; at: number; pods: Pod[]; only: boolean } | null>(null)
   const [wrong, setWrong] = useState<(PodsProblem & { of: string }) | null>(null)
-  const [rolling, setRolling] = useState<{ of: string; list: PodRollout[] }>({ of: '', list: [] })
+  const [rolling, setRolling] = useState<{ of: string; list: PodRollout[] }>()
   const [picked, setPicked] = useState('')
   const [first, setFirst] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
@@ -232,7 +234,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
       })
   }, [cluster, mine?.at])
   // P76: with the cluster silent, how they went is no longer known.
-  const deploying = mine && wrong?.of !== cluster && rolling.of === cluster ? rolling.list : []
+  const deploying = mine && wrong?.of !== cluster && rolling?.of === cluster ? rolling.list : []
   /** P78. */
   const opener = (r: PodRollout): (() => void) | undefined => {
     const its = pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`).sort((a, b) => b.born.localeCompare(a.born))
@@ -243,7 +245,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   const whyKey = (p: Pod): string => `${cluster} ${p.ns} ${p.name}`
   /** P40: what was asked here, or what came with the notice of its fall. */
   const whyOf = (p: Pod): PodWhy | 'asking' | undefined => {
-    const v = notices.find((n) => n.kind === 'pod' && n.vars?.['cluster'] === cluster && n.vars['ns'] === p.ns && n.vars['pod'] === p.name)?.vars
+    const v = notices.find((n) => n.vars?.['cluster'] === cluster && n.vars['ns'] === p.ns && n.vars['pod'] === p.name)?.vars
     const mine = answers[whyKey(p)]
     // One that could not be had does not hide the one that came by itself.
     return mine && (mine === 'asking' || 'looks' in mine) ? mine : v ? { looks: String(v['looks']), first: String(v['first']) } : mine

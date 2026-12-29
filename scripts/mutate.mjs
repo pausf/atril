@@ -14,9 +14,12 @@ export const ALLOWLIST = '.agents/mutation-allowlist.md'
 // Helpers only tests import, the Spanish catalog (words, no logic) and the invented tasks of the photographs: mutating them measures nothing.
 const HELPERS = /(^|\/)(mockApi|test-helpers|i18n-es|jira\/fake)\.tsx?$/
 
+// Wiring and photograph samples, by exact path; scripts/mutate.test.ts keeps a ceiling of branches on each.
+export const UNMUTATED = ['src/main/index.ts', 'src/preload/index.ts', 'src/main/snapshot-samples.ts']
+
 /** The files `pnpm mutate` looks at: non-test TypeScript under src that still exists. */
 export function mutable(paths, exists = existsSync) {
-  return [...new Set(paths)].filter((p) => /^src\/.+\.tsx?$/.test(p) && !/\.(test|d)\.tsx?$/.test(p) && !HELPERS.test(p) && exists(p))
+  return [...new Set(paths)].filter((p) => /^src\/.+\.tsx?$/.test(p) && !/\.(test|d)\.tsx?$/.test(p) && !HELPERS.test(p) && !UNMUTATED.includes(p) && exists(p))
 }
 
 /** `@@ -a,b +c,d @@` hunks of a zero-context diff, as inclusive new-side line ranges; pure deletions add none. */
@@ -116,7 +119,7 @@ function main(argv) {
   if (named.length) {
     targets = mutable(named, exists)
     const skipped = named.filter((p) => !targets.includes(p))
-    if (skipped.length) console.error(`Only non-test .ts/.tsx files under src are mutated; skipped: ${skipped.join(', ')}`)
+    if (skipped.length) console.error(`Only non-test .ts/.tsx files under src are mutated, less the skip lists; skipped: ${skipped.join(', ')}`)
   } else {
     targets = changedTargets(root, undefined, from)
     if (argv.includes('--whole')) targets = [...new Set(targets.map((t) => t.replace(/:\d+-\d+$/, '')))]

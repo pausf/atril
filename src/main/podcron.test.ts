@@ -36,11 +36,17 @@ it('when a task was due', () => {
     ['@weekly', '2026-12-27T00:00'],
     ['@monthly', '2026-12-01T00:00'],
     ['@yearly', '2026-01-01T00:00'],
-    ['@annually', '2026-01-01T00:00']
+    ['@annually', '2026-01-01T00:00'],
+    ['  @daily  ', '2026-12-27T00:00'],
+    // The first of its names, and a step is not any.
+    ['0 0 * * sun', '2026-12-27T00:00'],
+    ['0 0 1 jan *', '2026-01-01T00:00'],
+    ['0 0 */2 * 1', '2026-12-27T00:00']
   ]
   for (const [schedule, last] of cases) expect(due(schedule, now), schedule).toBe(last)
   // Not what was due before, nor at that very moment.
   expect([due('0 3 * * *', now, 'UTC', '2026-12-27T03:00:00Z'), due('0 3 * * *', now, 'UTC', '2026-12-27T02:59:59Z')]).toEqual([null, '2026-12-27T03:00'])
+  expect(due('7 10 * * *', '2026-12-27T10:07:00Z')).toBe('2026-12-27T10:07')
   // By the clock of its zone.
   expect(due('0 3 * * *', now, 'Europe/Madrid')).toBe('2026-12-27T02:00')
   expect(due('0 23 * * 6', now, 'America/New_York')).toBe('2026-12-27T04:00')
@@ -49,6 +55,6 @@ it('when a task was due', () => {
   expect(due('30 2 * * *', '2026-03-29T12:00:00Z', 'Europe/Madrid')).toBe('2026-03-28T01:30')
   expect(due('30 2 * * *', '2026-10-25T12:00:00Z', 'Europe/Madrid')).toBe('2026-10-25T00:30')
   expect(due('30 4 * * *', '2026-10-25T12:00:00Z', 'Europe/Madrid')).toBe('2026-10-25T03:30')
-  for (const odd of ['', '* * * *', '* * * * * *', '@every 5m', '60 * * * *', '* 24 * * *', '* * 0 * *', '* * * 13 *', '* * * * 7', '* * L * *', '5-1 * * * *', '*/0 * * * *', '1-2-3 * * * *', '1/2/3 * * * *', 'x * * * *', '* * * * MON#2', '-1 * * * *', '1, * * * *']) expect(due(odd, now), odd).toBeUndefined()
+  for (const odd of ['', '* * * *', '* * * * * *', '@every 5m', '60 * * * *', '* 24 * * *', '* * 0 * *', '* * * 13 *', '* * * * 7', '* * L * *', '5-1 * * * *', '*/0 * * * *', '1-2-3 * * * *', '1/2/3 * * * *', 'x * * * *', '* * * * MON#2', '-1 * * * *', '1, * * * *', '+5 * * * *', '1.5 * * * *', '5. * * * *']) expect(due(odd, now), odd).toBeUndefined()
   expect(due('* * * * *', now, 'Mars/Base')).toBeUndefined()
 })

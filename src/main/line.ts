@@ -133,11 +133,12 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
 
   /** AU20: Claude is failing for all, not for one: the session or the limit once, any other error twice in a row. */
   async function failing(): Promise<string | undefined> {
-    const last = (await read()).filter((x) => x.workspaceId && x.at! >= since).sort((a, b) => b.at! - a.at!).slice(0, 2)
-    const [one, two] = await Promise.all(last.map((x) => stateOf(x.workspaceId!)))
-    if (one === 'login') return t('Claude needs you to sign in again')
-    if (one === 'limit') return t("You have used up your plan's limit")
-    return one === 'failed' && two === 'failed' ? t('Claude has failed twice in a row') : undefined
+    // The last one first, as they are kept.
+    const [one, two] = (await read()).filter((x) => x.workspaceId && x.at! >= since)
+    const last = one && (await stateOf(one.workspaceId!))
+    if (last === 'login') return t('Claude needs you to sign in again')
+    if (last === 'limit') return t("You have used up your plan's limit")
+    return last === 'failed' && two && (await stateOf(two.workspaceId!)) === 'failed' ? t('Claude has failed twice in a row') : undefined
   }
 
   /** AU12: whether a work the line opened is still at it. */

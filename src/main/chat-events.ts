@@ -19,7 +19,7 @@ function apiError(line: Obj): ChatEvent {
 
 /** What a command printed, without its colours; '' for nothing. */
 const printed = (text: string): string => {
-  const out = ['bash-stdout', 'bash-stderr', 'local-command-stdout', 'local-command-stderr'].map((n) => tag(text, n)).filter(Boolean).join('\n')
+  const out = ['bash-stdout', 'bash-stderr', 'local-command-stdout', 'local-command-stderr'].map((n) => tag(text, n)).join('\n')
   // eslint-disable-next-line no-control-regex
   const plain = words(out.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''))
   return plain === '(no content)' ? '' : plain
@@ -51,7 +51,7 @@ export function eventOf(line: Obj): ChatEvent | null {
     const sub = line['subtype']
     const text = words(line['content'])
     if (sub === 'agents_killed') return event('killed')
-    if (sub === 'local_command') return typeof line['content'] === 'string' ? toldBy(line['content']) : null
+    if (sub === 'local_command') return toldBy(String(line['content']))
     if (text === '' || SILENT.has(String(sub))) return null
     return event(sub === 'away_summary' ? 'recap' : sub === 'scheduled_task_fire' ? 'scheduled' : 'note', text)
   }

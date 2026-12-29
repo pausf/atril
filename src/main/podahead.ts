@@ -29,8 +29,8 @@ export interface Watched {
 /** P90: in how many minutes its memory gets to the limit; false when it does not, undefined when it cannot be said. */
 export function memoryLeft(measures: PodMeasure[], limit: number, now: number): number | false | undefined {
   const all = measures.filter(([at]) => at >= now - HOUR).map(([at, , memory]) => [at, memory] as const)
-  const [first, last] = [all[0], all.at(-1)]
-  if (!first || !last || now - first[0] < 30 * MIN || now - last[0] > 5 * MIN) return undefined
+  const [first, last] = [all[0], all.at(-1)!]
+  if (!first || now - first[0] < 30 * MIN || now - last[0] > 5 * MIN) return undefined
   const mean = (of: number[]): number => of.reduce((a, b) => a + b, 0) / of.length
   const part = (last[0] - first[0]) / PARTS
   const [a, b, c] = Array.from({ length: PARTS }, (_, n) => mean(all.filter(([at]) => Math.min(PARTS - 1, Math.floor((at - first[0]) / part)) === n).map(([, m]) => m))) as [number, number, number]
@@ -48,8 +48,8 @@ export function memoryLeft(measures: PodMeasure[], limit: number, now: number): 
 }
 
 /** P92: when the certificate that a host shows ends, trusted or not; nothing is sent to it. */
-export const certEnds = (host: string, port = 443, ms = 5000): Promise<number | undefined> =>
-  new Promise((done) => {
+export function certEnds(host: string, port = 443, ms = 5000): Promise<number | undefined> {
+  return new Promise((done) => {
     const socket = connect({ host, port, servername: host, rejectUnauthorized: false })
     const end = (at?: number): void => {
       clearTimeout(timer)
@@ -60,6 +60,7 @@ export const certEnds = (host: string, port = 443, ms = 5000): Promise<number | 
     socket.once('secureConnect', () => end(Date.parse(socket.getPeerCertificate().valid_to)))
     socket.once('error', () => end())
   })
+}
 
 interface CronJob {
   metadata: { name: string; creationTimestamp: string }
@@ -78,11 +79,17 @@ interface Stats {
   pods?: { podRef: { name: string; namespace: string }; volume?: { name: string; availableBytes?: number; capacityBytes?: number }[] }[]
 }
 
-const sign = (of: string, news: AheadNews | undefined, id: string): Sign => ({ of, id, ...(news && { news }) })
+function sign(of: string, news: AheadNews | undefined, id: string): Sign {
+  return { of, id, ...(news && { news }) }
+}
 /** The claims of a pod, by the name its volume has inside. */
-const claimsOf = (p: Item): [volume: string, claim: string][] => (p.spec?.volumes ?? []).flatMap((v) => (v.persistentVolumeClaim ? [[v.name, v.persistentVolumeClaim.claimName] as [string, string]] : []))
+function claimsOf(p: Item): [volume: string, claim: string][] {
+  return (p.spec?.volumes ?? []).flatMap((v) => (v.persistentVolumeClaim ? [[v.name, v.persistentVolumeClaim.claimName] as [string, string]] : []))
+}
 /** Those told of a kind that nothing names any more are over; with no pods it is not known. */
-const gone = ({ of, pods, told }: Watched, kind: string, still: string[]): Sign[] => told.filter((id) => pods.length > 0 && id.startsWith(kind) && !still.includes(id.slice(kind.length))).map((id) => ({ of, id }))
+function gone({ of, pods, told }: Watched, kind: string, still: string[]): Sign[] {
+  return told.filter((id) => pods.length > 0 && id.startsWith(kind) && !still.includes(id.slice(kind.length))).map((id) => ({ of, id }))
+}
 
 export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: { run: Runner; seen: (cluster: string, ns: string, pod: string) => ReadonlyMap<string, PodMeasure[]>; now?: () => number; ends?: (host: string) => Promise<number | undefined> }) {
   /** When each question is asked again. */
@@ -163,7 +170,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
     const services = secure.length > 0 ? await list<Service>(cluster, ns, 'services') : []
     if (!services) return undefined
     const leads = (i: Ingress, pods: Item[]): boolean => {
-      const names = (i.spec?.rules ?? []).flatMap((r) => (r.http?.paths ?? []).map((p) => p.backend.service?.name))
+      const names = (i.spec!.rules ?? []).flatMap((r) => (r.http?.paths ?? []).map((p) => p.backend.service?.name))
       return services.some(({ metadata, spec }) => {
         const wants = Object.entries(spec?.selector ?? {})
         return names.includes(metadata.name) && wants.length > 0 && pods.some((p) => wants.every(([k, v]) => p.metadata.labels?.[k] === v))
@@ -186,7 +193,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
 
   /** P93. */
   async function disks(cluster: string, ns: string, things: Watched[]): Promise<Got> {
-    const nodes = new Set(things.flatMap((x) => x.pods).flatMap((p) => (claimsOf(p).length > 0 && NAME.test(p.spec?.nodeName ?? '') ? [p.spec!.nodeName!] : [])))
+    const nodes = new Set(things.flatMap((x) => x.pods).flatMap((p) => (claimsOf(p).length > 0 && NAME.test(p.spec!.nodeName ?? '') ? [p.spec!.nodeName!] : [])))
     const full = new Map<string, number>()
     for (const node of nodes) {
       if (closed.has(cluster)) break

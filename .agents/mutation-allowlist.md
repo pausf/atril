@@ -420,3 +420,50 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Lists.tsx | ArrayDeclaration | [] — neither of them changes while the list is open; an equivalent mutant
 - src/renderer/phone/Lists.tsx | ArrayDeclaration | ["Stryker was here"] — what is not read yet is not drawn: «Reading…» is in its place; an equivalent mutant
 - src/renderer/phone/NewTask.tsx | StringLiteral | "Stryker was here!" — no project has that name, as none has the empty one; an equivalent mutant
+- src/renderer/pods/Rollouts.tsx | EqualityOperator | silent >= 1 — one is said before; an equivalent mutant
+- src/renderer/settings/Kube.tsx | EqualityOperator | Date.now() - at <= MOST_MS — two minutes to the millisecond; an equivalent mutant
+- src/renderer/components/CompactIcon.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/main/dictation/hear.ts | CallExpression | ; — forgetting one that has ended: giving it up later does nothing; an equivalent mutant
+- src/renderer/dictation/Dictate.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/dictation/Dictate.tsx | ArrayDeclaration | [] — each recording has its own panel, where it does not change; an equivalent mutant
+- src/renderer/dictation/Dictate.tsx | OptionalChaining | now.current.to — pressed after it was given up it ends there too, by an error nobody sees; the same for the person
+- src/renderer/dictation/models.ts | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/renderer/phone/copied.ts | BlockStatement | {} — without it the copy that throws answers undefined, that reads as not copied just the same; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ArrowFunction | () => undefined — the copy that is refused answers undefined, that reads as not copied just the same; an equivalent mutant
+- src/renderer/components/AgentCard.tsx | ArrowFunction | () => undefined — the copy that is refused answers undefined, that reads as not copied just the same; an equivalent mutant
+- src/renderer/components/AgentCard.tsx | ArithmeticOperator | n - 1 — it only has to change for the card to look again; an equivalent mutant
+- src/renderer/flow/ActivityFeed.tsx | ArithmeticOperator | n - 1 — it only has to change for the list to be read again; an equivalent mutant
+- src/main/allowed.ts | BlockStatement | {} — what could not be kept answers undefined, that reads as not kept just the same; an equivalent mutant
+- src/main/status.ts | ConditionalExpression | true — an answer with no question compares NaN, that is never past the last one; an equivalent mutant
+- src/main/bots.ts | StringLiteral | "Stryker was here!" — the label beside an icon that is checked on its own: only the icon is read, and any label that fits does; an equivalent mutant
+- src/renderer/chat/Chat.tsx | EqualityOperator | s.at >= Date.parse(end?.at ?? '') — only another answer when a person's press and the end of the agent fall in the same millisecond
+- src/renderer/chat/Event.tsx | ArrayDeclaration | [] — an event never changes its time, and each has its own card; an equivalent mutant
+- src/main/phone/ops.ts | EqualityOperator | cut <= 0 — the whole home is never at the end: it was taken out just before; an equivalent mutant
+- src/renderer/phone/Talk.tsx | ConditionalExpression | true — an event that ran nothing would read «!undefined», that nobody sends, and it counts the same before and after sending; an equivalent mutant
+- src/main/status.ts | ConditionalExpression | false — an agent at work whose file keeps the words of its last end of turn is working with a subagent or without; an equivalent mutant
+- src/renderer/pods/Pods.tsx | BooleanLiteral | true — the switch is not there until what is watched has been read, and its state comes with it; an equivalent mutant
+- src/main/kubelogin.ts | ArrayDeclaration | ["Stryker was here"] — no program takes that for a flag; an equivalent mutant
+- src/renderer/settings/Kube.tsx | ArrayDeclaration | ["Stryker was here"] — a dependency that never changes; an equivalent mutant
+- src/renderer/settings/Kube.tsx | ArrayDeclaration | [] — what it depends on never changes; an equivalent mutant
+- src/renderer/settings/Kube.tsx | OptionalChaining | ui.podsCluster — with no clusters read nothing is looked for, and the settings come first; an equivalent mutant
+- src/main/podchange.ts | EqualityOperator | a <= b — the keys of an object are all different; an equivalent mutant
+- src/main/podchange.ts | EqualityOperator | a >= b — any order will do while both sides have the same one; an equivalent mutant
+- src/main/podchange.ts | StringLiteral | "Stryker was here!" — what is blanked on both sides only has to be the same; an equivalent mutant
+- src/main/podchange.ts | ArrayDeclaration | ["Stryker was here"] — the same on both sides, or a name that git does not know; an equivalent mutant
+- src/main/podusage.ts | StringLiteral | "Stryker was here!" — text that is no quantity either; an equivalent mutant
+- src/main/podusage.ts | ArrayDeclaration | ["Stryker was here"] — its first place is not read, and a word has no name nor limits; an equivalent mutant
+- src/main/podwatch.ts | ArrayDeclaration | ["Stryker was here"] — a word has no pods to measure; an equivalent mutant
+- src/renderer/pods/Usage.tsx | EqualityOperator | Date.now() - last.at >= GAP_MS — one millisecond
+- src/renderer/pods/Usage.tsx | EqualityOperator | Math.abs(b.at - when) <= Math.abs(a.at - when) — just in the middle of two measures either will do
+- src/renderer/pods/Usage.tsx | StringLiteral | "Stryker was here!" — what no container is called is the same as none; an equivalent mutant
+- src/main/podlogs.ts | StringLiteral | "Stryker was here!" — a level that is no level, and what kubectl wrote, which nobody reads there; an equivalent mutant
+- src/main/podlogs.ts | ArrayDeclaration | ["Stryker was here"] — the first of what was found is not taken; an equivalent mutant
+- src/renderer/pods/Logs.tsx | BooleanLiteral | false — the first question goes out at once and says it is asking; an equivalent mutant
+- src/renderer/pods/Logs.tsx | ArrayDeclaration | ["Stryker was here"] — a word that never changes; an equivalent mutant
+- src/renderer/pods/Logs.tsx | ArithmeticOperator | n - 1 — the count of rounds, which only has to be another number; an equivalent mutant
+- src/main/podahead.ts | ArithmeticOperator | at + mid — above the line, the differences of the levels from their mean add up to nothing, so the middle may have either sign; an equivalent mutant
+- src/main/podahead.ts | ArithmeticOperator | m + level — the differences of the times from their middle add up to nothing, so the level may have either sign; an equivalent mutant
+- src/main/podahead.ts | ArrayDeclaration | ["Stryker was here"] — a word is no measure, volume, container, service nor rule, so nothing is read from it; an equivalent mutant
+- src/main/podahead.ts | StringLiteral | "Stryker was here!" — no name of a machine either; an equivalent mutant
+- src/main/podcron.ts | ArrayDeclaration | ["Stryker was here"] — a name is looked for in capitals, and this one is not; an equivalent mutant
+- src/main/podcron.ts | EqualityOperator | day >= after - 2 * DAY — what one more day back holds was due before `after`, which is the same as nothing; an equivalent mutant

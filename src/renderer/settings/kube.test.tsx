@@ -38,6 +38,8 @@ it('the clusters and how each one is', async () => {
   const { check, user, rerender, pods } = boot({ names, current: 'shop' }, { test: ended('back'), old: ended(), far: 'unasked' })
   await screen.findByText('shop')
   expect([count.mock.lastCall, check.mock.calls]).toEqual([[4], []])
+  expect(screen.getByText('Los clústeres de tu kubectl. Entras desde la Terminal: Atril no guarda ninguna contraseña.')).toBeTruthy()
+  expect(screen.queryByText('No se ha podido abrir el inicio de sesión.')).toBeNull()
   rerender(section(true))
   await waitFor(() =>
     expect(rows()).toEqual([
@@ -48,6 +50,7 @@ it('the clusters and how each one is', async () => {
     ])
   )
   expect(check.mock.calls).toEqual(names.map((n) => [n, false]))
+  expect(screen.getAllByRole('listitem').map((li) => [li.className, li.querySelector('p')!.title])).toEqual([['in', ''], ['out', 'Unauthorized'], ['out', 'Unauthorized'], ['unasked', '']])
   // Coming back to it asks nothing again.
   rerender(section(false))
   rerender(section(true))
@@ -58,8 +61,18 @@ it('the clusters and how each one is', async () => {
   vi.mocked(pods.signIn).mockRejectedValue(new Error("Error invoking remote method 'x': Error: no Terminal"))
   await user.click(screen.getByRole('button', { name: 'Iniciar sesión en test' }))
   await screen.findByText('no Terminal')
-  check.mockRejectedValue(new Error('odd'))
+  expect(screen.getByText('No se ha podido abrir el inicio de sesión.')).toBeTruthy()
+  // Tried again, it is no more said.
+  vi.mocked(pods.signIn).mockReturnValue(new Promise(() => undefined))
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión en test' }))
+  expect(screen.queryByText('No se ha podido abrir el inicio de sesión.')).toBeNull()
+  let fail!: (e: Error) => void
+  check.mockReturnValue(new Promise((_, no) => (fail = no)))
   await user.click(screen.getByRole('button', { name: 'Comprobar old' }))
+  // Meanwhile it says so, and there is nothing to press but where to see it.
+  expect(rows()[0]![1]).toBe('Conectado')
+  expect([rows()[2], screen.getAllByRole('listitem')[2]!.className]).toEqual([['old', 'Comprobando…', 'Ver en Pods'], 'asking'])
+  await act(async () => fail(new Error('odd')))
   await screen.findByText('No he podido leer old.')
 })
 
@@ -79,6 +92,7 @@ it('one that may open the browser waits for a press', async () => {
   const n = check.mock.calls.length
   await later(20_000)
   expect(check).toHaveBeenCalledTimes(n)
+  expect(screen.getByText('Termina en la Terminal y luego vuelve a comprobar.')).toBeTruthy()
   // Checked and still out: it says what is wrong now.
   states['far'] = { trouble: 'silent', detail: '', way: 'press' }
   await user.click(screen.getByRole('button', { name: 'Comprobar far' }))
@@ -86,20 +100,46 @@ it('one that may open the browser waits for a press', async () => {
   states['far'] = 'in'
   await user.click(screen.getByRole('button', { name: 'Comprobar far' }))
   await screen.findByText('Conectado')
+  // Out once more, it is not still waiting for the Terminal.
+  states['far'] = 'unasked'
+  rerender(section(false))
+  expect(rows()).toEqual([['far', 'Conectado']])
 })
 
 it('with nothing to list it says what to do', async () => {
-  const { pods, user } = boot({ trouble: 'no-cluster', detail: '' })
+  const { pods, user, check, rerender } = boot({ trouble: 'no-cluster', detail: '' })
+  rerender(section(true))
   await screen.findByText('kubectl todavía no tiene ningún clúster.')
+  expect([screen.queryAllByRole('listitem'), check.mock.calls]).toEqual([[], []])
   expect(count.mock.lastCall).toEqual([0])
   vi.mocked(pods.clusters).mockResolvedValue({ trouble: 'no-kubectl', detail: 'ENOENT' })
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   await user.click(await screen.findByRole('button', { name: 'Cómo instalarlo' }))
   expect(pods.install).toHaveBeenCalledTimes(1)
+  expect(count.mock.lastCall).toEqual([0])
   vi.mocked(pods.clusters).mockRejectedValue(new Error('broken'))
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   await screen.findByText('broken')
+  await screen.findByText('No he podido leer kubectl.')
 })
+
+it('two sign-ins at once go each its own way', async () => {
+  const { check, states, user, rerender } = boot({ names: ['shop', 'test'], current: 'shop' }, { shop: ended('back'), test: ended('back') })
+  rerender(section(true))
+  for (const name of ['shop', 'test']) await user.click(await screen.findByRole('button', { name: `Iniciar sesión en ${name}` }))
+  await waitFor(() => expect(screen.getAllByText('Termina en la Terminal: vuelve solo.')).toHaveLength(2))
+  // Checked by hand meanwhile, it goes on waiting.
+  await user.click(screen.getByRole('button', { name: 'Comprobar shop' }))
+  await waitFor(() => expect(screen.getAllByText('Termina en la Terminal: vuelve solo.')).toHaveLength(2))
+  states['shop'] = 'in'
+  await later(5000)
+  await screen.findByText('Conectado')
+  expect(screen.getAllByText('Termina en la Terminal: vuelve solo.')).toHaveLength(1)
+  check.mockClear()
+  await later(5000)
+  expect(check.mock.calls).toEqual([['test', false]])
+})
+
 
 it('it notices the sign-in by itself', async () => {
   const { check, states, user, rerender } = boot({ names: ['shop'], current: 'shop' }, { shop: ended('back') })

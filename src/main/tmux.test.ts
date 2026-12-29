@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,6 +26,27 @@ afterEach(() => {
 })
 
 describe('tmux', () => {
+  it('a Mac with no terminal free for a moment is asked again', async () => {
+    const { newSession, respawn, splitCommand } = await import('./tmux')
+    const busy = { code: 1, stdout: '', stderr: 'respawn pane failed: fork failed: Device not configured\n' }
+    const answers = (...all: object[]) => vi.fn(async () => (all.length > 1 ? all.shift() : all[0]) as never)
+    const twice = answers(busy, busy, { code: 0, stdout: '', stderr: '' })
+    await respawn('%1', '/', ['true'], twice)
+    expect(twice).toHaveBeenCalledTimes(3)
+    // An agent beside another, too.
+    const beside = answers(busy, { code: 0, stdout: '%2\n', stderr: '' })
+    expect(await splitCommand('w1', '/', ['true'], beside)).toBe('%2')
+    const fresh = answers(busy, { code: 0, stdout: '%3\n', stderr: '' })
+    expect(await newSession('w2', '/', ['true'], fresh)).toBe('%3')
+    // Three times at most; and anything else is not asked again.
+    const never = answers(busy)
+    await expect(respawn('%1', '/', ['true'], never)).rejects.toThrow('Device not configured')
+    expect(never).toHaveBeenCalledTimes(3)
+    const gone = answers({ code: 1, stdout: '', stderr: "can't find pane: %1" })
+    await expect(respawn('%1', '/', ['true'], gone)).rejects.toThrow("can't find pane")
+    expect(gone).toHaveBeenCalledTimes(1)
+  })
+
   it('without its own socket a tmux call throws and starts nothing', async () => {
     // W1209: a late call from a timed-out test must never reach the person's default tmux server.
     const tmux = await import('./tmux')
@@ -115,7 +137,8 @@ describe('tmux', () => {
     const tmux = await import('./tmux')
     const pane = await tmux.newSession('roro', tmp(), ['cat'])
     // `script` gives the client the tty it needs; the sleep keeps its stdin open while the test runs.
-    const watcher = spawn('sh', ['-c', `sleep 30 | script -q /dev/null tmux -L ${sock} attach -r -t =atril-roro`], { stdio: 'ignore', detached: true, env: { ...process.env, TERM: 'xterm-256color' } })
+    const attach = `tmux -L ${sock} attach -r -t =atril-roro`
+    const watcher = spawn('sh', ['-c', `sleep 30 | script -q ${process.platform === 'darwin' ? `/dev/null ${attach}` : `-c '${attach}' /dev/null`}`], { stdio: 'ignore', detached: true, env: { ...process.env, TERM: 'xterm-256color' } })
     try {
       const clients = (): string => tmuxOut(sock, 'list-clients', '-F', '#{client_readonly}').trim()
       await until(clients, (v) => v === '1')
@@ -274,3 +297,19 @@ describe('tmux', () => {
     }
   })
 })
+    it('a server that does not answer does not hang the cleanup', async () => {
+      // It takes the call and says nothing, as one that went round in circles did for half an hour.
+      const sock = tmuxSock()
+      const dir = join(process.env['TMUX_TMPDIR'] ?? '/tmp', `tmux-${process.getuid!()}`)
+      mkdirSync(dir, { recursive: true, mode: 0o700 })
+      const stuck = spawn(process.execPath, ['-e', `require('net').createServer(() => {}).listen(process.argv[2], () => console.log('up'))`, `tmux -L ${sock} `, join(dir, sock)])
+      try {
+        await once(stuck.stdout, 'data')
+        const gone = once(stuck, 'exit')
+        killTmux(sock)
+        expect((await gone)[1]).toBe('SIGKILL')
+      } finally {
+        stuck.kill('SIGKILL')
+      }
+    }, 15_000)
+

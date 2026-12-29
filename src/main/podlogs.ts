@@ -34,7 +34,9 @@ function jsonOf(text: string): Record<string, unknown> {
 }
 
 /** Half an emoji is not one. */
-const cut = (text: string): string => text.slice(0, LONGEST).replace(/[\uD800-\uDBFF]$/, '')
+function cut(text: string): string {
+  return text.slice(0, LONGEST).replace(/[\uD800-\uDBFF]$/, '')
+}
 
 /** P84, P85: whether a line is an error and what it says, read before it is cut. */
 export function readingOf(whole: string): { bad: boolean; says: string } {
@@ -49,8 +51,8 @@ export function readingOf(whole: string): { bad: boolean; says: string } {
 }
 
 /** P85: what does not change from one time to another. */
-export const shapeOf = (text: string, pod: string): string =>
-  text
+export function shapeOf(text: string, pod: string): string {
+  return text
     .replaceAll(pod, '#')
     .replace(/\b\d{4}-\d\d-\d\d[T ][\d:.,]+(?:Z|[+-]\d\d:?\d\d)?/g, '#')
     .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, '#')
@@ -58,6 +60,7 @@ export const shapeOf = (text: string, pod: string): string =>
     .replace(/\b(?=\w*\d)(?:[0-9a-f]{8,}|\w{20,})\b/gi, '#')
     .replace(/\b(?=[a-f:]*\d)[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}/gi, '#')
     .replace(/\d+(?:[.:]\d+)*/g, '#')
+}
 
 interface Said extends PodLine {
   key: string
@@ -67,10 +70,10 @@ interface Said extends PodLine {
   says: string
 }
 
-/** Kubernetes leaves out the zeros at the end of the decimals, and each node says its own time zone. */
+/** Each node says its own time zone. Kubernetes leaves out the zeros at the end of the decimals, which are compared as text. */
 function keyOf(at: string): string {
-  const [, whole, decimals = '', zone] = /^([^.Z+]+?)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)$/.exec(at) ?? []
-  return `${Date.parse(`${whole}${zone}`)}.${decimals.padEnd(9, '0')}`
+  const [, whole, decimals = '', zone] = /([^.Z+]+?)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)/.exec(at) ?? []
+  return `${Date.parse(`${whole}${zone}`)}.${decimals}`
 }
 
 /** What one `kubectl logs` gave; a container that fails is a line of its own, with no name before it. */
@@ -78,8 +81,8 @@ function parse({ code, stdout, stderr }: RunResult, before: boolean): { said: Sa
   const by = new Map<string, Said[]>()
   const bad = code === 0 ? [] : [stderr.trim() || `kubectl: ${code}`]
   for (const line of stdout.split('\n')) {
-    const [, pod, container, at, text] = /^\[pod\/([^/\]]+)\/([^\]]*)\] (?:(\d{4}-\d\d-\d\dT\S+) ?)?(.*)$/.exec(line) ?? []
-    if (pod === undefined || at === undefined) {
+    const [, pod, container, at, text] = /^\[pod\/([^/\]]+)\/([^\]]*)\] (?:(\d{4}-\d\d-\d\dT\S+) ?)?([^]*)/.exec(line) ?? []
+    if (at === undefined) {
       // With no date it is not of the pod: it is why there is nothing of it.
       if (text || line.startsWith('error: ')) bad.push(text || line)
       continue
@@ -87,8 +90,9 @@ function parse({ code, stdout, stderr }: RunResult, before: boolean): { said: Sa
     const who = `${pod} ${container} ${before}`
     const mine = by.get(who) ?? []
     by.set(who, mine)
-    const whole = stripVTControlCharacters(text!)
-    mine.push({ at, pod, text: cut(whole), key: keyOf(at), who, ...readingOf(whole) })
+    // Some end theirs as Windows does.
+    const whole = stripVTControlCharacters(text!).trimEnd()
+    mine.push({ at, pod: pod!, text: cut(whole), key: keyOf(at), who, ...readingOf(whole) })
   }
   const all = [...by.values()]
   return {
@@ -147,9 +151,10 @@ export async function podLogs(cluster: unknown, ns: unknown, of: unknown, minute
     await one()
     await Promise.all(Array.from({ length: AT_ONCE }, rest))
     const read = answers.filter((a) => !a.before && (a.wrong.length === 0 || a.said.length > 0)).length
-    const failed = answers.find((a) => a.wrong.length > 0)
-    if (read === 0 && failed && answers.every((a) => a.said.length === 0)) {
-      const why = wrong({ code: failed.code, stdout: '', stderr: failed.wrong[0]! })
+    // The first is of a pod as it is now, so with none read it says why.
+    const [first] = answers
+    if (first && read === 0 && answers.every((a) => a.said.length === 0)) {
+      const why = wrong({ code: first.code, stdout: '', stderr: first.wrong[0]! })
       // The rest is not of the cluster: it has just given its pods.
       return why.trouble === 'signed-out' ? why : { why }
     }
@@ -159,7 +164,7 @@ export async function podLogs(cluster: unknown, ns: unknown, of: unknown, minute
   if (got.why) return got.why
   const said = got.answers.flatMap((a) => a.said).sort((a, b) => a.key.localeCompare(b.key))
   const kept = said.slice(-ALL)
-  const lines = kept.filter((l) => l.text.trim() !== '').map(({ at, pod, text }) => ({ at, pod, text }))
+  const lines = kept.filter((l) => l.text !== '').map(({ at, pod, text }) => ({ at, pod, text }))
   const groups = groupsOf(kept)
   const wanted = typeof find === 'string' ? find.toLowerCase() : undefined
   return {

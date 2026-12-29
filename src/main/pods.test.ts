@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { clusters, podDetail, podOf, pods, servePods, troubleOf } from './pods'
+import { clusters, itemsIn, podDetail, podOf, pods, servePods, troubleOf } from './pods'
 import { createPodAhead } from './podahead'
 import { compareSides } from './podcompare'
 import { createPodChange } from './podchange'
@@ -103,9 +103,10 @@ it('a pod says what it belongs to', () => {
   const of = (name: string, owner?: { kind: string; name: string; controller?: boolean }, labels?: Record<string, string>) => podOf(item(name, {}, { ...(owner && { ownerReferences: [owner] }), ...(labels && { labels }) }), NOW).of
   const set = { kind: 'ReplicaSet', name: 'pay-api-7f9c', controller: true }
   expect(of('pay-api-7f9c-x2', set, { 'pod-template-hash': '7f9c' })).toBe('Deployment/pay-api')
+  expect(of('p', { ...set, kind: 'StatefulSet' }, { 'pod-template-hash': '7f9c' })).toBe('StatefulSet/pay-api-7f9c')
   expect([of('p', set), of('p', set, { 'pod-template-hash': '9c' })]).toEqual(['ReplicaSet/pay-api-7f9c', 'ReplicaSet/pay-api-7f9c'])
   const job = (name: string) => of('p', { kind: 'Job', name, controller: true })
-  expect([job('nightly-29384756'), job('nightly-2938475'), job('29384756'), job('nightly-x29384756')]).toEqual(['CronJob/nightly', 'Job/nightly-2938475', 'Job/29384756', 'Job/nightly-x29384756'])
+  expect([job('nightly-29384756'), job('nightly-2938475'), job('29384756'), job('nightly-x29384756'), job('nightly-29384756-x')]).toEqual(['CronJob/nightly', 'Job/nightly-2938475', 'Job/29384756', 'Job/nightly-x29384756', 'Job/nightly-29384756-x'])
   expect(of('db-0', { kind: 'StatefulSet', name: 'db-29384756', controller: true })).toBe('StatefulSet/db-29384756')
   expect([of('loose'), of('held', { kind: 'Node', name: 'n' })]).toEqual(['Pod/loose', 'Pod/held'])
   expect(podOf(item('x'), NOW).born).toBe(ago(90))
@@ -259,4 +260,10 @@ it('the window asks for the pods', async () => {
   expect(await call('detail', 'shop', ASK)).toEqual({ lines: ['hi'], events: [] })
   await call('install')
   expect(browse).toHaveBeenCalledWith('https://kubernetes.io/docs/tasks/tools/')
+})
+
+it('one that may open the browser is not asked again for its pods after a failure', async () => {
+  const run = kube({ 'config view': ok(JSON.stringify({ users: [{ user: { exec: { command: 'sign-me-in' } } }] })), 'get pods': no('Unauthorized') })
+  for (let i = 0; i < 2; i++) expect(await itemsIn('shop', 'pay', run)).toMatchObject({ trouble: 'signed-out' })
+  expect(run.mock.calls.filter(([, args]) => args[0] === 'get')).toHaveLength(1)
 })

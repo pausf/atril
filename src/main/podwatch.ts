@@ -39,23 +39,35 @@ interface Stored {
   why?: boolean
 }
 
-const file = (): string => join(atrilHome(), 'pods-watch.json')
-const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
-const bare = ({ cluster, ns, of }: PodThing): PodThing => ({ cluster, ns, of })
-const watches = (s: Stored, cluster: unknown): boolean => s.things.some((x) => x.cluster === cluster)
-const only = (list: string[]): string[] => [...new Set(list)]
+function file(): string {
+  return join(atrilHome(), 'pods-watch.json')
+}
+function same(a: PodThing, b: PodThing): boolean {
+  return a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
+}
+function bare({ cluster, ns, of }: PodThing): PodThing {
+  return { cluster, ns, of }
+}
+function watches(s: Stored, cluster: unknown): boolean {
+  return s.things.some((x) => x.cluster === cluster)
+}
+function only(list: string[]): string[] {
+  return [...new Set(list)]
+}
 
-const isThing = (v: unknown): v is Kept => ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown> | null)?.[k] === 'string')
+function isThing(v: unknown): v is Kept {
+  return ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown>)[k] === 'string')
+}
 
 /** Rejects when it cannot be read, so it is not written over; damaged, it is put aside. */
 async function read(): Promise<Stored> {
-  const raw = await readFile(file(), 'utf8').catch((e: NodeJS.ErrnoException) => {
+  const raw = await readFile(file()).then(String, (e: NodeJS.ErrnoException) => {
     if (e.code === 'ENOENT') return '{"things":[],"deaf":[]}'
     throw e
   })
   try {
-    const s = JSON.parse(raw) as Partial<Stored> | null
-    if (Array.isArray(s?.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf, ...(s.why === true && { why: true }) }
+    const s = JSON.parse(raw) as Partial<Stored>
+    if (Array.isArray(s.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf, ...(s.why === true && { why: true }) }
   } catch {
     // Put aside below.
   }
@@ -71,9 +83,11 @@ export function fallOf(of: string, pods: Pod[]): Pod | false | undefined {
   return said.find((p) => p.state === 'down') ?? (said.some((p) => p.state === 'well' || p.state === 'finished') ? false : undefined)
 }
 
-const shown = (s: Stored): PodWatch => ({ things: s.things.map(bare), why: s.why === true })
+function shown(s: Stored): PodWatch {
+  return { things: s.things.map(bare), why: s.why === true }
+}
 
-export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run }), usage = createPodUsage({ run, now }), ahead = createPodAhead({ run, now, seen: usage.seen })) {
+export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why: ReturnType<typeof createPodWhy>, usage: ReturnType<typeof createPodUsage>, ahead: ReturnType<typeof createPodAhead>) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
     (store ??= read().catch((e: unknown) => {
@@ -179,8 +193,9 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     for (const { of, id, news } of await ahead.look(cluster, ns, things.map((x) => ({ of: x.of, pods: items.get(x.of) ?? [], told: x.ahead ?? [] })))) {
       // Read again: it may have been unmarked meanwhile.
       const x = s.things.find((y) => same(y, { cluster, ns, of }))
-      const told = x?.ahead ?? []
-      if (!x || told.includes(id) === (news !== undefined)) continue
+      if (!x) continue
+      const told = x.ahead ?? []
+      if (told.includes(id) === (news !== undefined)) continue
       if (news) {
         // A fall already says it, and louder.
         if (x.down && /^(memory|disk)/.test(id)) continue
@@ -229,7 +244,7 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
         if (going) for (const x of deployments()) await judgeRollout(s, x, going.some((g) => g.state === 'stuck' && x.of === `Deployment/${g.name}`))
       }
       // All of it unmarked meanwhile.
-      if (!watches(s, cluster) || !(heard || trouble)) continue
+      if (!watches(s, cluster)) continue
       if (!trouble || heard) {
         failed.delete(cluster)
         if (!s.deaf.includes(cluster)) continue
@@ -272,7 +287,7 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
 export function startPodWatch(ipc: Pick<IpcMain, 'handle'>, deps: Deps): ReturnType<typeof createPodWatch> {
   const why = createPodWhy(deps)
   const usage = createPodUsage(deps)
-  const watch = createPodWatch(deps, why, usage)
+  const watch = createPodWatch(deps, why, usage, createPodAhead({ ...deps, seen: usage.seen }))
   ipc.handle('atril:pods:usage', (_e, cluster: unknown, ns: unknown, name: unknown) => usage.ask(cluster, ns, name))
   ipc.handle('atril:pods:rollouts', (_e, cluster: unknown) => rollouts(cluster, deps.run))
   ipc.handle('atril:pods:compare', (_e, from: unknown, to: unknown, pressed: unknown) => compareSides(from, to, pressed === true, deps.run))

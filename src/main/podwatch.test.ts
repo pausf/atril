@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PodThing } from '../preload/api'
-import { startPodWatch, type PodNews } from './podwatch'
+import { createPodWatch, startPodWatch, type PodNews } from './podwatch'
 import type { Runner, RunResult } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -48,6 +48,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   /** What the cluster says when it is asked what its pods use. */
   let measures = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   const measured: string[] = []
+  const tasked: string[] = []
   /** The tasks of the cluster. */
   let cronjobs = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   /** How each Deployment goes, by `cluster/ns/name`; a text is why they cannot be read. */
@@ -69,7 +70,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
       return { code: 0, stdout: JSON.stringify({ items }), stderr: '' }
     }
     if (args[1] === 'pods.metrics.k8s.io') return measured.push(line), measures()
-    if (args[1] === 'cronjobs') return cronjobs()
+    if (args[1] === 'cronjobs') return tasked.push(line), cronjobs()
     if (args[1] === 'ingresses') return { code: 1, stdout: '', stderr: 'forbidden' }
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
@@ -105,6 +106,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     deploys: deploys as Record<string, string>,
     followed,
     measured,
+    tasked,
     measures: (f: typeof measures) => void (measures = f),
     cronjobs: (f: typeof cronjobs) => void (cronjobs = f),
     told,
@@ -209,6 +211,7 @@ it('a damaged file is put aside and one that cannot be read is not written over'
     expect(aside.map((f) => readFileSync(join(home, f), 'utf8'))).toEqual([bad])
     rmSync(join(home, aside[0]!))
     expect(await s.watch(API)).toEqual([API])
+    expect(kept()).toEqual({ things: [API], deaf: [] })
     s.stop()
   }
   rmSync(at)
@@ -221,10 +224,12 @@ it('a damaged file is put aside and one that cannot be read is not written over'
 })
 
 it('what is of a cluster that is gone can be unmarked', async () => {
-  writeFileSync(join(home, 'pods-watch.json'), JSON.stringify({ things: [{ ...API, cluster: 'gone' }, API], deaf: ['gone'] }))
+  writeFileSync(join(home, 'pods-watch.json'), JSON.stringify({ things: [{ ...API, cluster: 'gone' }, API], deaf: ['gone', 'shop'] }))
   const s = set()
-  expect(await s.watch({ ...API, cluster: 'gone' }, false)).toEqual([API])
-  await vi.waitFor(() => expect([s.asked, kept()]).toEqual([[], { things: [API], deaf: [] }]))
+  // Marked again, it is as it was; and unmarking what is not there is nothing.
+  expect(await s.watch({ ...API, cluster: 'gone' })).toHaveLength(2)
+  for (let i = 0; i < 2; i++) expect(await s.watch({ ...API, cluster: 'gone' }, false)).toEqual([API])
+  await vi.waitFor(() => expect([s.asked, kept()]).toEqual([[], { things: [API], deaf: ['shop'] }]))
 })
 
 it('only the namespaces with something marked are asked', async () => {
@@ -272,6 +277,34 @@ it('a fall is told once until it is well again', async () => {
   expect(s.told).toEqual([fall, fall])
 })
 
+it('the same name somewhere else is another one', async () => {
+  const well = [one('Deployment/api', 'well')], bad = [one('Deployment/api', 'down')]
+  const s = set({ 'shop/pay': well, 'shop/buy': well, 'other/pay': well })
+  const [buy, other] = [{ ...API, ns: 'buy' }, { ...API, cluster: 'other' }]
+  for (const x of [API, buy, other]) await s.watch(x)
+  await s.rounds()
+  s.pods['shop/buy'] = bad
+  await s.rounds(3)
+  expect(s.told).toEqual([{ ...buy, reason: 'CrashLoopBackOff' }])
+  s.pods['shop/buy'] = well
+  s.pods['other/pay'] = bad
+  await s.rounds(3)
+  expect([s.told.slice(1), s.over]).toEqual([[{ ...other, reason: 'CrashLoopBackOff' }], [buy]])
+})
+
+it('each cluster is silent by itself', async () => {
+  const s = set({ 'shop/pay': 'Unauthorized', 'shop/buy': 'Unauthorized', 'other/pay': 'Unauthorized' })
+  for (const x of [API, WEB, { ...API, cluster: 'other' }]) await s.watch(x)
+  await s.rounds(9)
+  // One less in it is not a cluster less: it goes on counting.
+  await s.watch(WEB, false)
+  await s.rounds()
+  expect(s.told.map((x) => x.cluster)).toEqual(['shop', 'other'])
+  s.pods['shop/pay'] = []
+  await s.rounds()
+  expect([s.told.length, s.over, (kept() as { deaf: string[] }).deaf]).toEqual([2, [{ cluster: 'shop' }], ['other']])
+})
+
 it('what was down when marked is not told', async () => {
   const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
   await s.watch(API)
@@ -308,6 +341,7 @@ it('down well or as it was', async () => {
     return (kept() as { things: { down: boolean }[] }).things[0]!.down
   }
   expect(await after(one('Deployment/api', 'starting'))).toBe(false)
+  expect(await after(one('Deployment/api', 'well'), one('Deployment/z', 'down'))).toBe(false)
   expect(await after()).toBe(false)
   expect(await after(one('Deployment/api', 'well'), one('Deployment/api', 'down'))).toBe(true)
   expect(await after(one('Deployment/api', 'starting'))).toBe(true)
@@ -442,16 +476,19 @@ it('a fall is looked at once', async () => {
   await fall('shop/buy', WEB.of)
   expect([s.told.length, s.claude.length, s.explained.length]).toEqual([3, 2, 1])
   // Turned off while another is being asked, the one that waits does not go.
-  s.says(() => (void s.look(false), WHY))
+  s.says(() => WHY)
+  const letGo = s.holdClaude()
   s.pods['shop/pay'] = [one(API.of, 'well')]
   s.pods['shop/buy'] = [one(WEB.of, 'well')]
   await s.rounds()
   s.pods['shop/pay'] = [one(API.of, 'down')]
   s.pods['shop/buy'] = [one(WEB.of, 'down')]
   await s.rounds(2)
+  await s.look(false)
+  letGo()
+  await s.rounds()
   expect([s.told.length, s.claude.length, s.explained.length]).toEqual([5, 3, 2])
   // One that is well again before the answer comes keeps it as past.
-  s.says(() => WHY)
   await s.look()
   const go = s.holdClaude()
   const late = await fall('shop/pay', API.of)
@@ -464,6 +501,11 @@ it('a fall is looked at once', async () => {
   s.mute()
   await fall('shop/pay', API.of)
   expect([s.told.length, s.claude.length]).toEqual([7, 4])
+  // Asked by the person, the switch says nothing about it.
+  await s.look(false)
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', late)).toEqual(WHY)
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', '--all')).toMatchObject({ detail: 'argument' })
+  expect(await s.handlers['atril:pods:logs']!(null, 'shop', 'pay', 'Deployment/api', 60)).toMatchObject({ pods: 1, read: 1 })
 })
 
 it('what is watched is measured too', async () => {
@@ -494,6 +536,46 @@ it('what is watched is measured too', async () => {
   s.stop()
 })
 
+it('only what is watched in a namespace is looked ahead there', async () => {
+  const s = set()
+  for (const x of [{ ...API, of: 'CronJob/night' }, { ...API, ns: 'buy' }, { ...API, cluster: 'other' }]) await s.watch(x)
+  // The looking ahead goes apart from the rounds: by the third, the first is over in every namespace.
+  await s.rounds(3)
+  expect(s.tasked).toEqual(['get cronjobs --namespace=pay -o json --context=shop --request-timeout=15s'])
+})
+
+it('each thing ahead by its own id', async () => {
+  vi.setSystemTime(Date.parse('2026-12-26T10:00:30Z'))
+  const WEB_HERE = { ...API, of: 'StatefulSet/web' }
+  const run: Runner = async (_cmd, args) => ({ code: 0, stderr: '', stdout: args[0] === 'config' ? (args[1] === 'view' ? '{}' : 'shop\n') : JSON.stringify({ items: [one(WEB_HERE.of, 'down')] }) })
+  const cert = (host: string) => ({ of: WEB_HERE.of, id: `cert ${host}`, news: { ahead: `cert ${host}` as const, days: 3 } })
+  let signs: object[] = [
+    { ...cert('gone.example.com'), of: 'StatefulSet/gone' },
+    { of: WEB_HERE.of, id: 'memory', news: { ahead: 'memory', minutes: 5 } },
+    { of: WEB_HERE.of, id: 'disk data', news: { ahead: 'disk data', full: 95 } },
+    cert('memory.example.com'),
+    cert('disk.example.com')
+  ]
+  const told: PodNews[] = []
+  const over: object[] = []
+  const watch = createPodWatch(
+    { run, tell: async (n) => (told.push(n), []), explain: async () => undefined, over: async (o) => over.push(o), changed: () => undefined },
+    {} as never,
+    { measure: async () => undefined } as never,
+    { look: async () => signs } as never
+  )
+  await watch.set(WEB_HERE, true)
+  watch.start()
+  await vi.advanceTimersByTimeAsync(30_000)
+  // What is down says memory and disk already, and a host may be called like them.
+  await vi.waitFor(() => expect(told).toEqual([expect.objectContaining({ ahead: 'cert memory.example.com' }), expect.objectContaining({ ahead: 'cert disk.example.com' })]))
+  signs = [{ of: WEB_HERE.of, id: 'cert memory.example.com' }]
+  await vi.advanceTimersByTimeAsync(30_000)
+  await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...WEB_HERE, down: true, ahead: ['cert disk.example.com'] }], deaf: [] }))
+  expect(over).toEqual([{ ...WEB_HERE, ahead: 'cert memory.example.com' }])
+  watch.stop()
+})
+
 const STUCK = { ...API, stuck: 1 }
 const AT = 'shop/pay/api'
 
@@ -514,6 +596,15 @@ it('a deployment that gets stuck is told once', async () => {
   s.deploys['fails'] = 'Forbidden'
   await s.rounds(2)
   expect([s.told.length, s.over]).toEqual([1, []])
+  // And holds nothing of the rest of the round.
+  s.pods['shop/buy'] = [one('StatefulSet/web', 'well')]
+  await s.watch(WEB)
+  await s.rounds()
+  s.pods['shop/buy'] = [one('StatefulSet/web', 'down')]
+  await s.rounds()
+  expect(s.told.pop()).toMatchObject(WEB)
+  await s.watch(WEB, false)
+  expect(await s.handlers['atril:pods:rollouts']!(null, 'shop')).toEqual([])
   delete s.deploys['fails']
   s.deploys[AT] = 'going'
   await s.rounds(2)

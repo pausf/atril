@@ -19,10 +19,11 @@ function boot() {
     answers: {} as Record<string, unknown[] | object | RunResult>,
     seen: new Map<string, PodMeasure[]>(),
     ends: {} as Record<string, number | undefined>,
-    hosts: [] as string[]
+    hosts: [] as string[],
+    exec: undefined as object | undefined
   }
   const run = vi.fn<Runner>(async (_cmd, args) => {
-    if (args[0] === 'config') return ok({ users: [{ user: {} }] })
+    if (args[0] === 'config') return ok({ users: [{ user: { exec: s.exec } }] })
     const what = args[1] === '--raw' ? args[2]! : args[1]!
     s.asked.push(what)
     const got = s.answers[what] ?? []
@@ -61,10 +62,21 @@ it('memory that will not last', async () => {
   expect(left(line(60, (ago) => 800 - 2 * ago - (ago > 30 ? 5 * (ago - 30) : 0)))).toBe(100)
   // The averages go up and the line goes down.
   expect(left(line(60, (ago) => [720, 720, 710][Math.min(2, Math.floor(ago / 20))]! + 10 * (ago % 20)))).toBe(false)
+  // Just an hour ago is still of the hour, and just 5 minutes ago is still lately.
+  expect(left([[NOW - 60 * MIN, 0, 9000], ...line(58, (ago) => 800 - 2 * ago)])).toBe(false)
+  expect(left(line(61, (ago) => 800 - 2 * ago, 5))).toBe(105)
+  // Just half an hour before the last one is of its late pace.
+  expect(left(line(60, (ago) => (ago === 30 ? 760 : ago < 30 ? 800 - 2 * ago : 500 - 4 * (ago - 30))))).toBe(112)
+  // Each third has to be above the one before: not level with it, nor below.
+  const thirds = (a: number, b: number, c: (ago: number) => number) => left(line(60, (ago) => (ago > 40 ? a : ago > 20 ? b : c(ago))))
+  expect([thirds(700, 700, (ago) => 900 - 10 * ago), thirds(700, 800, (ago) => 850 - 5 * ago), thirds(800, 700, (ago) => 900 - 5 * ago), thirds(700, 900, (ago) => 850 - 5 * ago)]).toEqual([false, false, false, false])
+  // Above, and lately going down or level, though already at the limit.
+  expect(left(line(60, (ago) => (ago > 40 ? 600 : ago > 30 ? 500 : ago > 20 ? 900 : 790 + ago)))).toBe(false)
+  expect(memoryLeft(line(60, (ago) => (ago > 40 ? 800 : ago > 30 ? 900 : 1000)), 990, NOW)).toBe(false)
 
   const { s, look } = boot()
   const holds = (memory?: string) => ({ spec: { containers: [{ name: 'app', resources: { limits: { ...(memory && { memory }) } } }] } })
-  const mine = async (...pods: Item[]) => (await look(thing('Deployment/api', pods))).filter((x) => x.id === 'memory')
+  const mine = (...pods: Item[]) => look(thing('Deployment/api', pods))
   const up = (n = 2) => line(60, (ago) => 800 - n * ago).map(([at, c, m]) => [at + s.now - NOW, c, m] as PodMeasure)
   s.seen.set('a', up())
   s.seen.set('b', up(4))
@@ -72,6 +84,8 @@ it('memory that will not last', async () => {
   expect(await mine(pod('a', holds('1k')), pod('b', holds('1k')))).toEqual([{ of: 'Deployment/api', id: 'memory', news: { ahead: 'memory', minutes: 50 } }])
   expect(await mine(pod('b', holds()), pod('a', { spec: { initContainers: holds('1k').spec.containers } }))).toEqual([expect.objectContaining({ news: { ahead: 'memory', minutes: 100 } })])
   expect(await mine(pod('b', holds()), pod('b'))).toEqual([])
+  // Nor for a container that says nothing of what it may use.
+  expect(await mine(pod('b', { spec: { containers: [{ name: 'app' }] } }), pod('b', { spec: { containers: [{ name: 'app', resources: {} }] } }))).toEqual([])
   // Over when it has been out of it for 15 minutes in a row; unknown is not out of it.
   const flat = () => s.seen.set('a', line(60, () => 800).map(([at, c, m]) => [at + s.now - NOW, c, m]))
   flat()
@@ -91,6 +105,11 @@ it('memory that will not last', async () => {
   s.now += 5 * HOUR
   flat()
   expect(await mine(pod('a', holds('1k')))).toEqual([])
+  // Each one is calm since its own time.
+  s.now += 15 * MIN
+  flat()
+  s.seen.set('b', s.seen.get('a')!)
+  expect(await look(thing('Deployment/api', [pod('a', holds('1k'))]), thing('Deployment/web', [pod('b', holds('1k'))]))).toEqual([{ of: 'Deployment/api', id: 'memory' }])
 })
 
 it('a task that did not run', async () => {
@@ -99,7 +118,7 @@ it('a task that did not run', async () => {
   const night = async (...jobs: unknown[]) => {
     s.answers['cronjobs'] = jobs
     s.now += 5 * MIN
-    return (await look(thing('CronJob/night'))).filter((x) => x.id === 'late')
+    return look(thing('CronJob/night'))
   }
   const late = (due: string) => [{ of: 'CronJob/night', id: 'late', news: { ahead: 'late', due } }]
   const well = [{ of: 'CronJob/night', id: 'late' }]
@@ -142,6 +161,37 @@ it('a task that did not run', async () => {
   expect(s.asked.filter((a) => a === 'cronjobs')).toHaveLength(2)
 })
 
+it('each task by itself, among other things', async () => {
+  const { s, look } = boot()
+  const job = (name: string, spec: object = {}) => ({ metadata: { name, creationTimestamp: iso(NOW - 30 * 24 * HOUR) }, spec: { schedule: '0 3 * * *', ...spec } })
+  s.answers['cronjobs'] = [job('night', { suspend: true }), job('day')]
+  const day = { of: 'CronJob/day', id: 'late', news: { ahead: 'late', due: '2026-12-27T03:00:00.000Z' } }
+  expect(await look(thing('Deployment/api'), thing('CronJob/night'))).toEqual([{ of: 'CronJob/night', id: 'late' }])
+  // One newly watched is not kept waiting, and what another one was suspended does not count for it.
+  expect(await look(thing('CronJob/night'), thing('CronJob/day'))).toEqual([{ of: 'CronJob/night', id: 'late' }, day])
+})
+
+it('a session that has ended is not a machine that may not be asked', async () => {
+  const { s, look } = boot()
+  const db = thing('StatefulSet/db', [disk('db-0', 'n1', 'data')])
+  s.answers[at('n1')] = no('Unauthorized')
+  expect(await look(db)).toEqual([])
+  s.now += 10 * MIN
+  s.answers[at('n1')] = { pods: [stats('db-0', { data: 950 })] }
+  expect(await look(db)).toEqual([expect.objectContaining({ id: 'disk data' })])
+})
+
+it('after a sign in that may open the browser has failed, nothing more is asked', async () => {
+  const { s, look } = boot()
+  s.exec = { command: 'sign-me-in' }
+  s.answers['cronjobs'] = no('Unauthorized')
+  const things = [thing('CronJob/night'), thing('StatefulSet/db', [disk('db-0', 'n1', 'data')])]
+  expect(await look(...things)).toEqual([])
+  s.now += 10 * MIN
+  expect(await look(...things)).toEqual([])
+  expect(s.asked).toEqual(['cronjobs'])
+})
+
 const DAY = 24 * HOUR
 const ingress = (service: string | undefined, ...hosts: string[]) => ({ spec: { tls: [{ hosts }, {}], rules: [{}, { http: { paths: [{ backend: service ? { service: { name: service } } : {} }] } }] } })
 const service = (name: string, selector?: Record<string, string>) => ({ metadata: { name }, spec: { ...(selector && { selector }) } })
@@ -151,11 +201,11 @@ it('a certificate that ends', async () => {
   const api = pod('api-1', { labels: { app: 'api', tier: 'web' } })
   const web = pod('web-1', { labels: { app: 'web' } })
   const certs = async (...things: Watched[]) => ((s.now += 6 * HOUR), (await look(...things)).filter((x) => x.id.startsWith('cert')))
-  s.answers['services'] = [service('api', { app: 'api', tier: 'web' }), service('web', { app: 'web' }), service('bare'), service('half', { app: 'api', tier: 'x' })]
+  s.answers['services'] = [service('api', { app: 'api', tier: 'web' }), service('web', { app: 'web' }), service('bare'), service('half', { app: 'api', tier: 'x' }), { metadata: { name: 'headless' } }]
   s.answers['ingresses'] = [ingress('api', 'a.example.com', '*.example.com'), ingress('web', 'w.example.com', 'dead.example.com'), ingress('bare', 'bare.example.com'), ingress('half', 'half.example.com'), ingress(undefined, 'none.example.com'), { spec: { rules: [] } }, {}]
   const T = NOW + 6 * HOUR
   s.ends = { 'a.example.com': T + 14 * DAY - 1, 'w.example.com': T + 14 * DAY }
-  const both = [thing('Deployment/api', [api], ['cert old.example.com', 'late']), thing('Deployment/web', [web], ['cert dead.example.com'])]
+  const both = [thing('Deployment/api', [pod('api-0'), api], ['cert old.example.com', 'late']), thing('Deployment/web', [web], ['cert dead.example.com'])]
   expect(await certs(...both)).toEqual([
     { of: 'Deployment/api', id: 'cert a.example.com', news: { ahead: 'cert a.example.com', days: 13 } },
     { of: 'Deployment/api', id: 'cert old.example.com' },
@@ -183,6 +233,8 @@ it('a certificate that ends', async () => {
   expect(times()).toBe(before)
   await look(thing('Deployment/api'), thing('Deployment/new'))
   expect(times()).toBe(before + 1)
+  await look(thing('Deployment/api'), thing('Deployment/newer'))
+  expect(times()).toBe(before + 2)
   // With no secure address, or if one of the two cannot be read, nothing is said.
   s.asked = []
   s.answers['ingresses'] = [{ spec: {} }]
@@ -228,12 +280,19 @@ it('a disk almost full', async () => {
   s.asked = []
   await disks(thing('Deployment/api', [disk('a', 'n1', 'x'), disk('b', 'n1', 'y'), disk('c', 'n3'), disk('d', '../secrets', 'z'), disk('e', undefined, 'z')]))
   expect(s.asked.filter((a) => a.startsWith('/'))).toEqual([at('n1')])
-  // Every 10 minutes at most.
+  // Every 10 minutes at most; one newly watched is not kept waiting.
+  const machines = () => s.asked.filter((a) => a.startsWith('/')).length
+  s.now += 10 * MIN
+  await look(db())
+  const heard = machines()
   s.now += 10 * MIN - 1
   await look(db())
-  const heard = s.asked.length
+  expect(machines()).toBe(heard)
+  s.now += 1
   await look(db())
-  expect(s.asked).toHaveLength(heard)
+  expect(machines()).toBe(heard + 2)
+  await look(db(), thing('Deployment/new'))
+  expect(machines()).toBe(heard + 4)
   // Barred once, never again; another cluster may let it.
   s.answers[at('n1')] = no('nodes "n1" is forbidden')
   s.asked = []
