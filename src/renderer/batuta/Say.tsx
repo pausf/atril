@@ -253,7 +253,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
             onKeyDown={(e) => e.key === 'Escape' && setChoosing(false)}
           >
             <button type="button" className="bt-project" aria-haspopup="menu" aria-expanded={choosing} onClick={() => setChoosing((c) => !c)}>
-              {all ? t('All the projects') : `@${project?.id ?? ''}`}
+              {project ? `@${project.id}` : t('All the projects')}
             </button>
             {choosing && (
               <div className="bt-menu" role="menu">

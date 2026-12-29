@@ -522,6 +522,8 @@ it('of two that missed, each is handled on its own', async () => {
   expect(failed()).toEqual(['Login: no', 'Dates · Prices: endedDáselo a PricesLogin: no'])
   fireEvent.click(screen.getAllByRole('button', { name: 'Descartar' })[0]!)
   expect(failed()).toEqual(['Dates · Prices: endedDáselo a PricesLogin: no'])
+  press('Descartar')
+  expect(failed()).toEqual([])
 })
 
 it('two left out are both named', async () => {
