@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`mutate-skips-data` (W1740–W1742): mutation skips data
+`pods-compare` (P96–P103): pods compare
 
 ## Next
 

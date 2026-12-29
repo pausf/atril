@@ -2078,6 +2078,29 @@ export interface PodCommits {
   commits: { title: string; url?: string }[]
   more: boolean
 }
+/** P98: what only the first of two versions has, and what only the second. */
+export interface PodLeft {
+  project: string
+  ahead: Omit<PodCommits, 'project'>
+  behind: Omit<PodCommits, 'project'>
+}
+/** P96: an environment: a cluster, or one of its namespaces. */
+export interface PodSide {
+  cluster: string
+  ns?: string
+}
+/** P96, P97: a Deployment in two environments; an empty namespace is a side that does not have it. */
+export interface PodVersions {
+  name: string
+  ns: [from: string, to: string]
+  same: boolean
+  /** Those that are not the same or, when all are, all of them. */
+  images: { name: string; from: string; to: string }[]
+  /** The two images to ask `left` for: only with one that is not the same, on both sides. */
+  ask?: [from: string, to: string]
+}
+/** P96: the namespaces of each side and whether it only sees one; or which side could not be read. */
+export type PodCompare = { spaces: [string[], string[]]; only: [boolean, boolean]; rows: PodVersions[] } | (PodsProblem & { side: 0 | 1 })
 /** P52, P53: the last deployment against the one before; null for what is not a Deployment. */
 export type PodChange =
   | {
@@ -2168,6 +2191,8 @@ export interface PodsApi {
   usage(cluster: string, ns: string, name: string): Promise<PodUsage>
   /** P75: none when they cannot be read. */
   rollouts(cluster: string): Promise<PodRollout[]>
+  compare(from: PodSide, to: PodSide): Promise<PodCompare>
+  left(from: string, to: string): Promise<PodLeft | 'nowhere'>
   /** P82: `of` as in `Pod`; `minutes`, 15, 60 or 360. */
   logs(cluster: string, ns: string, of: string, minutes: number): Promise<PodLogs | PodsProblem>
   /** P60: `said`, what Claude answered, if it did. */
@@ -2252,6 +2277,8 @@ export interface UiState {
   startWith?: { model: Model; effort: Effort }
   /** P13: the cluster chosen in «Pods»; missing reads as kubectl's current one. */
   podsCluster?: string
+  /** P103: the two environments last compared. */
+  podsCompare?: { from: PodSide; to: PodSide }
   /** DC2: the model that writes down what is said. */
   dictation?: DictationId
   /** W1550: the requests the person keeps, name to text; merges by name, an empty text deletes. */

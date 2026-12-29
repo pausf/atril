@@ -7,6 +7,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Changed } from './Changed'
+import { Compare, type Sides } from './Compare'
 import { Logs } from './Logs'
 import { Looker } from './Looker'
 import { Rollouts } from './Rollouts'
@@ -97,7 +98,7 @@ function Detail({ pod, got, changed, why, task, usage, search, hidden }: { pod: 
 }
 
 /** The pods of a cluster, only read (P1): what is down on top and already open, what is well folded. */
-export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { asked?: PodsAsked | undefined; /** P40: where why something fell comes. */ notices: Notice[]; /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void; /** P60. */ onTask: (repoId: string | undefined, text: string) => void }) {
+export function Pods({ asked, notices, kept, compared, onCompared, onCluster, onDown, onTask }: { asked?: PodsAsked | undefined; /** P40: where why something fell comes. */ notices: Notice[]; /** P13. */ kept?: string | undefined; /** P103. */ compared?: Sides | undefined; onCompared: (sides: Sides) => void; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void; /** P60. */ onTask: (repoId: string | undefined, text: string) => void }) {
   const t = useT()
   const [all, setAll] = useState<Clusters | null>(null)
   const [round, setRound] = useState(0)
@@ -118,6 +119,9 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   /** P86: the service whose lines are being searched. */
   const [searching, setSearching] = useState<PodThing | null>(null)
   const toSearch = useRef<HTMLButtonElement>(null)
+  /** P99. */
+  const [comparing, setComparing] = useState(false)
+  const toCompare = useRef<HTMLButtonElement>(null)
   const pick = (id: string): void => {
     setPicked(id)
     setSearching(null)
@@ -130,6 +134,7 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
   useEffect(() => {
     if (!asked) return
     setAbout(asked)
+    setComparing(false)
     pick('')
   }, [asked])
   useEffect(() => {
@@ -302,6 +307,18 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
       <Looker name={nameOf(p.of)} on={isOn(thing(p))} onTurn={() => turn(thing(p))} />
     </li>
   )
+  if (comparing) {
+    const leave = (): void => {
+      flushSync(() => setComparing(false))
+      toCompare.current!.focus()
+    }
+    return (
+      <section className="tasks-screen pods">
+        <ScreenHeader title={t('Compare environments')} lead={t('Atril only looks: it changes nothing in your cluster.')} />
+        <Compare names={names} cluster={cluster} kept={compared} onKept={onCompared} onBack={leave} />
+      </section>
+    )
+  }
   return (
     <section className="tasks-screen pods">
       <ScreenHeader title={t('Pods')} lead={t('Atril only looks: it changes nothing in your cluster.')}>
@@ -313,6 +330,11 @@ export function Pods({ asked, notices, kept, onCluster, onDown, onTask }: { aske
               {t('What a watched pod says when it goes down is sent to Claude, without what looks like a key.')}
             </span>
           </label>
+        )}
+        {names.length > 0 && (
+          <button ref={toCompare} type="button" className="btn" onClick={() => setComparing(true)}>
+            {t('Compare')}
+          </button>
         )}
         {names.length > 1 && (
           <select aria-label={t('Cluster')} value={cluster} onChange={(e) => choose(e.target.value)}>
