@@ -148,6 +148,10 @@ describe('the code of a work', () => {
     await user.click(press(/^README/))
     expect(await screen.findByText(/No he podido leer este fichero/)).toBeTruthy()
     expect(screen.queryByText(/no se puede ver aquí/)).toBeNull()
+    // Pressed as many times as it takes.
+    reads.mockRejectedValueOnce(new Error('still'))
+    await user.click(press('Volver a intentar'))
+    await screen.findByText('still')
     await user.click(press('Volver a intentar'))
     await screen.findByText('# Tienda')
 

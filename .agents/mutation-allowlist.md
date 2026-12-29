@@ -483,3 +483,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/flow/useFlow.ts | ArithmeticOperator | s.tick - 1 — the tick is only what an effect hangs from, and each answer still changes it from the one before; an equivalent mutant
 - src/main/flow/quiet.ts | BooleanLiteral | true — a new watcher's `ok` is only read after `ready`, and every way out of `arm` has set it by then (its `closed` is told apart by the tests); an equivalent mutant
 - src/main/jira/stack.ts | ArrowFunction | () => undefined — `isOrder` and `merge` are set once at load, where Stryker cannot switch them on: broken by hand, 12 and 14 tests of `src/main/jira` go red; `never` answers undefined for false and only its truth is read, an equivalent mutant
+- src/main/run.ts | ArrowFunction | () => undefined — `reading` is set once at load, where Stryker cannot switch it on; broken by hand, 22 tests of `src/main/reads.test.ts` go red

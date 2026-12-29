@@ -247,7 +247,11 @@ describe('boxes timeline', () => {
     await user.click(within(row).getByRole('button', { name: 'Volver a intentar' }))
     expect(pre()).toBe('Cargando…')
     expect(held).toHaveLength(7)
-    await act(async () => held[6]!.ok('+again'))
+    // As many times as it takes.
+    await act(async () => held[6]!.fail(new Error('git')))
+    await user.click(within(row).getByRole('button', { name: 'Volver a intentar' }))
+    expect(held).toHaveLength(8)
+    await act(async () => held[7]!.ok('+again'))
     expect(pre()).toBe('+again')
   })
 
