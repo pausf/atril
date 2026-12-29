@@ -428,7 +428,7 @@ function Shell() {
     if (list?.some((w) => w.id === returnTo)) setSelected(returnTo)
   }
   // N2: ⌘↩ only where the list is on screen or one click away; in focus, only for a waiting agent (W79).
-  const nextEnabled = focused ? waiting.length > 0 : (screen === 'work' || screen === 'tasks') && next.length > 0
+  const nextEnabled = focused ? waiting.length > 0 : (screen === 'work' || screen === 'tasks' || screen === 'batuta') && next.length > 0
   useEffect(() => window.atril.menu.setNext(nextEnabled), [nextEnabled])
 
   /** W1668: the message chosen in the palette, until its work takes it. */
@@ -438,6 +438,11 @@ function Shell() {
     setSelected(id)
     setAll(false)
     setScreen('work')
+  }
+  /** W1804: what was pressed goes away with Batuta, so the focus goes to the box, or to Work itself where nobody listens. */
+  const openFromBatuta = (id: string): void => {
+    flushSync(() => openWorkspace(id))
+    ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]'))?.focus()
   }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
@@ -542,7 +547,8 @@ function Shell() {
     if (a.kind === 'select') {
       // W562: the digits count the rows of «Work in progress», where a merged work is not.
       const ws = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)[a.index]
-      if (ws) pick(ws.id)
+      if (ws && screen === 'batuta') openWorkspace(ws.id)
+      else if (ws) pick(ws.id)
       return
     }
     // W54: ⌘K does nothing while any dialog, the palette included, is open.
@@ -591,6 +597,8 @@ function Shell() {
   }
 
   const showProject = (id: string): void => {
+    // Batuta has no list of projects: a new one is seen in Work's.
+    if (screen === 'batuta') flushSync(() => setScreen('work'))
     showSide()
     flushSync(() => setFolded(`project:${id}`, false))
     document.getElementById(headingId(id))?.focus()
@@ -806,7 +814,7 @@ function Shell() {
             </div>
           </div>
           {screen === 'batuta' && (
-            <Batuta projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openWorkspace} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} />
+            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} />
           )}
           {screen === 'tasks' && (
             <Inbox

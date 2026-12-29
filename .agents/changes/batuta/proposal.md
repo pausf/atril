@@ -72,7 +72,7 @@ Out: any change to another section; a new reading of the disk or a new IPC chann
   Proof: src/renderer/batuta/batuta.test.tsx atril opens on it
 - **W1803** Batuta shall show one column for each project with a work not merged, in the sidebar's order (W1452), headed by the project's name, and in it its works in order; the sidebar shall not be beside it. Columns shall share the width and never be narrower than 220 px: past that they scroll sideways inside the section. Ceiling: the test reads the width in `styles.css`; the photos at 900 px show the scroll.
   Proof: src/renderer/batuta/batuta.test.tsx every project with work in progress has its column
-- **W1804** Each work shall show its name, its Jira key when it has one, its state (`StateLabel`), its Libretto step with the bar of six and «{closed}/{total}» while building, and its latest activity with how long ago; pressing its name shall open it in Work as its row in the sidebar does.
+- **W1804** Each work shall show its name, its Jira key when it has one, its state (`StateLabel`), its Libretto step with the bar of six and «{closed}/{total}» while building, and its latest activity with how long ago; pressing its name shall open it in Work as its row in the sidebar does, with the focus in the box to write to it, or on «Work» in the rail where there is none.
   Proof: src/renderer/batuta/batuta.test.tsx a work says what it is doing and opens
 - **W1805** While a work needs the person, its card shall hold `AgentCard` as «Todos» has it (W82, W644) in place of the latest activity, with `data-kind` on its root and, first, an icon and words: `question` «Question», `permission` «Permission», `failed` «It has stopped» for an end of turn that has a `why`, else `done` «Finished». Each kind shall have its tint. Answering shall not leave Batuta. Under it, «See its conversation» («Ver su conversación») shall open the work as its name does: a question of several answers, or with no options, is answered there. No other card shall say its kind.
   Proof: src/renderer/batuta/batuta.test.tsx a question is answered without leaving
@@ -84,6 +84,10 @@ Out: any change to another section; a new reading of the disk or a new IPC chann
   Proof: src/renderer/batuta/batuta.test.tsx a work with nobody in it is told apart
 - **W1808** With no work in progress, Batuta shall say «Nothing in progress» («Nada en marcha») with «New task» and «Open project», which do what the sidebar's do.
   Proof: src/renderer/batuta/batuta.test.tsx with nothing in progress it says how to begin
+- **W1809** On Batuta, ⌘1–9 shall open in Work the n-th work not merged, and ⌘↩ shall go to what comes next (N2) as it does in Work. A project opened from it (W1808) shall be seen in Work, with the focus on its name in the sidebar. Until the works have been read once it shall say nothing.
+  Proof: src/renderer/batuta/batuta.test.tsx the shortcuts work from it
+  Proof: src/renderer/batuta/batuta.test.tsx a project opened from batuta is seen in work
+  Proof: src/renderer/batuta/batuta.test.tsx nothing is said until the works are read
 - **W1483** (amended) While the window is at least 1240 px wide, a screen other than Trabajo and Batuta (W1803) is open and the sidebar is not hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the hidden case is W1573's.
   Proof: src/renderer/look.test.ts the projects stay beside every screen when there is room
 - **W1573** (amended) The window's top bar shall hold, before «Atril», a button «Sidebar» with `aria-expanded` saying whether the sidebar is on screen. When the person presses it, or chooses Trabajo → «Show or hide the sidebar» (⌘B), the window shall hide the sidebar on every screen, give its room to what is beside it, and keep that choice across screens and restarts; pressing again shall bring it back. When it hides holding the focus, the button shall take it. While focus mode is on (W77), on a screen other than Trabajo below 1240 px (W1484), on Batuta (W1803), with the tutorial open or with a list of works that cannot be read (W148), the button shall be disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as the class and its CSS rules, and by eye in the app.
@@ -128,6 +132,6 @@ Tests with the mock API, then the real app with doubles: five projects, light an
 
 ## Checklist
 
-- [ ] the design is chosen in Settings and by MCP, and the section is in the rail, the palette and the start only then · Closes: W1800, W1801, W1802, W1808
+- [ ] the design is chosen in Settings and by MCP, and the section is in the rail, the palette and the start only then · Closes: W1800, W1801, W1802, W1808, W1809
 - [ ] the columns with their works, steps and questions · waits on box 1 · Closes: W1803, W1804, W1805, W1807
 - [ ] the subagents under their work · waits on box 2 · Closes: W1806

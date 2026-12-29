@@ -14,6 +14,8 @@ import { useSubagents } from '../subagents'
 import { useT } from '../ui'
 
 interface Props {
+  /** False until the works have been read once. */
+  listed: boolean
   projects: Project[]
   states: Record<string, AgentState>
   onOpen: (id: string) => void
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ projects, states, onOpen, onNewTask, onOpenProject }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject }: Props) {
   const t = useT()
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
@@ -32,7 +34,7 @@ export function Batuta({ projects, states, onOpen, onNewTask, onOpenProject }: P
   return (
     <section className="col center batuta" aria-label={t('Batuta')}>
       <h1 className="sr-only">{t('Batuta')}</h1>
-      {shown.length === 0 ? (
+      {!listed ? null : shown.length === 0 ? (
         <div className="bt-none">
           <p>{t('Nothing in progress')}</p>
           <button type="button" className="btn p" onClick={onNewTask}>

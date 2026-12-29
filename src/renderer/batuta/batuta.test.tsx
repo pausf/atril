@@ -125,6 +125,7 @@ it('a work says what it is doing and opens', async () => {
   await user.click(name)
   expect(current()).toBe('Trabajo')
   expect(await screen.findByRole('heading', { level: 1, name: /Prices/ })).toBeTruthy()
+  expect(document.activeElement!.id).toBe('composer-a')
 })
 
 it('a question is answered without leaving', async () => {
@@ -214,4 +215,43 @@ it('with nothing in progress it says how to begin', async () => {
   await user.keyboard('{Escape}')
   await user.click(within(s).getByRole('button', { name: 'Abrir proyecto' }))
   expect(await screen.findByRole('dialog', { name: /proyecto/ })).toBeTruthy()
+})
+
+it('a project opened from batuta is seen in work', async () => {
+  const { user } = open()
+  const s = await section()
+  const fresh = { ...repos[0]!, id: 'fresh', path: '/r/fresh' }
+  vi.mocked(window.atril.open.places).mockResolvedValue({ near: [{ name: 'fresh', path: '/r/fresh' }], folder: '/r' })
+  await user.click(await within(s).findByRole('button', { name: 'Abrir proyecto' }))
+  Object.assign(window.atril.repos, { addPath: async () => ({ repo: fresh, path: fresh.path }), list: async () => [...repos, fresh] })
+  await user.click(await screen.findByRole('button', { name: /^fresh/ }))
+  await waitFor(() => expect(document.activeElement!.id).toBe('project-fresh'))
+  expect(current()).toBe('Trabajo')
+})
+
+it('nothing is said until the works are read', async () => {
+  const read: (() => void)[] = []
+  mockApi({ repos }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
+  const list = window.atril.workspaces.list
+  window.atril.workspaces.list = async () => (await new Promise<void>((yes) => read.push(yes)), list())
+  render(<App />)
+  const s = await section()
+  expect([s.querySelector('p'), within(s).queryAllByRole('button')]).toEqual([null, []])
+  await act(async () => read.forEach((go) => go()))
+  expect(s.querySelector('p')!.textContent).toBe('Nada en marcha')
+})
+
+it('the shortcuts work from it', async () => {
+  const { user, api } = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')], states: { a: 'working', b: 'needs-you' }, waits: { b: mail }, nextup: [{ kind: 'agent', id: 'b' }] } as Options)
+  await card('Rates')
+  // ⌘B has nothing to hide here.
+  act(() => api.menu({ kind: 'sidebar' }))
+  act(() => api.menu({ kind: 'select', index: 1 }))
+  expect(document.querySelector('.col.left')).not.toBeNull()
+  expect([current(), (await screen.findByRole('heading', { level: 1, name: /Rates/ })).tagName]).toEqual(['Trabajo', 'H1'])
+  await user.click(screen.getByRole('button', { name: 'Batuta' }))
+  await card('Rates')
+  expect(window.atril.menu.setNext).toHaveBeenLastCalledWith(true)
+  act(() => api.menu({ kind: 'next' }))
+  expect(current()).toBe('Trabajo')
 })

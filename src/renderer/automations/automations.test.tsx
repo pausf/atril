@@ -505,9 +505,13 @@ it('each screen can be opened by its name', async () => {
     mockApi({ repos: [repo('shop')] }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
     window.atril.snapshotView = async () => name
     render(<App />)
-    await waitFor(() => expect(document.querySelectorAll('.rail [aria-current="page"]')).toHaveLength(1))
-    const buttons = [...document.querySelectorAll('.rail button')]
-    await waitFor(() => expect(buttons.findIndex((b) => b.getAttribute('aria-current'))).toBe(SCREENS.indexOf(name)))
+    // The rail is drawn before the choice is read, without Batuta: it is looked at anew each time.
+    const buttons = await waitFor(() => {
+      const all = [...document.querySelectorAll('.rail button')]
+      expect(all.findIndex((b) => b.getAttribute('aria-current'))).toBe(SCREENS.indexOf(name))
+      expect(all.length).toBeGreaterThanOrEqual(SCREENS.length)
+      return all
+    })
     expect(buttons.map((b) => b.querySelector('svg')!.innerHTML.length > 10)).toEqual(SCREENS.map(() => true))
     await act(async () => undefined)
     cleanup()
