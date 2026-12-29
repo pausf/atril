@@ -15,11 +15,11 @@ import { MacContext, whyNot } from './mac'
 import { useDraft, useGoing } from './screen'
 
 /** PH16, PH17: what a work waits for, answered where it is read. */
-export const Answer = ({ id, wait, until }: { id: string; wait: AgentWait; until?: string | undefined }) => (
+export const Answer = ({ id, wait }: { id: string; wait: AgentWait }) => (
   <>
     <Changed id={id} waits />
     {/* Another wait starts afresh: nothing picked for the one before counts for it. */}
-    <Waiting key={JSON.stringify({ ...wait, idle: 0 })} id={id} wait={wait} until={until} />
+    <Waiting key={JSON.stringify({ ...wait, idle: 0 })} id={id} wait={wait} />
   </>
 )
 
@@ -72,7 +72,7 @@ function Giving<C>({ name, send, changed, children }: { name: string; send: (cho
   )
 }
 
-function Waiting({ id, wait, until }: { id: string; wait: AgentWait; until: string | undefined }) {
+function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
   const t = useT()
   const { ask, setChanged } = useContext(MacContext)
   const question = wait.questions[wait.next]
@@ -85,7 +85,7 @@ function Waiting({ id, wait, until }: { id: string; wait: AgentWait; until: stri
         ) : wait.kind === 'permission' ? (
           <WorkPermission wait={wait} busy={busy} onGive={give} />
         ) : (
-          <TurnEnd wait={wait} until={until} busy={busy} onGive={give} />
+          <TurnEnd wait={wait} busy={busy} onGive={give} />
         )
       }
     </Giving>
@@ -279,17 +279,16 @@ function Permission({ head, summary, sure, busy, onGive }: Piece & { head: strin
   )
 }
 
-function TurnEnd({ wait, until, busy, onGive }: Piece & { wait: AgentWait; until: string | undefined }) {
+function TurnEnd({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
   const t = useT()
   const locale = useLocale()
-  // PH68: until the plan refills there is nothing to go on with.
   return (
     <>
       <p className="ph-asks">{turnWords(t, wait)}</p>
       {wait.why === 'login' ? (
         <p>{t('It cannot go on until you do: sign in from Atril, on your Mac.')}</p>
-      ) : until && refills({ until }) ? (
-        <p>{refillWords(t, locale, until)}</p>
+      ) : refills(wait) ? (
+        <p>{refillWords(t, locale, wait.until!)}</p>
       ) : (
         <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
           {t('Go on')}

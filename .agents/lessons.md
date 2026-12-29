@@ -3609,6 +3609,17 @@ Class: should-fix · rare · self-heals
 
 State moved up to outlive a screen also outlives what used to end it: list what ended it before (an unmount, a new key) and end it on purpose.
 Check: src/renderer/context.test.ts «a refusal goes once the work started again or was compacted»
+
+## 2026-12-29 · loose-ends · 6→7
+Class: blocks · always · sticks
+«Go on» did not come back when the plan refilled: the timer first ran with no time (NaN goes off at once) and set the flag, so setting it again drew nothing. The proof passed only after other tests of its file.
+A state that only serves to draw again must change every time.
+Check: src/renderer/components/agentcard.test.tsx «a limit offers to go on only once the plan refills»
+
+## 2026-12-29 · loose-ends · 6→7
+Class: nit · rare · sticks
+Earlier messages pressed from under 80 px of the end sent the view to the end: the distance was rounded to zero for another purpose.
+Check: src/renderer/phone/phone.test.tsx «what is seen of a conversation is what it says»
 ## 2026-12-29 · attacca-default · 6→7
 Class: blocker · sometimes · sticks
 

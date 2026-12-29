@@ -1189,6 +1189,8 @@ export interface AgentWait {
   since?: number
   /** W293: why a turn end shows: the same stop again, or the keep-going cap with the box it is on. */
   why?: 'loop' | 'cap' | 'stuck' | ClaudeFailure
+  /** W1781: of a `limit`, when the plan refills. */
+  until?: string
   box?: string
   /** W293: the agent's own last sentence. */
   said?: string

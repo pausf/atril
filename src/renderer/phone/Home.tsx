@@ -185,7 +185,7 @@ function Asker({ waiter: { work, bot }, note, onOpen, onBot }: { waiter: Waiter;
           </button>
           <small>{note || ago(t, since(work), Date.now())}</small>
         </h3>
-        {work.wait ? <Answer id={work.id} wait={work.wait} until={work.until} /> : <p>{work.line}</p>}
+        {work.wait ? <Answer id={work.id} wait={work.wait} /> : <p>{work.line}</p>}
       </>
     )
   const [wait] = bot.waits

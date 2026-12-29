@@ -976,6 +976,10 @@ A task started in Atril, through any door, runs Libretto's attacca unless the pe
 - On the Libretto screen I see how many lessons of the repo are still only words, and which ones.
 - With no CLI, or an old one, the panel is as before and says nothing.
 
+### Loose ends (loose-ends, 29 dic 2026)
+
+A notice leads where it says, a person reading keeps their place, and no button offers what cannot work yet.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2079,6 +2083,11 @@ In: one line above the list, a grey mark on each such lesson, `noCheck` in what 
 
 Out: a new screen or colour, filtering or ordering by it, running `--check`, counting open or old prose lessons, changing the Libretto CLI.
 
+### Loose ends (loose-ends, 29 dic 2026)
+
+In: `src/renderer/{inbox/ModePicker.tsx,App.tsx,mr/MrScreen.tsx,mr/useMrs.ts}`, `src/renderer/phone/{Talk,Answer}.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/chat/{Happened,Event}.tsx`, `src/main/stop.ts`, `src/preload/{api,i18n-es}.ts`.
+Out: the bots' conversation on the phone; going on by itself when the plan refills.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2971,6 +2980,10 @@ its ceiling of lines.
 
 - The CLI is the source of truth: the bundled `libretto` goes first in PATH (W1141).
 - No Claude call; reading only.
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+- No new call to Claude and no new dependency.
 
 ## Prior decisions
 
@@ -7236,6 +7249,24 @@ After the cold reading, all (assumed):
 - Q: one lesson only? → A: «The only lesson has no check yet» (assumed)
 - Q: and MCP? → A: `project_lessons` answers the same channel, so `noCheck` comes with it; its description says so (assumed)
 
+### Loose ends (loose-ends, 29 dic 2026)
+
+- The reset time is the transcript's (W1677), not the quota's: one rule for the chat, the phone and the card.
+
+#### Alternatives that lost
+
+- Keeping the click waiting on Notices: a second «loading» and «failed» to write.
+- Measuring a message to hold the place: more code than not touching the scroll.
+- The quota's `resetsAt`: another rule than the chat's, and which window ran out is not said by it.
+
+#### Decision log, answers as given (2026-12-29)
+- Q: Wait on Notices or go to the MR screen? → A: the MR screen: it already says it is loading and what each forge failed at, and opens the MR once listed (assumed).
+- Q: The MR is not there and a forge failed? → A: not «gone»: the screen's own problem says what failed (assumed).
+- Q: Where does the card learn when the plan refills? → A: from the same line of the conversation that the chat and the phone read (assumed).
+- Q: The phone's card outside the conversation offered it too → A: it takes the same rule (assumed).
+- Q: The grey line under «En cola» has no subject → A: the sentence said on its own gets one, «Lo que empieces sigue solo…», wherever it stands with no card; the «Automático» card keeps its words.
+- Q: `small-things` gave the phone its own `until` → A: one source, the wait's, that also serves the Mac; main computes it the same way at each reading, so PH9's comparison holds (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9771,7 +9802,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1685** While a wait has one of W1684's `why`, main shall give it before any other of W293, shall not read it as `working` for its subagents (W199), and Automático shall not answer it.
   Proof: src/main/status-answers.test.ts a turn that Claude failed is a wait, its subagents or not
   Proof: src/main/status-lifecycle.test.ts automatic does not insist when Claude fails
-- **W1686** The card of such a wait shall head with W1684's text in the person's language, with «Iniciar sesión» for `login`, which opens the Terminal, and says why when it does not open, and «Sigue» for the others; in a row of the sidebar it says it in one short line.
+- **W1686** The card of such a wait shall head with W1684's text in the person's language, with «Iniciar sesión» for `login`, which opens the Terminal, and says why when it does not open, and «Sigue» for the others, except as W1780 says; in a row of the sidebar it says it in one short line.
   Proof: src/renderer/components/agentcard.test.tsx a card says that Claude failed and what to do
 - **W1687** While the chat is in view, Atril shall not draw that card over the message box: the conversation says it (W1677).
   Proof: src/renderer/chat/events.test.tsx the chat alone says that Claude failed
@@ -9803,13 +9834,13 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 - **W1730** When a task is started without the mode saying `false`, Atril shall send `/libretto:libretto-attacca <key, name or trimmed text>`; only when it says `false` shall it send `/libretto:libretto-flow …`.
   Proof: src/main/agent.test.ts a task goes on alone unless the person said no
-- **W1733** Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that it goes on alone and asks before it pushes, opens a request or merges: the Automatic card's text «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line, a tooltip, or the tour's own sentence.
+- **W1733** Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that what is started goes on alone and asks before it pushes, opens a request or merges: «Lo que empieces sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line or a tooltip, or the tour's own sentence; the «Automático» card, whose title names it, keeps «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar».
   Proof: src/renderer/phone/more.test.tsx a task is asked for over what was on screen
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
   Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
   Proof: src/renderer/board/board.test.tsx each step does what it says
   Proof: src/renderer/tutorial.test.ts the tour says what a start does
-
+  Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
 ### Small faults (small-things, 29 dic 2026)
 
 - **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight. It shall be on the line under that box, over nothing that can be pressed.
@@ -9835,3 +9866,10 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/libretto.test.ts a lesson with no check carries a grey mark
 - **W1725** The MCP tool `project_lessons` shall say in its description that `noCheck` marks the lessons without a working check.
   Proof: src/main/mcp/tools.test.ts the lessons tool says what noCheck means
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+- **W1780** While a wait of a `limit` has a time the plan refills at that is yet to come, the card shall not offer «Sigue» and shall say when it can go on, as W1677 does; once that time passes it shall offer it, with no new reading.
+  Proof: src/renderer/components/agentcard.test.tsx a limit offers to go on only once the plan refills
+- **W1781** For a wait of a `limit`, main shall give as `until` the time of the last `limit` of the work's conversation, and none when it has no such time.
+  Proof: src/main/stop.test.ts a limit says when the plan refills

@@ -38,8 +38,10 @@ export function Talk({ work }: { work: PhoneWork }) {
   const [refused, setRefused] = useTold(`compact ${id}`)
   const clear = (): void => (setUndone(''), setRefused(''))
   const box = useRef<HTMLElement>(null)
-  /** How far from its end it is to be left: 0 follows it. */
+  /** How far from its end the person was at their last scroll: 0 follows it. */
   const fromEnd = useRef(0)
+  /** What comes next is put above what is seen: it is left as far from the end as it was. */
+  const above = useRef(false)
 
   const still = useStill(box)
   useFollowed<ChatPage>('page', [id, ''], useCallback((r) => void ('ok' in r && setPage((was) => joined(was, r.ok))), []))
@@ -55,12 +57,13 @@ export function Talk({ work }: { work: PhoneWork }) {
   const waits = halt && wait?.kind !== 'question' && wait?.kind !== 'permission' ? undefined : wait
   useLayoutEffect(() => {
     const el = box.current!
-    el.scrollTop = el.scrollHeight - el.clientHeight - fromEnd.current
+    // What is added under the person leaves the box where it is by itself.
+    if (fromEnd.current === 0 || above.current) el.scrollTop = el.scrollHeight - el.clientHeight - fromEnd.current
+    above.current = false
   }, [page, going.length, wait])
+  const left = (): number => box.current!.scrollHeight - box.current!.clientHeight - box.current!.scrollTop
   const moved = (): void => {
-    const { scrollHeight, clientHeight, scrollTop } = box.current!
-    const left = scrollHeight - clientHeight - scrollTop
-    fromEnd.current = left < NEAR ? 0 : left
+    fromEnd.current = left() < NEAR ? 0 : left()
   }
 
   const earlier = async (cursor: string): Promise<void> => {
@@ -69,6 +72,9 @@ export function Talk({ work }: { work: PhoneWork }) {
     setReading(false)
     if ('ok' in r && 'messages' in r.ok) {
       const { ok } = r
+      // Read again, and to the pixel: more may have come below since the last scroll.
+      fromEnd.current = left()
+      above.current = true
       setPage((was) => (was && 'messages' in was ? { ...ok, messages: [...ok.messages, ...was.messages] } : was))
       clear()
     } else setUndone(t('Your Mac did not answer. Try again.'))
@@ -111,7 +117,7 @@ export function Talk({ work }: { work: PhoneWork }) {
         ))}
         {waits ? (
           <article className="ph-work you">
-            <Answer id={id} wait={waits} until={work.until} />
+            <Answer id={id} wait={waits} />
           </article>
         ) : (
           <Changed id={id} />
