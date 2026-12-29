@@ -53,6 +53,12 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - I write a word and see the lines of every pod that have it, in order, with which pod said each.
 - If something could not be read, or there was more than fits, it says so.
 
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- Of what I watch, I am told that its memory will not last, that its disk is almost full, that its certificate ends in days or that its scheduled task did not run, before anybody notices.
+- Each is told once, and is marked as read when it is over.
+- What cannot be known is not told, and never as if it were well or wrong.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -102,6 +108,12 @@ Out: StatefulSets and DaemonSets, which have no such condition; pausing, resumin
 In: the pods there now of what a pod belongs to (`of`), with what their containers said before their last restart; errors grouped; search by text; an MCP tool.
 
 Out: logs of pods that are gone; following them live; searching several services at once; regular expressions; saving or exporting; asking Claude about a group; hiding what looks like a key, since the screen already shows a pod's lines as they are.
+
+### Before it falls (pods-ahead, 29 dic 2026)
+
+In: those four, for what is watched; the notice; opening it leads to the pod.
+
+Out: other limits to choose; notices of what is not watched; the disk that a pod uses outside its volumes; certificates that no Ingress names; hosts with a `*`; doing anything about it; asking Claude.
 
 ## Constraints
 
@@ -160,6 +172,11 @@ Out: logs of pods that are gone; following them live; searching several services
 - Only `kubectl logs` and `get pods`, with the limits of the others; three at a time.
 - Nothing is kept on disk.
 - No Claude call.
+
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- Only reading (P1). No Secret is read: neither is the certificate taken from one.
+- Nothing asked at every round but what is asked already.
 
 ## Prior decisions
 
@@ -368,13 +385,37 @@ Out: logs of pods that are gone; following them live; searching several services
 - Q: and what a pod said before it restarted? → A: also, when one of its containers has restarted: that is usually where the error is (assumed)
 - Q: does it move by itself? → A: no: a text being read does not run away (assumed)
 
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- The memory is judged by its last hour, not by one reading: it goes up and down while it is well (assumed, 2026-12-27). Ceiling: one that fills in minutes falls first.
+- A timetable is read here, in its five fields and its `@daily` names, with no library (assumed, 2026-12-27). Ceiling: what is not understood (`L`, `W`, `#`) is not judged.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the certificate from its Secret | Secrets are never read |
+| cert-manager's `Certificate` | only of who uses it, and it says what it asked for, not what is served |
+| `df` inside the pod | `exec` runs things in the cluster |
+| a library for the timetable | sixty lines, and one thing less to keep |
+| a threshold for memory | many live at 90 % all their life; what matters is that it goes up |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: of which pods? → A: of what is watched, and of nothing else: what I marked is what I want to be told about (assumed)
+- Q: a switch of its own? → A: no: it goes with the watching, and its notices with those of a fall in Settings; fewer things to decide (assumed)
+- Q: how is a certificate read, with no Secret read? → A: as a browser does: by connecting to the address that the Ingress gives, and looking at the date of what it shows (assumed)
+- Q: how is a disk read? → A: from what the machine of the pod says of its volumes; it takes a permission that not everybody has, and without it nothing is said (assumed)
+- Q: how is it known that a task did not run? → A: by its own timetable, compared with when the cluster last started it (assumed)
+- Q: when is each told again? → A: only after it has been well (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
 
-- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get deployments`, `get pods.metrics.k8s.io` or `logs`, each of the last six with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
+- **P1** Main shall run `kubectl` only as `config get-contexts -o name`, `config current-context`, `config view --minify`, `get pods`, `get events`, `get replicasets`, `get deployments`, `get cronjobs`, `get ingresses`, `get services`, `get pods.metrics.k8s.io`, `get --raw` of the statistics of a machine or `logs`, each but the first three with `--context=<name>` and `--request-timeout`, and with its own limit of time; no answer of the window shall add a flag or another verb.
   Proof: src/main/pods.test.ts kubectl is only ever asked
 - **P2** If a context is not one kubectl lists, or a namespace, pod or container name is not a Kubernetes name (letters in lower case, digits, `-` and `.`, starting and ending in a letter or digit, up to 253), then main shall refuse it without running anything else.
   Proof: src/main/pods.test.ts a name that is not one runs nothing
@@ -604,3 +645,22 @@ Out: logs of pods that are gone; following them live; searching several services
 - **P89** Through MCP, `search_logs` shall answer the same with only the last 200 lines, or the last 200 that have a text; what is missing first, then the groups, then the lines, so that if it is cut (MC5) it is by the lines; as the tools that look.
   Proof: src/main/mcp/tools.test.ts another AI searches the logs of a service
   Proof: src/main/podlogs.test.ts another AI gets the last ones that have a text
+
+### Before it falls (pods-ahead, 29 dic 2026)
+
+- **P90** When the measures of a round have been kept (P65), main shall judge each container of what is watched, of its pods that are there and that has a limit of memory and measures that go back 30 minutes at least, by those of its last hour: it will not last when, cut in three parts of the same time, the averages of the parts go up, the last measure is at 60 % of its limit or more, and at the slower of two paces, that of the line that best fits them and that of its last 30 minutes, it gets to the limit in less than two hours. With a part of that hour unseen (the Mac was asleep) it cannot be said. It is over when all the containers that can be judged have been seen out of it for 15 minutes in a row, and while none can be judged (Atril has just opened, the pod is new) it stays as it was and those minutes begin again. No question is asked for the limits: they come with the pods of the round. Ceiling: one test holds a case per clause.
+  Proof: src/main/podahead.test.ts memory that will not last
+- **P91** When a watched CronJob should have started more than 10 minutes ago, by its timetable in its time zone (UTC without one), since it exists and after its last start, and has not, main shall say that it did not run and when it was last due; not while it is suspended, nor with one of it running that does not let another (`Forbid`), nor with a timetable that is not understood. Of what was due while it was suspended Atril knows only what it saw: seen suspended, only what is due after it was seen so counts. It is over when it starts. Asked every 5 minutes at most.
+  Proof: src/main/podahead.test.ts a task that did not run
+  Proof: src/main/podcron.test.ts when a task was due
+- **P92** Every 6 hours at most, main shall connect to port 443 of the hosts that the `tls` of the Ingresses that lead to a watched thing name, the first 20 of each namespace by name, with the name of the host and sending nothing else, and take the date its certificate ends, whether or not it is trusted: with less than 14 days left it shall say of which host and how many, or that it has ended. An Ingress leads to a thing when one of its rules names a Service whose selector the pods of the thing meet. It is over when it shows one with more, or no Ingress names it (with no pods it is not known). One that does not answer in 5 seconds is left as it was, whatever the rest say, and is asked again in an hour.
+  Proof: src/main/podahead.test.ts a certificate that ends
+  Proof: src/main/podcert.test.ts the date is read off what the host shows
+- **P93** Every 10 minutes at most, main shall read, of each machine with pods of what is watched, what it says of their volumes (`get --raw /api/v1/nodes/<name>/proxy/stats/summary`), and say of those with a claim that are at 90 % or more which one and how full; it is over below 85 %, or when its pods no longer have it (with no pods it is not known). Between the two it stays as it was, and so does what a machine that does not answer would say. A cluster that does not allow it shall not be asked again while Atril is open.
+  Proof: src/main/podahead.test.ts a disk almost full
+- **P94** Each of the four shall be told once with a notice `pod`: «{name} se quedará sin memoria» with in how long, «{name} no se ha ejecutado» with when it was due, «El certificado de {host} caduca» with in how many days, or «ha caducado», «{name} tiene el disco casi lleno» with which and how full; with its namespace and its cluster, and none more until it is over, not even after Atril opens again. When one is over, only its notice shall be marked as read; and that the thing is well again, or no longer stuck, shall not mark any of these (P20, P79). Telling one shall leave alone what is known of a fall (P40). What cannot be read shall leave it as it was; while the thing is down (P20) neither the memory nor the disk are told, and when it is no longer, what is still so is. Unlike a fall (P19), what is so in the first round is told: it is news. That none of this can be read shall not mark the cluster as failed, but for a session that has ended (P51).
+  Proof: src/main/podwatch.test.ts what is ahead is told once
+  Proof: src/main/notices.test.ts only what is over is read
+  Proof: src/main/notify.test.ts what is ahead says what and when
+- **P95** In the list of notices these shall say «Antes de caer», with the row of Settings and the filter of a fall (P30); pressing one shall open the thing, as that of a fall does (P29).
+  Proof: src/renderer/pods/podnotice.test.tsx what is ahead is said in the feed

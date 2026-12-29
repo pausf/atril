@@ -26,7 +26,11 @@ interface Container {
   state?: { waiting?: { reason?: string }; running?: object; terminated?: Ended }
   lastState?: { terminated?: Ended }
 }
-interface Item {
+interface Holder {
+  name: string
+  resources?: { limits?: { memory?: string } }
+}
+export interface Item {
   metadata: {
     name: string
     namespace: string
@@ -36,6 +40,7 @@ interface Item {
     labels?: Record<string, string>
     ownerReferences?: { kind: string; name: string; controller?: boolean }[]
   }
+  spec?: { nodeName?: string; containers?: Holder[]; initContainers?: Holder[]; volumes?: { name: string; persistentVolumeClaim?: { claimName: string } }[] }
   status?: {
     phase?: string
     reason?: string
@@ -144,10 +149,20 @@ function read(r: RunResult, now: number): Pod[] {
   return (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
 }
 
+async function itemsOf(cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> {
+  const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
+  return r.code === 0 ? (JSON.parse(r.stdout) as { items: Item[] }).items : wrong(r)
+}
+
+/** P18, P90: as the cluster gives them, for who watches them. */
+export function itemsIn(cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> {
+  return asked(cluster, run, false, () => itemsOf(cluster, ns, run))
+}
+
 /** Those of one namespace, for who is already in its turn to ask (P51). */
 export async function podsOf(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
-  const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
-  return r.code === 0 ? read(r, now) : wrong(r)
+  const items = await itemsOf(cluster, ns, run)
+  return 'trouble' in items ? items : items.map((i) => podOf(i, now))
 }
 
 /** P18: those of one namespace, of a cluster already known. */

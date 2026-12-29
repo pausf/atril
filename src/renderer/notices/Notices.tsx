@@ -3,7 +3,7 @@ import type { Notice, NoticeKind, PodsAsked } from '../../preload/api'
 import { labels, noticeWords } from '../../preload/notice-words'
 import { podTarget } from '../../preload/pods-i18n'
 import { ago } from '../flow/ActivityFeed'
-import { useT } from '../ui'
+import { useLocale, useT } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
@@ -60,6 +60,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
   const [filter, setFilter] = useState<NoticeKind | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   const [closable, setClosable] = useState<Record<string, string>>({})
+  const locale = useLocale()
   const label = labels(t)
   // V15: main says which merged or closed MR still has a work open on its branch.
   const ends = notices.items
@@ -112,7 +113,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
       {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.')}</div>}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
-          const { tag, words, detail } = noticeWords(t, n)
+          const { tag, words, detail } = noticeWords(t, n, locale)
           const ws = closable[n.id]
           return (
             <li key={n.id}>

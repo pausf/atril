@@ -107,7 +107,7 @@ export function present(n: Notice, extra: { options?: number; closeWork?: boolea
     case 'leave':
       return { title: t('Another AI asks for permission'), body: t(n.title) }
     case 'pod':
-      return podNews(t, n.title, n.vars)
+      return podNews(t, n.title, n.vars, getLang())
     case 'quota':
       if (v['share'] !== undefined) return { title: t('{work} has spent its share of the week', { work: str(v['work']) }), body: t('It has used the {n} % you gave it: it goes on without «Permanent».', { n: num(v['share']) }) }
       return { title: t('Claude quota at 80 %'), body: quotaBody(v) }

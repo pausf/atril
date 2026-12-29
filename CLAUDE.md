@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-logs` (P82–P89): pods logs
+`pods-ahead` (P90–P95): pods ahead
 
 ## Next
 
