@@ -66,3 +66,12 @@ it('a stuck deployment is said in the feed', async () => {
   await user.click(within(row).getByRole('button'))
   await waitFor(() => expect(open()).toBe('api-3'))
 })
+
+it('what is ahead is said in the feed', async () => {
+  const { user } = boot([fall('n1', { ...API, ahead: 'late', due: new Date(2026, 11, 27, 4, 5).toISOString() })])
+  await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+  const row = within(screen.getByRole('list', { name: 'Avisos' })).getByRole('listitem')
+  expect(row.textContent).toBe('Antes de caerapi no se ha ejecutadoTocaba el 27 de diciembre a las 04:05 · pay · twoahora')
+  await user.click(within(row).getByRole('button'))
+  await waitFor(() => expect(open()).toBe('api-3'))
+})

@@ -32,11 +32,26 @@ export function podsTrouble(t: T, trouble: PodsTrouble, cluster: string): string
   })[trouble]
 }
 
+/** P94: what is ahead of what is watched, by what its notice keeps. */
+function aheadNews(t: T, name: string, vars: Record<string, string | number | null>, lang: string): [title: string, how: string] {
+  const [what, which] = String(vars['ahead']).split(' ') as [string, string]
+  if (what === 'memory') return [t('{name} will run out of memory', { name }), t('In about {n} min', { n: Number(vars['minutes']) })]
+  if (what === 'late') return [t('{name} has not run', { name }), t('It was due on {when}', { when: new Date(String(vars['due'])).toLocaleString(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) })]
+  if (what === 'disk') return [t('The disk of {name} is almost full', { name }), t('{which} at {n} %', { which, n: Number(vars['full']) })]
+  const days = Number(vars['days'])
+  if (days < 0) return [t('The certificate of {host} has ended', { host: which }), name]
+  return [t('The certificate of {host} is about to end', { host: which }), `${name} · ${days === 0 ? t('Today@@ends') : days === 1 ? t('In 1 day') : t('In {n} days', { n: days })}`]
+}
+
 /** P22: the title and the words of a `pod` notice, from what it keeps. */
-export function podNews(t: T, name: string, vars: Record<string, string | number | null> = {}): { title: string; body: string } {
+export function podNews(t: T, name: string, vars: Record<string, string | number | null> = {}, lang = 'es-ES'): { title: string; body: string } {
   const [cluster, ns, reason] = [vars['cluster'], vars['ns'], vars['reason']].map((v) => String(v ?? '')) as [string, string, string]
   if (vars['trouble']) return { title: t('{cluster} is not being watched', { cluster }), body: podsTrouble(t, vars['trouble'] as PodsTrouble, cluster) }
   if (vars['stuck']) return { title: t('{name} does not finish deploying', { name }), body: `${ns} · ${cluster}` }
+  if (vars['ahead']) {
+    const [title, how] = aheadNews(t, name, vars, lang)
+    return { title, body: [how, ns, cluster].join(' · ') }
+  }
   return { title: t('{name} is down', { name }), body: [podState(t, { state: 'down', reason }), ns, cluster].join(' · ') }
 }
 
