@@ -93,12 +93,18 @@ A task started in Atril, through any door, runs Libretto's attacca unless the pe
 
 ## Checklist
 
-- [ ] The rule, `openWorktree`, Jira, the phone and the queued idea (W1730, W58, W102, W766, I6)
-- [ ] The dialogs (W61)
-- [ ] The line (AU11, AU12)
-- [ ] The MCP tools (MC14, MC15)
-- [ ] Consent in Automatic (W59, W205)
-- [ ] Where no mode control is (W1733)
+- [x] The rule, `openWorktree`, Jira, the phone and the queued idea (W1730, W58, W102, W766, I6)
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (15/15), consent.ts 100.0% (19/19), start.ts 100.0% (10/10), libretto.ts 100.0% (4/4), line.ts 100.0% (10/10), tools.ts 100.0% (4/4), ops.ts 100.0% (10/10), status.ts 85.7% (12/14), workspaces.ts 100.0% (16/16), Line.tsx 100.0% (7/7), Board.tsx 100.0% (16/16), ModePicker.tsx 100.0% (5/5), OwnTaskDialog.tsx 100.0% (25/25), StartDialog.tsx 100.0% (15/15), TaskRow.tsx 100.0% (5/5), Libretto.tsx 100.0% (6/6), Tour.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] The dialogs (W61)
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (15/15), consent.ts 100.0% (19/19), start.ts 100.0% (10/10), libretto.ts 100.0% (4/4), line.ts 100.0% (10/10), tools.ts 100.0% (4/4), ops.ts 100.0% (10/10), status.ts 85.7% (12/14), workspaces.ts 100.0% (16/16), Line.tsx 100.0% (7/7), Board.tsx 100.0% (16/16), ModePicker.tsx 100.0% (5/5), OwnTaskDialog.tsx 100.0% (25/25), StartDialog.tsx 100.0% (15/15), TaskRow.tsx 100.0% (5/5), Libretto.tsx 100.0% (6/6), Tour.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] The line (AU11, AU12)
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (15/15), consent.ts 100.0% (19/19), start.ts 100.0% (10/10), libretto.ts 100.0% (4/4), line.ts 100.0% (10/10), tools.ts 100.0% (4/4), ops.ts 100.0% (10/10), status.ts 85.7% (12/14), workspaces.ts 100.0% (16/16), Line.tsx 100.0% (7/7), Board.tsx 100.0% (16/16), ModePicker.tsx 100.0% (5/5), OwnTaskDialog.tsx 100.0% (25/25), StartDialog.tsx 100.0% (15/15), TaskRow.tsx 100.0% (5/5), Libretto.tsx 100.0% (6/6), Tour.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] The MCP tools (MC14, MC15)
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (15/15), consent.ts 100.0% (19/19), start.ts 100.0% (10/10), libretto.ts 100.0% (4/4), line.ts 100.0% (10/10), tools.ts 100.0% (4/4), ops.ts 100.0% (10/10), status.ts 85.7% (12/14), workspaces.ts 100.0% (16/16), Line.tsx 100.0% (7/7), Board.tsx 100.0% (16/16), ModePicker.tsx 100.0% (5/5), OwnTaskDialog.tsx 100.0% (25/25), StartDialog.tsx 100.0% (15/15), TaskRow.tsx 100.0% (5/5), Libretto.tsx 100.0% (6/6), Tour.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] Consent in Automatic (W59, W205)
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (15/15), consent.ts 100.0% (19/19), start.ts 100.0% (10/10), libretto.ts 100.0% (4/4), line.ts 100.0% (10/10), tools.ts 100.0% (4/4), ops.ts 100.0% (10/10), status.ts 85.7% (12/14), workspaces.ts 100.0% (16/16), Line.tsx 100.0% (7/7), Board.tsx 100.0% (16/16), ModePicker.tsx 100.0% (5/5), OwnTaskDialog.tsx 100.0% (25/25), StartDialog.tsx 100.0% (15/15), TaskRow.tsx 100.0% (5/5), Libretto.tsx 100.0% (6/6), Tour.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] Where no mode control is (W1733)
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-start.ts 100.0% (15/15), consent.ts 100.0% (19/19), start.ts 100.0% (10/10), libretto.ts 100.0% (4/4), line.ts 100.0% (10/10), tools.ts 100.0% (4/4), ops.ts 100.0% (10/10), status.ts 85.7% (12/14), workspaces.ts 100.0% (16/16), Line.tsx 100.0% (7/7), Board.tsx 100.0% (16/16), ModePicker.tsx 100.0% (5/5), OwnTaskDialog.tsx 100.0% (25/25), StartDialog.tsx 100.0% (15/15), TaskRow.tsx 100.0% (5/5), Libretto.tsx 100.0% (6/6), Tour.tsx 100.0% (10/10); survivors justified in the allowlist
 
 ## Review findings
 
