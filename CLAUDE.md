@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-compare` (P96–P103): pods compare
+`attacca-default` (W1730–W1733): attacca default
 
 ## Next
 
