@@ -187,6 +187,128 @@ describe('boxes timeline', () => {
     expect(now.querySelector('.dadd')?.textContent).toBe('+DOS <script>alert(1)</script>')
   })
 
+  it('a diff that could not be read says so and is asked again on a press', async () => {
+    const { api, user } = await boot(building, boxes, true)
+    await user.click(within(await screen.findByRole('list', { name: 'Casillas del checklist' })).getByRole('button', { name: '✓ 2 casillas hechas' }))
+    const rows = Array.from(timeline().children).slice(1) as HTMLElement[]
+    const diffs = vi.mocked(api.flowApi.boxDiff)
+    // A closed box asks once: nothing else would ask again.
+    diffs.mockRejectedValueOnce(new Error('git'))
+    await user.click(within(rows[0]!).getByRole('button', { name: /ranges in main/ }))
+    await within(rows[0]!).findByText('No he podido leer este diff.')
+    within(rows[0]!).getByText('Aquí no puedes ver lo que cambió esta casilla.')
+    expect(rows[0]!.querySelector('.diffview')).toBeNull()
+    await user.click(within(rows[0]!).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(rows[0]!.querySelector('.dadd')).not.toBeNull())
+
+    // The same in the large view.
+    diffs.mockRejectedValueOnce(new Error('git'))
+    await user.click(within(rows[0]!).getByRole('button', { name: 'Ampliar' }))
+    const big = await screen.findByRole('region', { name: 'Código ampliado' })
+    await within(big).findByText('No he podido leer este diff.')
+    within(big).getByText('Aquí no puedes ver lo que cambió esta casilla.')
+    expect(big.querySelector('.diffview')).toBeNull()
+    await user.click(within(big).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(big.querySelector('.dadd')).not.toBeNull())
+  })
+
+  it('a diff shows only the answer for the chosen file, asked once more on a press', async () => {
+    const { api, user } = await boot(building)
+    const diffs = vi.mocked(api.flowApi.boxDiff)
+    const held: Array<{ ok: (text: string) => void; fail: (e: Error) => void }> = []
+    diffs.mockImplementation((_, index) => (index === 1 ? new Promise((ok, fail) => held.push({ ok, fail })) : Promise.resolve(DIFF)))
+    await user.click(within(await screen.findByRole('list', { name: 'Casillas del checklist' })).getByRole('button', { name: '✓ 2 casillas hechas' }))
+    const row = timeline().children[2] as HTMLElement
+    await user.click(within(row).getByRole('button', { name: /the steps/ }))
+    const pre = (): string => row.querySelector('.diffview')!.textContent!.trimEnd()
+    const pick = (name: RegExp) => user.click(within(row).getByRole('button', { name }))
+    expect([pre(), row.querySelector('.diffview')!.getAttribute('aria-label')]).toEqual(['Cargando…', 'Diff de src/b.ts'])
+
+    // The file left behind answers late: neither its diff nor its failure is drawn.
+    await pick(/c\.ts/)
+    await act(async () => held[1]!.ok('+C'))
+    await act(async () => held[0]!.ok('+B'))
+    expect(pre()).toBe('+C')
+    await pick(/b\.ts/)
+    expect(pre()).toBe('Cargando…')
+    await pick(/c\.ts/)
+    await act(async () => held[3]!.ok('+C'))
+    await act(async () => held[2]!.fail(new Error('late')))
+    expect(pre()).toBe('+C')
+    expect(within(row).queryByRole('alert')).toBeNull()
+
+    await pick(/b\.ts/)
+    await act(async () => held[4]!.ok(''))
+    expect(pre()).toBe('Este archivo ya no tiene cambios.')
+
+    // «Volver a intentar» takes the problem away and asks again.
+    await pick(/c\.ts/)
+    await act(async () => held[5]!.fail(new Error('git')))
+    await user.click(within(row).getByRole('button', { name: 'Volver a intentar' }))
+    expect(pre()).toBe('Cargando…')
+    expect(held).toHaveLength(7)
+    // As many times as it takes.
+    await act(async () => held[6]!.fail(new Error('git')))
+    await user.click(within(row).getByRole('button', { name: 'Volver a intentar' }))
+    expect(held).toHaveLength(8)
+    await act(async () => held[7]!.ok('+again'))
+    expect(pre()).toBe('+again')
+  })
+
+  it('the live box keeps its diff through failed polls, and says the last failure when it has none', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api, user } = await boot(building)
+    const diffs = vi.mocked(api.flowApi.boxDiff)
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
+    const now = timeline().children[1] as HTMLElement
+    await vi.waitFor(() => expect(now.querySelector('.dadd')).not.toBeNull())
+    const poll = () => act(() => vi.advanceTimersByTimeAsync(3000))
+
+    // The boxes read fails too: the diff is still asked again.
+    vi.mocked(api.flowApi.boxes).mockRejectedValue(new Error('git'))
+    diffs.mockRejectedValue(new Error('first'))
+    const before = diffs.mock.calls.length
+    await poll()
+    await poll()
+    expect(diffs.mock.calls.length).toBeGreaterThanOrEqual(before + 2)
+    expect(now.querySelector('.dadd')).not.toBeNull()
+    expect(within(now).queryByRole('alert')).toBeNull()
+
+    await user.click(within(now).getByRole('button', { name: /e\.ts/ }))
+    expect((await within(now).findByRole('alert')).querySelector('code')!.textContent).toBe('first')
+    diffs.mockRejectedValue(new Error('second'))
+    await poll()
+    await vi.waitFor(() => expect(within(now).getByRole('alert').querySelector('code')!.textContent).toBe('second'))
+  })
+
+  it('the large code numbers its lines, and says when there is nothing to show', async () => {
+    const { api } = await boot(building, boxes, true)
+    let answer!: (text: string) => void
+    vi.mocked(api.flowApi.boxDiff).mockImplementation(() => new Promise((ok) => (answer = ok)))
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
+    act(() => api.menu({ kind: 'bigCode' }))
+    const big = await screen.findByRole('region', { name: 'Código ampliado' })
+    const pre = () => big.querySelector('.diffview')!
+    const gutter = () => big.querySelector('.gutter')!.textContent
+    expect([pre().textContent, pre().getAttribute('aria-label')]).toEqual(['Cargando…', 'Diff de src/d.ts'])
+    await act(async () => answer(DIFF))
+    expect(gutter()).toBe('1\n2\n3\n4\n5\n6\n7')
+    expect(within(big).queryByRole('alert')).toBeNull()
+    act(() => api.menu({ kind: 'bigCode' }))
+    act(() => api.menu({ kind: 'bigCode' }))
+    await act(async () => answer(''))
+    expect(screen.getByRole('region', { name: 'Código ampliado' }).querySelector('.diffview')!.textContent).toBe('Este archivo ya no tiene cambios.')
+    cleanup()
+
+    // A box with no files asks for no diff, small or large.
+    const none = await boot(building, { total: 1, boxes: [{ index: 0, text: 'docs only', state: 'current', files: [] }] }, true)
+    await screen.findByText('Sin cambios de código.')
+    act(() => none.api.menu({ kind: 'bigCode' }))
+    const empty = (await screen.findByRole('region', { name: 'Código ampliado' })).querySelector('.diffview')!
+    expect([empty.textContent, empty.getAttribute('aria-label')]).toEqual(['Sin cambios de código.', 'Diff de '])
+    expect(none.api.flowApi.boxDiff).not.toHaveBeenCalled()
+  })
+
   it('the code can be seen large in the centre', async () => {
     const { api, user } = await boot(building, boxes, true)
     // The checklist arrives after the first flow read: wait for it instead of racing it.

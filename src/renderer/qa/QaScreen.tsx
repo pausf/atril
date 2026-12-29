@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaPlatform, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
-import { fixLabel as netFixLabel, Problem } from '../components/Problem'
+import { fixLabel as netFixLabel, Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { useModalKeys } from '../flow/modalKeys'
@@ -179,6 +179,9 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     void load(id)
   }
 
+  // W1797: a press main could not answer says so, and the button is there again.
+  const lost = (e: unknown) => ({ error: t('It could not be done.'), detail: rejection(e), fix: 'retry' as const })
+
   // W170/W171: one post per press; the disabled button keeps a second press from sending another.
   // W170 without a token; with one, the sheet's pictures (W245–W249).
   const send = async (token?: string): Promise<void> => {
@@ -186,7 +189,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     setPosting(true)
     setPostFail(null)
     setSheetFail(null)
-    const r = await window.atril.qa.publish(id, token)
+    const r = await window.atril.qa.publish(id, token).catch(lost)
     if (!mounted.current) return
     setPosting(false)
     if ('url' in r) {
@@ -202,7 +205,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     setPreparing(true)
     setPostFail(null)
     setSheetFail(null)
-    const p = await window.atril.qa.preparePublish(id)
+    const p = await window.atril.qa.preparePublish(id).catch(lost)
     if (!mounted.current) return
     setPreparing(false)
     if ('error' in p) {

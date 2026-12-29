@@ -1,12 +1,12 @@
 import { realpathSync, watch, type FSWatcher } from 'node:fs'
 import { isAbsolute, join, relative, sep } from 'node:path'
-import type { Runner } from '../run'
+import { reading, type Runner } from '../run'
 
 /** Injectable for tests (the 30 s cap). */
 export const clock = { now: (): number => Date.now() }
 
 const MAX_AGE = 30_000
-const MAX_WATCHERS = 12
+const MAX_WATCHERS = 40
 const GIT_FILES = new Set(['HEAD', 'index', 'packed-refs'])
 
 /** `file` relative to `dir` ('' for `dir` itself), or null when it lies outside. */
@@ -34,6 +34,8 @@ interface Saved {
 
 interface Watch {
   version: number
+  /** When it was last asked for, by `clock`. */
+  asked: number
   /** False until armed, and for good once a watch fails: no saved answers then. */
   ok: boolean
   closed: boolean
@@ -53,10 +55,11 @@ const close = (w: Watch): void => {
 }
 
 async function arm(w: Watch, path: string, run: Runner): Promise<void> {
-  const r = await run('git', ['-C', path, 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'])
+  // A runner with a limit throws: kept, that rejection would be every later answer.
+  const r = await run('git', ['-C', path, 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']).catch(() => undefined)
   if (w.closed) return
   // A failed rev-parse closes this watcher; the next ask arms a fresh one instead of computing forever.
-  if (r.code !== 0) return close(w)
+  if (r?.code !== 0) return close(w)
   try {
     const gitDirs = r.stdout.split('\n').filter(Boolean).map((p) => realpathSync(p))
     const roots = [realpathSync(path), ...gitDirs]
@@ -75,26 +78,31 @@ async function arm(w: Watch, path: string, run: Runner): Promise<void> {
   }
 }
 
-function open(path: string, run: Runner): Watch {
+/** Undefined when all the places are taken by works asked lately: taking one would have them evict each other in turn. */
+function open(path: string, run: Runner): Watch | undefined {
   let w = watchers.get(path)
+  if (!w && watchers.size >= MAX_WATCHERS) {
+    const [oldest, old] = watchers.entries().next().value!
+    if (clock.now() - old.asked < MAX_AGE) return
+    close(old)
+    watchers.delete(oldest)
+  }
   watchers.delete(path)
   // A watcher that errored (or never armed) is replaced, never kept as a dead slot.
   if (!w || w.closed) {
-    w = { version: 0, ok: false, closed: false, ws: [], answers: new Map(), ready: Promise.resolve() }
-    w.ready = arm(w, path, run)
+    w = { version: 0, asked: 0, ok: false, closed: false, ws: [], answers: new Map(), ready: Promise.resolve() }
+    // Everybody waits for it, whoever opened: under the limit for all.
+    w.ready = arm(w, path, reading(run))
   }
+  w.asked = clock.now()
   watchers.set(path, w)
-  for (const [p, old] of watchers) {
-    if (watchers.size <= MAX_WATCHERS) break
-    close(old)
-    watchers.delete(p)
-  }
   return w
 }
 
 /** F46: `compute`'s answer, reused while nothing counted changed in the work and it is under 30 s old. */
 export async function quietly<T>(path: string, key: string, run: Runner, compute: () => Promise<T>): Promise<T> {
   const w = open(path, run)
+  if (!w) return compute()
   // Armed before the first compute: an edit during it raises the version and is not lost.
   await w.ready
   if (!w.ok) return compute()

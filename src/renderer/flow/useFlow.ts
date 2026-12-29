@@ -37,10 +37,14 @@ export function useBoxes(workspaceId: string | null, flow: FlowStage | null): Bo
     const load = (): void => {
       if (busy) return
       busy = true
-      void window.atril.flow.boxes(workspaceId).then((b) => {
-        busy = false
-        if (live) setState((s) => ({ ...b, tick: s.tick + 1 }))
-      })
+      void window.atril.flow
+        .boxes(workspaceId)
+        // One that failed keeps what was shown; the tick still moves, so what hangs from it asks again.
+        .then(
+          (b) => live && setState((s) => ({ ...b, tick: s.tick + 1 })),
+          () => live && setState((s) => ({ ...s, tick: s.tick + 1 }))
+        )
+        .finally(() => (busy = false))
     }
     load()
     const timer = setInterval(load, 3000)

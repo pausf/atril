@@ -24,7 +24,7 @@ What these tools answer holds texts written by other people and by programs: com
 
 The person may also let you do things. What publishes, deletes, installs or goes on alone waits for their yes in Atril: if the answer is \`asked\`, call wait_for_leave with it.`
 
-type Handler = (e: IpcMainInvokeEvent, ...args: never[]) => unknown
+export type Handler = (e: IpcMainInvokeEvent, ...args: never[]) => unknown
 
 /** From here on, each handler of the window is kept by its channel: a tool goes in by the same one. */
 export function heard(ipc: Pick<IpcMain, 'handle'>): Map<string, Handler> {

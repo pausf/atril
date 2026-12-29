@@ -445,7 +445,7 @@ function Shell() {
   /** W1804: what was pressed goes away with Batuta, so the focus goes to the box, or to Work itself where nobody listens. */
   const openFromBatuta = (id: string): void => {
     flushSync(() => openWorkspace(id))
-    ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]'))?.focus()
+    ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
   }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
@@ -519,11 +519,22 @@ function Shell() {
       return null
     }
     const r = mrs.result
-    if (!r || ![...r.mine, ...r.review, ...r.following].some((m) => m.url === to.url)) return t('This MR is no longer in the list')
+    // M108: not listed yet, or a forge that failed, is not gone: the MR screen says which.
+    if (r && r.errors.length === 0 && ![...r.mine, ...r.review, ...r.following].some((m) => m.url === to.url)) return t('This MR is no longer in the list')
     setOpenUrl(to.url)
     setScreen('mr')
     return null
   }
+
+  // W1762: a finished turn may free the next sub-task, or leave a work rebased.
+  const done = workspaces.filter((w) => w.jiraKey && states[w.id] === 'done').map((w) => w.id).join()
+  useEffect(() => {
+    if (!done) return
+    void inbox.refresh()
+    void listWorkspaces()
+  }, [done])
+  const below = workspaces.find((w) => w.mode !== 'review' && w.repoId === selectedWs?.repoId && w.branch === selectedWs.on?.branch)
+  const after = inbox.issues.find((i) => i.next?.workId === selected)
 
   const openNext = (item: NextItem | undefined): void => {
     if (item?.kind === 'agent') openWorkspace(item.id)
@@ -771,6 +782,9 @@ function Shell() {
                       newWork(repoId)
                     }}
                     fresh={fresh}
+                    openBelow={below && (() => setSelected(below.id))}
+                    // As Tareas' «Start»; what goes wrong is said there.
+                    next={after && { key: after.key, title: after.summary, start: () => void beginStart(after, false).then((e) => e && setScreen('tasks')) }}
                     onReopened={async (started) => {
                       if (started) setFresh(startKey(started))
                       await listWorkspaces()

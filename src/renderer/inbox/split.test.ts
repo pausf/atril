@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SplitCreated, SplitError, SplitProposal } from '../../preload/api'
 import { App } from '../App'
-import { issue, mockApi, mockSystemTheme } from '../mockApi'
+import { issue, mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 const rail = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name })
 type Answer = SplitProposal | SplitError
@@ -186,7 +186,7 @@ describe('split a task', () => {
 
     // Created part way: what is made is locked, the rest can go on.
     await user.click(create())
-    expect(make.mock.calls).toEqual([['WEB-1', ['Se venden', 'Se pagan', 'Se canjean', 'Caducan al año'], [{ title: 'Canjear', criteria: [2, 1] }, { title: 'Vender', criteria: [0, 3] }]]])
+    expect(make.mock.calls).toEqual([['WEB-1', ['Se venden', 'Se pagan', 'Se canjean', 'Caducan al año'], [{ title: 'Canjear', criteria: [2, 1], onTop: false }, { title: 'Vender', criteria: [0, 3], onTop: true }]]])
     for (const c of [...dialog().getAllByRole('button'), ...dialog().getAllByRole('textbox'), ...dialog().getAllByRole('combobox')]) expect((c as HTMLButtonElement).disabled).toBe(true)
     expect(document.activeElement).toBe(screen.getByRole('dialog'))
     await user.keyboard('{Escape}')
@@ -250,5 +250,86 @@ describe('split a task', () => {
     expect(extra.value).toBe('uno de más')
     loose().getByText('el veinte')
     expect(dialog().queryByText('uno de más')).toBeNull()
+  })
+
+  it('each piece says if it builds on the one before', async () => {
+    const { user, open } = await boot(() => PROPOSAL)
+    let answer: (a: SplitCreated) => void = () => undefined
+    const make = vi.fn<typeof window.atril.split.create>(() => new Promise((r) => void (answer = r)))
+    window.atril.split.create = make
+    await open()
+    await waitFor(() => piece(2))
+    const tick = () => piece(2).getByRole('checkbox', { name: 'Se apoya en la anterior' }) as HTMLInputElement
+    expect(piece(1).queryByRole('checkbox')).toBeNull()
+    expect(tick().checked).toBe(true)
+    await user.click(tick())
+    await user.click(create())
+    expect(make.mock.calls[0]![2].map((p) => p.onTop)).toEqual([false, false])
+    expect(tick().disabled).toBe(true)
+    await act(async () => answer({ created: [{ key: 'WEB-20', piece: 0 }], error: 'x' }))
+    expect(tick().disabled).toBe(false)
+    await user.click(tick())
+    await user.click(create())
+    expect(make.mock.calls[1]![2].map((p) => p.onTop)).toEqual([false, true])
+    await act(async () => answer({ created: [{ key: 'WEB-20', piece: 0 }, { key: 'WEB-21', piece: 1 }] }))
+    expect(tick().disabled).toBe(true)
+  })
+
+  it('it says which sub-tasks Jira has wrong', async () => {
+    const { user, open } = await boot(() => PROPOSAL)
+    window.atril.split.create = async () => ({ created: [{ key: 'WEB-20', piece: 0 }, { key: 'WEB-21', piece: 1 }], unordered: ['WEB-20', 'WEB-21'], unsaved: true })
+    await open()
+    await waitFor(() => piece(2))
+    expect(dialog().queryByText(/El orden|Atril no ha podido/)).toBeNull()
+    await user.click(create())
+    dialog().getByText('El orden en Jira no ha quedado bien en: WEB-20, WEB-21.')
+    dialog().getByText('Atril no ha podido guardar el orden de estas subtareas.')
+  })
+
+  it('a row says what its work sits on and which one is next', async () => {
+    mockApi({
+      issues: [
+        { ...issue('WEB-1', 'todo'), workspaceId: 'aaaaaaa1' },
+        { ...issue('WEB-2', 'todo'), next: { after: 'WEB-1' } },
+        issue('WEB-3', 'todo')
+      ],
+      workspaces: [{ ...workspace('aaaaaaa1', 'WEB-1'), on: { key: 'WEB-9', branch: 'WEB-9' } }]
+    })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(rail(/^Tareas/))
+    const row = async (key: string) => (await screen.findByText(`Resumen de ${key}`)).closest('article')!
+    expect(within(await row('WEB-1')).getByText('encima de WEB-9')).toBeTruthy()
+    expect(within(await row('WEB-2')).getByText('siguiente').className).toBe('why-inline')
+    expect((await row('WEB-3')).textContent).not.toMatch(/encima|siguiente/)
+    expect((await row('WEB-1')).textContent).not.toContain('siguiente')
+  })
+
+  it('a row with no work says what it will go on top of', async () => {
+    mockApi({
+      issues: [
+        { ...issue('WEB-1', 'todo'), goesOn: 'WEB-8', next: { after: 'WEB-8' } },
+        { ...issue('WEB-2', 'todo'), goesOn: 'WEB-1' },
+        { ...issue('WEB-3', 'todo'), next: { after: 'WEB-2' } },
+        { ...issue('WEB-4', 'todo'), goesOn: 'WEB-3', workspaceId: 'aaaaaaa1' }
+      ],
+      workspaces: [{ ...workspace('aaaaaaa1', 'WEB-4'), on: { key: 'WEB-3', branch: 'WEB-3' } }]
+    })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(rail(/^Tareas/))
+    const said = async (key: string) => ((await screen.findByText(`Resumen de ${key}`)).closest('article')!.textContent!.match(/irá encima de WEB-\d|encima de WEB-\d|siguiente/g) ?? []).join(' + ')
+    expect([await said('WEB-1'), await said('WEB-2'), await said('WEB-3'), await said('WEB-4')]).toEqual(['irá encima de WEB-8 + siguiente', 'irá encima de WEB-1', 'siguiente', 'encima de WEB-3'])
+  })
+
+  it('one line says what a ticked piece does', async () => {
+    const { open, user } = await boot(() => PROPOSAL)
+    await open()
+    await waitFor(() => piece(2))
+    const hint = dialog().getByText('Las marcadas empiezan desde la rama de la anterior, sin esperar a que se fusione.')
+    expect(piece(2).getByRole('checkbox').getAttribute('aria-describedby')).toBe(hint.id)
+    expect(hint.id).not.toBe('')
+    await user.click(piece(2).getByRole('button', { name: 'Quitar la subtarea 2' }))
+    expect(dialog().queryByText(/Las marcadas/)).toBeNull()
   })
 })

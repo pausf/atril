@@ -277,6 +277,11 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     turnWhy,
     /** The round in hand has ended. */
     idle: async (): Promise<void> => round,
+    /** W1752: neither the round nor what it left being measured, so nothing writes any more. */
+    settled: async (): Promise<void> => {
+      await round
+      await measuring
+    },
     start: (): void => {
       timer = setInterval(tick, EVERY_MS)
     },

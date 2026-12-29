@@ -25,7 +25,8 @@ export function NewTests({ workspaceId, tick }: { workspaceId: string; tick: num
       const done = (a: Answer | null): void => {
         if (mine !== latest.current) return
         busy.current = false
-        setAnswer(a)
+        // W1796: a list already shown outlives a read that failed.
+        setAnswer((was) => (a && 'error' in a && was && !('error' in was) ? was : a))
       }
       void window.atril.flow.tests(workspaceId).then(done, (e: unknown) => done({ error: t("Could not read this work's new tests."), detail: rejection(e) }))
     },

@@ -99,7 +99,7 @@ export const LOOKS: Tool[] = [
   tool('project_carry', 'repos:carrySuggest', 'The files out of git a new work of a project could need.', { project: REPO }),
   tool('project_libretto', 'libretto:state', "A project's ideas in line, changes under way and specs.", { project: REPO }),
   tool('list_libretto', 'libretto:repos', 'How many ideas and changes each project has.'),
-  tool('project_lessons', 'libretto:lessons', "A project's lessons.", { project: REPO }),
+  tool('project_lessons', 'libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check.", { project: REPO }),
   tool('project_specs', 'libretto:specs', "Whether a project's specs still say what its code does.", { project: REPO }),
   tool('list_skills', 'skills:list', 'The skills and commands installed.', { project: { ...REPO, or: undefined } }),
   tool('read_skill', 'skills:read', 'The whole file of a skill or a command.', {
@@ -250,7 +250,7 @@ export const ACTS: Tool[] = [
   act('settle_back', 'back:settle', 'Gives up undoing the last going back.', { work: WORK }),
   act('suggest_request', 'refine:ask', 'Has Claude put a request in better words. It spends quota.', { text: text('The request') }),
 
-  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(undefined), effort: maybe(EFFORT) }),
+  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(undefined), effort: maybe(EFFORT), branch: maybe(text('A branch of your own instead of the proposed one, to know what it would do')) }),
   act('place_task', 'jira:place', 'Says which project a task belongs to.', { task: TASK, project: REPO }),
   ask('Start a task of Jira that goes on alone', 'start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
     task: shape('With what propose_start gave', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' }, summary: text('Its title'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['key', 'components', 'repoId', 'branch', 'model'])
@@ -259,7 +259,7 @@ export const ACTS: Tool[] = [
   ask('Create tasks in Jira', 'create_split', 'split:create', 'Creates in Jira the pieces of a divided task.', {
     key: text('Key of the task'),
     criteria: { type: 'array', items: { type: 'string' }, description: 'Those propose_split gave' },
-    pieces: { type: 'array', items: shape('A piece', { title: text('Its title'), criteria: { type: 'array', items: { type: 'integer' }, description: 'Which criteria, from 0' } }), description: 'The pieces' }
+    pieces: { type: 'array', items: shape('A piece', { title: text('Its title'), criteria: { type: 'array', items: { type: 'integer' }, description: 'Which criteria, from 0' }, onTop: bool('Whether it builds on the piece before it, so that it starts from its branch; true when not said') }, ['title', 'criteria']), description: 'The pieces' }
   }),
   theWork(ask('Write in a task of Jira', 'tell_task', 'out:task', "Writes a comment in the work's task.", { work: WORK, words: text('What to write') })),
   theWork(ask('Pass a work to Jira', 'work_to_jira', 'flow:toJira', "Writes the work's contract in its task.", { work: WORK })),

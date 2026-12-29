@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { ChildProcess } from 'node:child_process'
+import { describe, expect, it, vi } from 'vitest'
 import { run } from './run'
 
 describe('runner', () => {
@@ -14,6 +15,18 @@ describe('runner', () => {
     const slept = await run('sleep', ['30'], { timeoutMs: 200 })
     expect(slept.code).toBe(124)
     expect(Date.now() - started).toBeLessThan(5_000)
+  })
+
+  it('a read out of time is told to stop so it can clean up', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const kill = vi.spyOn(ChildProcess.prototype, 'kill')
+    const polite = run('sleep', ['60'], { timeoutMs: 10, killSignal: 'SIGTERM' })
+    const other = run('sleep', ['60'], { timeoutMs: 10 })
+    await vi.advanceTimersByTimeAsync(10)
+    expect([(await polite).code, (await other).code]).toEqual([124, 124])
+    expect(kill.mock.calls).toEqual([['SIGTERM'], ['SIGKILL']])
+    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 })
 

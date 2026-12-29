@@ -1242,9 +1242,9 @@ it('what is seen of a conversation is what it says', async () => {
   expect(await more(1100, '2', '3')).toBe(700)
   expect(shown()).toEqual(['Which one?Look2 imágenes', 'Text 2', 'Text 3'])
   scroll(620)
-  expect(await more(1200, '3', '4')).toBe(720)
+  expect(await more(1200, '3', '4')).toBe(620)
   scroll(100)
-  expect(await more(1300, '4', '5')).toBe(200)
+  expect(await more(1300, '4', '5')).toBe(100)
   high.mockRestore()
   tall.mockRestore()
 
@@ -1282,6 +1282,25 @@ it('what is seen of a conversation is what it says', async () => {
   mac['page'] = pageOf([said('1', { text: 'a b' }), said('2', { kind: 'person', text: 'ab' }), said('3', { kind: 'person', text: ' a\n b ' })])
   await later(3000)
   expect(shown()).toHaveLength(3)
+
+  // What is put above moves the view by its height, also when more came below since the person last scrolled.
+  const has = (id: string): number => (document.body.textContent!.includes(`Text ${id}`) ? 1 : 0)
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 1300 + 100 * has('42') + 300 * has('40'))
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  mac['page'] = (...asked: unknown[]) => pageOf(asked[1] ? [said('40')] : [said('41')], true, 'c4')
+  await later(3000)
+  scroll(100)
+  mac['page'] = (...asked: unknown[]) => pageOf(asked[1] ? [said('40')] : [said('41'), said('42')], true, 'c4')
+  await later(3000)
+  await press('Mensajes anteriores')
+  expect([shown()[0], list.scrollTop]).toEqual(['Text 40', 400])
+  // To the pixel, also from so near the end that what arrives below would be followed.
+  mac['page'] = (...asked: unknown[]) => pageOf(asked[1] ? [said('40')] : [said('51')], true, 'c5')
+  await later(3000)
+  scroll(850)
+  await press('Mensajes anteriores')
+  expect([shown()[0], list.scrollTop]).toEqual(['Text 40', 1150])
+  vi.restoreAllMocks()
 })
 
 it('two that wait do not share what is done with them', async () => {
@@ -1343,4 +1362,103 @@ it('it says how to have it as an app', async () => {
   await boot()
   expect(card()).toBeNull()
   vi.unstubAllGlobals()
+})
+
+it('a work stopped by the limit is not told to go on', async () => {
+  const until = new Date(Date.now() + 60_000).toISOString()
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', why: 'limit', until, text: 'Se ha parado: has llegado al límite de Claude' }) }))
+  await boot()
+  const go = () => screen.queryByRole('button', { name: 'Sigue' })
+  expect([go(), document.querySelector('.ph-balloon')!.textContent]).toEqual([null, expect.stringMatching(/No puede seguir hasta que se recargue el plan: (hoy|mañana)/)])
+  await later(60_000)
+  expect(go()).toBeTruthy()
+})
+
+it('a compact refusal waits for who went elsewhere', async () => {
+  mac['now'] = now(work('c', { runs: {}, state: 'done' }), work('d', { runs: {}, state: 'done' }))
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: null }
+  let done: (s: Said<unknown>) => void = () => undefined
+  mac['compact'] = () => new Promise((r) => (done = r))
+  await boot()
+  await press('Work c')
+  fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+  await press('Compactar')
+  act(() => history.back())
+  await later(500)
+  await press('Work d')
+  await act(async () => done({ ok: { error: 'Not now.' } }))
+  expect(screen.getByRole('alert').textContent).toBe('')
+  act(() => history.back())
+  await later(500)
+  await press('Work c')
+  expect(screen.getByRole('alert').textContent).toBe('Not now.')
+})
+
+it('a refusal in one work is measured against its own reading', async () => {
+  const context = (percent: number) => (mac['context'] = { ok: { percent, window: 200_000 } })
+  mac['now'] = now(work('f', { runs: {}, state: 'done' }), work('g', { runs: {}, state: 'done' }))
+  mac['page'] = pageOf([])
+  mac['compact'] = { ok: { error: 'Not now.' } }
+  await boot()
+  const refuse = async (title: string, percent: number): Promise<void> => {
+    context(percent)
+    await press(title)
+    fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+    await press('Compactar')
+    act(() => history.back())
+    await later(500)
+  }
+  await refuse('Work f', 40)
+  await refuse('Work g', 90)
+  context(40)
+  await press('Work f')
+  await later(3000)
+  expect(screen.getByRole('alert').textContent).toBe('Not now.')
+})
+
+it('what was picked for one question does not count for the next', async () => {
+  const ask = (question: string) => (mac['now'] = waiting(asking([option('Yes', { preview: '[ y ]' }), option('No')], { question })))
+  const picked = (): boolean[] => radios().map((r) => r[1])
+  ask('Tell by mail too?')
+  await boot()
+  await tap(screen.getAllByRole('radio')[1]!)
+  expect(picked()).toEqual([false, true])
+  ask('And by SMS?')
+  await later(3000)
+  expect(picked()).toEqual([false, false])
+})
+
+it('a refused compaction goes once it was compacted or the agent works', async () => {
+  const at = (state: 'done' | 'working') => (mac['now'] = now(work('e', { runs: {}, state })))
+  at('done')
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  mac['compact'] = { ok: { error: 'Not now.' } }
+  await boot()
+  await press('Work e')
+  const refuse = async (): Promise<void> => {
+    fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+    await press('Compactar')
+    await later(3000)
+    expect(screen.getByRole('alert').textContent).toBe('Not now.')
+  }
+  const said = async (): Promise<string> => {
+    await later(3000)
+    await later(0)
+    return screen.getByRole('alert').textContent!
+  }
+  // Compacted from the Mac: the reading drops, or there is none until the next answer.
+  for (const after of [{ percent: 20, window: 200_000 }, null]) {
+    mac['context'] = { ok: { percent: 82, window: 200_000 } }
+    await later(3000)
+    await refuse()
+    mac['context'] = { ok: after }
+    expect(await said()).toBe('')
+  }
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  await later(3000)
+  await refuse()
+  at('working')
+  expect(await said()).toBe('')
 })

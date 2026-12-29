@@ -8,8 +8,8 @@ import { t } from './lang'
 import { readChecklist } from './flow/checklist'
 import { changeFolders, isQueued, QUEUED, queuedOn } from './flow/stage'
 import { readRepos } from './repos'
-import { run as defaultRun, type Runner } from './run'
-import { listWorkspaces, openWorktree, readRecordsOrNone, flowPrompt } from './workspaces'
+import { reading as limited, run as defaultRun, type Runner } from './run'
+import { flowPrompt, listWorkspaces, openWorktree, readRecordsOrNone } from './workspaces'
 import { netProblem } from './net-problem'
 
 const MAX_NAME = 40
@@ -49,7 +49,7 @@ async function inFlightOf(dir: string): Promise<{ queued: Array<[string, string]
 export async function librettoState(repoPath: string, run: Runner = defaultRun, works: string[] = []): Promise<LibrettoState> {
   const dir = changesDir(repoPath)
   if (!(await stat(dir).then((s) => s.isDirectory(), () => false))) return { none: true }
-  const branches = new Set((await run('git', ['-C', repoPath, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/feat/'])).stdout.split('\n'))
+  const branches = new Set((await limited(run)('git', ['-C', repoPath, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/feat/'])).stdout.split('\n'))
   const own = await inFlightOf(dir)
   const queued: LibrettoQueued[] = own.queued.map(([name, text]) => {
     const r = reading(text) ?? firstLine(text)
@@ -84,9 +84,10 @@ export async function librettoStateFor(repoId: string, run: Runner = defaultRun)
     .map((r) => r.path)
   const s = await librettoState(repo.path, run, works)
   if (!('queued' in s)) return s
-  const ls = await run('git', ['-C', repo.path, 'ls-files', '--', '.agents'])
+  const git = limited(run)
+  const ls = await git('git', ['-C', repo.path, 'ls-files', '--', '.agents'])
   if (ls.code !== 0 || ls.stdout.trim() !== '') return s
-  const ignored = (await run('git', ['-C', repo.path, 'check-ignore', '-q', '.agents'])).code === 0
+  const ignored = (await git('git', ['-C', repo.path, 'check-ignore', '-q', '.agents'])).code === 0
   return ignored ? s : { ...s, untracked: true }
 }
 
@@ -112,8 +113,32 @@ const bySeam = (a: string, b: string): number => {
   return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2])
 }
 
+const PROSE = 'prose'
+
+/** W1719, W1722: the lessons `libretto lessons` calls without a working check, as heading and reason; none without the CLI. */
+async function withoutCheck(repoPath: string, run: Runner): Promise<Set<string>> {
+  const r = await run('libretto', ['lessons'], { cwd: repoPath, timeoutMs: 2000 })
+  const out = r.code === 0 && r.stdout.startsWith('lessons: ') ? r.stdout.replace(/\r/g, '') : ''
+  // W1721: a name in «» is one the CLI cannot read, so its «has no «…» says nothing.
+  const named = out.matchAll(/^(?:BROKEN(.*) — Check: (?!.* has no «)(.*)|DEBT(.*) — resolved as prose)/gm) // i18n-ignore: what the CLI prints
+  return new Set([...named].map(([, broken, why, debt]) => `${(broken ?? debt)!.trim()}\n${why ?? PROSE}`))
+}
+
+// ponytail: a `## ` heading that is no lesson is an entry here and part of the lesson above for the CLI, so its own Check: marks neither; join them if a ledger ever has one.
+/** W1720: the reasons the CLI could give for this entry; its headings repeat, so the heading alone is not enough. */
+function reasons({ text }: Lesson): string[] {
+  const check = [...text.matchAll(/^Check:(.*)/gm)].at(-1)?.[1]!.trim()
+  if (check) {
+    const [file, name] = check.split(/\s+/)
+    return [`${file} does not exist`, `${file} has no ${name}`]
+  }
+  // The last one, with the lines it wraps onto.
+  const reading = [...text.matchAll(/^Resolved:.*(?:\n(?!Resolved:|Check:|#).*\S.*)*/gm)].at(-1)?.[0].replace(/\s+/g, ' ')
+  return reading && !/one-off|flow defect/i.test(reading) ? [PROSE] : []
+}
+
 /** W1080, W1081: the ledger grouped by the seam each heading names, newest first (the file is append-only). */
-export async function readLessons(repoPath: string): Promise<LessonsState> {
+export async function readLessons(repoPath: string, run: Runner = defaultRun): Promise<LessonsState> {
   if (!(await hasLessons(repoPath))) return { groups: [] }
   let text: string
   try {
@@ -122,8 +147,12 @@ export async function readLessons(repoPath: string): Promise<LessonsState> {
     return { error: t("I couldn't read this repo's lessons."), detail: (err as NodeJS.ErrnoException).code ?? String(err) }
   }
   const groups = new Map<string, Lesson[]>()
-  for (const entry of text.split(/^## /m).slice(1).reverse()) {
+  const entries = text.split(/^## /m).slice(1).reverse()
+  const named = entries.length > 0 ? await withoutCheck(repoPath, run) : new Set<string>()
+  for (const entry of entries) {
     const l = lesson(entry)
+    const head = entry.split('\n', 1)[0]!.trim()
+    if (reasons(l).some((why) => named.has(`${head}\n${why}`))) l.noCheck = true
     groups.set(l.seam, [...(groups.get(l.seam) ?? []), l])
   }
   return { groups: [...groups.keys()].sort(bySeam).map((seam) => ({ seam, lessons: groups.get(seam) ?? [] })) }
@@ -146,8 +175,9 @@ export async function startRetro(repoId: string, run: Runner = defaultRun): Prom
   return openWorktree({ repoId, branch, agent: 'claude', prompt: '/libretto:libretto-retro', worktree: true }, run)
 }
 
-export async function librettoCounts(repoId: string, run: Runner = defaultRun): Promise<LibrettoCounts> {
-  const s = await librettoStateFor(repoId, run)
+/** The counts are all in the files: git is not asked, so no repo waits for another's. */
+export async function librettoCounts(repoId: string): Promise<LibrettoCounts> {
+  const s = await librettoStateFor(repoId, async () => ({ code: 1, stdout: '', stderr: '' }))
   return 'queued' in s ? { none: false, queued: s.queued.length, inFlight: s.inFlight.length } : { none: true, queued: 0, inFlight: 0 }
 }
 

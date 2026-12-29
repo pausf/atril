@@ -5,7 +5,7 @@ export const SCREENS = ['work', 'batuta', 'tasks', 'board', 'mr', 'libretto', 'q
 export type Screen = (typeof SCREENS)[number]
 
 /** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you; `down`: pods down as last seen (P14). Each shown when not zero. `batuta`: it is chosen (W1802). */
-export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta = false }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta?: boolean }) {
+export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta: boolean }) {
   const t = useT()
   const ITEMS: { id: Screen; icon: IconName; label: string }[] = [
     { id: 'work', icon: 'work', label: t('Work') },

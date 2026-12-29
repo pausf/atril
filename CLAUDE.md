@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`attacca-default` (W1730–W1733): attacca default
+`slow-git` (W1790–W1797): slow git
 
 ## Next
 

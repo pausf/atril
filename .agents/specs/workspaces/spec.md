@@ -967,6 +967,24 @@ A work whose agent stopped because Claude failed asks for the person in the side
 
 A task started in Atril, through any door, runs Libretto's attacca unless the person picked Manual in that dialog; pushing and opening requests are still asked.
 
+### Small faults (small-things, 29 dic 2026)
+
+- A compact refusal is there when the person comes back to that conversation.
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- On the Libretto screen I see how many lessons of the repo are still only words, and which ones.
+- With no CLI, or an old one, the panel is as before and says nothing.
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+A notice leads where it says, a person reading keeps their place, and no button offers what cannot work yet.
+
+### Slow git (slow-git, 29 dic 2026)
+
+- A git that hangs no longer holds its reader for ever, nor do reads pile up behind it.
+- A press that shares one of those reads fails in 30 s and says so, instead of waiting for ever.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2058,6 +2076,31 @@ Out: testing what `index.ts` already decides, or moving it out; skipping any oth
 
 **Out:** `forge/openmr.ts`, reviews, conversations, retro, automations; the bundled Libretto payload; remembering the mode; the «Sigue» of W206.
 
+### Small faults (small-things, 29 dic 2026)
+
+In: the compact refusal (Mac and phone); focus on an opened MR; in the phone, a bot's scroll, a subagent's failed step and «Go on» during the plan's limit; a test of `podwatch` that writes into the next one's folder; a repeated id and a repeated heading in the specs.
+
+Out: the Mac's card, that keeps «Go on» during the limit (W1686); how the phone's work chat scrolls.
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+In: one line above the list, a grey mark on each such lesson, `noCheck` in what `project_lessons` answers.
+
+Out: a new screen or colour, filtering or ordering by it, running `--check`, counting open or old prose lessons, changing the Libretto CLI.
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+In: `src/renderer/{inbox/ModePicker.tsx,App.tsx,mr/MrScreen.tsx,mr/useMrs.ts}`, `src/renderer/phone/{Talk,Answer}.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/chat/{Happened,Event}.tsx`, `src/main/stop.ts`, `src/preload/{api,i18n-es}.ts`.
+Out: the bots' conversation on the phone; going on by itself when the plan refills.
+
+### Slow git (slow-git, 29 dic 2026)
+
+In: the reads of git that are asked again by themselves (clash radar, worktrees, the Code tab, the panel's boxes and new
+tests, the QA report's HEAD, the merged sweep, the check of stuck works), and the presses that read through the same
+paths: publishing the QA or preparing it, the «Create MR» page, a file of the Code tab, «Open in the editor», a box's
+diff; the away card reads boxes too, and is not shown when that fails. Out: clones, fetches, pushes, merges, worktree
+creation and removal, agents' commands; any other read asked by a press, or by a file event (`watchFlow`, `stageOf`).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2941,6 +2984,23 @@ its ceiling of lines.
 
 - No attacca work starts without the marker of W59.
 - No new screen and no new colour.
+
+### Small faults (small-things, 29 dic 2026)
+
+- No new dependency, no Claude call.
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- The CLI is the source of truth: the bundled `libretto` goes first in PATH (W1141).
+- No Claude call; reading only.
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+- No new call to Claude and no new dependency.
+
+### Slow git (slow-git, 29 dic 2026)
+
+- No new dependency, no Claude call, no new text.
 
 ## Prior decisions
 
@@ -7177,6 +7237,82 @@ After the cold reading, all (assumed):
 - Q: what does Automatic ask before, now that it is everybody's? → A: also a merge and a release (W59), and Atril never answers a question about merging, pushing, publishing or releasing (W205) (assumed).
 - Q: a start with no mode control → A: it shows the Automatic card's text: a grey line on the phone's sheet and over the queued ideas, the tooltip of the one-click Start (assumed).
 
+### Small faults (small-things, 29 dic 2026)
+
+- The older of the two W76, that speaks of the strip above the terminal, is gone: it is the earlier wording of the other, with the same proof, and says of the card's place what is no longer true (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| focus in `openMr` and in `openNotice` | the page is not there yet, and the row and J/K would be left out |
+| `until` in the wait | the wait is compared with main's before answering (PH9) |
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- The CLI prints no JSON: its `BROKEN` and `DEBT` lines are matched to an entry by its heading and the reason, since headings repeat (assumed, 2026-12-29). Ceiling: a change in how the CLI words those lines marks nothing.
+- `file «name»` checks are left unmarked until the CLI reads them (assumed, 2026-12-29). Ceiling: a dead one of that shape is not shown here.
+
+#### Alternatives that lost
+
+- Deciding in Atril which checks resolve: two judges of one rule.
+- The summary's counts: a number with no lesson to point at.
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: which lessons are «without a check»? → A: the ones `libretto lessons` names, `BROKEN` and `DEBT`: the set its `--check` calls «without a working check». Open ones (not spent yet) and old prose it only counts, so they are not marked (assumed)
+- Q: and the checks Atril writes as `file «name»`, that the CLI cannot read (it looks for a word that starts with `«`)? → A: they are not marked: the CLI has no verdict on them, and saying they have no check would be false; `src/main/rules.test.ts` already holds them (assumed)
+- Q: count from the CLI's summary line or from the marks? → A: from the marks, so the number and what is marked always agree (assumed)
+- Q: one lesson only? → A: «The only lesson has no check yet» (assumed)
+- Q: and MCP? → A: `project_lessons` answers the same channel, so `noCheck` comes with it; its description says so (assumed)
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+- The reset time is the transcript's (W1677), not the quota's: one rule for the chat, the phone and the card.
+
+#### Alternatives that lost
+
+- Keeping the click waiting on Notices: a second «loading» and «failed» to write.
+- Measuring a message to hold the place: more code than not touching the scroll.
+- The quota's `resetsAt`: another rule than the chat's, and which window ran out is not said by it.
+
+#### Decision log, answers as given (2026-12-29)
+- Q: Wait on Notices or go to the MR screen? → A: the MR screen: it already says it is loading and what each forge failed at, and opens the MR once listed (assumed).
+- Q: The MR is not there and a forge failed? → A: not «gone»: the screen's own problem says what failed (assumed).
+- Q: Where does the card learn when the plan refills? → A: from the same line of the conversation that the chat and the phone read (assumed).
+- Q: The phone's card outside the conversation offered it too → A: it takes the same rule (assumed).
+- Q: The grey line under «En cola» has no subject → A: the sentence said on its own gets one, «Lo que empieces sigue solo…», wherever it stands with no card; the «Automático» card keeps its words.
+- Q: `small-things` gave the phone its own `until` → A: one source, the wait's, that also serves the Mac; main computes it the same way at each reading, so PH9's comparison holds (assumed).
+
+### Slow git (slow-git, 29 dic 2026)
+
+- Who reads by itself, N works, W worktrees. Status (2 s) reads tmux and no git, and already runs one at a time.
+- Clash radar, every 10 s, no guard: up to 6 gits a work (rev-parse, merge-base, three of the diff, grep), all works at
+  once, so 120 processes and 60 at a time with 20; none while nothing changed in the last 30 s, up to twelve works. Past
+  twelve, F48 closes the watcher of the one asked longest ago, so every round computes all of them again.
+- Worktrees, every 10 s while seen, no guard: 2 gits a project and 2 a worktree with a change folder, every project at
+  once.
+- Code tab (3 s), boxes and new tests (3 s from Build on), QA report (3 s): one selected work or those on screen; the
+  window already asks one at a time, save the board's live tests (5 s).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a default timeout in `run` | clones, pushes and installs may be long |
+| return code 124 and let each reader look | several read a non-zero exit as «nothing changed», and would show that |
+| sharing inside `quietly` | an edit during a long compute would get the older answer (F47) |
+
+#### Decision log, answers as given (2026-12-29)
+- 2026-12-29: the limit is 30 s: a diff of a large tree on a cold disk takes seconds, not half a minute (assumed).
+- 2026-12-29: a read out of time is stopped with SIGTERM, not SIGKILL: `git diff` takes `index.lock` to refresh the index,
+  even with `GIT_OPTIONAL_LOCKS=0`, and git 2.49 removes it on SIGTERM and leaves it on SIGKILL (measured).
+- 2026-12-29: «a work» of the worktrees round is its project, which is what git is asked about (assumed).
+- 2026-12-29: forty watched works: on a Mac16,1, 80 recursive `fs.watch` over 40 worktrees cost no file descriptor,
+  under 2 MB and no CPU in 30 s at rest (1,000 writes and a commit: 84 ms).
+- 2026-12-29: past forty, a place is taken only from a work nobody asked for in 30 s, so a round keeps its own.
+- 2026-12-29: the QA report gets the limit and no guard of its own: it reads one ref (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7533,8 +7669,6 @@ After the cold reading, all (assumed):
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, hidden with the conversation when a tab is in front and alone (W1700), and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
-  Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
-- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
 
@@ -7902,8 +8036,9 @@ After the cold reading, all (assumed):
 
 - **W166** Main shall answer, for every workspace record that is neither a review nor `merged` (W308), the other such records of the same repo that change at least one of the same files against W303's base (committed or not) or own at least one of the same criterion ids (W310), as `{ id, branch, files, ids }` with repo-relative files sorted; records of different repos never collide, and a record sharing no file and no id gets an empty list.
   Proof: src/main/radar.test.ts two works on one file collide and nothing else does
-- **W167** While nothing counted (F46) changed in any workspace, asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
+- **W167** While nothing counted (F46) changed in any workspace and there are forty at most (F48), asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
   Proof: src/main/radar.test.ts the radar costs nothing while nothing changes
+  Proof: src/main/reads.test.ts thirteen quiet works cost nothing on the second round
 - **W168** The header of a work whose collisions share files shall show, in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; without shared files it shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding work says with whom and where
   Proof: src/renderer/radar.test.ts a work without collisions shows nothing new
@@ -8176,9 +8311,9 @@ After the cold reading, all (assumed):
 
 ### Work vs main (#11, #10, #8) (work-vs-main, 26 nov 2026)
 
-- **W300** When a new work (not `existing`, not a review) opens in a worktree of a repo that has a remote named `origin`, main shall run `git fetch origin` with a 15 s timeout and create the branch with `--no-track` from `origin`'s default ref — the target of `refs/remotes/origin/HEAD`, else `refs/remotes/origin/main`, else `refs/remotes/origin/master` — recording that commit as `baseCommit` and the ref's short name (`origin/main`) as `baseRef`; when a local branch of that name already exists it is reused instead of created (W1180), with the same fetch, `baseCommit` and `baseRef`; the person's checkout keeps its branch and HEAD.
+- **W300** When a new work (not `existing`, not a review) opens in a worktree of a repo that has a remote named `origin`, main shall run `git fetch origin` with a 15 s timeout and create the branch with `--no-track` from `origin`'s default ref — the target of `refs/remotes/origin/HEAD`, else `refs/remotes/origin/main`, else `refs/remotes/origin/master` — recording that commit as `baseCommit` and the ref's short name (`origin/main`) as `baseRef`; when a local branch of that name already exists it is reused instead of created (W1180), with the same fetch, `baseCommit` and `baseRef`; the person's checkout keeps its branch and HEAD. A new branch stacked on another (W1760) is the exception: no fetch, and its base is that branch.
   Proof: src/main/workspaces.test.ts a new work branches from origin's default branch, not the local checkout
-- **W301** When a new work opens in place (W7), main shall do W300's fetch and switch the person's copy with `git switch --no-track -c <branch> <ref>` from the same default ref, recording the same `baseCommit` and `baseRef`; a branch that already exists locally is switched to as it is, with its HEAD as `baseCommit` and no `baseRef`.
+- **W301** When a new work opens in place (W7), main shall do W300's fetch and switch the person's copy with `git switch --no-track -c <branch> <ref>` from the same default ref, recording the same `baseCommit` and `baseRef`; a branch that already exists locally is switched to as it is, with its HEAD as `baseCommit` and no `baseRef`; a new branch stacked on another (W1760) is created from that one with no fetch.
   Proof: src/main/workspaces.test.ts an in-place new work starts from origin's default branch
 - **W302** If W300's or W301's fetch fails or times out, then main shall branch from the default ref as last fetched; if the repo has no `origin` remote or none of the three refs resolves, then it shall branch from the local HEAD as before this change and record no `baseRef`.
   Proof: src/main/workspaces.test.ts without a reachable origin a new work uses the last fetched default branch or the local HEAD
@@ -8190,7 +8325,7 @@ After the cold reading, all (assumed):
   Proof: src/main/radar.test.ts a work that merged origin's default branch clashes only on its own files
 - **W312** The panel's boxes and total (`atril:flow:boxes`) and a box's diff (`atril:flow:boxdiff`) shall be computed against W303's base, through `panelBoxes` and `panelBoxDiff`, so the panel's total equals the hook's count (W46) for a work with `baseRef`.
   Proof: src/main/workspaces.test.ts the panel's total counts from the same base as the hook
-- **W306** When a `merged` notice is added and W187's rule matches it to a work, main shall set `merged: true` on that work's record; a `closed` notice or a notice with no match changes no record.
+- **W306** When a `merged` notice is added and W187's rule matches it to a work, main shall set `merged: true` on that work's record unless the record has `on`; a `closed` notice or a notice with no match changes no record. Ceiling: a stacked work squash-merged into the default branch is never marked; the person closes it.
   Proof: src/main/workspaces.test.ts a merged notice marks its work merged and nothing else
 - **W307** When W300's or W301's fetch succeeds, main shall set `merged: true` on every other non-review record of that repo whose branch (`refs/heads/<branch>` in the repo) has at least one commit after its `baseCommit` and is an ancestor of the default ref; a branch with no commits of its own, with a commit not in the default ref, or missing, stays as it is; a failed fetch marks nothing.
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
@@ -9714,7 +9849,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1685** While a wait has one of W1684's `why`, main shall give it before any other of W293, shall not read it as `working` for its subagents (W199), and Automático shall not answer it.
   Proof: src/main/status-answers.test.ts a turn that Claude failed is a wait, its subagents or not
   Proof: src/main/status-lifecycle.test.ts automatic does not insist when Claude fails
-- **W1686** The card of such a wait shall head with W1684's text in the person's language, with «Iniciar sesión» for `login`, which opens the Terminal, and says why when it does not open, and «Sigue» for the others; in a row of the sidebar it says it in one short line.
+- **W1686** The card of such a wait shall head with W1684's text in the person's language, with «Iniciar sesión» for `login`, which opens the Terminal, and says why when it does not open, and «Sigue» for the others, except as W1780 says; in a row of the sidebar it says it in one short line.
   Proof: src/renderer/components/agentcard.test.tsx a card says that Claude failed and what to do
 - **W1687** While the chat is in view, Atril shall not draw that card over the message box: the conversation says it (W1677).
   Proof: src/renderer/chat/events.test.tsx the chat alone says that Claude failed
@@ -9746,9 +9881,93 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 - **W1730** When a task is started without the mode saying `false`, Atril shall send `/libretto:libretto-attacca <key, name or trimmed text>`; only when it says `false` shall it send `/libretto:libretto-flow …`.
   Proof: src/main/agent.test.ts a task goes on alone unless the person said no
-- **W1733** Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that it goes on alone and asks before it pushes, opens a request or merges: the Automatic card's text «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line, a tooltip, or the tour's own sentence.
+- **W1733** Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that what is started goes on alone and asks before it pushes, opens a request or merges: «Lo que empieces sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line or a tooltip, or the tour's own sentence; the «Automático» card, whose title names it, keeps «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar».
   Proof: src/renderer/phone/more.test.tsx a task is asked for over what was on screen
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
   Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
   Proof: src/renderer/board/board.test.tsx each step does what it says
   Proof: src/renderer/tutorial.test.ts the tour says what a start does
+  Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
+### Small faults (small-things, 29 dic 2026)
+
+- **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight. It shall be on the line under that box, over nothing that can be pressed.
+  Proof: src/renderer/chat.test.ts a compact refusal waits for who went elsewhere
+  Proof: src/renderer/chat.test.ts a compact refusal is over nothing
+  Proof: src/renderer/context.test.ts a refusal goes once the work started again or was compacted
+- **W1752** When a test of the pods watch ends with a round in hand, that round shall have ended before its folder goes, so that it writes nothing in the next one's.
+  Proof: src/main/podwatch.test.ts nothing of the test before writes into this folder
+
+### Lessons with no check (lessons-debt, 29 dic 2026)
+
+- **W1719** When `readLessons` has at least one entry, it shall run `libretto lessons` in the repo, waiting 2 s at most, and give `noCheck: true` to the lessons that its `BROKEN` and `DEBT` lines name, and to no other; with no entry it shall run nothing.
+  Proof: src/main/libretto.test.ts the lessons the CLI names have no check
+- **W1720** Where several entries have the same heading, a `BROKEN` line shall mark those whose last `Check:` line gives its reason, and a `DEBT` line those with no `Check:` whose last `Resolved:`, with the lines it wraps onto, says neither one-off nor flow defect.
+  Proof: src/main/libretto.test.ts entries with one heading are told apart by the reason
+- **W1721** A `BROKEN` line whose missing name starts with `«` shall mark nothing.
+  Proof: src/main/libretto.test.ts a check written with angle quotes is not judged
+- **W1722** If `libretto lessons` ends with another code than 0, or what it prints does not start with `lessons: `, then `readLessons` shall answer as it does without the CLI, with no error.
+  Proof: src/main/libretto.test.ts with no CLI or an old one the lessons are as before
+- **W1723** While n lessons of the repo have `noCheck` and n is more than 0, the Lessons section shall say over the list how many of the total have no check yet, in the singular when n is 1, and «La única lección aún no tiene comprobación» when the total is 1; with n 0 it shall say nothing of it.
+  Proof: src/renderer/libretto.test.ts how many lessons have no check is said over the list
+- **W1724** A lesson with `noCheck` shall show a grey mark «sin comprobación» beside its change, and the others none.
+  Proof: src/renderer/libretto.test.ts a lesson with no check carries a grey mark
+- **W1725** The MCP tool `project_lessons` shall say in its description that `noCheck` marks the lessons without a working check.
+  Proof: src/main/mcp/tools.test.ts the lessons tool says what noCheck means
+
+### Loose ends (loose-ends, 29 dic 2026)
+
+- **W1780** While a wait of a `limit` has a time the plan refills at that is yet to come, the card shall not offer «Sigue» and shall say when it can go on, as W1677 does; once that time passes it shall offer it, with no new reading.
+  Proof: src/renderer/components/agentcard.test.tsx a limit offers to go on only once the plan refills
+- **W1781** For a wait of a `limit`, main shall give as `until` the time of the last `limit` of the work's conversation, and none when it has no such time.
+  Proof: src/main/stop.test.ts a limit says when the plan refills
+
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+- **W1760** When `openWorktree` is given the key and local branch to sit on and makes a new branch, it shall create it from that branch and record `refs/heads/<branch>` as `baseRef`, its commit as `baseCommit` and `on: { key, branch }`; a branch reused (W1180) or one with nothing to sit on gets no `on`. Ceiling: one test holds a case per clause.
+  Proof: src/main/workspaces.test.ts a work sits on another work's branch
+- **W1761** W307 shall keep comparing a work that has `on` with the default ref, never with its `baseRef`: one merged only into the branch below stays unmarked, and one whose commits reached the default ref is marked. Ceiling: one test holds a case per clause.
+  Proof: src/main/workspaces.test.ts a stacked work is merged only when it reaches the main branch
+- **W1763** When a work that has `on` no longer has its `baseCommit` in the history of its own branch (`refs/heads/<branch>`, whatever its folder has checked out), and what it shares with the branch below is already in the default branch (or that branch is gone), Atril shall read it without `on`, with the default ref as `baseRef` and their merge-base as `baseCommit`: the row, the header, W303, W304 and W306 treat it as a work of the default branch. It is worked out from git each time it changes and never stored; a git that fails changes nothing. Ceiling: a branch below that reached main by a merge commit keeps the work «on» it; a repo with no `origin` default ref never detaches.
+  Proof: src/main/workspaces.test.ts a work rebased onto main stops saying it sits on top
+- **W1762** Under the header of a work, in chat and terminal, Atril shall show «This branch starts from the one of {key}» («Esta rama sale de la de {key}») when its record has `on`, the key a link that opens the open work of that branch in the same repo, plain text when there is none, and «Next: {key} {title}» («Siguiente: {key} {title}») with «Start» («Empezar») when the task list marks a next one after this work (I59); «Start» shall do what Tareas' does, and nothing shall start without it. When the agent of a work with a task key turns `done`, the window shall read the task list again. Ceiling: one test holds a case per clause; a work finished any other way is offered at the list's next reading.
+  Proof: src/renderer/components/workspace.test.tsx a work says what it sits on and offers the next one
+  Proof: src/renderer/components/workspace.test.tsx the key of the work below opens it while it is open
+- **W1764** While a work has `on`, its stage (panel, Board, history, stops) shall count only change folders that its `baseCommit` does not hold; when git cannot say which those are, none counts. Ceiling: a folder the branch below adds later and the work merges in counts as its own; the panel's documents and QA's criteria still pick by newest.
+  Proof: src/main/workspaces.test.ts a stacked work does not take the change of the one below for its own
+- **W1766** The works main lists shall carry `on`, and the tasks it lists `on`, `goesOn` and `next`, so MCP's `list_works` and `list_tasks` give them with no new channel or tool.
+  Proof: src/main/jira/stack.test.ts the tasks carry what they sit on and which one is next
+
+### Slow git (slow-git, 29 dic 2026)
+
+- **W1790** When a git read asked through a path that is asked again by itself has not ended after 30 s, whether asked by itself or by a press of W1797, main shall stop it with SIGTERM and take nothing it said; no other command shall gain a limit.
+  Proof: src/main/reads.test.ts a read that runs out of time is no answer
+  Proof: src/main/run.test.ts a read out of time is told to stop so it can clean up
+- **W1791** While main reads git for the clash radar, the Code tab, the panel's boxes and new tests, the QA report, the card of a finished work or a repo's Libretto, each of those reads shall be under W1790's limit.
+  Proof: src/main/reads.test.ts every read asked over and over has a time limit
+  Proof: src/main/reads.test.ts what is asked each time a work is looked at has a time limit
+  Proof: src/main/reads.test.ts a watch whose git hangs is not kept
+  Proof: src/main/reads.test.ts a watch is armed under the limit whoever opens it
+  Proof: src/main/reads.test.ts a listing of a closed box that took too long is asked again
+  Proof: src/main/reads.test.ts a listing of a box diff that took too long is asked again
+- **W1792** When a work's radar read, or a project's worktrees read, runs out of time, main shall answer for it what it last knew, or nothing when it never read it, and ask again in the next round; what it knew of a work or project that is gone shall be dropped.
+  Proof: src/main/reads.test.ts a work whose radar read takes too long keeps what was known
+  Proof: src/main/reads.test.ts a project whose git takes too long keeps its worktrees
+  Proof: src/main/reads.test.ts what was known of a work that went is dropped
+  Proof: src/main/reads.test.ts what was known of a project or work that went is dropped from the worktrees
+- **W1793** While a round of the radar or of the worktrees is going, whoever asks for one shall get that round's answer and no other shall start.
+  Proof: src/main/reads.test.ts the radar reads four works at a time and one round at a time
+  Proof: src/main/reads.test.ts the worktrees of four projects are read at a time and one round at a time
+- **W1794** While a round of the radar reads works, or one of the worktrees reads projects, main shall read four of them at once at most.
+  Proof: src/main/reads.test.ts the radar reads four works at a time and one round at a time
+  Proof: src/main/reads.test.ts the worktrees of four projects are read at a time and one round at a time
+- **W1795** When a read of the merged sweep runs out of time, that work shall stay as it was, with no reason said of it, and the sweep shall go on with the rest; a commit read of the stuck check that does shall be said as unread.
+  Proof: src/main/reads.test.ts a merged work whose git hangs is left as it was and the rest are swept
+  Proof: src/main/reads.test.ts a slow list of ignored files is not said as ignored files
+  Proof: src/main/reads.test.ts a default branch that takes too long to read ends the sweep for that work
+  Proof: src/main/reads.test.ts commits that take too long to read are said as unread
+- **W1797** When a press that reads git fails to read, the window shall say it could not and leave a way to press again.
+  Proof: src/renderer/qa-publish.test.ts a press that git did not answer says so and can be pressed again
+  Proof: src/renderer/mr/create.test.ts the page of a new mr
+  Proof: src/renderer/code.test.ts the changed files and their lines show in the panel
+  Proof: src/renderer/flow/boxes.test.ts a diff that could not be read says so and is asked again on a press
+  Proof: src/main/flow/changes.test.ts a diff that git could not give is an error, not a file with no changes

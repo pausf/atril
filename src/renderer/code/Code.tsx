@@ -1,6 +1,7 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import type { CodeChange, MrPageLine, WorkFile } from '../../preload/api'
 import { Icon } from '../components/Icon'
+import { Problem, rejection } from '../components/Problem'
 import { useT, useWide } from '../ui'
 import { AskBar, AskBox, Kept, unsent } from './AskBox'
 import { change, follow, point, useAsks } from './asks'
@@ -69,7 +70,8 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
   const wide = useWide()
   const [whole, setWhole] = useState(false)
   const [large, setLarge] = useState(false)
-  const [got, setGot] = useState<{ path: string; file: WorkFile | null } | null>(null)
+  const [got, setGot] = useState<{ path: string; file: WorkFile | null; failed?: string } | null>(null)
+  const [again, setAgain] = useState(0)
   const [opened, setOpened] = useState<string[]>([])
   const [refused, setRefused] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -80,14 +82,14 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
   useEffect(() => {
     if (path === undefined) return
     let live = true
-    const show = (file: WorkFile | null): void => {
-      if (live) setGot({ path, file })
-    }
-    window.atril.code.file(workspaceId, path).then(show, () => show(null))
+    window.atril.code.file(workspaceId, path).then(
+      (file) => live && setGot({ path, file }),
+      (e: unknown) => live && setGot({ path, file: null, failed: rejection(e) })
+    )
     return () => {
       live = false
     }
-  }, [workspaceId, path, now?.at])
+  }, [workspaceId, path, now?.at, again])
 
   const shown = got !== null && got.path === path ? got : null
   const target = pick !== null && pick.file === path ? pick : null
@@ -209,7 +211,10 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
   }
   const edit = (): void => {
     setRefused(null)
-    void window.atril.code.edit(workspaceId, now.path).then((ok) => !ok && setRefused(now.path))
+    void window.atril.code.edit(workspaceId, now.path).then(
+      (ok) => !ok && setRefused(now.path),
+      () => setRefused(now.path)
+    )
   }
   const unfoldAt = (id: string, line?: number): void => {
     unfold.current = line
@@ -237,6 +242,7 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
   const count = (f: CodeChange): number => kept.filter((a) => a.path === f.path).length
   const note =
     shown === null ? null
+    : shown.failed !== undefined ? null
     : shown.file === null ? t('This file cannot be shown here: it is a link, or it is no longer there.')
     : shown.file.binary ? t('It is not text: there is nothing to read.')
     : shown.file.cut ? t('It is over 1 MB: open it in the editor.')
@@ -281,6 +287,7 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
         {refused === now.path && <p role="status">{t('I could not open it in the editor.')}</p>}
       </div>
       {note && <p className="empty">{note}</p>}
+      {shown?.failed !== undefined && <Problem what={t('I could not read this file.')} fix={t('Try again')} onFix={() => setAgain((n) => n + 1)} detail={shown.failed} />}
       {!note && shown && (
         <div className={drag ? 'code-box dragging' : 'code-box'} key={now.path} ref={box} role="region" aria-label={t('Code of {file}', { file: now.path })} onClick={press} onPointerDown={down} onPointerOver={over} onKeyDown={move}>
           {parts.map((p) => {

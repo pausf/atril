@@ -66,8 +66,9 @@ function Member({ m: { type, startedAt, endedAt, ask, prompt, steps, count, said
           {steps.length > 0 && (
             <ol>
               {steps.map((s, n) => (
-                <li key={n}>
+                <li key={n} className={s.failed ? 'ph-bad' : undefined}>
                   <b>{s.name}</b> {s.arg}
+                  {s.failed && <span> {t('failed@@step')}</span>}
                 </li>
               ))}
             </ol>

@@ -14,7 +14,7 @@ const file = (): string => join(atrilHome(), 'history.jsonl')
 
 /** W95: read before the removal starts, while the folder and the transcript list still exist. */
 export async function historyEntry(rec: WorkspaceRecord, run: Runner): Promise<HistoryEntry> {
-  const flow = await stageOf(rec.path, rec.baseCommit, run).catch(() => null)
+  const flow = await stageOf(rec.path, rec.baseCommit, run, !!rec.on).catch(() => undefined)
   const steps = flow?.change ? await stepTimes(rec, flow.change, Math.floor(Date.now() / 1000), run).catch(() => ({})) : {}
   const cost = createCost({ emit: () => {} })
   const week = lastWeek(new Date())
@@ -28,6 +28,7 @@ export async function historyEntry(rec: WorkspaceRecord, run: Runner): Promise<H
     ...(flow?.change && { change: flow.change }),
     ...(rec.createdAt !== undefined && { createdAt: rec.createdAt }),
     closedAt: 0,
+    ...(rec.merged && { merged: true as const }),
     cost: await cost
       .forSession(rec.session)
       .then((t) => t && { tokens: t.tokens, usd: t.usd, unpriced: t.unpriced })

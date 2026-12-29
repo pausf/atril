@@ -4,7 +4,7 @@ import type { NewTests, TestSeen } from '../../preload/api'
 import { transcriptsFile } from '../cost'
 import { readNew } from '../jsonl'
 import { t } from '../lang'
-import type { Runner } from '../run'
+import { reading, type Runner } from '../run'
 import { flowWorkspace, workBase } from '../workspaces'
 import { quietly } from './quiet'
 
@@ -212,7 +212,8 @@ export function createRedGreen() {
     if (!ws) return null
     let files: string[]
     try {
-      files = await newTestFiles(ws.path, await workBase(ws, run), run)
+      const read = reading(run)
+      files = await newTestFiles(ws.path, await workBase(ws, read), read)
     } catch (e) {
       if (!(e instanceof GitFailed)) throw e
       return { error: t("Could not read this work's new tests."), detail: e.message }

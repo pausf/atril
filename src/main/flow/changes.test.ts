@@ -87,3 +87,22 @@ describe('file changes', () => {
     expect(star).not.toContain('ab.txt')
   })
 })
+
+it('a diff that git could not give is an error, not a file with no changes', async () => {
+  let code = 128
+  const git: Runner = async (_c, args) => {
+    const ok = (stdout: string) => ({ code: 0, stdout, stderr: '' })
+    if (args.includes('--numstat')) return ok('1\t0\ta.txt\0')
+    if (args.includes('--name-status')) return ok('M\0a.txt\0')
+    if (args.includes('ls-files')) return ok('new.txt\0')
+    return { code, stdout: '', stderr: 'fatal: bad object\n' }
+  }
+  const failed = new Error('fatal: bad object')
+  await expect(fileDiff('/repo', 'base', 'a.txt', git)).rejects.toThrow(failed)
+  await expect(fileDiff('/repo', 'base', 'new.txt', git)).rejects.toThrow(failed)
+  // Exit 1 means «they differ» only for the diff of an untracked file.
+  code = 1
+  await expect(fileDiff('/repo', 'base', 'a.txt', git)).rejects.toThrow(failed)
+  expect(await fileDiff('/repo', 'base', 'new.txt', git)).toBe('')
+  expect(await fileDiff('/repo', 'base', 'gone.txt', git)).toBe('')
+})
