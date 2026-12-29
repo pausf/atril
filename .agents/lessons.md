@@ -3641,6 +3641,17 @@ Class: should-fix · rare · self-heals
 
 An empty string for «git failed» reads on screen as «nothing changed»: a reader that fails throws, and empty means empty.
 Check: src/main/flow/changes.test.ts «a diff that git could not give is an error, not a file with no changes»
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · sometimes · sticks
+
+A new option of a door is offered in the other doors: the MCP shape refuses what it does not list, so what only the window can say no other AI can.
+Check: src/main/mcp/door.test.ts «another AI says which pieces build on the one before»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · sometimes · sticks
+
+A dependency that every test injects is proved by none: one test builds it as `index.ts` does, with the real names and answers.
+Check: src/main/jira/stack.test.ts «what the Board looks at is asked by the names main answers to»
 ## 2026-12-29 · lessons-debt · 6→7
 Class: should-fix · rare · sticks
 
@@ -3673,3 +3684,15 @@ Class: blocker · sometimes · sticks
 
 GitHub went red where the Mac never did: on Linux a pane just born is still in the folder of tmux's server for a moment, and a test looked at once. What another program does on its own time is waited for.
 Check: src/main/rules.test.ts «the folder of a pane is waited for»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · rare · sticks
+
+With what is its own not known, a work with commits read as finished: «none» and «not known» went down the same path. Not known returns before anything is concluded from it.
+Check: src/main/flow/stage.test.ts «a stacked work leaves out the folders it started with»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · rare · sticks
+
+A test counted the calls so far as its starting point while one was still on its way: green here, red on GitHub's slower machine. The starting point is the number that has to come, waited for.
+Check: none — the count is written in the two tests of src/renderer/inbox/start.test.ts

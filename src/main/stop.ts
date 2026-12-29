@@ -9,7 +9,7 @@ import { chatPage } from './chat'
 const STOP_WORD = /^(stop|halt|parar|para|detener|detente)(?![\p{L}])/iu
 
 /** W870: the flow's one stop before code — a stop-worded question while the checklist is written and untouched. */
-export function stopOf(wait: AgentWait, flow: FlowStage | null): ApprovalStop | undefined {
+export function stopOf(wait: AgentWait, flow: FlowStage | null | undefined): ApprovalStop | undefined {
   if (wait.kind !== 'question' || flow?.stage !== 'build' || !flow.checklist) return undefined
   if (flow.checklist.total < 1 || flow.checklist.closed !== 0) return undefined
   const q = wait.questions[wait.next]
@@ -29,14 +29,14 @@ async function refillsAt(id: string): Promise<string | undefined> {
 }
 
 /** The work's wait with W870's `stop` and W1781's `until`; the change folder is read only for a question. */
-export async function waitWithStop(ws: Pick<WorkspaceView, 'id' | 'session' | 'path' | 'baseCommit'>, run: Runner): Promise<AgentWait | null> {
+export async function waitWithStop(ws: Pick<WorkspaceView, 'id' | 'session' | 'path' | 'baseCommit' | 'on'>, run: Runner): Promise<AgentWait | null> {
   const wait = await waitOf(ws.session)
   if (wait?.why === 'limit') {
     const until = await refillsAt(ws.id)
     return until ? { ...wait, until } : wait
   }
   if (wait?.kind !== 'question') return wait
-  const stop = stopOf(wait, await stageOf(ws.path, ws.baseCommit, run).catch(() => null))
+  const stop = stopOf(wait, await stageOf(ws.path, ws.baseCommit, run, !!ws.on).catch(() => undefined))
   return stop ? { ...wait, stop } : wait
 }
 

@@ -11,6 +11,7 @@ export interface FlowWatcher {
 interface Options {
   path: string
   baseCommit: string
+  on?: object
   run: Runner
   onChange: (stage: FlowStage) => void
   debounceMs?: number
@@ -46,7 +47,7 @@ export async function watchFlow(o: Options): Promise<FlowWatcher> {
     JSON.stringify(stage) + (stage.change ? `@${await lastModified(join(changes, stage.change)).catch(() => 0)}` : '')
 
   const refresh = async (): Promise<void> => {
-    const stage = await stageOf(o.path, o.baseCommit, o.run)
+    const stage = await stageOf(o.path, o.baseCommit, o.run, !!o.on)
     if (closed) return
     arm()
     const key = await keyOf(stage)
@@ -65,7 +66,7 @@ export async function watchFlow(o: Options): Promise<FlowWatcher> {
   })
   root.on('error', () => undefined)
   arm()
-  last = await keyOf(await stageOf(o.path, o.baseCommit, o.run))
+  last = await keyOf(await stageOf(o.path, o.baseCommit, o.run, !!o.on))
 
   return {
     close() {
@@ -85,7 +86,7 @@ interface Hub {
 
 export function createFlowHub(opts: {
   run: Runner
-  find: (id: string) => Promise<{ path: string; baseCommit: string } | undefined>
+  find: (id: string) => Promise<{ path: string; baseCommit: string; on?: object } | undefined>
   emit: (id: string, stage: FlowStage) => void
 }): Hub {
   // ponytail: two watches per open work, with no cap; F48's «least recently asked» if someone keeps dozens open.
@@ -103,7 +104,7 @@ export function createFlowHub(opts: {
         open.set(id, watchFlow({ ...ws, run: opts.run, onChange: (s) => opts.emit(id, s) }))
       }
       await open.get(id)
-      return stageOf(ws.path, ws.baseCommit, opts.run)
+      return stageOf(ws.path, ws.baseCommit, opts.run, !!ws.on)
     }
   }
 }

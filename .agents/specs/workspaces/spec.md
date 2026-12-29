@@ -8264,9 +8264,9 @@ After the cold reading, all (assumed):
 
 ### Work vs main (#11, #10, #8) (work-vs-main, 26 nov 2026)
 
-- **W300** When a new work (not `existing`, not a review) opens in a worktree of a repo that has a remote named `origin`, main shall run `git fetch origin` with a 15 s timeout and create the branch with `--no-track` from `origin`'s default ref — the target of `refs/remotes/origin/HEAD`, else `refs/remotes/origin/main`, else `refs/remotes/origin/master` — recording that commit as `baseCommit` and the ref's short name (`origin/main`) as `baseRef`; when a local branch of that name already exists it is reused instead of created (W1180), with the same fetch, `baseCommit` and `baseRef`; the person's checkout keeps its branch and HEAD.
+- **W300** When a new work (not `existing`, not a review) opens in a worktree of a repo that has a remote named `origin`, main shall run `git fetch origin` with a 15 s timeout and create the branch with `--no-track` from `origin`'s default ref — the target of `refs/remotes/origin/HEAD`, else `refs/remotes/origin/main`, else `refs/remotes/origin/master` — recording that commit as `baseCommit` and the ref's short name (`origin/main`) as `baseRef`; when a local branch of that name already exists it is reused instead of created (W1180), with the same fetch, `baseCommit` and `baseRef`; the person's checkout keeps its branch and HEAD. A new branch stacked on another (W1760) is the exception: no fetch, and its base is that branch.
   Proof: src/main/workspaces.test.ts a new work branches from origin's default branch, not the local checkout
-- **W301** When a new work opens in place (W7), main shall do W300's fetch and switch the person's copy with `git switch --no-track -c <branch> <ref>` from the same default ref, recording the same `baseCommit` and `baseRef`; a branch that already exists locally is switched to as it is, with its HEAD as `baseCommit` and no `baseRef`.
+- **W301** When a new work opens in place (W7), main shall do W300's fetch and switch the person's copy with `git switch --no-track -c <branch> <ref>` from the same default ref, recording the same `baseCommit` and `baseRef`; a branch that already exists locally is switched to as it is, with its HEAD as `baseCommit` and no `baseRef`; a new branch stacked on another (W1760) is created from that one with no fetch.
   Proof: src/main/workspaces.test.ts an in-place new work starts from origin's default branch
 - **W302** If W300's or W301's fetch fails or times out, then main shall branch from the default ref as last fetched; if the repo has no `origin` remote or none of the three refs resolves, then it shall branch from the local HEAD as before this change and record no `baseRef`.
   Proof: src/main/workspaces.test.ts without a reachable origin a new work uses the last fetched default branch or the local HEAD
@@ -8278,7 +8278,7 @@ After the cold reading, all (assumed):
   Proof: src/main/radar.test.ts a work that merged origin's default branch clashes only on its own files
 - **W312** The panel's boxes and total (`atril:flow:boxes`) and a box's diff (`atril:flow:boxdiff`) shall be computed against W303's base, through `panelBoxes` and `panelBoxDiff`, so the panel's total equals the hook's count (W46) for a work with `baseRef`.
   Proof: src/main/workspaces.test.ts the panel's total counts from the same base as the hook
-- **W306** When a `merged` notice is added and W187's rule matches it to a work, main shall set `merged: true` on that work's record; a `closed` notice or a notice with no match changes no record.
+- **W306** When a `merged` notice is added and W187's rule matches it to a work, main shall set `merged: true` on that work's record unless the record has `on`; a `closed` notice or a notice with no match changes no record. Ceiling: a stacked work squash-merged into the default branch is never marked; the person closes it.
   Proof: src/main/workspaces.test.ts a merged notice marks its work merged and nothing else
 - **W307** When W300's or W301's fetch succeeds, main shall set `merged: true` on every other non-review record of that repo whose branch (`refs/heads/<branch>` in the repo) has at least one commit after its `baseCommit` and is an ancestor of the default ref; a branch with no commits of its own, with a commit not in the default ref, or missing, stays as it is; a failed fetch marks nothing.
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
@@ -9873,3 +9873,19 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/components/agentcard.test.tsx a limit offers to go on only once the plan refills
 - **W1781** For a wait of a `limit`, main shall give as `until` the time of the last `limit` of the work's conversation, and none when it has no such time.
   Proof: src/main/stop.test.ts a limit says when the plan refills
+
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+- **W1760** When `openWorktree` is given the key and local branch to sit on and makes a new branch, it shall create it from that branch and record `refs/heads/<branch>` as `baseRef`, its commit as `baseCommit` and `on: { key, branch }`; a branch reused (W1180) or one with nothing to sit on gets no `on`. Ceiling: one test holds a case per clause.
+  Proof: src/main/workspaces.test.ts a work sits on another work's branch
+- **W1761** W307 shall keep comparing a work that has `on` with the default ref, never with its `baseRef`: one merged only into the branch below stays unmarked, and one whose commits reached the default ref is marked. Ceiling: one test holds a case per clause.
+  Proof: src/main/workspaces.test.ts a stacked work is merged only when it reaches the main branch
+- **W1763** When a work that has `on` no longer has its `baseCommit` in the history of its own branch (`refs/heads/<branch>`, whatever its folder has checked out), and what it shares with the branch below is already in the default branch (or that branch is gone), Atril shall read it without `on`, with the default ref as `baseRef` and their merge-base as `baseCommit`: the row, the header, W303, W304 and W306 treat it as a work of the default branch. It is worked out from git each time it changes and never stored; a git that fails changes nothing. Ceiling: a branch below that reached main by a merge commit keeps the work «on» it; a repo with no `origin` default ref never detaches.
+  Proof: src/main/workspaces.test.ts a work rebased onto main stops saying it sits on top
+- **W1762** Under the header of a work, in chat and terminal, Atril shall show «This branch starts from the one of {key}» («Esta rama sale de la de {key}») when its record has `on`, the key a link that opens the open work of that branch in the same repo, plain text when there is none, and «Next: {key} {title}» («Siguiente: {key} {title}») with «Start» («Empezar») when the task list marks a next one after this work (I59); «Start» shall do what Tareas' does, and nothing shall start without it. When the agent of a work with a task key turns `done`, the window shall read the task list again. Ceiling: one test holds a case per clause; a work finished any other way is offered at the list's next reading.
+  Proof: src/renderer/components/workspace.test.tsx a work says what it sits on and offers the next one
+  Proof: src/renderer/components/workspace.test.tsx the key of the work below opens it while it is open
+- **W1764** While a work has `on`, its stage (panel, Board, history, stops) shall count only change folders that its `baseCommit` does not hold; when git cannot say which those are, none counts. Ceiling: a folder the branch below adds later and the work merges in counts as its own; the panel's documents and QA's criteria still pick by newest.
+  Proof: src/main/workspaces.test.ts a stacked work does not take the change of the one below for its own
+- **W1766** The works main lists shall carry `on`, and the tasks it lists `on`, `goesOn` and `next`, so MCP's `list_works` and `list_tasks` give them with no new channel or tool.
+  Proof: src/main/jira/stack.test.ts the tasks carry what they sit on and which one is next

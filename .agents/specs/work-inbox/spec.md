@@ -83,6 +83,12 @@ Each open task of Tareas says which project it goes to, on the row. I choose it 
 the rest of those tasks take it, and a line says how many. If one goes elsewhere, I change only that one. The filters above
 show the tasks of one project, or those without.
 
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+- Each approved sub-task starts as its own work; one that builds on the one below starts from its branch, and its size, Changes and new tests are only its own.
+- Jira says which sub-task goes on top of which; Tareas and the work say what each work really sits on.
+- When one is finished, its work offers the next one.
+
 ## Scope boundaries
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
@@ -160,6 +166,14 @@ In: the project on the row, its choice, the filters, the row in two lines with t
 Out: guessing; undoing a choice back to «no project» (another can be chosen); a choice per epic or label; asking Jira for
 more fields (priority, due date); changing the group's project in one go once it is placed.
 
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+In: the above, through MCP too.
+
+Out, the next delivery (following the one below): new commits of the one below; «Move onto main» after its merge; marks from forge notices; a request aimed at the wrong branch; saying that the one below was closed without merging. Meanwhile the person asks the agent in the chat.
+
+Out, later: the gates of each branch on its own base; new tests red on the base and green on the branch; mutation per request; a guard on the request (sub-task named, right target); merge order; parallel works; editing the order; editing a sub-task already in Jira; the phone; starting the next one by itself.
+
 ## Constraints
 
 - The Jira REST API with the site, email and token saved in Ajustes (`.agents/specs/settings/spec.md`):
@@ -220,6 +234,12 @@ more fields (priority, due date); changing the group's project in one go once it
 - `repos.json` is written whole and atomically, and keeps what it already holds; older files stay readable.
 - No new call to Jira on choosing: the answer uses the list already read.
 - Colours only as tokens; every text through `t()`.
+
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+- No Claude call, and nothing starts without a press.
+- No git that writes beyond the worktree or switch Atril already does; no new IPC channel.
+- The window never sends a base branch.
 
 ## Prior decisions
 
@@ -408,6 +428,35 @@ more fields (priority, due date); changing the group's project in one go once it
 
 - Q: (cold review) seven points → A: settled in the criteria: «had» means the two choices kept, not the work's repo; I4, I20 and I21 amended; the state is the agent's; a repo that is gone cannot be picked; Start proved twice; the origin's format; no «Sin proyecto 0». Not taken: one box for main and window, which no smaller cut makes better (assumed)
 
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+- `$ATRIL_HOME/stacks.json`: `{ <task key>: [{ key, onTop }] }`, in order (assumed, 2026-12-29).
+- A stacked work is an ordinary work whose `baseRef` is `refs/heads/<the branch below>`, so W303 and W304 measure from it (assumed, 2026-12-29). A rebase onto main is followed (W1763). Ceiling: if the branch below reached main by a merge commit, its commits are in the work and in main, and the work still says «on».
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| marks of started, merged and closed in `stacks.json` | a second truth that drifts from the works |
+| reading the order from Jira | a request per row, and local edits of the text break it |
+| Claude says what depends on what | a wider schema for what a tick says |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: how is it known that a piece builds on the one below? → A: a box «Builds on the one before», ticked: they go one at a time, and one on top of the other never misses what the one before did; unticking is one press. Claude is not asked (assumed). If wrong: clear by default.
+- Q: what says what a work sits on? → A: only its own record, `on: { key, branch }`, written when it really branched from there; the tick is just the wish that decides how a start is made (assumed).
+- Q: what is kept of a split? → A: the order of keys and the ticks. No marks of started, merged or closed: a piece has started when a work with its key exists (I9), whoever opened it (assumed).
+- Q: what does this delivery leave when the one below moves? → A: nothing: the person asks the agent in the chat. Following it is the next delivery (assumed).
+- Q: when is a piece finished? → A: when the Board would put its work in Test or Done (`columnOf`), or its work is closed (W95). So a work that reads `done` with no finished stage and no QA report is not finished, as on the Board (assumed). If wrong: `done` counts too.
+- Q: the one below is closed, its request still open? → A: it is still the one below while its branch exists here: the next one sits on it, with its sentence. Only one merged into the default branch, or with its branch gone, makes it start from main (assumed).
+- Q: the agent rebased the branch onto main? → A: the record must not lie: when what it started from is no longer in its history and what it shares with the branch below is already in main, it is read as a work of main, worked out from git and never stored (assumed). Comparing the two merge-bases was not used: it fails as soon as main moves on.
+- Q: the order cannot be written? → A: the sub-tasks are made and the dialog says Atril could not keep their order (assumed).
+- Q: the one below has a work that cannot be sat on (other repo, branch gone) and is not finished? → A: a fourth sentence, «{key} is not finished yet: this one starts from main» (assumed).
+- Q: what if it changes between the dialog and «Start»? → A: main decides again with the same function and starts; there is no «look again» answer in a start, and the record says what happened (assumed).
+- Q: a request merged into the one below? → A: a stacked work is never marked merged by a notice, only by W307, against main (assumed). If wrong: the notice has to carry the request's target.
+- Q: is the order written in Jira? → A: yes, one line at the end of the description; an existing sub-task is never edited, the dialog names the ones that do not say it (assumed).
+- Q: does MCP need a tool? → A: no new channel: the lists it already reads carry the fields (assumed).
+
 ## Task breakdown
 
 - Jira reader: run the query, parse the raw JSON, map errors to messages.
@@ -484,9 +533,9 @@ more fields (priority, due date); changing the group's project in one go once it
 
 ### Next up (add-next-up, 9 nov 2026)
 
-- **I20** When the person clicks Empezar on a task that has a project (I41) and whose proposed branch is free, Atril shall start it without the dialog and without a `--model` flag.
+- **I20** When the person clicks Empezar on a task that has a project (I41), whose proposed branch is free and for which I58 has no sentence, Atril shall start it without the dialog and without a `--model` flag.
   Proof: src/renderer/nextup.test.ts one click starts a remembered task
-- **I21** When the person ⌥-clicks Empezar, or starts from the palette or «Qué me toca» a task with no project, or the proposed branch is taken, Atril shall open the Start dialog.
+- **I21** When the person ⌥-clicks Empezar, or starts from the palette or «Qué me toca» a task with no project, or the proposed branch is taken, or I58 has a sentence, Atril shall open the Start dialog.
   Proof: src/renderer/nextup.test.ts option click or unknown project opens the dialog
 ### Own tasks (add-own-tasks, 9 nov 2026)
 
@@ -554,8 +603,9 @@ more fields (priority, due date); changing the group's project in one go once it
   Proof: src/renderer/inbox/inbox.test.ts a task with a work offers to go to it in every section
 - **W765** A Tareas row shall show its Jira status as a pill only when its section is neither «Por empezar» (`todo`) nor «En curso» (`doing`) and the status differs from the section's title once both are trimmed, lower-cased and stripped of accents; the type pill stays in every row.
   Proof: src/renderer/inbox/inbox.test.ts a row shows its status only where the section does not say it
-- **W766** The Start dialog's «Lanza» line shall show exactly `/libretto:libretto-attacca <KEY>`, or `/libretto:libretto-flow <KEY>` while Manual is chosen, built in main by the prompt the start sends; it shall hold no `claude`, flag or path, whatever the repo, model, effort or lessons file. Ceiling: one test holds a case per clause.
+- **W766** The Start dialog's «Lanza» line shall show exactly `/libretto:libretto-flow <KEY>`, or `/libretto:libretto-attacca <KEY>` while Automático is chosen, followed, when the start would be stacked, by I57's sentence on the next line, built in main by the prompt the start sends; it shall hold no `claude`, flag or path, whatever the repo, model, effort or lessons file. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/start.test.ts the shown command is the libretto command alone
+  Proof: src/renderer/inbox/start.test.ts the sentence of the command is on its own line, and a typed branch is asked about when its field is left
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - **W824** While no Jira token is saved, the Trabajo sidebar's Jira summary (I12) shall read «Jira: sin conectar» and open Tareas, and the window shall show that text exactly once.
@@ -572,7 +622,7 @@ more fields (priority, due date); changing the group's project in one go once it
   Proof: src/main/jira/split.test.ts a task becomes a proposal
 - **I36** If the key has not a key's form, Jira is not connected, the task is itself a sub-task, Jira refuses, or Claude fails, is not found, does not answer in 120 s or gives an unusable answer («Claude no ha devuelto una división que pueda usar.»), then `split.propose` shall answer `{ error, detail?, fix? }` with a sentence for each and write nothing to Jira; Jira's failures are W150's problems, and Claude's first three use W209's sentences and codes. While one proposal is being asked, a call for the same task shall get that same answer, and one for another task «Ya está preguntando.»; neither shall run Claude. No answer shall hold the token or the e-mail. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/split.test.ts a proposal that cannot be made says why
-- **I38** When the window calls `split.create(key, criteria, pieces)`, main shall refuse, sending nothing, a split with any W1434 problem or whose key has not a key's form. Otherwise it shall read the task's project and sub-tasks and the person's `accountId` (`/rest/api/3/myself`), take the project's first issue type with `subtask: true`, and go through the pieces in order: one whose trimmed title is an existing sub-task's is taken as made, with that key, if this Atril made it or its description says the same criteria in any order; if it says something else, main shall stop and answer a sentence that names it and asks for another title; any other is created with `parent: { key }`, the title as `summary`, a description that lists its criteria as bullets, and the person as `assignee`. It shall answer `{ created: [{ key, piece }] }`. If one fails, it shall stop there and answer `{ created, error, detail?, fix? }` with those already made. A second call for a task whose creating still waits shall send nothing and get that same answer. With no such issue type it shall answer «Este proyecto de Jira no admite subtareas.» and create nothing. Ceiling: one test holds a case per clause.
+- **I38** When the window calls `split.create(key, criteria, pieces)`, main shall refuse, sending nothing, a split with any W1434 problem or whose key has not a key's form. Otherwise it shall read the task's project and sub-tasks and the person's `accountId` (`/rest/api/3/myself`), take the project's first issue type with `subtask: true`, and go through the pieces in order: one whose trimmed title is an existing sub-task's is taken as made, with that key, if its description, leaving out I56's line, says the same criteria in any order, read from Jira unless in this run Atril wrote or read those same criteria for it; if it says something else, main shall stop and answer a sentence that names it and asks for another title; any other is created with `parent: { key }`, the title as `summary`, a description that lists its criteria as bullets, followed by I56's line when it has one, and the person as `assignee`. It shall answer `{ created: [{ key, piece }] }`, with `unordered` (I56), whichever way it ends, when there is any. If one fails, it shall stop there and answer `{ created, error, detail?, fix? }` with those already made. A second call for a task whose creating still waits shall send nothing and get that same answer. With no such issue type it shall answer «Este proyecto de Jira no admite subtareas.» and create nothing. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/split.test.ts the approved split is created under the task, once each
 - **I39** Each task in Tareas shall carry Jira's own `subtask` flag. Each row without a work whose task is not a sub-task shall have a button «Dividir…» before «Empezar», named «Dividir {KEY}», which opens a dialog «Dividir {KEY}» and asks for the proposal at once, showing «Claude está leyendo la tarea…» while it waits; closing the dialog drops the answer. A failure shows a `Problem` with its detail folded and its fix's button. An answer with no pieces shows «Es una sola pieza», the reason, the criteria and the button «Empezar {KEY}», which closes the dialog and opens the start dialog for that task. An answer with pieces shows the reason and each piece as a group with its title and its criteria. When the task already has sub-tasks, a line above says so and lists them («Ya tiene {n} subtareas: …»); when the text was cut, a line says «La tarea es muy larga: Claude solo ha leído el principio.». Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/split.test.ts dividing a task shows what Claude proposes
@@ -591,3 +641,34 @@ more fields (priority, due date); changing the group's project in one go once it
   Proof: src/renderer/inbox/projects.test.tsx choosing a project says what it placed
 - **I45** Where the open tasks go to two or more projects, or some have none and some do, Tareas shall show the filters «Todas», one per project with tasks and «Sin proyecto {n}» while n is not 0, one pressed; a filter shall leave only its tasks, with the sections left empty gone and each count its own, and when no task is left in it the screen shall go back to «Todas». Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/projects.test.tsx the filters show the tasks of one project
+
+### A sub-task on top of another (stack-sub-tasks, 29 dic 2026)
+
+- **I54** While the split dialog shows pieces, each after the first shall have a checkbox «Builds on the one before» («Se apoya en la anterior»), ticked at first and disabled once the piece is made or while creating; `split.create` shall get it as `onTop`, `false` for the first. While there is more than one piece, one quiet line under the list, which every checkbox is described by, shall say «The ticked ones start from the branch of the one before, without waiting for its merge.» («Las marcadas empiezan desde la rama de la anterior, sin esperar a que se fusione.»). A piece after the first that says no `onTop` is ticked, so MCP's `create_split`, whose pieces take an optional `onTop`, agrees with the dialog.
+  Proof: src/renderer/inbox/split.test.ts each piece says if it builds on the one before
+  Proof: src/main/mcp/door.test.ts another AI says which pieces build on the one before
+  Proof: src/renderer/inbox/split.test.ts one line says what a ticked piece does
+- **I55** When `split.create` has sub-tasks confirmed, all or some, main shall merge them into that task's order in `stacks.json` by key: a key already there keeps its place and takes the new `onTop`, a new one goes at the end, none is removed. A file that is not of that shape shall be set aside as `stacks.damaged-<time>.json` and read as empty; when the write fails the answer shall carry `unsaved` and the dialog say «Atril couldn't keep the order of these sub-tasks.» («Atril no ha podido guardar el orden de estas subtareas.»); a file set aside, or one that cannot be read, shall be said on the task list, and shall never stop a start. Setting aside takes its turn with the writes and reads again first. Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/stack.test.ts a second split merges the order by key
+  Proof: src/main/jira/stack.test.ts two readers of a damaged order set it aside once, and never a good one
+  Proof: src/main/jira/split.test.ts the order is written in Jira
+  Proof: src/renderer/inbox/split.test.ts it says which sub-tasks Jira has wrong
+- **I56** A sub-task whose `onTop` is true and that has one below in I55's order shall have as the last line of its description «Goes on top of {key}.» («Va encima de {key}.», in the app's language) with that one's key. A sub-task taken as made whose last line is not what its `onTop` asks (that line, or for `false` no line of either language) shall be left as it is and its key answered in `unordered`; the dialog shall then say «Jira's order is not right in: {keys}.» («El orden en Jira no ha quedado bien en: {keys}.»). Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/split.test.ts the order is written in Jira
+  Proof: src/main/jira/split.test.ts what is wrong in Jira is said even when creating stops halfway
+  Proof: src/renderer/inbox/split.test.ts it says which sub-tasks Jira has wrong
+- **I57** When a task is started, main shall stack it only if it is ticked, the one below in its order has a work (I9) in the same repo that is not `merged`, or a closed one (W95), neither marked `merged` (a closed work's history entry keeps the mark) nor with its tip in the default branch (so one with no commit of its own is not sat on), and that branch is a local branch there; the branch asked for is new; then it shall open the work on it (W1760) and add to the flow's request, on a new line after the command: «This branch is stacked on `{branch}`: open its request into `{branch}`, not into the default branch, and push `{branch}` first if the remote does not have it.» Any other task shall start as before. Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/start.test.ts a ticked sub-task starts on the branch below
+  Proof: src/main/jira/start.test.ts a sub-task starts from main when the one below is marked merged, whatever git says
+  Proof: src/main/jira/start.test.ts an open work below with nothing out of the main branch is not sat on
+- **I58** A piece is finished when `columnOf` places its work in `test` or `done`, or it has no work and history (W95) holds its key. Main asks its own `status:list`, `qa:status` and `qa:report` handlers; one that fails finishes nothing. For a ticked piece with one below, main's start proposal shall add to `note`, after any other, one sentence, the first that applies: when the one below is not finished and has no work, «{key} has not started: this one starts from main» («{key} no ha empezado: esta sale de main»); when I57 would stack it and the one below is not finished, «It goes on top of {key}, which is not finished yet» («Va encima de {key}, que aún no está terminada»); when I57 would stack it, «It goes on top of {key}» («Va encima de {key}»); when the one below is not finished, «{key} is not finished yet: this one starts from main» («{key} aún no está terminada: esta sale de main»). Any other task gets no sentence. When the branch field is left holding another value, the dialog shall ask for the proposal again with it (`proposeStart`'s last argument, `branch` in MCP's `propose_start`), and note and command shall say what will happen to that branch: a new name is stacked as I57 says, one already there is not; the note about the proposed name is left out. Nothing is asked while typing, nor when a button of the dialog is pressed, which starts the branch as typed. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/start.test.ts a press on the buttons takes no focus from the branch field
+  Proof: src/main/jira/start.test.ts the dialog gets one sentence about the one below
+  Proof: src/renderer/inbox/start.test.ts the sentence of the command is on its own line, and a typed branch is asked about when its field is left
+  Proof: src/main/jira/start.test.ts a typed branch is told what will happen to it
+  Proof: src/main/mcp/door.test.ts another AI asks what a typed branch would do
+- **I59** A row of Tareas shall say «on top of {key}» («encima de {key}») when its work's record has `on`; «goes on top of {key}» («irá encima de {key}») when the task has no work, open or closed, is ticked and has one below in its order not marked `merged`, never both; and the grey word «next» («siguiente») when the task is the next one: the first of its order with no work and not closed (W95), provided the one below is finished (I58). No other row shall say anything of the order. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/split.test.ts a row says what its work sits on and which one is next
+  Proof: src/renderer/inbox/split.test.ts a row with no work says what it will go on top of
+  Proof: src/main/jira/stack.test.ts a sub-task not started says what it will go on top of
+  Proof: src/main/jira/stack.test.ts what the Board looks at is asked by the names main answers to

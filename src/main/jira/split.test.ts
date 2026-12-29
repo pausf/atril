@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { keepOrder, readOrder } from './stack'
+import { join } from 'node:path'
+import { atrilHome } from '../paths'
 import type { Runner } from '../run'
 import { createSplitter, serveSplit } from './split'
 
@@ -209,6 +213,113 @@ describe('split a task', () => {
     const [x, y] = await Promise.all([d.api.create('WEB-1', criteria, pieces), d.api.create('WEB-1', criteria, pieces)])
     expect(x).toEqual(y)
     expect(posts(d.calls)).toHaveLength(2)
+  })
+
+  it('the order is written in Jira', async () => {
+    rmSync(atrilHome(), { recursive: true, force: true })
+    const routes = (subtasks: object[] = []) => ({
+      'GET /rest/api/3/issue/WEB-1?fields=project,subtasks': { fields: fields({ subtasks }) },
+      'GET /rest/api/3/myself': { accountId: 'u1' },
+      'GET /rest/api/3/issue/createmeta/WEB/issuetypes': { issueTypes: [{ id: '5', subtask: true }] }
+    })
+    const criteria = ['a', 'b', 'c']
+    const pieces = [{ title: 'Uno', criteria: [0], onTop: true }, { title: 'Dos', criteria: [1], onTop: true }, { title: 'Tres', criteria: [2], onTop: false }]
+    const item = (s: string) => ({ type: 'listItem', content: [para(text(s))] })
+    const a = make({ ...routes(), 'POST /rest/api/3/issue': [{ key: 'WEB-8' }, { key: 'WEB-9' }, { key: 'WEB-10' }] })
+    expect(await a.api.create('WEB-1', criteria, pieces)).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }, { key: 'WEB-10', piece: 2 }] })
+    const said = a.calls.filter((x) => x.body).map((x) => (x.body!.fields['description'] as { content: unknown[] }).content)
+    expect(said).toEqual([
+      [{ type: 'bulletList', content: [item('a')] }],
+      [{ type: 'bulletList', content: [item('b')] }, para(text('Va encima de WEB-8.'))],
+      [{ type: 'bulletList', content: [item('c')] }]
+    ])
+    expect((await readOrder()).order).toEqual({ 'WEB-1': [{ key: 'WEB-8', onTop: false }, { key: 'WEB-9', onTop: true }, { key: 'WEB-10', onTop: false }] })
+
+    // Already in Jira and read: the line is left out of the comparison, never rewritten, and said when it is not what the tick asks.
+    const there = [{ key: 'WEB-8', fields: { summary: 'Uno' } }, { key: 'WEB-9', fields: { summary: 'Dos' } }, { key: 'WEB-10', fields: { summary: 'Tres' } }]
+    const read = (...items: string[]) => ({ fields: { description: { type: 'doc', content: items.map((s) => para(text(s))) } } })
+    const again = async (nine: string[], ten: string[]) => {
+      const b = make({ ...routes(there), 'GET /rest/api/3/issue/WEB-8?fields=description': read('a'), 'GET /rest/api/3/issue/WEB-9?fields=description': read(...nine), 'GET /rest/api/3/issue/WEB-10?fields=description': read(...ten) })
+      const r = await b.api.create('WEB-1', criteria, pieces)
+      expect(b.calls.filter((x) => x.body)).toEqual([])
+      expect(r.error).toBeUndefined()
+      return r.unordered
+    }
+    expect(await again(['b', 'Va encima de WEB-8.'], ['c'])).toBeUndefined()
+    expect(await again(['b', 'Goes on top of WEB-8.'], ['c'])).toBeUndefined()
+    expect(await again(['b'], ['c', 'Goes on top of WEB-9.'])).toEqual(['WEB-9', 'WEB-10'])
+    expect(await again(['b', 'Va encima de WEB-7.'], ['c'])).toEqual(['WEB-9'])
+
+    // What this Atril wrote, line and all, is not read again while it asks for the same criteria.
+    const parent = 'GET /rest/api/3/issue/WEB-1?fields=project,subtasks'
+    const known = make({
+      ...routes(),
+      [parent]: [{ fields: fields() }, { fields: fields({ subtasks: there }) }, { fields: fields({ subtasks: there }) }],
+      'POST /rest/api/3/issue': [{ key: 'WEB-8' }, { key: 'WEB-9' }, { key: 'WEB-10' }],
+      'GET /rest/api/3/issue/WEB-8?fields=description': read('a')
+    })
+    await known.api.create('WEB-1', criteria, pieces)
+    expect((await known.api.create('WEB-1', criteria, pieces)).created).toHaveLength(3)
+    expect(known.calls.filter((x) => x.call.endsWith('fields=description'))).toEqual([])
+    expect(await known.api.create('WEB-1', ['z', 'b', 'c'], pieces)).toEqual({ created: [], error: 'WEB-8 ya se llama «Uno» y dice otra cosa: cambia el título de esa subtarea.' })
+
+    // Two criteria and the line under them: the line is the last one, and the rest is compared whole.
+    const two = [{ title: 'Uno', criteria: [0] }, { title: 'Dos', criteria: [1, 2] }]
+    const compare = async (...nine: string[]) => {
+      const b = make({ ...routes(there.slice(0, 2)), 'GET /rest/api/3/issue/WEB-8?fields=description': read('a'), 'GET /rest/api/3/issue/WEB-9?fields=description': read(...nine) })
+      return b.api.create('WEB-1', criteria, two)
+    }
+    expect(await compare('c', 'b', 'Va encima de WEB-8.')).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
+    expect(await compare('bc', 'Va encima de WEB-8.')).toMatchObject({ error: expect.stringContaining('WEB-9') })
+
+    // The first one kept has none below, whatever comes after it.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    await keepOrder('WEB-1', [{ key: 'WEB-9', onTop: true }, { key: 'WEB-8', onTop: true }])
+    expect(await again(['b'], ['c'])).toBeUndefined()
+
+    // Nothing made: nothing is written.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    await make({ ...routes(), 'POST /rest/api/3/issue': 400 }).api.create('WEB-1', criteria, pieces)
+    expect(existsSync(join(atrilHome(), 'stacks.json'))).toBe(false)
+
+    // Atril cannot keep the order: the sub-tasks are made, and it says so.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    mkdirSync(join(atrilHome(), 'stacks.json'), { recursive: true })
+    const d = make({ ...routes(), 'POST /rest/api/3/issue': [{ key: 'WEB-8' }, { key: 'WEB-9' }, { key: 'WEB-10' }] })
+    expect(await d.api.create('WEB-1', criteria, pieces)).toMatchObject({ created: [{ key: 'WEB-8' }, { key: 'WEB-9' }, { key: 'WEB-10' }], unsaved: true })
+    rmSync(atrilHome(), { recursive: true, force: true })
+  })
+
+  it('what is wrong in Jira is said even when creating stops halfway', async () => {
+    const there = [{ key: 'WEB-8', fields: { summary: 'Uno' } }, { key: 'WEB-9', fields: { summary: 'Dos' } }]
+    const read = (s: string) => ({ fields: { description: { type: 'doc', content: [para(text(s))] } } })
+    const pieces = [{ title: 'Uno', criteria: [0], onTop: false }, { title: 'Dos', criteria: [1], onTop: true }, { title: 'Tres', criteria: [2], onTop: true }]
+    const go = async (last: Reply) => {
+      rmSync(atrilHome(), { recursive: true, force: true })
+      const b = make({
+        'GET /rest/api/3/issue/WEB-1?fields=project,subtasks': { fields: fields({ subtasks: there }) },
+        'GET /rest/api/3/myself': { accountId: 'u1' },
+        'GET /rest/api/3/issue/createmeta/WEB/issuetypes': { issueTypes: [{ id: '5', subtask: true }] },
+        'GET /rest/api/3/issue/WEB-8?fields=description': read('a'),
+        'GET /rest/api/3/issue/WEB-9?fields=description': read('b'),
+        'POST /rest/api/3/issue': last
+      })
+      return b.api.create('WEB-1', ['a', 'b', 'c'], pieces)
+    }
+    // Jira fails, and Jira answers with no key.
+    for (const last of [500, {}]) expect(await go(last)).toMatchObject({ created: [{ key: 'WEB-8' }, { key: 'WEB-9' }], unordered: ['WEB-9'], error: expect.any(String) })
+    // The next one is called that and says something else.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    const other = make({
+      'GET /rest/api/3/issue/WEB-1?fields=project,subtasks': { fields: fields({ subtasks: [...there, { key: 'WEB-10', fields: { summary: 'Tres' } }] }) },
+      'GET /rest/api/3/myself': { accountId: 'u1' },
+      'GET /rest/api/3/issue/createmeta/WEB/issuetypes': { issueTypes: [{ id: '5', subtask: true }] },
+      'GET /rest/api/3/issue/WEB-8?fields=description': read('a'),
+      'GET /rest/api/3/issue/WEB-9?fields=description': read('b'),
+      'GET /rest/api/3/issue/WEB-10?fields=description': read('z')
+    })
+    expect(await other.api.create('WEB-1', ['a', 'b', 'c'], pieces)).toMatchObject({ unordered: ['WEB-9'], error: expect.stringContaining('WEB-10') })
+    rmSync(atrilHome(), { recursive: true, force: true })
   })
 
   it('the window reaches both calls', () => {
