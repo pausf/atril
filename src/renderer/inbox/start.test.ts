@@ -139,4 +139,21 @@ describe('start dialog', () => {
     await screen.findByText('Va encima de PF-0')
     expect(command.textContent).toContain('stacked')
   })
+
+  it('a press on the buttons takes no focus from the branch field', async () => {
+    const proposeStart = vi.fn(async () => ({ repoId: 'shop-web', branch: 'PF-1', mode: 'worktree', reason: '', command: 'x' }))
+    const start = vi.fn(async () => ({ error: 'no' }))
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }] }, jira: { proposeStart, start } })
+    render(createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined }))
+    const user = userEvent.setup()
+    const branch = screen.getByLabelText<HTMLInputElement>('Rama')
+    await waitFor(() => expect(branch.value).toBe('PF-1'))
+    const asked = proposeStart.mock.calls.length
+    await user.clear(branch)
+    await user.type(branch, 'mine')
+    await user.click(screen.getByRole('button', { name: 'Empezar' }))
+    await waitFor(() => expect(start).toHaveBeenCalledWith(expect.objectContaining({ branch: 'mine' })))
+    // Asked again, the note would come or go and move the button from under the press.
+    expect(proposeStart).toHaveBeenCalledTimes(asked)
+  })
 })

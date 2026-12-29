@@ -229,7 +229,8 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
           </div>
         )}
 
-        <div className="btns">
+        {/* I58: a press takes no focus from the branch field: asking again then moves the buttons from under it. */}
+        <div className="btns" onMouseDown={(e) => e.preventDefault()}>
           {warning ? (
             <button type="button" className="btn p" onClick={() => onOpenWorkspace(warning.ws.id)}>
               {t('Go to the work')}
