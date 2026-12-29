@@ -7,7 +7,7 @@ const REFRESH_MS = 5 * 60_000
 export interface MrsState {
   result: MrLists | null
   loading: boolean
-  /** M108: why the lists could not be asked for at all. */
+  /** M108: why the lists could not be asked for at all; it says nothing once there is a `result`. */
   broken: string | null
   refresh: () => Promise<void>
   /** Per URL of Mías and Me toca revisar (M15). */
@@ -40,7 +40,6 @@ export function useMrs(): MrsState {
     setLoading(true)
     try {
       setResult(await window.atril.mr.list())
-      setBroken(null)
     } catch (e) {
       // Main reports forge failures inside the lists; a broken call keeps the last ones.
       setBroken(rejection(e))
