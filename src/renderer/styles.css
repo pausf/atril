@@ -14031,6 +14031,10 @@ p.ch-ev :is(span, code) {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 2px 10px;
+  border-radius: 9px;
+  /* The threads end behind it. */
+  background: var(--win);
   color: var(--sub);
   font-size: 12px;
 }
