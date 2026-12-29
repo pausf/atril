@@ -3635,3 +3635,9 @@ Class: should-fix · rare · sticks
 
 Seen in the app and in no test: with a git that hangs, each look at its work left three more processes for ever. A read on selecting is asked over and over too: count the processes alive, not only the ones of the timers.
 Check: src/main/reads.test.ts «what is asked each time a work is looked at has a time limit»
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · self-heals
+
+An empty string for «git failed» reads on screen as «nothing changed»: a reader that fails throws, and empty means empty.
+Check: src/main/flow/changes.test.ts «a diff that git could not give is an error, not a file with no changes»

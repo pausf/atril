@@ -91,6 +91,7 @@ creation and removal, agents' commands; any other read asked by a press, or by a
   Proof: src/renderer/mr/create.test.ts the page of a new mr
   Proof: src/renderer/code.test.ts the changed files and their lines show in the panel
   Proof: src/renderer/flow/boxes.test.ts a diff that could not be read says so and is asked again on a press
+  Proof: src/main/flow/changes.test.ts a diff that git could not give is an error, not a file with no changes
 
 ## Approach
 
@@ -137,3 +138,4 @@ the one that threw, share a round while it goes and go through `pool` (`forge/mr
 - should-fix: an `{ error }` answer took away the list of new tests: a list on screen outlives it (W1126).
 - should-fix: presses gained the limit unsaid, and some ended mute or with their button held: W1797.
 - should-fix, found by driving the app: the card of a finished work and a repo's Libretto read git with no limit on each selection, and the processes piled up. Under the limit; the counts of every repo ask git nothing.
+- should-fix, found by driving the app: a diff that git refused was told as «this file has no changes any more», and its error card left an empty black box and did not say what it stops. It throws, the box goes and the card says it.

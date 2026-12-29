@@ -60,17 +60,19 @@ export function BigCode({ workspaceId, box, tick, start, onClose }: Props) {
             </button>
           ))}
         </nav>
-        {failed !== undefined && <Problem what={t('I could not read this diff.')} fix={t('Try again')} onFix={retry} detail={failed} />}
-        <div className="edwrap">
-          <div className="gutter" aria-hidden="true">
-            {lines.map((_, i) => i + 1).join('\n')}
+        {failed !== undefined && <Problem what={t('I could not read this diff.')} cant={t("You can't see here what this box changed.")} fix={t('Try again')} onFix={retry} detail={failed} />}
+        {failed === undefined && (
+          <div className="edwrap">
+            <div className="gutter" aria-hidden="true">
+              {lines.map((_, i) => i + 1).join('\n')}
+            </div>
+            <div className="ed">
+              <pre className="hl diffview" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
+                {!file ? t('No code changes.') : diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
+              </pre>
+            </div>
           </div>
-          <div className="ed">
-            <pre className="hl diffview" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
-              {!file ? t('No code changes.') : failed !== undefined ? '' : diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
-            </pre>
-          </div>
-        </div>
+        )}
       </div>
       <div className="edstatus">
         <span className="ro">{t('read only · what this box changed')}</span>

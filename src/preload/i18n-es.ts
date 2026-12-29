@@ -2499,6 +2499,7 @@ export const ES: Record<string, string> = {
   'Open in the editor': 'Abrir en el editor',
   'I could not open it in the editor.': 'No he podido abrirlo en el editor.',
   'I could not read this diff.': 'No he podido leer este diff.',
+  "You can't see here what this box changed.": 'Aquí no puedes ver lo que cambió esta casilla.',
   'I could not read this file.': 'No he podido leer este fichero.',
   'See it large': 'Verlo a lo grande',
   'Back to the chat': 'Volver al chat',

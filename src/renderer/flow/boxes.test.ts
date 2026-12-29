@@ -196,6 +196,8 @@ describe('boxes timeline', () => {
     diffs.mockRejectedValueOnce(new Error('git'))
     await user.click(within(rows[0]!).getByRole('button', { name: /ranges in main/ }))
     await within(rows[0]!).findByText('No he podido leer este diff.')
+    within(rows[0]!).getByText('Aquí no puedes ver lo que cambió esta casilla.')
+    expect(rows[0]!.querySelector('.diffview')).toBeNull()
     await user.click(within(rows[0]!).getByRole('button', { name: 'Volver a intentar' }))
     await vi.waitFor(() => expect(rows[0]!.querySelector('.dadd')).not.toBeNull())
 
@@ -204,6 +206,8 @@ describe('boxes timeline', () => {
     await user.click(within(rows[0]!).getByRole('button', { name: 'Ampliar' }))
     const big = await screen.findByRole('region', { name: 'Código ampliado' })
     await within(big).findByText('No he podido leer este diff.')
+    within(big).getByText('Aquí no puedes ver lo que cambió esta casilla.')
+    expect(big.querySelector('.diffview')).toBeNull()
     await user.click(within(big).getByRole('button', { name: 'Volver a intentar' }))
     await vi.waitFor(() => expect(big.querySelector('.dadd')).not.toBeNull())
   })

@@ -76,12 +76,14 @@ function BoxCode({ workspaceId, box, version, onBig }: { workspaceId: string; bo
           {t('Enlarge')}
         </button>
       </div>
-      {failed !== undefined && <Problem what={t('I could not read this diff.')} fix={t('Try again')} onFix={retry} detail={failed} />}
-      <div className="fx-mini">
-        <pre className="hl diffview fx-diff" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
-          {failed !== undefined ? '' : diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
-        </pre>
-      </div>
+      {failed !== undefined && <Problem what={t('I could not read this diff.')} cant={t("You can't see here what this box changed.")} fix={t('Try again')} onFix={retry} detail={failed} />}
+      {failed === undefined && (
+        <div className="fx-mini">
+          <pre className="hl diffview fx-diff" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
+            {diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
+          </pre>
+        </div>
+      )}
     </>
   )
 }

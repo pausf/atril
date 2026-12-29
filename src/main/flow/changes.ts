@@ -66,7 +66,7 @@ export async function fileDiff(path: string, base: string, file: string, run: Ru
     ? await run('git', ['--literal-pathspecs', '-C', path, 'diff', '--no-index', '--', '/dev/null', file])
     : await run('git', ['--literal-pathspecs', '-C', path, 'diff', '--no-renames', base, ...(to ? [to] : []), '--', file])
   // --no-index exits 1 when the files differ, which is the point here.
-  if (r.code !== 0 && !(entry.untracked && r.code === 1)) return ''
+  if (r.code !== 0 && !(entry.untracked && r.code === 1)) throw new Error(r.stderr.trim())
   const bytes = Buffer.from(r.stdout, 'utf8')
   if (bytes.length <= MAX_DIFF) return r.stdout
   // ponytail: the runner buffers the whole output first; stream it if a diff ever threatens memory.

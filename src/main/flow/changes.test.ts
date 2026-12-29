@@ -87,3 +87,10 @@ describe('file changes', () => {
     expect(star).not.toContain('ab.txt')
   })
 })
+
+it('a diff that git could not give is an error, not a file with no changes', async () => {
+  const git: Runner = async (_c, args) =>
+    args.includes('--numstat') ? { code: 0, stdout: '1\t0\ta.txt\0', stderr: '' } : args.includes('--name-status') ? { code: 0, stdout: 'M\0a.txt\0', stderr: '' } : { code: 128, stdout: '', stderr: 'fatal: bad object' }
+  await expect(fileDiff('/repo', 'base', 'a.txt', git)).rejects.toThrow('fatal: bad object')
+  expect(await fileDiff('/repo', 'base', 'gone.txt', git)).toBe('')
+})
