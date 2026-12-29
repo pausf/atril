@@ -1344,3 +1344,102 @@ it('it says how to have it as an app', async () => {
   expect(card()).toBeNull()
   vi.unstubAllGlobals()
 })
+
+it('a work stopped by the limit is not told to go on', async () => {
+  const until = new Date(Date.now() + 60_000).toISOString()
+  mac['now'] = now(work('a', { state: 'needs-you', until, wait: wait({ kind: 'turn-end', why: 'limit', text: 'Se ha parado: has llegado al límite de Claude' }) }))
+  await boot()
+  const go = () => screen.queryByRole('button', { name: 'Sigue' })
+  expect([go(), document.querySelector('.ph-balloon')!.textContent]).toEqual([null, expect.stringMatching(/No puede seguir hasta que se recargue el plan: (hoy|mañana)/)])
+  await later(60_000)
+  expect(go()).toBeTruthy()
+})
+
+it('a compact refusal waits for who went elsewhere', async () => {
+  mac['now'] = now(work('c', { runs: {}, state: 'done' }), work('d', { runs: {}, state: 'done' }))
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: null }
+  let done: (s: Said<unknown>) => void = () => undefined
+  mac['compact'] = () => new Promise((r) => (done = r))
+  await boot()
+  await press('Work c')
+  fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+  await press('Compactar')
+  act(() => history.back())
+  await later(500)
+  await press('Work d')
+  await act(async () => done({ ok: { error: 'Not now.' } }))
+  expect(screen.getByRole('alert').textContent).toBe('')
+  act(() => history.back())
+  await later(500)
+  await press('Work c')
+  expect(screen.getByRole('alert').textContent).toBe('Not now.')
+})
+
+it('a refusal in one work is measured against its own reading', async () => {
+  const context = (percent: number) => (mac['context'] = { ok: { percent, window: 200_000 } })
+  mac['now'] = now(work('f', { runs: {}, state: 'done' }), work('g', { runs: {}, state: 'done' }))
+  mac['page'] = pageOf([])
+  mac['compact'] = { ok: { error: 'Not now.' } }
+  await boot()
+  const refuse = async (title: string, percent: number): Promise<void> => {
+    context(percent)
+    await press(title)
+    fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+    await press('Compactar')
+    act(() => history.back())
+    await later(500)
+  }
+  await refuse('Work f', 40)
+  await refuse('Work g', 90)
+  context(40)
+  await press('Work f')
+  await later(3000)
+  expect(screen.getByRole('alert').textContent).toBe('Not now.')
+})
+
+it('what was picked for one question does not count for the next', async () => {
+  const ask = (question: string) => (mac['now'] = waiting(asking([option('Yes', { preview: '[ y ]' }), option('No')], { question })))
+  const picked = (): boolean[] => radios().map((r) => r[1])
+  ask('Tell by mail too?')
+  await boot()
+  await tap(screen.getAllByRole('radio')[1]!)
+  expect(picked()).toEqual([false, true])
+  ask('And by SMS?')
+  await later(3000)
+  expect(picked()).toEqual([false, false])
+})
+
+it('a refused compaction goes once it was compacted or the agent works', async () => {
+  const at = (state: 'done' | 'working') => (mac['now'] = now(work('e', { runs: {}, state })))
+  at('done')
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  mac['compact'] = { ok: { error: 'Not now.' } }
+  await boot()
+  await press('Work e')
+  const refuse = async (): Promise<void> => {
+    fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+    await press('Compactar')
+    await later(3000)
+    expect(screen.getByRole('alert').textContent).toBe('Not now.')
+  }
+  const said = async (): Promise<string> => {
+    await later(3000)
+    await later(0)
+    return screen.getByRole('alert').textContent!
+  }
+  // Compacted from the Mac: the reading drops, or there is none until the next answer.
+  for (const after of [{ percent: 20, window: 200_000 }, null]) {
+    mac['context'] = { ok: { percent: 82, window: 200_000 } }
+    await later(3000)
+    await refuse()
+    mac['context'] = { ok: after }
+    expect(await said()).toBe('')
+  }
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  await later(3000)
+  await refuse()
+  at('working')
+  expect(await said()).toBe('')
+})

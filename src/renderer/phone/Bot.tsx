@@ -7,10 +7,11 @@ import { Cares } from '../bots/Label'
 import { Markdown, OpenWeb } from '../chat/Markdown'
 import { useT } from '../ui'
 import { BotAnswer } from './Answer'
+import type { Said } from './ask'
 import { Back } from './Back'
 import { MacContext, refusal, useFollowed, whyNot } from './mac'
 import { useStill, useWhy } from './screen'
-import { Box, openWeb } from './Talk'
+import { Box, NEAR, openWeb } from './Talk'
 
 /** PH58: a bot's conversation. */
 export function BotTalk({ id }: { id: string }) {
@@ -34,11 +35,25 @@ export function BotTalk({ id }: { id: string }) {
   const no = 'gone' in not ? t('That bot no longer lets Atril in.') : whyNot(t, not, '')
   const wait = bot?.waits[0]
   const last = bot?.turns.at(-1)
+  /** PH70: what comes next is followed only from the end, as in a work's conversation. */
+  const atEnd = useRef(true)
   useLayoutEffect(() => {
-    box.current!.scrollTop = box.current!.scrollHeight
+    if (atEnd.current) box.current!.scrollTop = box.current!.scrollHeight
   }, [last?.id, last?.state, wait?.id])
+  const moved = (): void => {
+    const { scrollHeight, clientHeight, scrollTop } = box.current!
+    atEnd.current = scrollHeight - clientHeight - scrollTop < NEAR
+  }
+  /** PH70: the look may bring it before the call is answered, so it follows from the press. */
+  const following = async (give: () => Promise<Said<BotResult>>): Promise<Said<BotResult>> => {
+    const was = atEnd.current
+    atEnd.current = true
+    const r = await give()
+    if (!('ok' in r && 'ok' in r.ok)) atEnd.current = was
+    return r
+  }
   const send = async (text: string): Promise<boolean> => {
-    const why = refusal(t, await ask<BotResult>('bot-say', id, text))
+    const why = refusal(t, await following(() => ask<BotResult>('bot-say', id, text)))
     setFailed(why)
     read()
     return !why
@@ -54,7 +69,7 @@ export function BotTalk({ id }: { id: string }) {
         </div>
       </header>
       {lost()}
-      <main ref={box} onClickCapture={still}>
+      <main ref={box} onScroll={moved} onClickCapture={still}>
         {!bot && !no && <p className="ph-none">{t('Reading…')}</p>}
         {bot?.turns.length === 0 && <p className="ph-none">{t('Nobody has asked it anything from Atril yet.')}</p>}
         <OpenWeb.Provider value={openWeb}>
@@ -64,7 +79,7 @@ export function BotTalk({ id }: { id: string }) {
         </OpenWeb.Provider>
         {bot && wait && (
           <article className="ph-work you">
-            <BotAnswer key={wait.id} bot={bot} wait={wait} />
+            <BotAnswer key={wait.id} bot={bot} wait={wait} around={following} />
           </article>
         )}
         {no && (

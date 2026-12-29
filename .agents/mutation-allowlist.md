@@ -472,3 +472,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/pods/Compare.tsx | StringLiteral | "Stryker was here!" — the row that is open, when none is: any text that is no row's id; an equivalent mutant
 - src/renderer/pods/Compare.tsx | ConditionalExpression | true — both lists give their place, and the second is the last to give it; an equivalent mutant
 - src/main/podcompare.ts | ArrayDeclaration | ["Stryker was here"] — a text among images has no tag nor digest: the same as nothing to every comparison; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | ArrayDeclaration | ["Stryker was here"] — a word that never changes runs the effect once, as none does; an equivalent mutant

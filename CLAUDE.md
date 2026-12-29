@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`attacca-default` (W1730–W1733): attacca default
+`small-things` (W1751–W1752): small faults
 
 ## Next
 

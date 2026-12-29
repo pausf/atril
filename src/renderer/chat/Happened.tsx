@@ -53,10 +53,12 @@ export function eventLabel(t: T, e: ChatEvent): string {
 }
 
 /** W1677: the plan has yet to fill up again; what is no limit has no time, and NaN is never later. */
-export const refills = (e: ChatEvent): boolean => Date.parse(e.until!) > Date.now()
+export const refills = (e: Partial<ChatEvent>): boolean => Date.parse(e.until!) > Date.now()
+/** W1677, PH68. */
+export const refillWords = (t: T, locale: string, until: string): string => t('It cannot go on until the plan refills: {when}.', { when: resetLabel(t, locale, until)! })
 /** W1677: what it means that it left the agent without going on. */
 export function haltWords(t: T, locale: string, e: ChatEvent): string {
-  if (refills(e)) return t('It cannot go on until the plan refills: {when}.', { when: resetLabel(t, locale, e.until!)! })
+  if (refills(e)) return refillWords(t, locale, e.until!)
   return { limit: t('The plan has refilled: it can go on.'), login: t('It cannot go on until you do.'), slept: t('Its work so far is saved.'), failed: t('Its work so far is saved. The detail has what Claude Code said.') }[e.what as 'limit']
 }
 

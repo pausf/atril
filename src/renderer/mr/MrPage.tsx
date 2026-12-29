@@ -56,6 +56,13 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const closeLine = useRef<() => boolean>(() => false)
   const { ui, setSeen } = useUi()
   const lens = useDrafts(m)
+  const heading = useRef<HTMLHeadingElement>(null)
+  // M107: it is mounted each time an MR is opened, however it was.
+  useEffect(() => {
+    const held = document.activeElement!
+    // What is hidden, as the work that was just left, holds nothing.
+    if (held.closest('[hidden]') || !held.closest('[role$="dialog"], input, textarea, select, [contenteditable]')) heading.current!.focus()
+  }, [])
 
   const load = useCallback(() => {
     setData(null)
@@ -347,7 +354,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
         </div>
         <div className="sub">{`${NAME[m.forge]} · ${m.project} · ${whose}${branch}`}</div>
         <div className="mr-page-title">
-          <h2 id="mr-page-title">{m.title}</h2>
+          <h2 id="mr-page-title" ref={heading} tabIndex={-1}>
+            {m.title}
+          </h2>
           {level && <Criticality level={level} />}
           <div className="mr-page-head">
             {work?.kind === 'continue' && (

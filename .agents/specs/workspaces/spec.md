@@ -967,6 +967,10 @@ A work whose agent stopped because Claude failed asks for the person in the side
 
 A task started in Atril, through any door, runs Libretto's attacca unless the person picked Manual in that dialog; pushing and opening requests are still asked.
 
+### Small faults (small-things, 29 dic 2026)
+
+- A compact refusal is there when the person comes back to that conversation.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2058,6 +2062,12 @@ Out: testing what `index.ts` already decides, or moving it out; skipping any oth
 
 **Out:** `forge/openmr.ts`, reviews, conversations, retro, automations; the bundled Libretto payload; remembering the mode; the «Sigue» of W206.
 
+### Small faults (small-things, 29 dic 2026)
+
+In: the compact refusal (Mac and phone); focus on an opened MR; in the phone, a bot's scroll, a subagent's failed step and «Go on» during the plan's limit; a test of `podwatch` that writes into the next one's folder; a repeated id and a repeated heading in the specs.
+
+Out: the Mac's card, that keeps «Go on» during the limit (W1686); how the phone's work chat scrolls.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2941,6 +2951,10 @@ its ceiling of lines.
 
 - No attacca work starts without the marker of W59.
 - No new screen and no new colour.
+
+### Small faults (small-things, 29 dic 2026)
+
+- No new dependency, no Claude call.
 
 ## Prior decisions
 
@@ -7177,6 +7191,17 @@ After the cold reading, all (assumed):
 - Q: what does Automatic ask before, now that it is everybody's? → A: also a merge and a release (W59), and Atril never answers a question about merging, pushing, publishing or releasing (W205) (assumed).
 - Q: a start with no mode control → A: it shows the Automatic card's text: a grey line on the phone's sheet and over the queued ideas, the tooltip of the one-click Start (assumed).
 
+### Small faults (small-things, 29 dic 2026)
+
+- The older of the two W76, that speaks of the strip above the terminal, is gone: it is the earlier wording of the other, with the same proof, and says of the card's place what is no longer true (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| focus in `openMr` and in `openNotice` | the page is not there yet, and the row and J/K would be left out |
+| `until` in the wait | the wait is compared with main's before answering (PH9) |
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7533,8 +7558,6 @@ After the cold reading, all (assumed):
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, hidden with the conversation when a tab is in front and alone (W1700), and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
-  Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
-- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
 
@@ -9752,3 +9775,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
   Proof: src/renderer/board/board.test.tsx each step does what it says
   Proof: src/renderer/tutorial.test.ts the tour says what a start does
+
+### Small faults (small-things, 29 dic 2026)
+
+- **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight. It shall be on the line under that box, over nothing that can be pressed.
+  Proof: src/renderer/chat.test.ts a compact refusal waits for who went elsewhere
+  Proof: src/renderer/chat.test.ts a compact refusal is over nothing
+  Proof: src/renderer/context.test.ts a refusal goes once the work started again or was compacted
+- **W1752** When a test of the pods watch ends with a round in hand, that round shall have ended before its folder goes, so that it writes nothing in the next one's.
+  Proof: src/main/podwatch.test.ts nothing of the test before writes into this folder

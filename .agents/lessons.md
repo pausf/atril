@@ -3588,6 +3588,11 @@ Class: should-fix · sometimes · sticks
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
 
+## 2026-12-29 · small-things · 6→7
+Class: should-fix · rare · self-heals
+
+State moved up to outlive a screen also outlives what used to end it: list what ended it before (an unmount, a new key) and end it on purpose.
+Check: src/renderer/context.test.ts «a refusal goes once the work started again or was compacted»
 ## 2026-12-29 · attacca-default · 6→7
 Class: blocker · sometimes · sticks
 
