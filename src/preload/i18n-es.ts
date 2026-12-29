@@ -392,6 +392,7 @@ export const ES: Record<string, string> = {
   'Manual': 'Manual',
   'Stops once the spec and plan are written and asks you': 'Se para con la spec y el plan escritos y te pregunta',
   'Goes on alone, taking the recommended answers; asks before pushing, opening a request or merging': 'Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar',
+  'What you start goes on alone, taking the recommended answers; asks before pushing, opening a request or merging': 'Lo que empieces sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar',
   'Auto@@short': 'Auto',
   '🔒 read-only · automatic mode': '🔒 solo lectura · modo automático',
   'Connect {service} in': 'Conecta {service} en',

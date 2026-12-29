@@ -19,11 +19,12 @@ Each thing says what is true now: not loaded is not gone, the place one reads at
 - Q: The MR is not there and a forge failed? → A: not «gone»: the screen's own problem says what failed (assumed).
 - Q: Where does the card learn when the plan refills? → A: from the same line of the conversation that the chat and the phone read (assumed).
 - Q: The phone's card outside the conversation offered it too → A: it takes the same rule (assumed).
-- Q: A fourth fault, the grey line under «En cola» with no subject → A: left out: that line is W1733's, of `attacca-default`, not in this branch.
+- Q: The grey line under «En cola» has no subject → A: the sentence said on its own gets one, «Lo que empieces sigue solo…», wherever it stands with no card; the «Automático» card keeps its words.
+- Q: `small-things` gave the phone its own `until` → A: one source, the wait's, that also serves the Mac; main computes it the same way at each reading, so PH9's comparison holds (assumed).
 
 ## Scope boundaries
 
-In: `src/renderer/{App.tsx,mr/MrScreen.tsx,mr/useMrs.ts}`, `src/renderer/phone/{Talk,Answer}.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/chat/{Happened,Event}.tsx`, `src/main/stop.ts`, `src/preload/{api,i18n-es}.ts`.
+In: `src/renderer/{inbox/ModePicker.tsx,App.tsx,mr/MrScreen.tsx,mr/useMrs.ts}`, `src/renderer/phone/{Talk,Answer}.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/chat/{Happened,Event}.tsx`, `src/main/stop.ts`, `src/preload/{api,i18n-es}.ts`.
 Out: the bots' conversation on the phone; going on by itself when the plan refills.
 
 ## Outcomes
@@ -60,8 +61,17 @@ A notice leads where it says, a person reading keeps their place, and no button 
   Proof: src/renderer/components/agentcard.test.tsx a limit offers to go on only once the plan refills
 - **W1781** For a wait of a `limit`, main shall give as `until` the time of the last `limit` of the work's conversation, and none when it has no such time.
   Proof: src/main/stop.test.ts a limit says when the plan refills
-- **PH74** While W1780 holds, the phone's card outside the conversation shall not offer «Sigue» either, and shall say when it can go on.
+- **PH68** (amended) While a wait has one of W1684's `why`, the phone shall say W1684's words, with «Go on», or for `login` that it is signed in from Atril, on the Mac; and in a conversation that ends with that event (PH67) only the event's card shall say it. While W1780 holds, it shall have no «Go on», and say instead W1677's words with when it refills.
   Proof: src/renderer/phone/phone.test.tsx what happened in a conversation is said on the phone
+  Proof: src/renderer/phone/phone.test.tsx a work stopped by the limit is not told to go on
+  Proof: src/main/phone/ops.test.ts a work stopped by the limit says until when
+- **W1733** (amended) Where a start is automatic with no mode control (the phone's New task sheet, «Empezar» of a queued idea, the one-click Start of a task and of the board) and in the tour, Atril shall say that what is started goes on alone and asks before it pushes, opens a request or merges: «Lo que empieces sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar» as a grey line or a tooltip, or the tour's own sentence; the «Automático» card, whose title names it, keeps «Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar».
+  Proof: src/renderer/phone/more.test.tsx a task is asked for over what was on screen
+  Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
+  Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
+  Proof: src/renderer/board/board.test.tsx each step does what it says
+  Proof: src/renderer/tutorial.test.ts the tour says what a start does
+  Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
 
 ## Approach
 
@@ -77,7 +87,7 @@ Three small conditions where the decision is already made.
 
 - `openNotice` says «gone» only of a listing with no errors.
 - `Talk` moves the box only when it follows the end, or when messages were put above.
-- `waitWithStop` adds `until` from `chatPage`; the card and the phone's `TurnEnd` ask `refills`.
+- `waitWithStop` adds `until` from `chatPage`; the card and the phone's `TurnEnd` ask `refills`, and `small-things`'s own `until` for the phone goes.
 
 ### The alternatives it beat
 
@@ -101,4 +111,5 @@ The timer of `useRefill`: nothing else redraws the card when the time comes.
 
 - [ ] a notice before the lists · Closes: V6, M108
 - [ ] the place in the phone's conversation · Closes: PH73
-- [ ] going on only once the plan refills · Closes: W1686, W1780, W1781, PH74
+- [ ] going on only once the plan refills · Closes: W1686, W1780, W1781, PH68
+- [ ] the sentence on its own has a subject · Closes: W1733

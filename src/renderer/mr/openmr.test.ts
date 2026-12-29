@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../../preload/api'
@@ -97,5 +97,50 @@ describe('open an mr in atril from its page (M35)', () => {
     await user.click(await within(view).findByRole('button', { name: 'Seguir en Atril' }))
     expect((await within(view).findByRole('alert')).textContent).toBe('No se pudo traer la rama: fatal: couldn\'t find remote ref feat/rota')
     expect(screen.getByRole('region', { name: 'Rota' })).toBeTruthy()
+  })
+})
+
+describe('the page takes the focus (M107)', () => {
+  it('an opened mr takes the focus', async () => {
+    const api = mockApi({ workspaces: [], mrs: lists({ mine: [mr(MINE, 'Calendario'), mr(DONE, 'Ya abierta')] }) })
+    const user = userEvent.setup()
+    render(createElement(App))
+    const heading = (name: string): Promise<void> => waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name })))
+
+    // From its row, and on to the next with J.
+    await openView(user, 'Calendario')
+    await heading('Calendario')
+    await user.keyboard('j')
+    await heading('Ya abierta')
+
+    // From the palette, out of another screen.
+    await user.click(within(document.querySelector<HTMLElement>('.rail')!).getByRole('button', { name: /^Ajustes/ }))
+    act(() => api.menu({ kind: 'palette' }))
+    await user.click(await screen.findByRole('option', { name: /^Calendario/ }))
+    await heading('Calendario')
+  })
+
+  it('an opened mr leaves the focus of whoever types or has a dialog open', async () => {
+    mockApi({ workspaces: [], mrs: lists({ mine: [mr(MINE, 'Calendario'), mr(DONE, 'Ya abierta')] }) })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^MR/ }))
+    const dialog = document.body.appendChild(document.createElement('div'))
+    dialog.setAttribute('role', 'dialog')
+    for (const [at, held, title] of [
+      [document.body, document.createElement('textarea'), 'Calendario'],
+      [dialog, document.createElement('button'), 'Ya abierta']
+    ] as const) {
+      at.appendChild(held)
+      held.focus()
+      // Opened from under it: the press moves no focus.
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${title}`) }))
+      await screen.findByRole('region', { name: title })
+      expect(document.activeElement).toBe(held)
+      fireEvent.click(screen.getByRole('button', { name: '‹ Tus MR' }))
+      await screen.findByRole('button', { name: new RegExp(`^${title}`) })
+    }
+    dialog.remove()
+    document.querySelector('body > textarea')!.remove()
   })
 })

@@ -552,6 +552,12 @@ it('two phones share one reading, and a cluster that is slow keeps nothing else 
   }
 })
 
+it('a work stopped by the limit says until when', async () => {
+  const wait = { kind: 'turn-end', why: 'limit', until: '2026-12-29T15:00:00.000Z', questions: [], next: 0, idle: false }
+  const go = goes({ 'ws:list': [work('a')], 'status:list': { a: 'needs-you' }, 'status:wait': wait, 'activity:latest': {}, 'flow:get': null, 'ui:get': {} })
+  expect(((await OPS.get('now')!.run(go)) as { works: { wait?: { until?: string } }[] }).works[0]!.wait!.until).toBe(wait.until)
+})
+
 it('the lists go without where things are', async () => {
   const home = userHome()
   const run = (op: string, over: Record<string, unknown> = {}, ...args: unknown[]) => OPS.get(op)!.run(goes({ ...MORE, ...over }), ...(args as never[]))

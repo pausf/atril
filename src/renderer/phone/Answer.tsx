@@ -6,8 +6,8 @@ import { permissionKind } from '../../preload/standing'
 import { takesText } from '../../preload/takes-text'
 import { Permission as What, permissionNote } from '../components/Permission'
 import { bare } from '../components/wireframe'
-import { turnWords } from '../components/turnWords'
 import { haltWords, refills } from '../chat/Happened'
+import { turnWords } from '../components/turnWords'
 import { useLocale, useT } from '../ui'
 import type { Said } from './ask'
 import { copied } from './copied'
@@ -93,12 +93,12 @@ function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
 }
 
 /** PH51, PH52: what a bot waits for. */
-export function BotAnswer({ bot, wait }: { bot: PhoneBot; wait: BotWait }) {
+export function BotAnswer({ bot, wait, around = (send) => send() }: { bot: PhoneBot; wait: BotWait; /** Around what is given to the Mac. */ around?: (send: () => Promise<Said<BotResult>>) => Promise<Said<BotResult>> }) {
   const t = useT()
   const { ask } = useContext(MacContext)
   const name = `answer ${bot.id} ${wait.id}`
   if (wait.kind === 'there') return <p className="ph-asks">{t('This one is only answered in OpenBot: it can be a password or something in its browser.')}</p>
-  if (wait.kind === 'ask') return <Giving<Record<string, string[]>> name={name} send={(answers) => ask<BotResult>('bot-answer', answers, bot.id, wait.id)}>{(busy, give) => <Asked name={name} questions={wait.questions} busy={busy} onGive={give} />}</Giving>
+  if (wait.kind === 'ask') return <Giving<Record<string, string[]>> name={name} send={(answers) => around(() => ask<BotResult>('bot-answer', answers, bot.id, wait.id))}>{(busy, give) => <Asked name={name} questions={wait.questions} busy={busy} onGive={give} />}</Giving>
   const more = [
     [t('Folder'), wait.cwd],
     [t('Writes in'), wait.writes],
@@ -106,7 +106,7 @@ export function BotAnswer({ bot, wait }: { bot: PhoneBot; wait: BotWait }) {
     [t('Permissions'), wait.permissions]
   ].flatMap(([k, v]) => (v ? [`${k}: ${v}`] : []))
   return (
-    <Giving<Given> name={name} send={(choice) => ask<BotResult>('bot-allow', 'allow' in choice, bot.id, wait.id)}>
+    <Giving<Given> name={name} send={(choice) => around(() => ask<BotResult>('bot-allow', 'allow' in choice, bot.id, wait.id))}>
       {(busy, give) => <Permission head={t('{name} asks for your permission', { name: bot.name })} summary={[wait.command ?? permissionKind(t, wait.what), ...more].join('\n')} sure={canAllow(wait)} busy={busy} onGive={give} />}
     </Giving>
   )

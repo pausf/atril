@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { FileChange } from '../../preload/api'
@@ -330,4 +332,13 @@ it('a press just after the Mac is back counts for nothing', async () => {
   allow()
   await later(0)
   expect(calls('answer')).toHaveLength(1)
+})
+
+it('a failed step says so', async () => {
+  await boot()
+  mac['team'] = { ok: [member('Explore', { count: 2, steps: [{ name: 'Read', arg: 'a.ts', failed: false }, { name: 'Bash', arg: 'pnpm test', failed: true }] })] }
+  await press(/^Equipo/)
+  await press('Explore')
+  expect([...document.querySelectorAll('.ph-all li')].map((l) => [l.textContent, l.className])).toEqual([['Read a.ts', ''], ['Bash pnpm test ha fallado', 'ph-bad']])
+  expect(readFileSync(join(__dirname, 'page.css'), 'utf8')).toMatch(/\.ph-all li\.ph-bad \{\n {2}color: var\(--bad\);/)
 })

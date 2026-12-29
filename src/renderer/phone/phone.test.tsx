@@ -886,13 +886,6 @@ it('what happened in a conversation is said on the phone', async () => {
   expect([cards(), !!go()]).toEqual([1, true])
   await then(asked, said)
   expect([cards(), document.querySelector('.ph-asks')!.textContent, !!screen.getByRole('button', { name: 'Sigue' })]).toEqual([1, 'Se ha parado: has llegado al límite de Claude', true])
-  // PH74: with the time it refills at, the card outside the conversation waits for it too.
-  const soon = failed('limit')
-  mac['now'] = now({ ...soon, wait: { ...soon.wait!, until: new Date(Date.now() + 60_000).toISOString() } })
-  await later(3000)
-  expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/No puede seguir hasta que se recargue el plan: hoy/), null])
-  await later(60_000)
-  expect(screen.getByRole('button', { name: 'Sigue' })).toBeTruthy()
   mac['now'] = now(failed('login'))
   await later(3000)
   expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/entra desde Atril, en tu Mac\.$/), null])
@@ -1363,4 +1356,69 @@ it('it says how to have it as an app', async () => {
   await boot()
   expect(card()).toBeNull()
   vi.unstubAllGlobals()
+})
+
+it('a work stopped by the limit is not told to go on', async () => {
+  const until = new Date(Date.now() + 60_000).toISOString()
+  mac['now'] = now(work('a', { state: 'needs-you', wait: wait({ kind: 'turn-end', why: 'limit', until, text: 'Se ha parado: has llegado al límite de Claude' }) }))
+  await boot()
+  const go = () => screen.queryByRole('button', { name: 'Sigue' })
+  expect([go(), document.querySelector('.ph-balloon')!.textContent]).toEqual([null, expect.stringMatching(/No puede seguir hasta que se recargue el plan: (hoy|mañana)/)])
+  await later(60_000)
+  expect(go()).toBeTruthy()
+})
+
+it('a compact refusal waits for who went elsewhere', async () => {
+  mac['now'] = now(work('c', { runs: {}, state: 'done' }), work('d', { runs: {}, state: 'done' }))
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: null }
+  let done: (s: Said<unknown>) => void = () => undefined
+  mac['compact'] = () => new Promise((r) => (done = r))
+  await boot()
+  await press('Work c')
+  fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+  await press('Compactar')
+  act(() => history.back())
+  await later(500)
+  await press('Work d')
+  await act(async () => done({ ok: { error: 'Not now.' } }))
+  expect(screen.getByRole('alert').textContent).toBe('')
+  act(() => history.back())
+  await later(500)
+  await press('Work c')
+  expect(screen.getByRole('alert').textContent).toBe('Not now.')
+})
+
+it('a refused compaction goes once it was compacted or the agent works', async () => {
+  const at = (state: 'done' | 'working') => (mac['now'] = now(work('e', { runs: {}, state })))
+  at('done')
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  mac['compact'] = { ok: { error: 'Not now.' } }
+  await boot()
+  await press('Work e')
+  const refuse = async (): Promise<void> => {
+    fireEvent.click(screen.getByRole('button', { name: /^Compactar la conversación/ }))
+    await press('Compactar')
+    await later(3000)
+    expect(screen.getByRole('alert').textContent).toBe('Not now.')
+  }
+  const said = async (): Promise<string> => {
+    await later(3000)
+    await later(0)
+    return screen.getByRole('alert').textContent!
+  }
+  // Compacted from the Mac: the reading drops, or there is none until the next answer.
+  for (const after of [{ percent: 20, window: 200_000 }, null]) {
+    mac['context'] = { ok: { percent: 82, window: 200_000 } }
+    await later(3000)
+    await refuse()
+    mac['context'] = { ok: after }
+    expect(await said()).toBe('')
+  }
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  await later(3000)
+  await refuse()
+  at('working')
+  expect(await said()).toBe('')
 })
