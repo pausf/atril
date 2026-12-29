@@ -141,6 +141,16 @@ describe('ui store', () => {
     expect((await readUi()).podsCluster).toBeUndefined()
   })
 
+  it('the design is kept only when it is Batuta', async () => {
+    expect((await patchUi({ view: 'batuta' })).view).toBe('batuta')
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).view).toBe('batuta')
+    for (const other of ['usual', undefined, 7]) {
+      await patchUi({ view: 'batuta' })
+      expect(await patchUi({ view: other })).not.toHaveProperty('view')
+    }
+  })
+
   it('the environments compared are kept', async () => {
     const podsCompare = { from: { cluster: 'test', ns: 'pay' }, to: { cluster: 'live' } }
     await patchUi({ podsCompare })

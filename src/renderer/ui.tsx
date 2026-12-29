@@ -18,6 +18,8 @@ interface UiContextValue {
   setLibrettoRepo(id: string): void
   /** P13. */
   setPodsCluster(name: string): void
+  /** W1801: none is the usual design. */
+  setView(view: UiState['view']): void
   setPodsCompare(sides: NonNullable<UiState['podsCompare']>): void
   /** W1447: the commit accepted on «Por revisar»; the sidebar's mark follows (W1454). */
   accept(id: string, commit: string): void
@@ -37,6 +39,7 @@ export const UiContext = createContext<UiContextValue>({
   dismissSetup: noop,
   setLibrettoRepo: noop,
   setPodsCluster: noop,
+  setView: noop,
   setPodsCompare: noop,
   accept: noop,
   setSeen: noop
@@ -118,6 +121,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       dismissSetup: () => patch({ setupDismissed: true }),
       setLibrettoRepo: (id) => patch({ librettoRepo: id }),
       setPodsCluster: (name) => patch({ podsCluster: name }),
+      setView: (view) => patch({ view }),
       setPodsCompare: (podsCompare) => patch({ podsCompare }),
       accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
       setSeen: (url, files) => patch({ seen: { [url]: files } })

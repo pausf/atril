@@ -6,10 +6,10 @@ import { useLocale, useT } from '../ui'
 import { Markdown } from './Markdown'
 
 const POLL_MS = 2000
-const nameOf = (e: SubagentEntry): string => e.description || e.type
+export const nameOf = (e: SubagentEntry): string => e.description || e.type
 
-/** W1525: asked while somebody looks, and again while any runs; behind the large code, CSS hides `box`. */
-export function useTeam(view: SubView, on: boolean, box: RefObject<HTMLElement | null>): Record<string, TeamMember> {
+/** W1525: asked while somebody looks, and again while any runs; behind the large code, CSS hides `box`. `every`: how often, in ms. */
+export function useTeam(view: SubView, on: boolean, box: RefObject<HTMLElement | null>, every = POLL_MS): Record<string, TeamMember> {
   const [team, setTeam] = useState<Record<string, TeamMember>>({})
   const id = view.workspaceId
   const list = view.entries.map((e) => `${e.id} ${e.endedAt}`).join()
@@ -19,12 +19,12 @@ export function useTeam(view: SubView, on: boolean, box: RefObject<HTMLElement |
     let live = true
     const read = (): void => void window.atril.subagents.team(id).then((all) => live && setTeam(Object.fromEntries(all.map((m) => [m.id, m]))), () => undefined)
     read()
-    const timer = running ? setInterval(() => box.current!.checkVisibility?.() !== false && read(), POLL_MS) : undefined
+    const timer = running ? setInterval(() => box.current!.checkVisibility?.() !== false && read(), every) : undefined
     return () => {
       live = false
       clearInterval(timer)
     }
-  }, [on, id, list, running])
+  }, [on, id, list, running, every])
   return team
 }
 

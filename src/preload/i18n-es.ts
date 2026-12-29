@@ -3018,5 +3018,19 @@ export const ES: Record<string, string> = {
   'Forget the new bot': 'Olvidar el bot nuevo',
   'New@@bot': 'Nuevo',
   'bot@@face': 'bot',
-  'Is it {name}? Say so in Atril, on your Mac.': '¿Es {name}? Dilo en Atril, en tu Mac.'
+  'Is it {name}? Say so in Atril, on your Mac.': '¿Es {name}? Dilo en Atril, en tu Mac.',
+  Batuta: 'Batuta',
+  'How you see your agents': 'Cómo ves a tus agentes',
+  'The usual@@design': 'El de siempre',
+  'Batuta adds a section with all your projects at once. The other sections stay as they are.': 'Batuta añade una sección con todos tus proyectos a la vez. Las demás secciones se quedan como están.',
+  'Nobody is working here now': 'Ahora no trabaja nadie aquí',
+  '1 finished@@subagents': '1 terminado',
+  '{n} finished@@subagents': '{n} terminados',
+  'Nothing in progress': 'Nada en marcha',
+  'Subagent@@icon': 'Subagente',
+  'See its conversation': 'Ver su conversación',
+  'Question@@wait': 'Pregunta',
+  'Permission@@wait': 'Permiso',
+  'It has stopped@@wait': 'Se ha parado',
+  'Finished@@wait': 'Ha terminado'
 }

@@ -42,6 +42,8 @@ export interface PaletteSources {
   setPalette: (palette: Palette) => void
   setLanguage: (language: LangChoice) => void
   connect: (card: ConnectionId) => void
+  /** W1802: it is the design chosen. */
+  batuta?: boolean
   /** W1043: set only while the selected work's flow names a change. */
   copyReport?: () => void
 }
@@ -58,6 +60,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
   const { t } = s
   const screens: [Screen, Say1][] = [
     ['work', (t) => t('Work')],
+    ...(s.batuta ? [['batuta', (t: Say) => t('Batuta')] as [Screen, Say1]] : []),
     ['tasks', (t) => t('Tasks')],
     ['board', (t) => t('Board')],
     ['mr', (t) => t('MR')],

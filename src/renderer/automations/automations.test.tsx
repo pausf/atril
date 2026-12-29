@@ -501,7 +501,8 @@ it('its notice opens the run', async () => {
 it('each screen can be opened by its name', async () => {
   // The photographs ask for them so; each has its drawing in the rail.
   for (const name of SCREENS) {
-    mockApi({ repos: [repo('shop')] })
+    // With every section there is (W1802).
+    mockApi({ repos: [repo('shop')] }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
     window.atril.snapshotView = async () => name
     render(<App />)
     await waitFor(() => expect(document.querySelectorAll('.rail [aria-current="page"]')).toHaveLength(1))

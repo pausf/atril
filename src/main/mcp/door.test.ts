@@ -213,6 +213,18 @@ it('a tool answers what the window would get', async () => {
   ])
 })
 
+it('another AI chooses the design', async () => {
+  const set = vi.fn((_e: unknown, to: unknown) => to)
+  const { d, url, key } = await door({ 'ui:set': set })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const tool = (await c.listTools()).tools.find((t) => t.name === 'set_atril')!
+  expect((tool.inputSchema.properties!['to'] as { properties: Record<string, { enum: string[] }> }).properties['view']!.enum).toEqual(['usual', 'batuta'])
+  await c.callTool({ name: 'set_atril', arguments: { to: { view: 'batuta' } } })
+  expect(set.mock.calls[0]![1]).toEqual({ view: 'batuta' })
+})
+
 it('what goes wrong is said to the one who asked', async () => {
   const page = vi.fn()
   const { d, url, key } = await door({

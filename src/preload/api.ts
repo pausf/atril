@@ -2252,6 +2252,8 @@ export interface UiState {
   theme: Theme
   /** Independent of the theme; missing reads as Original. */
   palette?: Palette
+  /** W1800: how the agents are seen; missing reads as the usual design. */
+  view?: 'batuta'
   /** Section id to folded; a missing id means the section's own default. */
   folded: Record<string, boolean>
   /** The person's choice (S14); missing reads as Sistema. */
