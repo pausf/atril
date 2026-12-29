@@ -61,10 +61,9 @@ export function Talk({ work }: { work: PhoneWork }) {
     if (fromEnd.current === 0 || above.current) el.scrollTop = el.scrollHeight - el.clientHeight - fromEnd.current
     above.current = false
   }, [page, going.length, wait])
+  const left = (): number => box.current!.scrollHeight - box.current!.clientHeight - box.current!.scrollTop
   const moved = (): void => {
-    const { scrollHeight, clientHeight, scrollTop } = box.current!
-    const left = scrollHeight - clientHeight - scrollTop
-    fromEnd.current = left < NEAR ? 0 : left
+    fromEnd.current = left() < NEAR ? 0 : left()
   }
 
   const earlier = async (cursor: string): Promise<void> => {
@@ -73,8 +72,8 @@ export function Talk({ work }: { work: PhoneWork }) {
     setReading(false)
     if ('ok' in r && 'messages' in r.ok) {
       const { ok } = r
-      // Read again: more may have come below since the last scroll.
-      moved()
+      // Read again, and to the pixel: more may have come below since the last scroll.
+      fromEnd.current = left()
       above.current = true
       setPage((was) => (was && 'messages' in was ? { ...ok, messages: [...ok.messages, ...was.messages] } : was))
       clear()

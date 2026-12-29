@@ -1294,6 +1294,12 @@ it('what is seen of a conversation is what it says', async () => {
   await later(3000)
   await press('Mensajes anteriores')
   expect([shown()[0], list.scrollTop]).toEqual(['Text 40', 400])
+  // To the pixel, also from so near the end that what arrives below would be followed.
+  mac['page'] = (...asked: unknown[]) => pageOf(asked[1] ? [said('40')] : [said('51')], true, 'c5')
+  await later(3000)
+  scroll(850)
+  await press('Mensajes anteriores')
+  expect([shown()[0], list.scrollTop]).toEqual(['Text 40', 1150])
   vi.restoreAllMocks()
 })
 

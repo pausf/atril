@@ -113,3 +113,8 @@ The timer of `useRefill`: nothing else redraws the card when the time comes.
 - [ ] the place in the phone's conversation · Closes: PH73
 - [ ] going on only once the plan refills · Closes: W1686, W1780, W1781, PH68
 - [ ] the sentence on its own has a subject · Closes: W1733
+
+## Review findings
+
+1. «Go on» did not come back when the plan refilled, unless something else drew the card: `useRefill` keeps the time and not a flag. Seen in the app too.
+2. Earlier messages pressed from under 80 px of the end lost the place: the distance is read to the pixel.

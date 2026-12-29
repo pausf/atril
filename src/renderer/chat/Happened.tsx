@@ -58,10 +58,11 @@ export const refills = (e: Partial<ChatEvent>): boolean => Date.parse(e.until!) 
 /** Draws again when that time comes. */
 export function useRefill(until: string | undefined): void {
   const at = Date.parse(until!)
-  const [, refilled] = useState(false)
+  // The time itself: with none yet the timer goes off at once, and a flag already set would not draw again.
+  const [, refilled] = useState<number>()
   useEffect(() => {
     // Past 24 days a timer goes off at once. With no time, or one gone by, there is nothing new to say then.
-    const timer = setTimeout(() => refilled(true), Math.min(at - Date.now(), 2 ** 31 - 1))
+    const timer = setTimeout(() => refilled(at), Math.min(at - Date.now(), 2 ** 31 - 1))
     return () => clearTimeout(timer)
   }, [at])
 }
