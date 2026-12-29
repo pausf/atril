@@ -122,7 +122,8 @@ Reading a timetable by hand.
 
 ## Checklist
 
-- [ ] memory that will not last, a task that did not run, a certificate that ends and a disk almost full are told before they are a fall · Closes: P1, P90, P91, P92, P93, P94, P95
+- [x] memory that will not last, a task that did not run, a certificate that ends and a disk almost full are told before they are a fall · Closes: P1, P90, P91, P92, P93, P94, P95
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: podahead.ts 97.8% (446/456), notices.ts 100.0% (20/20), podcron.ts 98.8% (171/173), pods.ts 100.0% (15/15), podusage.ts 100.0% (3/3), podwatch.ts 98.6% (68/69), notice-words.ts 100.0% (9/9), pods-i18n.ts 100.0% (67/67); survivors justified in the allowlist
 
 ## Review findings
 
