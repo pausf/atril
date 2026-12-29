@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { ActivityLine, AgentState, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
@@ -39,7 +39,7 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
   const [pressed, setPressed] = useState<{ id: string } | null>(null)
   const [aim, setAim] = useState<string[]>([])
   const [sent, setSent] = useState<Sent | null>(null)
-  const onSent = useCallback((to: string[]) => setSent((was) => ({ n: (was?.n ?? 0) + 1, to })), [])
+  const onSent = (to: string[]): void => setSent((was) => ({ n: (was?.n ?? 0) + 1, to }))
   return (
     <section className="col center batuta" aria-label={t('Batuta')}>
       <h1 className="sr-only">{t('Batuta')}</h1>

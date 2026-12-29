@@ -28,7 +28,7 @@ const KEY = /\b[a-z][a-z0-9]*-\d+\b/g
 /** A Jira key whole, and every other word of four letters or more; without accents or case. */
 function words(text: string): string[] {
   const plain = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  return [...new Set([...(plain.match(KEY) ?? []), ...plain.replace(KEY, ' ').split(/[^a-z0-9]+/).filter((w) => w.length >= 4)])]
+  return [...new Set([...(plain.match(KEY) ?? []), ...plain.replace(KEY, '').split(/[^a-z0-9]/).filter((w) => w.length >= 4)])]
 }
 
 /** A final «s» or «es» says nothing. */

@@ -22,7 +22,7 @@ export interface Saying {
 export const SILENT: Saying = { text: '', picked: null, forced: null, failed: [] }
 
 interface Failure {
-  id: number
+  id: string
   text: string
   missed: { session: Session; why: string; ended?: true }[]
 }
@@ -47,8 +47,6 @@ interface Props {
   onAim: (ids: string[]) => void
   onSent: (ids: string[]) => void
 }
-
-let failures = 0
 
 /** W1813-W1816: one line, to the session it is about. */
 export function Say({ projects, states, subs, latest, said, onSaid, pressed, onAim, onSent }: Props) {
@@ -87,7 +85,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const choose = (id: string): void => {
     onSaid((was) => ({ ...was, picked: id, forced: null }))
     setChoosing(false)
-    box.current?.focus()
+    box.current!.focus()
   }
   useEffect(() => {
     if (pressed && open.some((p) => p.id === pressed.id)) choose(pressed.id)
@@ -96,7 +94,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const why = (p: Project): string => (p.works.every((w) => isStopped(states, w)) ? t('Nobody is working here now') : t('It is waiting for your answer'))
 
   // A message leaves from a timer, or with this box already gone: it reads what there is then.
-  const now = useRef({ states, waits })
+  const now = useRef<{ states: Record<string, AgentState>; waits: Record<string, AgentWait | null> }>(null)
   now.current = { states, waits }
   const [pending, setPending] = useState<Message | null>(null)
   const due = useRef<{ m: Message; timer: ReturnType<typeof setTimeout> } | null>(null)
@@ -105,12 +103,12 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const deliver = async (m: Message, closing: boolean): Promise<void> => {
     const tried = await Promise.all(
       m.to.map(async (s) => {
-        const { states, waits } = now.current
+        const { states, waits } = now.current!
         const id = s.work.id
         try {
           if (isStopped(states, s.work)) return { session: s, why: t('Nobody is working here now') }
           const wait = closing ? (stateOf(states, s.work) === 'needs-you' ? waits[id] : null) : await window.atril.status.wait(id)
-          if (wait !== null && asks(wait)) return { session: s, why: t('It is waiting for your answer') }
+          if (asks(wait)) return { session: s, why: t('It is waiting for your answer') }
           const r = await (s.sub ? window.atril.status.tell(id, s.sub.id, m.text) : window.atril.status.compose(id, m.text))
           if ('error' in r) return { session: s, why: r.error, ended: r.ended }
           tellAnswered(id)
@@ -122,7 +120,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
     )
     onSent(tried.filter((r) => r.why === undefined).map((r) => r.session.work.repoId))
     const missed = tried.flatMap((r) => (r.why === undefined ? [] : [{ session: r.session, why: r.why, ended: r.ended }]))
-    if (missed.length) onSaid((was) => ({ ...was, failed: [...was.failed, { id: ++failures, text: m.text, missed }] }))
+    if (missed.length) onSaid((was) => ({ ...was, failed: [...was.failed, { id: crypto.randomUUID(), text: m.text, missed }] }))
   }
 
   const take = (): Message | null => {
@@ -171,10 +169,10 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
 
   const type = (text: string, caret: number): void => {
     setRefused(false)
-    const name = /(?:^|\s)@([\w.-]+)$/.exec(text.slice(0, caret))?.[1]?.toLowerCase()
+    const name = /(?:^|\s)@([\w.-]+)$/.exec(text.slice(0, caret))?.[1]!.toLowerCase()
     const named = name ? (open.find((p) => p.id.toLowerCase() === name) ?? open.find((p) => p.id.toLowerCase().startsWith(name))) : undefined
     // From the first letter on, the activity of others no longer moves it.
-    onSaid((was) => ({ ...was, text, picked: named?.id ?? picked ?? project?.id ?? null, forced: named && named.id !== picked ? null : was.forced }))
+    onSaid((was) => ({ ...was, text, picked: named?.id ?? picked ?? project?.id ?? null }))
   }
   const onKey = (e: KeyboardEvent): void => {
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
@@ -182,7 +180,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
     send()
   }
 
-  const drop = (id: number, at?: number): void =>
+  const drop = (id: string, at?: number): void =>
     onSaid((was) => ({ ...was, failed: was.failed.flatMap((f) => (f.id !== id ? [f] : at === undefined || f.missed.length < 2 ? [] : [{ ...f, missed: f.missed.filter((_, i) => i !== at) }])) }))
   const again = (text: string, to: Session[]): void => queue({ text, to, out: [], typed: text, forced: null })
 
@@ -295,7 +293,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
 /** What each work that needs the person waits for; asked again with each new line of it. */
 function useWaits(ids: string[], latest: Record<string, ActivityLine>): Record<string, AgentWait | null> {
   const [waits, setWaits] = useState<Record<string, AgentWait | null>>({})
-  const key = ids.map((id) => `${id}:${latest[id]?.at ?? ''}`).join()
+  const key = ids.map((id) => `${id}:${latest[id]?.at}`).join()
   useEffect(() => {
     let live = true
     const asked = key ? key.split(',').map((k) => k.slice(0, k.lastIndexOf(':'))) : []
