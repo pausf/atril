@@ -275,10 +275,10 @@ describe('boxes timeline', () => {
     expect(within(now).queryByRole('alert')).toBeNull()
 
     await user.click(within(now).getByRole('button', { name: /e\.ts/ }))
-    expect(within(now).getByRole('alert').querySelector('code')!.textContent).toBe('first')
+    expect((await within(now).findByRole('alert')).querySelector('code')!.textContent).toBe('first')
     diffs.mockRejectedValue(new Error('second'))
     await poll()
-    expect(within(now).getByRole('alert').querySelector('code')!.textContent).toBe('second')
+    await vi.waitFor(() => expect(within(now).getByRole('alert').querySelector('code')!.textContent).toBe('second'))
   })
 
   it('the large code numbers its lines, and says when there is nothing to show', async () => {

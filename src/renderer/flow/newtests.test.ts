@@ -123,7 +123,7 @@ describe('new tests', () => {
     await screen.findByText('one')
     ;(api.flowApi.tests as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'No he podido leer', detail: 'two' })
     await act(() => vi.advanceTimersByTimeAsync(3000))
-    expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('two')
+    await vi.waitFor(() => expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('two'))
   })
 
   it('there is no section without files, outside the flow or before construir', async () => {

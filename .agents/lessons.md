@@ -3696,3 +3696,9 @@ Class: should-fix · rare · sticks
 
 A test counted the calls so far as its starting point while one was still on its way: green here, red on GitHub's slower machine. The starting point is the number that has to come, waited for.
 Check: none — the count is written in the two tests of src/renderer/inbox/start.test.ts
+
+## 2026-12-29 · slow-git · 6→7
+Class: should-fix · rare · sticks
+
+Three tests looked at the window, or went on, before what they waited for was there: green on a fast machine, red on GitHub's. Run on the slow cores (`taskpolicy -b`), three at once, they fail here too, and that is now done before a push.
+Check: none — it needs a slow machine; the run is made by hand before each push
