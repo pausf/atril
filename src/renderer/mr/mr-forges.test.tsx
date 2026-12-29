@@ -82,6 +82,10 @@ it('each forge can be seen alone', async () => {
   expect(await choices()).toEqual(['Todas*', 'GitLab', 'GitHub 2'])
   await broken.user.click(await choice(/^GitHub/))
   expect(screen.getByRole('alert').textContent).toContain('GitLab está fallando.')
+  // An empty section says so only where all that is in sight was read.
+  expect(screen.getAllByText('Nada por aquí.').length).toBe(1)
+  await broken.user.click(await choice(/^GitLab/))
+  expect(screen.queryByText('Nada por aquí.')).toBeNull()
 
   // With no forge there is nothing to choose.
   cleanup()
@@ -96,7 +100,7 @@ it('the forge that is missing is connected from here', async () => {
     ['github', 'gitlab', 'GitLab']
   ] as const) {
     const { user } = await open(lists({ connected: [has], review: [], mine: [mr(has, 1, 'Mía')], following: [] }))
-    const connect = await choice(new RegExp(`^Conectar ${name}$`))
+    const connect = await choice(new RegExp(`^${name} Conectar$`))
     expect([connect.textContent, connect.hasAttribute('aria-pressed')]).toEqual([`${name} Conectar`, false])
     await user.click(connect)
     await screen.findByRole('heading', { name: 'Ajustes', level: 1 })
@@ -138,6 +142,8 @@ it('the person says which one it opens on', async () => {
   await user.click(await choice(/^GitLab/))
   await user.click(screen.getByRole('button', { name: 'Abrir siempre en GitLab' }))
   expect(always()).toBeUndefined()
+  // The one pressed is gone: the focus goes to what it was about.
+  expect(document.activeElement).toBe(await choice(/^GitLab/))
   expect(api.ui.set).toHaveBeenLastCalledWith({ mrForge: 'gitlab' })
   await leaveAndReturn()
   expect([await pressed(), always()]).toEqual(['GitLab 3*', undefined])

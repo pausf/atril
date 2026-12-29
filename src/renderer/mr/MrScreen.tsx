@@ -234,7 +234,15 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
             onConnect={openConnection ?? openSettings}
           />
           {picked?.pressed && chosen !== kept && (
-            <button type="button" className="linklike" onClick={() => setMrForge(chosen === 'all' ? undefined : chosen)}>
+            <button
+              type="button"
+              className="linklike"
+              onClick={(e) => {
+                // It goes once pressed, and would take the focus with it.
+                e.currentTarget.parentElement!.querySelector<HTMLElement>('[aria-pressed="true"]')!.focus()
+                setMrForge(chosen === 'all' ? undefined : chosen)
+              }}
+            >
               {t('Always open on {name}', { name: chosen === 'all' ? t('All@@mr') : NAME[chosen] })}
             </button>
           )}
@@ -255,7 +263,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
         {groups.filter((g) => g.id !== 'following' || g.rows.length > 0).map(({ id, rows, shown, hidden }) => (
           <FoldSection key={id} id={`mr-${id}`} title={titles[id]} count={rows.length} className="tgroup">
             {/* M6: while a forge failed, an empty section may just be the missing part. */}
-            {rows.length === 0 && result.errors.length === 0 && <p className="f-note">{t('Nothing here.')}</p>}
+            {rows.length === 0 && !result.errors.some((e) => chosen === 'all' || e.forge === chosen) && <p className="f-note">{t('Nothing here.')}</p>}
             {shown.map((m) => (
               <div key={m.url} className="mr-line">
                 <Row m={m} list={listOf(m.url)!} forge={chosen === 'all' && result.connected.length > 1 ? NAME[m.forge] : undefined} level={levelOf(m)} current={last === m.url} onOpen={() => go(m.url)} />

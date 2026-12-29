@@ -22,7 +22,7 @@ export function ForgeTabs({ connected, failed, rows, chosen, onChoose, onConnect
         const label = id === 'all' ? t('All@@mr') : NAME[id]
         if (id !== 'all' && !connected.includes(id))
           return (
-            <button key={id} type="button" aria-label={id === 'github' ? t('Connect GitHub') : t('Connect GitLab')} onClick={() => onConnect(id)}>
+            <button key={id} type="button" onClick={() => onConnect(id)}>
               {label} <span className="mr-connect">{t('Connect')}</span>
             </button>
           )

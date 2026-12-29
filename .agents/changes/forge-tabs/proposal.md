@@ -57,13 +57,13 @@ In: the list of the MR tab of the MR screen. Out: the «Branches» tab, the phon
 
 - **M110** While at least one forge is connected, the MR list shall have over it a group of buttons «All», «GitLab» and «GitHub», in that order, the chosen one pressed, «All» and each connected forge with how many MRs it has in the lists; a forge whose reading failed shows no number, nor does «All» then. Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/mr-forges.test.tsx each forge can be seen alone
-- **M111** When the person presses a forge, the sections, their counts, «Score the {n} left», J/K and «There are more» shall be of that forge only; «All» brings back both. What M43, M69, M72 and M73 say of the lists, they say of the ones chosen. Ceiling: one test holds a case per clause.
+- **M111** When the person presses a forge, the sections, their counts, «Score the {n} left», J/K and «There are more» shall be of that forge only; «All» brings back both. An empty section says «Nothing here.» unless a forge in sight could not be read (M6). What M43, M69, M72 and M73 say of the lists, they say of the ones chosen. Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/mr-forges.test.tsx each forge can be seen alone
 - **M112** While a forge is not connected and the other is, its button shall say «Connect» in place of the number, and pressing it shall open Settings on that connection with its form open.
   Proof: src/renderer/mr/mr-forges.test.tsx the forge that is missing is connected from here
 - **M113** While «All» is chosen and both forges are connected, each row's small line shall begin with the name of its forge; otherwise it shall not say it.
   Proof: src/renderer/mr/mr-forges.test.tsx together, each row says whose it is
-- **M114** Once the person has pressed one that is not the default, and while it is the one chosen, a button beside the group shall say «Always open on {name}»; pressing it shall make it the default, and it goes. Until somebody chooses, the default is «All». With nothing pressed it is not there, not even when the default could not be shown (M115). Ceiling: one test holds a case per clause.
+- **M114** Once the person has pressed one that is not the default, and while it is the one chosen, a button beside the group shall say «Always open on {name}»; pressing it shall make it the default, and it goes, the focus passing to the button of what was chosen. Until somebody chooses, the default is «All». With nothing pressed it is not there, not even when the default could not be shown (M115). Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/mr-forges.test.tsx the person says which one it opens on
 - **M115** When the MR screen opens, it shall show the default; if that forge is not connected, «All», without forgetting the default.
   Proof: src/renderer/mr/mr-forges.test.tsx the person says which one it opens on
