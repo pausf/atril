@@ -1,24 +1,25 @@
 import { useContext, useId, useState, type ReactNode } from 'react'
-import type { AgentWait, BotQuestion, BotResult, BotWait, QuickChoice, WaitQuestion } from '../../preload/api'
+import type { AgentWait, BotQuestion, BotResult, BotWait, ChatEvent, QuickChoice, WaitQuestion } from '../../preload/api'
 import { canAllow, type PhoneAnswer, type PhoneBot } from '../../preload/phone'
 import { isRecommended, unmarked } from '../../preload/recommended'
 import { permissionKind } from '../../preload/standing'
 import { takesText } from '../../preload/takes-text'
 import { Permission as What, permissionNote } from '../components/Permission'
 import { bare } from '../components/wireframe'
+import { haltWords, refills } from '../chat/Happened'
 import { turnWords } from '../components/turnWords'
-import { useT } from '../ui'
+import { useLocale, useT } from '../ui'
 import type { Said } from './ask'
 import { copied } from './copied'
 import { MacContext, whyNot } from './mac'
 import { useDraft, useGoing } from './screen'
 
 /** PH16, PH17: what a work waits for, answered where it is read. */
-export const Answer = ({ id, wait }: { id: string; wait: AgentWait }) => (
+export const Answer = ({ id, wait, until }: { id: string; wait: AgentWait; until?: string | undefined }) => (
   <>
     <Changed id={id} waits />
     {/* Another wait starts afresh: nothing picked for the one before counts for it. */}
-    <Waiting key={JSON.stringify({ ...wait, idle: 0 })} id={id} wait={wait} />
+    <Waiting key={JSON.stringify({ ...wait, idle: 0 })} id={id} wait={wait} until={until} />
   </>
 )
 
@@ -71,7 +72,7 @@ function Giving<C>({ name, send, changed, children }: { name: string; send: (cho
   )
 }
 
-function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
+function Waiting({ id, wait, until }: { id: string; wait: AgentWait; until: string | undefined }) {
   const t = useT()
   const { ask, setChanged } = useContext(MacContext)
   const question = wait.questions[wait.next]
@@ -84,7 +85,7 @@ function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
         ) : wait.kind === 'permission' ? (
           <WorkPermission wait={wait} busy={busy} onGive={give} />
         ) : (
-          <TurnEnd wait={wait} busy={busy} onGive={give} />
+          <TurnEnd wait={wait} until={until} busy={busy} onGive={give} />
         )
       }
     </Giving>
@@ -92,12 +93,12 @@ function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
 }
 
 /** PH51, PH52: what a bot waits for. */
-export function BotAnswer({ bot, wait }: { bot: PhoneBot; wait: BotWait }) {
+export function BotAnswer({ bot, wait, around = (send) => send() }: { bot: PhoneBot; wait: BotWait; /** Around what is given to the Mac. */ around?: (send: () => Promise<Said<BotResult>>) => Promise<Said<BotResult>> }) {
   const t = useT()
   const { ask } = useContext(MacContext)
   const name = `answer ${bot.id} ${wait.id}`
   if (wait.kind === 'there') return <p className="ph-asks">{t('This one is only answered in OpenBot: it can be a password or something in its browser.')}</p>
-  if (wait.kind === 'ask') return <Giving<Record<string, string[]>> name={name} send={(answers) => ask<BotResult>('bot-answer', answers, bot.id, wait.id)}>{(busy, give) => <Asked name={name} questions={wait.questions} busy={busy} onGive={give} />}</Giving>
+  if (wait.kind === 'ask') return <Giving<Record<string, string[]>> name={name} send={(answers) => around(() => ask<BotResult>('bot-answer', answers, bot.id, wait.id))}>{(busy, give) => <Asked name={name} questions={wait.questions} busy={busy} onGive={give} />}</Giving>
   const more = [
     [t('Folder'), wait.cwd],
     [t('Writes in'), wait.writes],
@@ -105,7 +106,7 @@ export function BotAnswer({ bot, wait }: { bot: PhoneBot; wait: BotWait }) {
     [t('Permissions'), wait.permissions]
   ].flatMap(([k, v]) => (v ? [`${k}: ${v}`] : []))
   return (
-    <Giving<Given> name={name} send={(choice) => ask<BotResult>('bot-allow', 'allow' in choice, bot.id, wait.id)}>
+    <Giving<Given> name={name} send={(choice) => around(() => ask<BotResult>('bot-allow', 'allow' in choice, bot.id, wait.id))}>
       {(busy, give) => <Permission head={t('{name} asks for your permission', { name: bot.name })} summary={[wait.command ?? permissionKind(t, wait.what), ...more].join('\n')} sure={canAllow(wait)} busy={busy} onGive={give} />}
     </Giving>
   )
@@ -278,13 +279,18 @@ function Permission({ head, summary, sure, busy, onGive }: Piece & { head: strin
   )
 }
 
-function TurnEnd({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
+function TurnEnd({ wait, until, busy, onGive }: Piece & { wait: AgentWait; until: string | undefined }) {
   const t = useT()
+  const locale = useLocale()
+  // PH68: until the plan refills there is nothing to go on with.
+  const limit: ChatEvent | undefined = wait.why === 'limit' && until ? { what: 'limit', text: '', until } : undefined
   return (
     <>
       <p className="ph-asks">{turnWords(t, wait)}</p>
       {wait.why === 'login' ? (
         <p>{t('It cannot go on until you do: sign in from Atril, on your Mac.')}</p>
+      ) : limit && refills(limit) ? (
+        <p>{haltWords(t, locale, limit)}</p>
       ) : (
         <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
           {t('Go on')}

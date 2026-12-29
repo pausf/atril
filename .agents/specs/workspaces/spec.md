@@ -7464,8 +7464,6 @@ After the cold reading, all (assumed):
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, hidden with the conversation when a tab is in front and alone (W1700), and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
-- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
-  Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
 
 - **W80** Atril shall replace `workspaces.json` and `repos.json` by writing a temporary file and renaming it,

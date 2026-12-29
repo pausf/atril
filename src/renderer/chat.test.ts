@@ -284,6 +284,20 @@ describe('chat', () => {
     expect(center().querySelector('.ctx-line')).toBeNull()
   })
 
+  it('a compact refusal waits for who went elsewhere', async () => {
+    let answer: (r: QuickAnswer) => void = () => undefined
+    const both = [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')]
+    const { pick } = await open({ aaaaaaa1: page([agent('1', 'hola')]), aaaaaaa2: page([agent('2', 'adiós')]) }, { workspaces: both, states: { aaaaaaa1: 'done', aaaaaaa2: 'done' }, compact: () => new Promise((r) => (answer = r)) })
+    const line = (): HTMLElement => center().querySelector('.ctx-line')!
+    act(() => within(line()).getByRole('button', { name: /^Compactar la conversación/ }).click())
+    act(() => within(line()).getByRole('button', { name: 'Compactar' }).click())
+    await pick('PF-2')
+    await act(async () => answer({ error: 'Ahora no.' }))
+    expect(within(line()).queryByRole('alert')).toBeNull()
+    await pick('PF-1')
+    expect(within(line()).getByRole('alert').textContent).toContain('Ahora no.')
+  })
+
   it('a short window gives its room to the conversation', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
     expect(css).toMatch(/@media \(max-height: 759px\) \{[^@]*\.center:has\(\.pane\.talk\) \.ws-radar\.ids \{\s*display: none;/)

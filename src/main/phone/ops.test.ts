@@ -606,3 +606,17 @@ it('the lists go without where things are', async () => {
   ])
   for (const op of ['notices', 'pods', 'tests']) expect([OPS.get(op)!.takes([]), OPS.get(op)!.takes(['x'])], op).toEqual([true, false])
 })
+
+it('a work stopped by the limit says until when', async () => {
+  const event = (id: string, until: string) => ({ id, at: '', kind: 'event', what: 'limit', text: '', until })
+  const page = vi.fn(() => ({ messages: [event('1', '2026-01-01T00:00:00.000Z'), event('2', '2026-12-29T15:00:00.000Z')], more: false, cursor: '' }))
+  const look = async (why: string) => {
+    const wait = { kind: 'turn-end', why, questions: [], next: 0, idle: false }
+    const go = goes({ 'ws:list': [work('a')], 'status:list': { a: 'needs-you' }, 'status:wait': wait, 'activity:latest': {}, 'flow:get': null, 'ui:get': {}, 'chat:page': page })
+    return ((await OPS.get('now')!.run(go)) as { works: { until?: string }[] }).works[0]!.until
+  }
+  expect(await look('failed')).toBeUndefined()
+  expect(page).not.toHaveBeenCalled()
+  expect(await look('limit')).toBe('2026-12-29T15:00:00.000Z')
+  expect(page).toHaveBeenCalledWith('a', '')
+})

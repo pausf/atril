@@ -112,6 +112,12 @@ async function allow(go: Go, bot: string, request: string, yes: boolean): Promis
   return go<BotResult>('bots:allow', bot, request, yes)
 }
 
+/** PH68: when the plan refills, as its conversation says it. */
+async function refillsAt(go: Go, id: string): Promise<string | undefined> {
+  const p = await go<ChatPage>('chat:page', id, '').catch(() => undefined)
+  return p && 'messages' in p ? p.messages.flatMap((m) => (m.kind === 'event' && m.what === 'limit' ? [m.until] : [])).at(-1) : undefined
+}
+
 /** PH8. */
 async function now(go: Go): Promise<PhoneNow | { error: string }> {
   const [works, states, lines, ui, all] = await Promise.all([
@@ -131,7 +137,8 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
       const line = lines[id]
       const step = await stepOf(go, id, `${state} ${line?.at} ${line?.text}`)
       const subs = state === 'working' && (await subsOf(go, id))
-      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), ...(mode !== 'review' && { runs: { model, effort, permanent } }), at: line?.at ?? createdAt ?? 0 }
+      const until = wait?.why === 'limit' && (await refillsAt(go, id))
+      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(until && { until }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), ...(mode !== 'review' && { runs: { model, effort, permanent } }), at: line?.at ?? createdAt ?? 0 }
     })
   )
   return { works: shown, bots: botsOf(all), ...(all && canMake(all) && { asks: true as const }), ...(all?.next && { next: all.next }), lang: ui.lang ?? 'en' }

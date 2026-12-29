@@ -2595,7 +2595,8 @@ svg.ask-look {
   background: var(--chip);
   font-size: 12.5px;
 }
-.allowed:focus {
+.allowed:focus,
+#mr-page-title:focus {
   outline: none;
 }
 .allowed p {
