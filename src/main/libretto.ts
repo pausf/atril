@@ -112,28 +112,28 @@ const bySeam = (a: string, b: string): number => {
   return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2])
 }
 
-// W1721: a name in «» is one the CLI cannot read, so its «has no «…» says nothing.
-const NAMED = /^(?:BROKEN {2}(.*) — Check: (?!.* has no «)(.*)|DEBT {4}(.*) — resolved as prose.*)$/gm // i18n-ignore: what the CLI prints
 const PROSE = 'prose'
 
 /** W1719, W1722: the lessons `libretto lessons` calls without a working check, as heading and reason; none without the CLI. */
 async function withoutCheck(repoPath: string, run: Runner): Promise<Set<string>> {
   const r = await run('libretto', ['lessons'], { cwd: repoPath, timeoutMs: 2000 })
   const out = r.code === 0 && r.stdout.startsWith('lessons: ') ? r.stdout.replace(/\r/g, '') : ''
-  return new Set([...out.matchAll(NAMED)].map(([, broken, why, debt]) => `${(broken ?? debt)!.trim()}\n${why ?? PROSE}`))
+  // W1721: a name in «» is one the CLI cannot read, so its «has no «…» says nothing.
+  const named = out.matchAll(/^(?:BROKEN(.*) — Check: (?!.* has no «)(.*)|DEBT(.*) — resolved as prose)/gm) // i18n-ignore: what the CLI prints
+  return new Set([...named].map(([, broken, why, debt]) => `${(broken ?? debt)!.trim()}\n${why ?? PROSE}`))
 }
 
 // ponytail: a `## ` heading that is no lesson is an entry here and part of the lesson above for the CLI, so its own Check: marks neither; join them if a ledger ever has one.
 /** W1720: the reasons the CLI could give for this entry; its headings repeat, so the heading alone is not enough. */
-function reasons({ text, resolved }: Lesson): string[] {
-  const check = [...text.matchAll(/^Check:(.*)$/gm)].at(-1)?.[1]!.trim()
+function reasons({ text }: Lesson): string[] {
+  const check = [...text.matchAll(/^Check:(.*)/gm)].at(-1)?.[1]!.trim()
   if (check) {
     const [file, name] = check.split(/\s+/)
     return [`${file} does not exist`, `${file} has no ${name}`]
   }
   // The last one, with the lines it wraps onto.
-  const reading = [...text.matchAll(/^Resolved:.*(?:\n(?!Resolved:|Check:|#).*\S.*)*/gm)].at(-1)?.[0].replace(/\s+/g, ' ') ?? ''
-  return resolved && !/one-off|flow defect/i.test(reading) ? [PROSE] : []
+  const reading = [...text.matchAll(/^Resolved:.*(?:\n(?!Resolved:|Check:|#).*\S.*)*/gm)].at(-1)?.[0].replace(/\s+/g, ' ')
+  return reading && !/one-off|flow defect/i.test(reading) ? [PROSE] : []
 }
 
 /** W1080, W1081: the ledger grouped by the seam each heading names, newest first (the file is append-only). */

@@ -456,7 +456,7 @@ describe('libretto', () => {
           'Second 6→7.',
           '',
           '## 2026-11-05 · odd',
-          'Two parts only.',
+          'Two parts only, and ## mid-line.',
           '## 2026-11-06 · a · b · 8',
           'Change name with a dot.',
           '## 2026-11-07 · add-e · 10',
@@ -485,7 +485,7 @@ describe('libretto', () => {
       expect(r.groups.find((g) => g.seam === '8')?.lessons[0]?.change).toBe('a · b')
       expect(r.groups.at(-1)?.lessons).toEqual([
         { date: 'lonely', change: '', seam: '', text: 'One part.', resolved: false },
-        { date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only.', resolved: false }
+        { date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only, and ## mid-line.', resolved: false }
       ])
       // «Resolved:» counts only at a line's start; CRLF reads as LF.
       expect(r.groups[0]?.lessons).toEqual([
@@ -556,7 +556,9 @@ describe('libretto', () => {
           entry('Prose after a one-off story.', 'Not a one-off.', 'Resolved: kept') +
           entry('Prose with a later note.', 'Resolved: kept as words', '', 'Later: the sibling was a flow defect.') +
           entry('The last reading counts.', 'Resolved: one-off', 'Resolved: kept as words') +
-          entry('One-off at last.', 'Resolved: kept as words', 'Resolved: one-off')
+          entry('One-off at last.', 'Resolved: kept as words', 'Resolved: one-off') +
+          entry('Mid-line is no reading.', 'Resolved: one-off', '', 'Not Resolved: kept') +
+          entry('Wrapped with a dash alone.', 'Resolved: seen once', '—', 'one-off')
       )
       expect(await marked(cli(summary + broken(header, 'gone.ts does not exist')).run)).toEqual(['No file.'])
       expect(await marked(cli(summary + broken(header, 'a.test.ts has no missing')).run)).toEqual(['No name.'])
