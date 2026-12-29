@@ -229,8 +229,9 @@ describe('tmux', () => {
     const r = await openWorktree({ repoId: 'demo', branch: 'feat/z', agent: 'claude', argv: SLEEP })
     if (!('workspace' in r)) throw new Error(r.error)
     const ws = r.workspace
-    const panes = (): string[] => tmuxOut(sock, 'list-panes', '-t', ws.session, '-F', '#{pane_current_path}').trim().split('\n')
-    expect(panes()).toHaveLength(1)
+    const there = realpathSync(ws.path)
+    const panes = (n: number): Promise<string> => until(() => tmuxOut(sock, 'list-panes', '-t', ws.session, '-F', '#{pane_current_path}').trim(), (v) => v === Array(n).fill(there).join('\n'))
+    await panes(1)
     // A decoy opened later is tmux's "most recent" session: a sloppy target would split it instead.
     const d = await openWorktree({ repoId: 'demo', branch: 'feat/decoy', agent: 'claude', argv: SLEEP })
     if (!('workspace' in d)) throw new Error(d.error)
@@ -239,9 +240,8 @@ describe('tmux', () => {
     const { splitPane } = await import('./tmux')
     await splitPane(ws.id, 'h', ws.path)
 
-    expect(panes()).toHaveLength(2)
     expect(decoyPanes()).toBe(1)
-    expect(panes().map((p) => realpathSync(p))).toEqual([realpathSync(ws.path), realpathSync(ws.path)])
+    await panes(2)
     expect(tmuxOut(sock, 'list-panes', '-t', ws.session, '-F', '#{pane_id}').split('\n')).toContain(ws.paneId)
   })
 
