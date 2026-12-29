@@ -7,7 +7,8 @@ import { takesText } from '../../preload/takes-text'
 import { Permission as What, permissionNote } from '../components/Permission'
 import { bare } from '../components/wireframe'
 import { turnWords } from '../components/turnWords'
-import { useT } from '../ui'
+import { haltWords, refills } from '../chat/Happened'
+import { useLocale, useT } from '../ui'
 import type { Said } from './ask'
 import { copied } from './copied'
 import { MacContext, whyNot } from './mac'
@@ -280,11 +281,14 @@ function Permission({ head, summary, sure, busy, onGive }: Piece & { head: strin
 
 function TurnEnd({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
   const t = useT()
+  const locale = useLocale()
   return (
     <>
       <p className="ph-asks">{turnWords(t, wait)}</p>
       {wait.why === 'login' ? (
         <p>{t('It cannot go on until you do: sign in from Atril, on your Mac.')}</p>
+      ) : refills(wait) ? (
+        <p>{haltWords(t, locale, { what: 'limit', text: '', until: wait.until })}</p>
       ) : (
         <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ continue: true })}>
           {t('Go on')}

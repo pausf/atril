@@ -1183,6 +1183,7 @@ export const ES: Record<string, string> = {
   'This MR is no longer in the list: refresh': 'Esta MR ya no está en la lista: actualiza',
   'That workspace is gone': 'Ese trabajo ya no está',
   'This MR is no longer in the list': 'Esta MR ya no está en la lista',
+  'Atril could not read your MRs.': 'Atril no ha podido leer tus MR.',
   'Notices': 'Avisos',
   'Notices: {n} unread': 'Avisos: {n} sin leer',
   'Review requested': 'Te piden revisión',

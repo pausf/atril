@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MrLists, MrScore, MrScoreState } from '../../preload/api'
+import { rejection } from '../components/Problem'
 
 const REFRESH_MS = 5 * 60_000
 
 export interface MrsState {
   result: MrLists | null
   loading: boolean
+  /** M108: why the lists could not be asked for at all. */
+  broken: string | null
   refresh: () => Promise<void>
   /** Per URL of Mías and Me toca revisar (M15). */
   scores: Record<string, MrScoreState>
@@ -21,6 +24,7 @@ export interface MrsState {
 export function useMrs(): MrsState {
   const [result, setResult] = useState<MrLists | null>(null)
   const [loading, setLoading] = useState(false)
+  const [broken, setBroken] = useState<string | null>(null)
   const [scores, setScores] = useState<Record<string, MrScoreState>>({})
   const [known, setKnown] = useState<Record<string, MrScore>>({})
   const [serious, setSerious] = useState(false)
@@ -36,8 +40,10 @@ export function useMrs(): MrsState {
     setLoading(true)
     try {
       setResult(await window.atril.mr.list())
-    } catch {
+      setBroken(null)
+    } catch (e) {
       // Main reports forge failures inside the lists; a broken call keeps the last ones.
+      setBroken(rejection(e))
     } finally {
       inFlight.current = false
       setLoading(false)
@@ -72,5 +78,5 @@ export function useMrs(): MrsState {
     )
   }, [put])
 
-  return { result, loading, refresh, scores, score, known, serious, setSerious }
+  return { result, loading, broken, refresh, scores, score, known, serious, setSerious }
 }

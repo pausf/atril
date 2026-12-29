@@ -2,7 +2,8 @@ import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProp
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { unmarked, isRecommended } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
-import { useT } from '../ui'
+import { haltWords, refills, useRefill } from '../chat/Happened'
+import { useLocale, useT } from '../ui'
 import { Icon } from './Icon'
 import { Permission, permissionNote } from './Permission'
 import { bare, CELL, wireframe, type Wireframe } from './wireframe'
@@ -142,6 +143,7 @@ const toBox = (workspaceId: string): void => document.getElementById(composerId(
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
 export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, told, compact }: Props) {
   const t = useT()
+  const locale = useLocale()
   const id = useId()
   const [wait, setWait] = useState<AgentWait | null>(null)
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
@@ -211,6 +213,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     return () => onAsks?.(null)
   }, [asks, onAsks])
 
+  useRefill(wait?.until)
   // Short, for a row of the sidebar.
   const ended = { limit: t("You have reached Claude's limit"), login: t('Sign in to Claude again'), failed: t('Claude has failed') }[wait?.why as string]
   if (!wait || !shown || (ended && told)) return null
@@ -256,7 +259,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
       }))
   } else {
     head = turnWords(t, wait)
-    buttons = wait.why === 'login' ? [{ label: t('Sign in'), choice: 'login' }] : [{ label: t('Go on'), choice: { continue: true } }, ...(wait.why === 'loop' ? [{ label: t('Pause'), choice: 'pause' as const }] : [])]
+    // W1780: until the plan refills, going on would fail again.
+    buttons = wait.why === 'login' ? [{ label: t('Sign in'), choice: 'login' }] : refills(wait) ? [] : [{ label: t('Go on'), choice: { continue: true } }, ...(wait.why === 'loop' ? [{ label: t('Pause'), choice: 'pause' as const }] : [])]
   }
 
   const press = (choice: Choice): void => {
@@ -328,6 +332,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
           </div>
         )}
         {wait.kind === 'permission' ? <Permission key={wait.permission?.summary} wait={wait} copy={copy} /> : <p className="ask-q">{head}</p>}
+        {refills(wait) && <p className="ask-note">{haltWords(t, locale, { what: 'limit', text: '', until: wait.until })}</p>}
         {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
         <div className={drawn.length > 0 && widest <= SIDE_BY_SIDE ? 'ask-cmp' : question ? 'ask-opts' : wait.kind === 'permission' ? 'ask-acts perm-acts' : 'ask-acts'} style={{ '--w': widest } as CSSProperties}>
           <div className="ask-list">

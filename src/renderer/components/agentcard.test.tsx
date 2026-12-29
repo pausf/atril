@@ -500,6 +500,21 @@ describe('agent card', () => {
     expect(screen.queryByText('Enviando…')).toBeNull()
   })
 
+  it('a limit offers to go on only once the plan refills', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 29, 10, 0), shouldAdvanceTime: true })
+    wait = { kind: 'turn-end', questions: [], next: 0, idle: false, why: 'limit', text: 'Se ha parado: has llegado al límite de Claude', until: new Date(2026, 11, 29, 11, 0).toISOString() }
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText(wait.text!)
+    expect([buttons(), within(card()).getByText(/^No puede seguir/).textContent]).toEqual([[], 'No puede seguir hasta que se recargue el plan: hoy 11:00.'])
+    // A digit presses nothing either.
+    fireEvent.keyDown(card(), { key: '1' })
+    expect(answer).not.toHaveBeenCalled()
+    // The time passes with nothing new read.
+    await act(() => vi.advanceTimersByTimeAsync(3_600_000))
+    expect([buttons(), within(card()).queryByText(/^No puede seguir/)]).toEqual([['Sigue'], null])
+    vi.useRealTimers()
+  })
+
   it('a card says that Claude failed and what to do', async () => {
     const user = userEvent.setup()
     const install = vi.fn<(tool: string) => Promise<{ ok: true } | { error: string }>>().mockResolvedValueOnce({ error: 'No se abre' }).mockResolvedValue({ ok: true })

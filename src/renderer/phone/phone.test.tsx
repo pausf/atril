@@ -886,6 +886,13 @@ it('what happened in a conversation is said on the phone', async () => {
   expect([cards(), !!go()]).toEqual([1, true])
   await then(asked, said)
   expect([cards(), document.querySelector('.ph-asks')!.textContent, !!screen.getByRole('button', { name: 'Sigue' })]).toEqual([1, 'Se ha parado: has llegado al límite de Claude', true])
+  // PH74: with the time it refills at, the card outside the conversation waits for it too.
+  const soon = failed('limit')
+  mac['now'] = now({ ...soon, wait: { ...soon.wait!, until: new Date(Date.now() + 60_000).toISOString() } })
+  await later(3000)
+  expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/No puede seguir hasta que se recargue el plan: hoy/), null])
+  await later(60_000)
+  expect(screen.getByRole('button', { name: 'Sigue' })).toBeTruthy()
   mac['now'] = now(failed('login'))
   await later(3000)
   expect([card()!.textContent, screen.queryByRole('button', { name: 'Sigue' })]).toEqual([expect.stringMatching(/entra desde Atril, en tu Mac\.$/), null])
@@ -1242,9 +1249,9 @@ it('what is seen of a conversation is what it says', async () => {
   expect(await more(1100, '2', '3')).toBe(700)
   expect(shown()).toEqual(['Which one?Look2 imágenes', 'Text 2', 'Text 3'])
   scroll(620)
-  expect(await more(1200, '3', '4')).toBe(720)
+  expect(await more(1200, '3', '4')).toBe(620)
   scroll(100)
-  expect(await more(1300, '4', '5')).toBe(200)
+  expect(await more(1300, '4', '5')).toBe(100)
   high.mockRestore()
   tall.mockRestore()
 
@@ -1282,6 +1289,19 @@ it('what is seen of a conversation is what it says', async () => {
   mac['page'] = pageOf([said('1', { text: 'a b' }), said('2', { kind: 'person', text: 'ab' }), said('3', { kind: 'person', text: ' a\n b ' })])
   await later(3000)
   expect(shown()).toHaveLength(3)
+
+  // What is put above moves the view by its height, also when more came below since the person last scrolled.
+  const has = (id: string): number => (document.body.textContent!.includes(`Text ${id}`) ? 1 : 0)
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 1300 + 100 * has('42') + 300 * has('40'))
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  mac['page'] = (...asked: unknown[]) => pageOf(asked[1] ? [said('40')] : [said('41')], true, 'c4')
+  await later(3000)
+  scroll(100)
+  mac['page'] = (...asked: unknown[]) => pageOf(asked[1] ? [said('40')] : [said('41'), said('42')], true, 'c4')
+  await later(3000)
+  await press('Mensajes anteriores')
+  expect([shown()[0], list.scrollTop]).toEqual(['Text 40', 400])
+  vi.restoreAllMocks()
 })
 
 it('two that wait do not share what is done with them', async () => {

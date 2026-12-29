@@ -29,6 +29,40 @@ describe('notices', () => {
     expect(rows()[0]).toMatch(/Otra IA pide permiso.*Fusionar una MR/)
   })
 
+  it('a notice clicked before the lists waits for them', async () => {
+    const user = userEvent.setup()
+    /** Opens the one notice while the lists are still being read, then gives what `then` does with that reading. */
+    const click = async (then: (come: (l: MrLists) => void, fail: (e: Error) => void) => void): Promise<void> => {
+      cleanup()
+      const api = mockApi({ notices: [notice('r', 'review', 'Envío con IVA', 5, { url: GH })] })
+      const asked: [(l: MrLists) => void, (e: Error) => void][] = []
+      vi.mocked(api.mrApi.list).mockImplementation(() => new Promise((come, fail) => asked.push([come, fail])))
+      render(createElement(App))
+      await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+      await user.click(await screen.findByRole('button', { name: /Envío con IVA/ }))
+      expect(screen.getByRole('heading', { level: 1, name: /^MR/ })).toBeTruthy()
+      expect(screen.getByText('Cargando tus MR…')).toBeTruthy()
+      expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
+      await act(async () => then(asked[0]![0], asked[0]![1]))
+    }
+
+    await click((come) => come(lists({ review: [mr(GH, { title: 'Envío con IVA' })] })))
+    expect(await screen.findByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
+    expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
+
+    await click((come) => come(lists()))
+    expect((await screen.findByRole('status')).textContent).toBe('Esta MR ya no está en la lista')
+
+    await click((come) => come(lists({ errors: [{ forge: 'github', error: 'GitHub no responde', fix: 'retry', detail: '' }] })))
+    expect(await screen.findByText('GitHub no responde')).toBeTruthy()
+    expect(screen.queryByText('Esta MR ya no está en la lista')).toBeNull()
+
+    await click((_come, fail) => fail(new Error('boom')))
+    expect(await screen.findByText('Atril no ha podido leer tus MR.')).toBeTruthy()
+    expect(screen.queryByText('Cargando tus MR…')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Volver a comprobar' })).toBeTruthy()
+  })
+
   it('the feed lists, filters and marks read', async () => {
     const api = mockApi({
       notices: [
