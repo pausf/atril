@@ -120,7 +120,7 @@ export async function mainRef(path: string, run: Runner): Promise<{ ref: string;
   return null
 }
 
-type Based = Pick<WorkspaceRecord, 'path' | 'baseCommit' | 'baseRef' | 'on'>
+type Based = Pick<WorkspaceRecord, 'path' | 'baseCommit' | 'baseRef'> & Partial<Pick<WorkspaceRecord, 'branch' | 'on'>>
 
 /**
  * W1763: a stacked work whose branch no longer carries what it started from, and shares with the branch below only
@@ -129,16 +129,17 @@ type Based = Pick<WorkspaceRecord, 'path' | 'baseCommit' | 'baseRef' | 'on'>
  */
 export async function standing<R extends Based & Pick<WorkspaceRecord, 'on'>>(rec: R, run: Runner = defaultRun): Promise<R> {
   const { on } = rec
-  if (!on || !existsSync(rec.path)) return rec
-  const left = await quietly(rec.path, `on:${rec.baseCommit}:${on.branch}`, run, async () => {
+  if (!on || !rec.branch || !existsSync(rec.path)) return rec
+  const left = await quietly(rec.path, `on:${rec.baseCommit}:${rec.branch}:${on.branch}`, run, async () => {
     const git = (...args: string[]) => run('git', ['-C', rec.path, ...args])
-    // Only a clear «no» moves it: a git that fails says nothing.
-    if ((await git('merge-base', '--is-ancestor', rec.baseCommit, 'HEAD')).code !== 1) return null
+    // The work's own branch, whatever its folder has checked out. Only a clear «no» moves it: a git that fails says nothing.
+    const own = `refs/heads/${rec.branch}`
+    if ((await git('merge-base', '--is-ancestor', rec.baseCommit, own)).code !== 1) return null
     const main = await mainRef(rec.path, run)
     if (!main) return null
-    const shared = await git('merge-base', 'HEAD', `refs/heads/${on.branch}`)
+    const shared = await git('merge-base', own, `refs/heads/${on.branch}`)
     if (shared.code === 0 && (await git('merge-base', '--is-ancestor', shared.stdout.trim(), main.sha)).code !== 0) return null
-    const fork = await git('merge-base', 'HEAD', main.sha)
+    const fork = await git('merge-base', own, main.sha)
     return fork.code === 0 ? { baseRef: main.ref, baseCommit: fork.stdout.trim() } : null
   })
   if (!left) return rec

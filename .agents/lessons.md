@@ -3557,3 +3557,15 @@ Class: should-fix · sometimes · sticks
 
 In a regular expression `.` leaves out `\r`, so with `$` after it a line that ends as Windows does is no line at all, and it was lost without a word. What others wrote is tried with their endings.
 Check: src/main/podlogs.test.ts «what a service said in order»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · sometimes · sticks
+
+A new option of a door is offered in the other doors: the MCP shape refuses what it does not list, so what only the window can say no other AI can.
+Check: src/main/mcp/door.test.ts «another AI says which pieces build on the one before»
+
+## 2026-12-29 · stack-sub-tasks · 6→7
+Class: should-fix · sometimes · sticks
+
+A dependency that every test injects is proved by none: one test builds it as `index.ts` does, with the real names and answers.
+Check: src/main/jira/stack.test.ts «what the Board looks at is asked by the names main answers to»

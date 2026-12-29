@@ -1359,6 +1359,8 @@ export interface HistoryEntry {
   createdAt?: number
   closedAt: number
   cost: WorkCost | null
+  /** W306: it was marked merged when it closed. */
+  merged?: true
   /** W172: seconds in each Libretto step; a step whose ends are unknown is absent. */
   steps?: HistorySteps
   /** W1517: by local day (`YYYY-MM-DD`), the last 7 when it closed. */
@@ -2315,7 +2317,7 @@ export type RefineResult = { questions: string[] } | { error: string; detail: st
 export interface SplitPiece {
   title: string
   criteria: number[]
-  /** I54: it builds on the one before. */
+  /** I54: it builds on the one before; unsaid, it does. */
   onTop?: boolean
 }
 export interface SplitProposal {

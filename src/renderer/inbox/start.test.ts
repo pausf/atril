@@ -106,4 +106,19 @@ describe('start dialog', () => {
     await waitFor(() => expect(start).toHaveBeenCalledTimes(2))
     expect(start.mock.calls[1]).toEqual(start.mock.calls[0])
   })
+
+  it('the sentence of the command is on its own line, and the note goes with its branch', async () => {
+    const note = 'Va encima de PF-0'
+    const proposeStart = vi.fn().mockResolvedValue({ repoId: 'shop-web', branch: 'PF-1', mode: 'worktree', reason: '', command: 'x\nThis branch is stacked on `PF-0`', note })
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }] }, jira: { proposeStart } })
+    render(createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined }))
+    const user = userEvent.setup()
+    await screen.findByText(note)
+    expect(screen.getByLabelText('Comando que se ejecutará').className).toBe('launch')
+    const branch = screen.getByLabelText<HTMLInputElement>('Rama')
+    await user.type(branch, 'x')
+    expect(screen.queryByText(note)).toBeNull()
+    await user.type(branch, '{Backspace}')
+    screen.getByText(note)
+  })
 })

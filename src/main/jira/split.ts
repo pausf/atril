@@ -15,6 +15,8 @@ const CLAUDE_MS = 120_000
 const MAX_TEXT = 12_000
 /** I56's line, in whichever language it was written; its key in the second group. */
 const ORDER = /^(Goes on top of|Va encima de) ([A-Z][A-Z0-9]+-\d+)\.$/
+/** I54: unsaid is ticked, as the dialog's box, so both doors agree; the first has none below. */
+const builds = (p: SplitPiece, at: number): boolean => at > 0 && p.onTop !== false
 const criteriaOf = (said: string[]): string => (ORDER.test(said.at(-1) ?? '') ? said.slice(0, -1) : [...said]).sort().join('\n')
 
 const line = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength })
@@ -71,11 +73,11 @@ const readCriteria = (v: unknown): string[] | undefined => {
   const out = all(v, SPLIT.criteria, (c) => oneLine(c, SPLIT.criterion))
   return out?.length ? out : undefined
 }
-const readPieces = (v: unknown): { title: string; criteria: unknown[]; onTop?: true }[] | undefined =>
+const readPieces = (v: unknown): { title: string; criteria: unknown[]; onTop?: false }[] | undefined =>
   all(v, SPLIT.pieces, (p) => {
     const { title: raw, criteria, onTop } = (p ?? {}) as { title?: unknown; criteria?: unknown; onTop?: unknown }
     const title = oneLine(raw, SPLIT.title)
-    return title && Array.isArray(criteria) ? { title, criteria, ...(onTop === true && { onTop }) } : undefined
+    return title && Array.isArray(criteria) ? { title, criteria, ...(onTop === false && { onTop }) } : undefined
   })
 
 /** I35: Claude's answer, each position given once and to a criterion that exists; undefined when it cannot be used. */
@@ -149,7 +151,7 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
 
   /** The description of each sub-task this Atril wrote or read: a retry that asks the same does not read it again. */
   const mine = new Map<string, string[]>()
-  async function make(key: string, criteria: string[], pieces: SplitPiece[]): Promise<SplitCreated> {
+  async function make(key: string, criteria: string[], pieces: SplitPiece[], unordered: string[]): Promise<SplitCreated> {
     const created: SplitCreated['created'] = []
     const creds = await o.creds()
     if (!creds) return { created, ...unconnected() }
@@ -165,14 +167,13 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
       const type = (meta.issueTypes ?? meta.values)?.find((x) => x.subtask)
       if (!type) return { created, error: t('This Jira project does not take sub-tasks.') }
       const there = subtasksOf(fields)
-      const unordered: string[] = []
       // An order that cannot be read is said when it cannot be kept either.
       let order: Piece[] = (await readOrder().catch(() => ({ order: {} as Record<string, Piece[]> }))).order[key] ?? []
       for (const [piece, p] of pieces.entries()) {
         const summary = p.title
         const own = p.criteria.map((c) => criteria[c]!)
         const made = there.find((s) => s.title === summary)
-        const onTop = piece > 0 && p.onTop === true
+        const onTop = builds(p, piece)
         // I55: one already kept keeps its place, a new one goes at the end.
         const at = order.findIndex((o) => o.key === made?.key)
         const under = at < 0 ? order.at(-1)?.key : order[at - 1]?.key
@@ -205,17 +206,19 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
         order = merge(order, [{ key: k, onTop }])
         created.push({ key: k, piece })
       }
-      return { created, ...(unordered.length > 0 && { unordered }) }
+      return { created }
     } catch (e) {
       return { created, ...jiraProblem(e) }
     }
   }
 
   /** I55: what Jira confirmed is kept in order; that it could not be is said. */
-  async function keep(key: string, pieces: SplitPiece[], made: SplitCreated): Promise<SplitCreated> {
+  async function keep(key: string, pieces: SplitPiece[], unordered: string[], answer: SplitCreated): Promise<SplitCreated> {
+    // I56: whichever way creating ended.
+    const made = unordered.length > 0 ? { ...answer, unordered } : answer
     if (made.created.length === 0) return made
     try {
-      await keepOrder(key, made.created.map((c) => ({ key: c.key, onTop: c.piece > 0 && pieces[c.piece]!.onTop === true })))
+      await keepOrder(key, made.created.map((c) => ({ key: c.key, onTop: builds(pieces[c.piece]!, c.piece) })))
       return made
     } catch {
       return { ...made, unsaved: true }
@@ -242,10 +245,11 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
       const known = (c: unknown): boolean => Number.isInteger(c) && (c as number) >= 0 && (c as number) < criteria!.length
       if (!criteria || !pieces?.every((p) => p.criteria.every(known)) || splitProblems(criteria, pieces).length) return { created: [], error: t('That split is missing something: check it.') }
       // A second press while the first waits would make every sub-task twice.
+      const unordered: string[] = []
       const now =
         making.get(key) ??
-        make(key, criteria, pieces)
-          .then((made) => keep(key, pieces, made))
+        make(key, criteria, pieces, unordered)
+          .then((made) => keep(key, pieces, unordered, made))
           .finally(() => making.delete(key))
       making.set(key, now)
       return now

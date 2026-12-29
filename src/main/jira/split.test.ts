@@ -264,6 +264,38 @@ describe('split a task', () => {
     rmSync(atrilHome(), { recursive: true, force: true })
   })
 
+  it('what is wrong in Jira is said even when creating stops halfway', async () => {
+    const there = [{ key: 'WEB-8', fields: { summary: 'Uno' } }, { key: 'WEB-9', fields: { summary: 'Dos' } }]
+    const read = (s: string) => ({ fields: { description: { type: 'doc', content: [para(text(s))] } } })
+    const pieces = [{ title: 'Uno', criteria: [0], onTop: false }, { title: 'Dos', criteria: [1], onTop: true }, { title: 'Tres', criteria: [2], onTop: true }]
+    const go = async (last: Reply) => {
+      rmSync(atrilHome(), { recursive: true, force: true })
+      const b = make({
+        'GET /rest/api/3/issue/WEB-1?fields=project,subtasks': { fields: fields({ subtasks: there }) },
+        'GET /rest/api/3/myself': { accountId: 'u1' },
+        'GET /rest/api/3/issue/createmeta/WEB/issuetypes': { issueTypes: [{ id: '5', subtask: true }] },
+        'GET /rest/api/3/issue/WEB-8?fields=description': read('a'),
+        'GET /rest/api/3/issue/WEB-9?fields=description': read('b'),
+        'POST /rest/api/3/issue': last
+      })
+      return b.api.create('WEB-1', ['a', 'b', 'c'], pieces)
+    }
+    // Jira fails, and Jira answers with no key.
+    for (const last of [500, {}]) expect(await go(last)).toMatchObject({ created: [{ key: 'WEB-8' }, { key: 'WEB-9' }], unordered: ['WEB-9'], error: expect.any(String) })
+    // The next one is called that and says something else.
+    rmSync(atrilHome(), { recursive: true, force: true })
+    const other = make({
+      'GET /rest/api/3/issue/WEB-1?fields=project,subtasks': { fields: fields({ subtasks: [...there, { key: 'WEB-10', fields: { summary: 'Tres' } }] }) },
+      'GET /rest/api/3/myself': { accountId: 'u1' },
+      'GET /rest/api/3/issue/createmeta/WEB/issuetypes': { issueTypes: [{ id: '5', subtask: true }] },
+      'GET /rest/api/3/issue/WEB-8?fields=description': read('a'),
+      'GET /rest/api/3/issue/WEB-9?fields=description': read('b'),
+      'GET /rest/api/3/issue/WEB-10?fields=description': read('z')
+    })
+    expect(await other.api.create('WEB-1', ['a', 'b', 'c'], pieces)).toMatchObject({ unordered: ['WEB-9'], error: expect.stringContaining('WEB-10') })
+    rmSync(atrilHome(), { recursive: true, force: true })
+  })
+
   it('the window reaches both calls', () => {
     const served = new Map<string, (...a: unknown[]) => unknown>()
     const splitter = { propose: vi.fn(), create: vi.fn() }

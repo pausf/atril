@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hasSession } from '../tmux'
 import { run } from '../run'
 import { listWorkspaces, openWorktree, readRecords, writeRecords } from '../workspaces'
-import { appendHistory } from '../history'
+import { appendHistory, historyEntry } from '../history'
 import { keepOrder } from './stack'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../test-helpers'
 import type { Effort, Model } from '../../preload/api'
@@ -264,5 +264,25 @@ describe('start', () => {
     await writeRecords([below!])
     git(repo, 'branch', 'PF-2')
     expect((await ask('PF-2', true))[0]).toBe('«PF-2» ya existe en este repo: se propone «PF-2B» · Va encima de PF-1')
+  }, 60_000)
+
+  it('a sub-task starts from main when the one below is marked merged, whatever git says', async () => {
+    await stack()
+    const under = async () => (await proposeStart({ key: 'PF-2', components: [] }, { repoId: 'demo' }, run, async () => true))
+    const note = async () => ((await under()) as { note?: string }).note
+    expect(await note()).toBe('Va encima de PF-1')
+    const [below] = await readRecords()
+    await writeRecords([{ ...below!, merged: true }])
+    expect(await note()).toBeUndefined()
+    // Closed, the mark stays: git still sees its commits out of main (squashed, or a merge not fetched).
+    const entry = await historyEntry({ ...below!, merged: true }, run)
+    expect(entry.merged).toBe(true)
+    expect((await historyEntry(below!, run)).merged).toBeUndefined()
+    await writeRecords([])
+    await appendHistory(entry)
+    expect(await note()).toBeUndefined()
+    // An entry from before the mark reads as it did.
+    await appendHistory(closedLine('PF-1'))
+    expect(await note()).toBe('Va encima de PF-1')
   }, 60_000)
 })

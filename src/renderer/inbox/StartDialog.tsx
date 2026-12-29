@@ -150,7 +150,8 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
           <label htmlFor="start-branch">{t('Branch')}</label>
           <input id="start-branch" value={branch} onChange={(e) => setBranch(e.target.value)} disabled={!!warning} spellCheck={false} />
         </div>
-        {proposal?.note && <div className="f-note">{proposal.note}</div>}
+        {/* I58: it was said of the proposed branch; another one may be a branch that is already there. */}
+        {proposal?.note && branch === proposal.branch && <div className="f-note">{proposal.note}</div>}
 
         <div className="f">
           <span className="lbl">{t('Where')}</span>
@@ -195,7 +196,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
 
         <div className="f">
           <span className="lbl">{t('Runs')}</span>
-          <code aria-label={t('Command that will run')}>{proposal?.command ?? '…'}</code>
+          <code className="launch" aria-label={t('Command that will run')}>{proposal?.command ?? '…'}</code>
         </div>
         <div className="f">
           <span className="lbl">Jira</span>

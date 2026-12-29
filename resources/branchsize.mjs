@@ -49,7 +49,9 @@ function ancestor(path, a, b) {
 
 /** Like main's standing (W1763): a stacked work rebased onto the default branch is measured from there. */
 function rebasedOnto(ws) {
-  if (!ws.on || ancestor(ws.path, ws.baseCommit, 'HEAD') !== false) return null
+  // Its own branch, as main: whatever the folder has checked out.
+  const own = `refs/heads/${ws.branch}`
+  if (!ws.on || ancestor(ws.path, ws.baseCommit, own) !== false) return null
   let head = ''
   try {
     head = git(ws.path, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).trim()
@@ -60,12 +62,12 @@ function rebasedOnto(ws) {
     let fork
     try {
       git(ws.path, ['rev-parse', '--verify', '--quiet', `refs/remotes/${ref}^{commit}`])
-      fork = git(ws.path, ['merge-base', 'HEAD', ref]).trim()
+      fork = git(ws.path, ['merge-base', own, ref]).trim()
     } catch {
       continue
     }
     try {
-      const shared = git(ws.path, ['merge-base', 'HEAD', `refs/heads/${ws.on.branch}`]).trim()
+      const shared = git(ws.path, ['merge-base', own, `refs/heads/${ws.on.branch}`]).trim()
       if (!ancestor(ws.path, shared, ref)) return null
     } catch {
       // The branch below is gone.

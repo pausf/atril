@@ -1,3 +1,6 @@
+import { createFlowHub } from './flow/watch'
+import { historyEntry } from './history'
+import { finishedBy } from './jira/stack'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -1334,6 +1337,12 @@ describe('a work on another work', () => {
     git(repo, 'push', '-q', 'origin', 'main')
     git(upper.path, 'fetch', '-q', 'origin')
     expect((await at(upper.id)).on).toEqual(on)
+    // Looking at something else in the worktree says nothing of the work's own branch.
+    git(upper.path, 'switch', '-q', '-c', 'look', 'origin/main')
+    closeQuiet(upper.path)
+    expect((await at(upper.id)).on).toEqual(on)
+    expect(await hook()).not.toBe(git(repo, 'rev-parse', 'origin/main').trim())
+    git(upper.path, 'switch', '-q', 'upper')
     git(upper.path, 'rebase', '-q', '--onto', 'origin/main', 'HEAD~1')
     const main = git(repo, 'rev-parse', 'origin/main').trim()
     closeQuiet(upper.path)
@@ -1353,4 +1362,36 @@ describe('a work on another work', () => {
     expect((await at(upper.id)).on).toBeUndefined()
     expect(await hook()).toBe(main)
   }, 60_000)
+
+  it('a stacked work does not take the change of the one below for its own', async () => {
+    const change = (path: string, name: string): void => {
+      mkdirSync(join(path, '.agents', 'changes', name), { recursive: true })
+      writeFileSync(join(path, '.agents', 'changes', name, 'proposal.md'), '## Checklist\n\n- [x] done\n')
+    }
+    origin()
+    const lower = await opened('lower')
+    change(lower.path, 'lower-change')
+    commit(lower.path, 'lower')
+    const upper = await opened('upper', 'lower')
+    const hub = createFlowHub({ run, find: (id) => flowWorkspace(id), emit: () => undefined })
+    const stage = async () => (await hub.select(upper.id))!
+    try {
+      expect(await stage()).toEqual({ stage: 'intake', others: [] })
+      expect(await historyEntry((await readRecords()).find((r) => r.id === upper.id)!, run)).toMatchObject({ stage: 'intake' })
+      expect(await finishedBy(new Map([['atril:status:list', () => ({ [upper.id]: 'done' })]]), run)(await at(upper.id))).toBe(false)
+      // The one below lands and removes its folder: what the work started with is still not its own.
+      git(lower.path, 'rm', '-rq', '.agents')
+      git(lower.path, 'commit', '-q', '-m', 'landed')
+      expect((await stage()).stage).toBe('intake')
+      change(upper.path, 'upper-change')
+      expect(await stage()).toMatchObject({ stage: 'done', change: 'upper-change', others: [] })
+      expect(await finishedBy(new Map([['atril:status:list', () => ({ [upper.id]: 'done' })]]), run)(await at(upper.id))).toBe(true)
+      // A work that sits on nothing reads as before.
+      expect((await hub.select(lower.id))!.stage).not.toBe('done')
+    } finally {
+      hub.forget(upper.id)
+      hub.forget(lower.id)
+    }
+  }, 60_000)
 })
+

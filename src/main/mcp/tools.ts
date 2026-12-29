@@ -252,7 +252,7 @@ export const ACTS: Tool[] = [
   ask('Create tasks in Jira', 'create_split', 'split:create', 'Creates in Jira the pieces of a divided task.', {
     key: text('Key of the task'),
     criteria: { type: 'array', items: { type: 'string' }, description: 'Those propose_split gave' },
-    pieces: { type: 'array', items: shape('A piece', { title: text('Its title'), criteria: { type: 'array', items: { type: 'integer' }, description: 'Which criteria, from 0' } }), description: 'The pieces' }
+    pieces: { type: 'array', items: shape('A piece', { title: text('Its title'), criteria: { type: 'array', items: { type: 'integer' }, description: 'Which criteria, from 0' }, onTop: bool('Whether it builds on the piece before it, so that it starts from its branch; true when not said') }, ['title', 'criteria']), description: 'The pieces' }
   }),
   theWork(ask('Write in a task of Jira', 'tell_task', 'out:task', "Writes a comment in the work's task.", { work: WORK, words: text('What to write') })),
   theWork(ask('Pass a work to Jira', 'work_to_jira', 'flow:toJira', "Writes the work's contract in its task.", { work: WORK })),

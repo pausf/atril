@@ -21,10 +21,10 @@ export function stopOf(wait: AgentWait, flow: FlowStage | null): ApprovalStop | 
 }
 
 /** The work's wait with W870's `stop`; the change folder is read only for a question. */
-export async function waitWithStop(ws: Pick<WorkspaceView, 'session' | 'path' | 'baseCommit'>, run: Runner): Promise<AgentWait | null> {
+export async function waitWithStop(ws: Pick<WorkspaceView, 'session' | 'path' | 'baseCommit' | 'on'>, run: Runner): Promise<AgentWait | null> {
   const wait = await waitOf(ws.session)
   if (wait?.kind !== 'question') return wait
-  const stop = stopOf(wait, await stageOf(ws.path, ws.baseCommit, run).catch(() => null))
+  const stop = stopOf(wait, await stageOf(ws.path, ws.baseCommit, run, !!ws.on).catch(() => null))
   return stop ? { ...wait, stop } : wait
 }
 

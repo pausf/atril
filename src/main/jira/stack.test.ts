@@ -1,13 +1,16 @@
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLang } from '../lang'
 import { appendHistory } from '../history'
+import { heard } from '../mcp/door'
+import { serveQa } from '../qa-ipc'
+import { reportFile } from '../qa-profile'
 import type { JiraIssue } from '../../preload/api'
 import type { Runner } from '../run'
 import { writeRecords } from '../workspaces'
 import { atrilHome } from '../paths'
-import { keepOrder, markStacks, readOrder } from './stack'
+import { finishedBy, keepOrder, markStacks, readOrder } from './stack'
 
 const file = (): string => join(atrilHome(), 'stacks.json')
 const none: Runner = async () => ({ code: 1, stdout: '', stderr: '' })
@@ -74,4 +77,67 @@ describe('the order of a split', () => {
     const damaged = await markStacks(list(), none, async () => true)
     expect('notice' in damaged && damaged.notice?.text).toMatch(/stacks\.damaged-\d+\.json/)
   })
+
+  it('two readers of a damaged order set it aside once, and never a good one', async () => {
+    const asides = (): string[] => readdirSync(atrilHome()).filter((n) => n.includes('damaged'))
+    mkdirSync(atrilHome(), { recursive: true })
+    writeFileSync(file(), '{')
+    const both = await Promise.all([readOrder(), readOrder()])
+    expect(both.map((r) => r.order)).toEqual([{}, {}])
+    expect(asides()).toHaveLength(1)
+    rmSync(join(atrilHome(), asides()[0]!))
+    writeFileSync(file(), '{')
+    await Promise.all([keepOrder('WEB-1', [p('WEB-2')]), readOrder(), readOrder()])
+    expect((await readOrder()).order).toEqual({ 'WEB-1': [p('WEB-2')] })
+    expect(asides()).toHaveLength(1)
+  })
+
+  it('what the Board looks at is asked by the names main answers to', async () => {
+    // index.ts hands main's own handlers over, and registers the states under this name.
+    const main = readFileSync('src/main/index.ts', 'utf8')
+    for (const wired of ['const handlers = heard(ipcMain)', "ipcMain.handle('atril:status:list', () => status.states())", 'finishedBy(handlers, run)', 'markStacks(await readInboxResult(), run, finished)', 'serveQa(ipcMain, run, smallPicture)']) expect(main).toContain(wired)
+
+    let states: Record<string, string> = {}
+    let broken = false
+    const ipc = { handle: () => undefined }
+    const handlers = heard(ipc as never)
+    ipc.handle = ipc.handle.bind(ipc)
+    const on = ipc as unknown as { handle(c: string, f: () => unknown): void }
+    serveQa(on as never, none, () => ({ jpeg: Buffer.from(''), w: 1, h: 1 }))
+    on.handle('atril:status:list', () => {
+      if (broken) throw new Error('boom')
+      return states
+    })
+    const path = join(atrilHome(), 'wt')
+    mkdirSync(join(path, '.agents', 'changes', 'c'), { recursive: true })
+    writeFileSync(join(path, '.agents', 'changes', 'c', 'proposal.md'), '## Verification criteria\n\n- **A1** it works\n')
+    await writeRecords([rec('w2', 'WEB-2', { path })] as never)
+    await keepOrder('WEB-1', [p('WEB-2', false), p('WEB-3')])
+    const next = async (): Promise<unknown> => {
+      const list = { issues: [{ ...issue('WEB-2'), workspaceId: 'w2' }, issue('WEB-3')], groups: [] }
+      const r = await markStacks(list, none, finishedBy(handlers, none))
+      expect('issues' in r && r.issues).toHaveLength(2)
+      return 'issues' in r ? r.issues[1]!.next : undefined
+    }
+    const offered = { after: 'WEB-2', workId: 'w2' }
+    expect(await next()).toBeUndefined()
+    // A report of the tests: the Board puts it in Test, unless its agent is at work.
+    mkdirSync(join(reportFile('w2'), '..'), { recursive: true })
+    writeFileSync(reportFile('w2'), JSON.stringify({ criteria: [{ id: 'A1', status: 'pass' }] }))
+    expect(await next()).toEqual(offered)
+    states = { w2: 'working' }
+    expect(await next()).toBeUndefined()
+    // A handler that fails finishes nothing and breaks nothing.
+    states = {}
+    rmSync(reportFile('w2'))
+    broken = true
+    expect(await next()).toBeUndefined()
+    // Only in the history.
+    await writeRecords([])
+    await appendHistory({ branch: 'WEB-2', repoId: 'web', jiraKey: 'WEB-2', mode: 'worktree', closedAt: 1, cost: null })
+    const list = { issues: [issue('WEB-3')], groups: [] }
+    const r = await markStacks(list, none, finishedBy(handlers, none))
+    expect('issues' in r && r.issues[0]!.next).toEqual({ after: 'WEB-2' })
+  })
 })
+

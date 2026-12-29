@@ -25,7 +25,10 @@ const isOrder = (o: unknown): o is Order =>
 /** The file that was set aside, told until Atril quits. */
 let aside: string | undefined
 
-export async function readOrder(): Promise<{ order: Order; aside?: string }> {
+type Read = { order: Order; aside?: string }
+
+/** Null when the file is not an order. */
+async function load(): Promise<Read | null> {
   let raw: string
   try {
     raw = await readFile(file(), 'utf8')
@@ -35,13 +38,30 @@ export async function readOrder(): Promise<{ order: Order; aside?: string }> {
   }
   try {
     const order: unknown = JSON.parse(raw)
-    if (isOrder(order)) return { order }
+    return isOrder(order) ? { order } : null
   } catch {
-    // No JSON: set aside as well.
+    return null
   }
+}
+
+/** Only inside the queue: it reads again there, so that no one renames what another already set aside or wrote. */
+async function loadOrSetAside(): Promise<Read> {
+  const read = await load()
+  if (read) return read
   aside = `stacks.damaged-${Date.now()}.json`
   await rename(file(), join(atrilHome(), aside))
   return { order: {}, aside }
+}
+
+let writing: Promise<unknown> = Promise.resolve()
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = writing.then(job)
+  writing = mine.catch(() => undefined)
+  return mine
+}
+
+export async function readOrder(): Promise<Read> {
+  return (await load()) ?? inTurn(loadOrSetAside)
 }
 
 /** I55: a key already there keeps its place and takes the new tick, a new one goes at the end. */
@@ -50,17 +70,14 @@ export const merge = (list: Piece[], made: Piece[]): Piece[] => [
   ...made.filter((m) => !list.some((p) => p.key === m.key))
 ]
 
-let writing: Promise<unknown> = Promise.resolve()
 export function keepOrder(parent: string, made: Piece[]): Promise<void> {
-  const mine = writing.then(async () => {
-    const { order } = await readOrder()
+  return inTurn(async () => {
+    const { order } = await loadOrSetAside()
     order[parent] = merge(order[parent] ?? [], made)
     await mkdir(atrilHome(), { recursive: true })
     await writeFile(`${file()}.tmp`, JSON.stringify(order, null, 2))
     await rename(`${file()}.tmp`, file())
   })
-  writing = mine.catch(() => undefined)
-  return mine
 }
 
 /** I58: whether the Board would put a work in Test or Done. */
@@ -81,7 +98,7 @@ export function finishedBy(handlers: Map<string, Handler>, run: Runner): Finishe
       ask<Parameters<typeof stateOf>[0]>('status:list'),
       ask<{ live?: boolean }>('qa:status', w.id),
       ask<{ entries: unknown[] }>('qa:report', w.id),
-      stageOf(w.path, w.baseCommit, run).catch(() => undefined)
+      stageOf(w.path, w.baseCommit, run, !!w.on).catch(() => undefined)
     ])
     return columnOf({ merged: w.merged === true, state: stateOf(states ?? {}, w), stage: flow?.stage, live: tried?.live === true, tested: !!report?.entries.length }) !== 'doing'
   }
@@ -121,8 +138,9 @@ export async function sitsOn(
   const open = linkedWork(under, works.filter((w) => w.repoId === repo.id))
   const gone = open ? undefined : linkedWork(under, closed.filter((e) => e.repoId === repo.id))
   const source = open ?? gone
-  let there = !!source && !open?.merged && !!(await tip(source.branch))
-  // A closed work keeps no mark: git says whether its commits are in the main branch.
+  // Marked merged, open or closed, it is in the main branch whatever git sees of its commits (squashed, not fetched).
+  let there = !!source && !source.merged && !!(await tip(source.branch))
+  // Closed unmarked: git says whether its commits are in the main branch.
   if (there && gone) {
     const main = await mainRef(repo.path, run)
     there = !main || (await run('git', ['-C', repo.path, 'merge-base', '--is-ancestor', `refs/heads/${gone.branch}`, main.sha])).code !== 0
