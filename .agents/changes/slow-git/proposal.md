@@ -122,11 +122,16 @@ the one that threw, share a round while it goes and go through `pool` (`forge/mr
 
 ## Checklist
 
-- [ ] the limit and the periodic reads · Closes: W1790, W1791, W1795
-- [ ] rounds: last known, one at a time, four at once · Closes: W1792, W1793, W1794
-- [ ] the panel keeps what it showed · Closes: W1796
-- [ ] forty watched works that do not evict each other · Closes: W167, F48
-- [ ] a press that fails says so · Closes: W1797, W1126
+- [x] the limit and the periodic reads · Closes: W1790, W1791, W1795
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-checks.ts 100.0% (11/11), cleanup.ts 100.0% (17/17), code.ts 100.0% (4/4), boxes.ts 100.0% (8/8), changes.ts 100.0% (12/12), quiet.ts 97.0% (32/33), review.ts 100.0% (3/3), libretto.ts 92.3% (24/26), qa-report.ts 100.0% (6/6), radar.ts 100.0% (21/21), run.ts 93.3% (14/15), workspaces.ts 100.0% (3/3), worktrees.ts 99.1% (105/106), Code.tsx 97.0% (32/33), BigCode.tsx 100.0% (28/28), Boxes.tsx 98.5% (67/68), NewTests.tsx 100.0% (11/11), useFlow.ts 87.5% (14/16), QaScreen.tsx 100.0% (3/3); survivors justified in the allowlist
+- [x] rounds: last known, one at a time, four at once · Closes: W1792, W1793, W1794
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-checks.ts 100.0% (11/11), cleanup.ts 100.0% (17/17), code.ts 100.0% (4/4), boxes.ts 100.0% (8/8), changes.ts 100.0% (12/12), quiet.ts 97.0% (32/33), review.ts 100.0% (3/3), libretto.ts 92.3% (24/26), qa-report.ts 100.0% (6/6), radar.ts 100.0% (21/21), run.ts 93.3% (14/15), workspaces.ts 100.0% (3/3), worktrees.ts 99.1% (105/106), Code.tsx 97.0% (32/33), BigCode.tsx 100.0% (28/28), Boxes.tsx 98.5% (67/68), NewTests.tsx 100.0% (11/11), useFlow.ts 87.5% (14/16), QaScreen.tsx 100.0% (3/3); survivors justified in the allowlist
+- [x] the panel keeps what it showed · Closes: W1796
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-checks.ts 100.0% (11/11), cleanup.ts 100.0% (17/17), code.ts 100.0% (4/4), boxes.ts 100.0% (8/8), changes.ts 100.0% (12/12), quiet.ts 97.0% (32/33), review.ts 100.0% (3/3), libretto.ts 92.3% (24/26), qa-report.ts 100.0% (6/6), radar.ts 100.0% (21/21), run.ts 93.3% (14/15), workspaces.ts 100.0% (3/3), worktrees.ts 99.1% (105/106), Code.tsx 97.0% (32/33), BigCode.tsx 100.0% (28/28), Boxes.tsx 98.5% (67/68), NewTests.tsx 100.0% (11/11), useFlow.ts 87.5% (14/16), QaScreen.tsx 100.0% (3/3); survivors justified in the allowlist
+- [x] forty watched works that do not evict each other · Closes: W167, F48
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-checks.ts 100.0% (11/11), cleanup.ts 100.0% (17/17), code.ts 100.0% (4/4), boxes.ts 100.0% (8/8), changes.ts 100.0% (12/12), quiet.ts 97.0% (32/33), review.ts 100.0% (3/3), libretto.ts 92.3% (24/26), qa-report.ts 100.0% (6/6), radar.ts 100.0% (21/21), run.ts 93.3% (14/15), workspaces.ts 100.0% (3/3), worktrees.ts 99.1% (105/106), Code.tsx 97.0% (32/33), BigCode.tsx 100.0% (28/28), Boxes.tsx 98.5% (67/68), NewTests.tsx 100.0% (11/11), useFlow.ts 87.5% (14/16), QaScreen.tsx 100.0% (3/3); survivors justified in the allowlist
+- [x] a press that fails says so · Closes: W1797, W1126
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-checks.ts 100.0% (11/11), cleanup.ts 100.0% (17/17), code.ts 100.0% (4/4), boxes.ts 100.0% (8/8), changes.ts 100.0% (12/12), quiet.ts 97.0% (32/33), review.ts 100.0% (3/3), libretto.ts 92.3% (24/26), qa-report.ts 100.0% (6/6), radar.ts 100.0% (21/21), run.ts 93.3% (14/15), workspaces.ts 100.0% (3/3), worktrees.ts 99.1% (105/106), Code.tsx 97.0% (32/33), BigCode.tsx 100.0% (28/28), Boxes.tsx 98.5% (67/68), NewTests.tsx 100.0% (11/11), useFlow.ts 87.5% (14/16), QaScreen.tsx 100.0% (3/3); survivors justified in the allowlist
 
 ## Review findings
 
