@@ -455,6 +455,11 @@ function Shell() {
     flushSync(() => openWorkspace(id))
     ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
   }
+  /** W1820: the same, with its code in the panel. */
+  const changesFromBatuta = (id: string): void => {
+    openFromBatuta(id)
+    showCode({})
+  }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
     const r = await window.atril.open.talk(repoId)
@@ -839,7 +844,7 @@ function Shell() {
             </div>
           </div>
           {screen === 'batuta' && (
-            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
+            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onChanges={changesFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
           )}
           {screen === 'tasks' && (
             <Inbox

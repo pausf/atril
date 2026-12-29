@@ -3071,5 +3071,19 @@ export const ES: Record<string, string> = {
   'The ticked ones start from the branch of the one before, without waiting for its merge.': 'Las marcadas empiezan desde la rama de la anterior, sin esperar a que se fusione.',
   'on top of {key}': 'encima de {key}',
   'next@@stack': 'siguiente',
-  'Next: {key} {title}': 'Siguiente: {key} {title}'
+  'Next: {key} {title}': 'Siguiente: {key} {title}',
+  // W1819
+  'See its changes: 1 file, {added} lines added and {removed} removed': 'Ver sus cambios: 1 archivo, líneas añadidas: {added}, quitadas: {removed}',
+  'See its changes: {n} files, {added} lines added and {removed} removed': 'Ver sus cambios: {n} archivos, líneas añadidas: {added}, quitadas: {removed}',
+  // W1825
+  'It will': 'Hará',
+  'It will not': 'No hará',
+  '1 thing to check': '1 cosa que comprobar',
+  '{n} things to check': '{n} cosas que comprobar',
+  '1 part': '1 parte',
+  '{n} parts': '{n} partes',
+  // W1826
+  'Not finished: {k}': 'Sin terminar: {k}',
+  'The reviewer found {n}, {k} still open': 'El revisor encontró {n}, {k} sin resolver',
+  'The reviewer found {n}, all settled': 'El revisor encontró {n}, todo resuelto'
 }

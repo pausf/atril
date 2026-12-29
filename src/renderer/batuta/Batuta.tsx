@@ -6,7 +6,7 @@ import { BotFaces } from './BotFaces'
 import { BotProblem, BotTalk, type BotTalking } from '../bots/BotTalk'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
 import { nameOf as subName, useTeam } from '../chat/Team'
-import { AgentCard, useAsking } from '../components/AgentCard'
+import { AgentCard, useAsking, type Question } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { StateLabel } from '../components/StateLabel'
@@ -16,6 +16,9 @@ import { duration } from '../flow/Subagents'
 import { fullName, nameOf, type Project } from '../projects'
 import { useSubagents } from '../subagents'
 import { useT } from '../ui'
+import { Changed } from './Changed'
+import { Plan } from './PlanCard'
+import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
 import { Threads, type Sent } from './Threads'
 
@@ -25,6 +28,8 @@ interface Props {
   projects: Project[]
   states: Record<string, AgentState>
   onOpen: (id: string) => void
+  /** W1820: opens the work on its code. */
+  onChanges: (id: string) => void
   onNewTask: () => void
   onOpenProject: () => void
   openbot: Bots
@@ -38,7 +43,7 @@ interface Props {
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
   const t = useT()
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
@@ -68,14 +73,14 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
         ) : (
           <div className="bt-cols">
             {shown.map((p) => (
-              <section className="bt-col" key={p.id} aria-label={p.id} data-col={p.id}>
+              <section className={p.works.some((w) => stateOf(states, w) === 'needs-you') ? 'bt-col' : 'bt-col calm'} key={p.id} aria-label={p.id} data-col={p.id}>
                 <h2>
                   <button type="button" onClick={() => setPressed({ id: p.id })}>
                     {p.id}
                   </button>
                 </h2>
                 {p.works.map((w) => (
-                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id] ?? null} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} />
+                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} />
                 ))}
               </section>
             ))}
@@ -152,11 +157,17 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
   return { bots, bot, open, press, close, onEscape }
 }
 
-/** W1804, W1805, W1807. */
-function Work({ w, state, stopped, flow, act, subs, onOpen }: { w: WorkspaceView; state: AgentState; stopped: boolean; flow: FlowStage | null; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void }) {
+/** W1804, W1805, W1807, W1819, W1825–W1827. */
+function Work({ w, state, stopped, flow, act, subs, onOpen, onChanges }: { w: WorkspaceView; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
+  const [question, setQuestion] = useState<Question | null | undefined>(undefined)
+  // W1827: what has to change for the plan and the review to be read again; nothing is read before the step is known.
+  const step = flow === undefined ? null : `${state} ${flow?.stage} ${flow?.change} ${flow?.checklist?.closed}/${flow?.checklist?.total}`
+  const planned = step !== null && state === 'needs-you' && question?.stop ? `${step} ${question.key}` : null
+  // While it asks something, the question has to be known first, or it would be read twice.
+  const finished = step === null ? null : state === 'done' ? step : state === 'needs-you' && question !== undefined ? `${step} ${question?.key}` : null
   return (
     <article className={`bt-work ${state}`} aria-label={nameOf(w)}>
       <button type="button" className="bt-name" title={fullName(w)} onClick={onOpen}>
@@ -165,16 +176,19 @@ function Work({ w, state, stopped, flow, act, subs, onOpen }: { w: WorkspaceView
       <p className="bt-meta">
         {w.jiraKey && <span className="bt-key">{w.jiraKey}</span>}
         <StateLabel state={state} />
+        <Changed id={w.id} onOpen={onChanges} />
       </p>
-      <StepLine flow={flow} />
+      <StepLine flow={flow ?? null} />
+      <Plan id={w.id} when={planned} />
       {state === 'needs-you' && (
         <>
-          <AgentCard workspaceId={w.id} activityAt={act?.at} onShown={(on) => mark(w.id, on)} skipMultiSelect named />
+          <AgentCard workspaceId={w.id} activityAt={act?.at} onShown={(on) => mark(w.id, on)} onQuestion={setQuestion} skipMultiSelect named />
           <button type="button" className="bt-see" onClick={onOpen}>
             {t('See its conversation')}
           </button>
         </>
       )}
+      <Proof id={w.id} when={finished} waiting={state === 'needs-you'} onOpen={onOpen} />
       {stopped ? (
         <>
           <p className="tm-branch">

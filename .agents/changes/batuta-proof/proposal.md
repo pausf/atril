@@ -78,7 +78,7 @@ Three small pieces inside `Work` of `Batuta.tsx`, each with its reading, and one
 
 ### Technical context
 
-`useCode` reads the changed files; `window.atril.flow.review` and `flow.docs` answer for any work; `ReviewCard.tsx` holds the counting of W1444 and `findingsOf`. Blast radius: `src/renderer/batuta/Batuta.tsx`, `AgentCard.tsx` only to tell who holds it whether the question it shows is a stop, new `Changed.tsx`, `Plan.tsx`, `plan.ts` and `Proof.tsx` beside it, `ReviewCard.tsx` only to export what is shared, `App.tsx` to open a work on its code, `styles.css`, `src/preload/i18n-es.ts`, `.agents/user-map.md`.
+`useCode` reads the changed files; `window.atril.flow.review` and `flow.docs` answer for any work; `ReviewCard.tsx` holds the counting of W1444 and `findingsOf`. Blast radius: `src/renderer/batuta/Batuta.tsx`, `AgentCard.tsx` only to tell who holds it whether the question it shows is a stop, new `Changed.tsx`, `PlanCard.tsx`, `plan.ts` and `Proof.tsx` beside it, `ReviewCard.tsx` only to export what is shared, `App.tsx` to open a work on its code, `styles.css`, `src/preload/i18n-es.ts`, `.agents/user-map.md`.
 
 ### The approach
 
