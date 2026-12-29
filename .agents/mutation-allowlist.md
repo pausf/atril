@@ -478,4 +478,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/MrPage.tsx | ArrayDeclaration | ["Stryker was here"] — a word that never changes runs the effect once, as none does; an equivalent mutant
 - src/main/stop.ts | ConditionalExpression | true — `kind` is asked for the types: only an event has `what`; an equivalent mutant
 - src/renderer/phone/Talk.tsx | BooleanLiteral | true — until something is put above, the person is at the end, and both ways leave them there; an equivalent mutant
+- src/renderer/flow/Boxes.tsx | ArithmeticOperator | n - 1 — the counter only runs the effect again by changing, and down changes it as well as up; an equivalent mutant
+- src/renderer/code/Code.tsx | ArithmeticOperator | n - 1 — the counter only runs the reading again by changing, and down changes it as well as up; an equivalent mutant
+- src/renderer/flow/useFlow.ts | ArithmeticOperator | s.tick - 1 — the tick is only what an effect hangs from, and each answer still changes it from the one before; an equivalent mutant
+- src/main/flow/quiet.ts | BooleanLiteral | true — a new watcher's `ok` is only read after `ready`, and every way out of `arm` has set it by then (its `closed` is told apart by the tests); an equivalent mutant
 - src/main/jira/stack.ts | ArrowFunction | () => undefined — `isOrder` and `merge` are set once at load, where Stryker cannot switch them on: broken by hand, 12 and 14 tests of `src/main/jira` go red; `never` answers undefined for false and only its truth is read, an equivalent mutant
+- src/main/run.ts | ArrowFunction | () => undefined — `reading` is set once at load, where Stryker cannot switch it on; broken by hand, 22 tests of `src/main/reads.test.ts` go red

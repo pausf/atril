@@ -4,8 +4,11 @@ import { join } from 'node:path'
 import type { RadarHit, WorkspaceRecord } from '../preload/api'
 import { listChanges } from './flow/changes'
 import { quietly } from './flow/quiet'
-import type { Runner } from './run'
+import { pool } from './forge/mrs'
+import { AT_ONCE, oneRound, reading, TooSlow, type Runner } from './run'
 import { readRecordsOrNone, workBase } from './workspaces'
+
+type Footprint = { files: Set<string>; ids: Set<string> }
 
 const CRITERION = /^- \*\*([A-Z]+\d+)\*\*/
 const MAX_DOC = 1024 * 1024
@@ -37,18 +40,28 @@ async function idsAt(path: string, base: string, run: Runner): Promise<Set<strin
 }
 
 /** What a work changes and the criterion ids it owns, against W303's base. */
-async function footprint(r: { path: string; baseCommit: string; baseRef?: string }, run: Runner): Promise<{ files: Set<string>; ids: Set<string> }> {
+async function footprint(r: { path: string; baseCommit: string; baseRef?: string }, run: Runner): Promise<Footprint> {
   const base = await workBase(r, run)
   const [changes, mine, old] = await Promise.all([listChanges(r.path, base, run), changeIds(r.path), idsAt(r.path, base, run)])
   return { files: new Set(changes.map((f) => f.path)), ids: new Set([...mine].filter((i) => !old.has(i))) }
 }
 
 /** W166: per non-review work, the other works of its repo that change a file it changes too. */
-export async function radar(run: Runner): Promise<Record<string, RadarHit[]>> {
+export async function radar(run: Runner, last = new Map<string, Footprint>()): Promise<Record<string, RadarHit[]>> {
+  const read = reading(run)
   // W308: a merged work is out on both sides.
   const recs = (await readRecordsOrNone()).filter((r) => r.mode !== 'review' && !r.merged)
   // W167: each footprint goes through the work's watcher, so a quiet work spawns nothing.
-  const prints = await Promise.all(recs.map((r) => quietly(r.path, `radar:${r.baseCommit}`, run, () => footprint(r, run))))
+  for (const id of last.keys()) if (!recs.some((r) => r.id === id)) last.delete(id)
+  await pool(recs, AT_ONCE, async (r) => {
+    try {
+      last.set(r.id, await quietly(r.path, `radar:${r.baseCommit}`, read, () => footprint(r, read)))
+    } catch (err) {
+      // W1792: what was known of it stays.
+      if (!(err instanceof TooSlow)) throw err
+    }
+  })
+  const prints = recs.map((r) => last.get(r.id) ?? { files: new Set<string>(), ids: new Set<string>() })
   const out: Record<string, RadarHit[]> = {}
   recs.forEach((r, i) => {
     out[r.id] = recs.flatMap((o, j) => {
@@ -84,8 +97,10 @@ export function createClashWatch(): (answer: Record<string, RadarHit[]>) => Clas
 /** W182: the window asks every 10 s; a file two works newly share is one notice per pair. */
 export function serveRadar(ipc: Pick<IpcMain, 'handle'>, run: Runner, clash: (a: WorkspaceRecord, b: WorkspaceRecord, c: Clash) => void): void {
   const clashes = createClashWatch()
+  const last = new Map<string, Footprint>()
+  const look = oneRound(() => radar(run, last))
   ipc.handle('atril:radar:get', async () => {
-    const answer = await radar(run)
+    const answer = await look()
     const news = clashes(answer)
     const recs = news.length ? await readRecordsOrNone() : []
     for (const c of news) {

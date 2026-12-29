@@ -146,7 +146,14 @@ describe('the code of a work', () => {
     }
     reads.mockRejectedValueOnce(new Error('ipc'))
     await user.click(press(/^README/))
-    expect(await screen.findByText(/no se puede ver aquí/)).toBeTruthy()
+    expect(await screen.findByText(/No he podido leer este fichero/)).toBeTruthy()
+    expect(screen.queryByText(/no se puede ver aquí/)).toBeNull()
+    // Pressed as many times as it takes.
+    reads.mockRejectedValueOnce(new Error('still'))
+    await user.click(press('Volver a intentar'))
+    await screen.findByText('still')
+    await user.click(press('Volver a intentar'))
+    await screen.findByText('# Tienda')
 
     // The editor, for what is there.
     await user.click(press('Abrir en el editor'))
@@ -158,6 +165,9 @@ describe('the code of a work', () => {
     await user.click(press('Abrir en el editor'))
     expect(screen.queryByText(/No he podido abrirlo/)).toBeNull()
     vi.mocked(window.atril.code.edit).mockResolvedValueOnce(false)
+    await user.click(press('Abrir en el editor'))
+    await screen.findByText(/No he podido abrirlo/)
+    vi.mocked(window.atril.code.edit).mockRejectedValueOnce(new Error('ipc'))
     await user.click(press('Abrir en el editor'))
     await screen.findByText(/No he podido abrirlo/)
     await user.click(press(/^gone/))

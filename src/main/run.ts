@@ -13,8 +13,10 @@ export interface RunOptions {
   secret?: boolean
   /** Written to the child's stdin, which is then closed. */
   input?: string
-  /** After this, the child is killed with SIGKILL and the run resolves with code 124. */
+  /** After this, the child is killed and the run resolves with code 124. */
   timeoutMs?: number
+  /** What that kill sends; SIGKILL without it. */
+  killSignal?: 'SIGTERM'
 }
 
 export type Runner = (cmd: string, args: string[], opts?: RunOptions) => Promise<RunResult>
@@ -47,11 +49,34 @@ export const run: Runner = (cmd, args, opts = {}) => {
     }
     if (opts.timeoutMs !== undefined) {
       const timer = setTimeout(() => {
-        child.kill('SIGKILL')
+        child.kill(opts.killSignal ?? 'SIGKILL')
         finish({ code: 124, stdout, stderr })
       }, opts.timeoutMs)
       child.on('close', () => clearTimeout(timer))
       child.on('error', () => clearTimeout(timer))
     }
   })
+}
+
+/** W1790: how long a read that is asked over and over may take. */
+export const READ_LIMIT_MS = 30_000
+export class TooSlow extends Error {}
+
+/**
+ * `run` for those reads: one out of time throws, so half an answer is never taken for one.
+ * SIGTERM, not SIGKILL: `git diff` holds index.lock while it refreshes, and only so does git remove it.
+ */
+export const reading = (run: Runner): Runner => async (cmd, args, opts) => {
+  const r = await run(cmd, args, { timeoutMs: READ_LIMIT_MS, killSignal: 'SIGTERM', ...opts })
+  if (r.code === 124) throw new TooSlow(`${cmd} ${args.join(' ')}`)
+  return r
+}
+
+/** W1794: works, or projects, that a round reads at once. */
+export const AT_ONCE = 4
+
+/** W1793: whoever asks while a round goes gets that one's answer. */
+export function oneRound<T>(read: () => Promise<T>): () => Promise<T> {
+  let going: Promise<T> | undefined
+  return () => (going ??= read().finally(() => (going = undefined)))
 }

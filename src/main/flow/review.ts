@@ -1,5 +1,5 @@
 import type { ReviewCriterion, WorkReview } from '../../preload/api'
-import type { Runner } from '../run'
+import { reading, type Runner } from '../run'
 import { listBoxes } from './checklist'
 import { criterionText, listedCriteria, splitCloses } from './closes'
 import { readDocs } from './document'
@@ -48,8 +48,9 @@ async function landedDocs(base: string, git: Git): Promise<{ change: string; fil
 
 /** W1441: what the work promised, part by part, with what proved each one; null when it has no change with a checklist. */
 export async function readReview(path: string, base: string, run: Runner): Promise<WorkReview | null> {
+  const read = reading(run)
   const git: Git = async (...args) => {
-    const r = await run('git', ['-C', path, ...args])
+    const r = await read('git', ['-C', path, ...args])
     if (r.code !== 0) throw new Error(r.stderr)
     return r.stdout
   }
