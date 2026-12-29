@@ -33,8 +33,9 @@ Out: the Mac's card, that keeps «Go on» during the limit (W1686); how the phon
 
 ## Verification criteria
 
-- **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight.
+- **W1751** When «Compact» under the message box is refused while the person has another work selected, the refusal shall be there (W915) when they select that work again, unless meanwhile its agent started again or a compaction, however it was asked, emptied or lowered its reading; either takes it away too while it is in sight. It shall be on the line under that box, over nothing that can be pressed.
   Proof: src/renderer/chat.test.ts a compact refusal waits for who went elsewhere
+  Proof: src/renderer/chat.test.ts a compact refusal is over nothing
   Proof: src/renderer/context.test.ts a refusal goes once the work started again or was compacted
 - **W1752** When a test of the pods watch ends with a round in hand, that round shall have ended before its folder goes, so that it writes nothing in the next one's.
   Proof: src/main/podwatch.test.ts nothing of the test before writes into this folder
@@ -77,3 +78,4 @@ Keep each thing where it outlives the screen that showed it, and reuse what the 
 - should-fix: a refusal stayed after a compaction by another way: it goes with the reading, and on the phone also with `working`.
 - should-fix: the phone's bot lost the end when the look came before the answer, or from its card: it follows from the press.
 - nit: W1752's proof proved nothing run alone: one test holds both halves.
+- should-fix: found in the app: that refusal was drawn over the permission's buttons, and now came back each time: it is on the line under the box, small, so that the card keeps its place.

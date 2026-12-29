@@ -284,6 +284,13 @@ describe('chat', () => {
     expect(center().querySelector('.ctx-line')).toBeNull()
   })
 
+  it('a compact refusal is over nothing', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const rules = [...css.matchAll(/^([^{}\n]*\.ctx-line[^{}]*)\{([^}]*)\}/gm)].filter((r) => r[1]!.includes('.problem')).map((r) => r[2]!)
+    expect(rules.length).toBeGreaterThan(0)
+    expect(rules.filter((r) => /position|z-index/.test(r))).toEqual([])
+  })
+
   it('a compact refusal waits for who went elsewhere', async () => {
     let answer: (r: QuickAnswer) => void = () => undefined
     const both = [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')]
