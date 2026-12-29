@@ -188,3 +188,15 @@ it('a field of several lines has the ring of the others', () => {
   const css = readFileSync('src/renderer/styles.css', 'utf8')
   expect(css).toMatch(/\ninput:focus-visible,\nselect:focus-visible,\ntextarea:focus-visible,\n[^{]*\{\n {2}outline: 2px solid var\(--ring\);/)
 })
+
+it('a task put back keeps its mode', async () => {
+  const { user, line, show } = await open()
+  await user.click(screen.getByRole('button', { name: 'Automatizaciones' }))
+  const area = within(await waitFor(() => document.querySelector<HTMLElement>('.autos')!))
+  await user.click(area.getByRole('tab', { name: 'En fila' }))
+  await show({ tasks: [task('a', { at: 1, error: 'x' }), task('b', { at: 2, error: 'x', auto: true })] })
+  await user.click(area.getByRole('button', { name: 'Volver a poner «Haz a» en la fila' }))
+  expect(line.add).toHaveBeenLastCalledWith(expect.objectContaining({ branch: 'feat/a', auto: false }))
+  await user.click(area.getByRole('button', { name: 'Volver a poner «Haz b» en la fila' }))
+  expect(line.add).toHaveBeenLastCalledWith(expect.objectContaining({ branch: 'feat/b', auto: true }))
+})

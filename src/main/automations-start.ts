@@ -98,7 +98,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
     repos: async () => (await readRepos()).map((r) => r.id),
     badBranch: async (branch) => (await branchProblem(branch, run))?.error,
     open: async ({ text, repoId, branch, model, effort, auto }) => {
-      const r = await openWorktree({ repoId, branch, agent: 'claude', worktree: true, task: text, ...(model && { model }), ...(effort && { effort }), ...(auto && { auto }) }, run)
+      const r = await openWorktree({ repoId, branch, agent: 'claude', worktree: true, task: text, ...(model && { model }), ...(effort && { effort }), auto: auto === true }, run)
       return 'error' in r ? { error: r.error } : { id: r.workspace.id }
     },
     stateOf: (id) => lineState(id, run),

@@ -37,7 +37,7 @@ export function Line({ works, onOpenWorkspace, onFail }: Props) {
   const had = line.tasks.filter((x) => x.at)
   const back = async (x: LineTask): Promise<void> => {
     // Main keeps only what a task is made of.
-    if (await ask(api.add(x))) await ask(api.remove(x.id))
+    if (await ask(api.add({ ...x, auto: x.auto === true }))) await ask(api.remove(x.id))
   }
   const title = (x: LineTask): string => x.text.split('\n')[0]!
   const what = (x: LineTask) => (

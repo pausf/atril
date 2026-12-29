@@ -13,6 +13,7 @@ import { orProblem, readState, StateError } from './state'
 import { t } from './lang'
 import { claudeFailed, localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
+import { needsThePerson } from './consent'
 import { unmarked, isRecommended } from '../preload/recommended'
 import { takesText } from '../preload/takes-text'
 import { kindOf } from './notices'
@@ -732,7 +733,7 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
     const kind = kindOfWait(file)
     if (kind === 'question') {
       const questions = questionsOf(file)
-      if (questions.length === 0 || questions.some((q) => q.multiSelect || q.options.length === 0)) return state
+      if (questions.length === 0 || questions.some((q) => q.multiSelect || q.options.length === 0) || needsThePerson(questions)) return state
       const picks = questions.map((q) => Math.max(0, q.options.findIndex((o) => isRecommended(o.label))))
       for (const [question, option] of picks.entries())
         if ('error' in (await answerAgent(ws.id, { option, question }, run))) return state

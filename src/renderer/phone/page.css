@@ -1599,6 +1599,10 @@ pre.ph-code:not(:has(span, button)) {
   background: var(--bg);
   font-size: 17px;
 }
+.ph-over .ph-hint {
+  color: var(--sub);
+  font-size: 14px;
+}
 .ph-over h2 {
   margin-bottom: 8px;
 }

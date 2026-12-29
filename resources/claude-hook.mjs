@@ -15,14 +15,18 @@ import { treeNames, withNames, withoutHeredocs } from './trees.mjs'
 import { judge } from './permission.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
 
-// W59: pushes and request creation in an automatic workspace need the person.
+// W59: pushes, request creation, merges and releases in an automatic workspace need the person.
 // ponytail: any git … push in one command segment; a `push` word in a commit message only adds a question.
-const UPLOAD = /\bgit\b[^;&|\n]*?\spush\b|\bgh\b[^;&|\n]*?\spr\s+create\b|\bglab\b[^;&|\n]*?\smr\s+create\b/
+const UPLOAD = /\bgit\b[^;&|\n]*?\spush\b|\bgh\b[^;&|\n]*?\spr\s+(?:create|merge)\b|\bglab\b[^;&|\n]*?\smr\s+(?:create|merge|accept)\b|\b(?:gh|glab)\b[^;&|\n]*?\sapi\s[^;&|\n]*?\/merges?(?![\w-])|\b(?:gh|glab)\b[^;&|\n]*?\srelease\s+(?:create|upload)\b|\b(?:npm|pnpm|yarn|bun|cargo)\b[^;&|\n]*?\spublish\b/
+// A quoted path that merges is still what `api` is called with.
+const MERGE_PATH = /^.\S*\/merge\S*.$/
 // W420/W421: heredoc bodies and quoted strings are text, not commands; the argument of `sh|bash|zsh -c` is a command.
 // ponytail: one regex, no parser (a `\x` is skipped so an escaped quote opens nothing); it can only add a question.
 const SHELL_C = /\b(?:ba|z)?sh\s+(?:-\S+\s+)*-\w*c\s+$/
 function commandText(command) {
-  return withoutHeredocs(command).replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/g, (q, at, all) => (q[0] === '\\' || SHELL_C.test(all.slice(0, at)) ? q : q[0] + q[0]))
+  return withoutHeredocs(command)
+    .replace(/\\\n/g, ' ')
+    .replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/g, (q, at, all) => (q[0] === '\\' || SHELL_C.test(all.slice(0, at)) || MERGE_PATH.test(q) ? q : q[0] + q[0]))
 }
 const ASK = {
   hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'Modo automático: confirma antes de subir' }
