@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PodThing } from '../preload/api'
-import { startPodWatch, type PodNews } from './podwatch'
+import { createPodWatch, startPodWatch, type PodNews } from './podwatch'
 import type { Runner, RunResult } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -55,6 +55,9 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   /** What the cluster says when it is asked what its pods use. */
   let measures = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   const measured: string[] = []
+  const tasked: string[] = []
+  /** The tasks of the cluster. */
+  let cronjobs = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   /** How each Deployment goes, by `cluster/ns/name`; a text is why they cannot be read. */
   const deploys: Record<string, 'stuck' | 'going' | 'done'> | { fails: string } = {}
   const followed: string[] = []
@@ -65,21 +68,25 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
       followed.push(line)
       await follow
       if ('fails' in deploys) return { code: 1, stdout: '', stderr: deploys['fails'] }
-      const from = `${/--context=(\S+)/.exec(line)![1]}/${/--namespace=(\S+)/.exec(line)![1]}/`
+      const ns = /--namespace=(\S+)/.exec(line)?.[1]
+      const from = `${/--context=(\S+)/.exec(line)![1]}/${ns ? `${ns}/` : ''}`
       const items = Object.entries(deploys).filter(([k]) => k.startsWith(from)).map(([k, how]) => ({
-        metadata: { name: k.slice(from.length), namespace: from.split('/')[1] },
+        metadata: { name: k.split('/')[2], namespace: k.split('/')[1] },
         status: { conditions: [{ type: 'Progressing', status: how === 'stuck' ? 'False' : 'True', reason: { stuck: 'ProgressDeadlineExceeded', going: 'ReplicaSetUpdated', done: 'NewReplicaSetAvailable' }[how], lastUpdateTime: '2026-12-26T10:00:00Z' }] }
       }))
       return { code: 0, stdout: JSON.stringify({ items }), stderr: '' }
     }
     if (args[1] === 'pods.metrics.k8s.io') return measured.push(line), measures()
+    if (args[1] === 'cronjobs') return tasked.push(line), cronjobs()
+    if (args[1] === 'ingresses') return { code: 1, stdout: '', stderr: 'forbidden' }
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
       await held
       const said = claudeSays()
       return { code: said ? 0 : 1, stdout: JSON.stringify({ structured_output: said }), stderr: '' }
     }
-    if (line.startsWith('logs')) return { code: 0, stdout: 'DB_POOL_MAX is required', stderr: '' }
+    // With `--prefix`, as the search of all the pods of a service asks them.
+    if (line.startsWith('logs')) return { code: 0, stdout: `${args.includes('--prefix') ? '[pod/api-1/app] 2026-12-26T10:00:00Z ' : ''}DB_POOL_MAX is required`, stderr: '' }
     if (line.startsWith('get events')) return { code: 0, stdout: '{"items":[]}', stderr: '' }
     if (line === 'config current-context') return { code: 0, stdout: 'shop\n', stderr: '' }
     if (line === 'config get-contexts -o name') return { code: 0, stdout: 'shop\nother\n', stderr: '' }
@@ -106,7 +113,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     for (const release of releases) release()
     for (const w of watches) {
       w.stop()
-      await w.idle()
+      await w.settled()
     }
   })
   return {
@@ -115,7 +122,9 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     deploys: deploys as Record<string, string>,
     followed,
     measured,
+    tasked,
     measures: (f: typeof measures) => void (measures = f),
+    cronjobs: (f: typeof cronjobs) => void (cronjobs = f),
     told,
     over,
     changed,
@@ -547,6 +556,46 @@ it('what is watched is measured too', async () => {
   s.stop()
 })
 
+it('only what is watched in a namespace is looked ahead there', async () => {
+  const s = set()
+  for (const x of [{ ...API, of: 'CronJob/night' }, { ...API, ns: 'buy' }, { ...API, cluster: 'other' }]) await s.watch(x)
+  // The looking ahead goes apart from the rounds: by the third, the first is over in every namespace.
+  await s.rounds(3)
+  expect(s.tasked).toEqual(['get cronjobs --namespace=pay -o json --context=shop --request-timeout=15s'])
+})
+
+it('each thing ahead by its own id', async () => {
+  vi.setSystemTime(Date.parse('2026-12-26T10:00:30Z'))
+  const WEB_HERE = { ...API, of: 'StatefulSet/web' }
+  const run: Runner = async (_cmd, args) => ({ code: 0, stderr: '', stdout: args[0] === 'config' ? (args[1] === 'view' ? '{}' : 'shop\n') : JSON.stringify({ items: [one(WEB_HERE.of, 'down')] }) })
+  const cert = (host: string) => ({ of: WEB_HERE.of, id: `cert ${host}`, news: { ahead: `cert ${host}` as const, days: 3 } })
+  let signs: object[] = [
+    { ...cert('gone.example.com'), of: 'StatefulSet/gone' },
+    { of: WEB_HERE.of, id: 'memory', news: { ahead: 'memory', minutes: 5 } },
+    { of: WEB_HERE.of, id: 'disk data', news: { ahead: 'disk data', full: 95 } },
+    cert('memory.example.com'),
+    cert('disk.example.com')
+  ]
+  const told: PodNews[] = []
+  const over: object[] = []
+  const watch = createPodWatch(
+    { run, tell: async (n) => (told.push(n), []), explain: async () => undefined, over: async (o) => over.push(o), changed: () => undefined },
+    {} as never,
+    { measure: async () => undefined } as never,
+    { look: async () => signs } as never
+  )
+  await watch.set(WEB_HERE, true)
+  watch.start()
+  await vi.advanceTimersByTimeAsync(30_000)
+  // What is down says memory and disk already, and a host may be called like them.
+  await vi.waitFor(() => expect(told).toEqual([expect.objectContaining({ ahead: 'cert memory.example.com' }), expect.objectContaining({ ahead: 'cert disk.example.com' })]))
+  signs = [{ of: WEB_HERE.of, id: 'cert memory.example.com' }]
+  await vi.advanceTimersByTimeAsync(30_000)
+  await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...WEB_HERE, down: true, ahead: ['cert disk.example.com'] }], deaf: [] }))
+  expect(over).toEqual([{ ...WEB_HERE, ahead: 'cert memory.example.com' }])
+  watch.stop()
+})
+
 const STUCK = { ...API, stuck: 1 }
 const AT = 'shop/pay/api'
 
@@ -674,6 +723,75 @@ it('deployments are only asked where one is watched', async () => {
   go()
   await round
   expect(s.told).toEqual([])
+})
+
+it('what is ahead is told once', async () => {
+  const s = set({ 'shop/pay': [one('CronJob/night', 'finished')] })
+  const NIGHT: PodThing = { cluster: 'shop', ns: 'pay', of: 'CronJob/night' }
+  let last = '2026-12-26T09:00:00Z'
+  const task = () => ({ code: 0, stdout: JSON.stringify({ items: [{ metadata: { name: 'night', creationTimestamp: '2026-12-01T00:00:00Z' }, spec: { schedule: '0 * * * *' }, status: { lastScheduleTime: last } }] }), stderr: '' })
+  s.cronjobs(async () => task())
+  await s.watch(NIGHT)
+  // What was due at ten is late from ten past.
+  await s.rounds(18)
+  expect(s.told).toEqual([])
+  await s.rounds(12)
+  const late = { ...NIGHT, ahead: 'late', due: '2026-12-26T10:00:00.000Z' }
+  await vi.waitFor(() => expect([s.told, kept()]).toEqual([[late], { things: [{ ...NIGHT, down: false, ahead: ['late'] }], deaf: [] }]))
+  // Once, though Atril opens again.
+  s.again()
+  await s.rounds(12)
+  expect([s.told, s.over]).toEqual([[late], []])
+  // What cannot be read leaves it as it was.
+  s.cronjobs(async () => ({ code: 1, stdout: '', stderr: 'forbidden' }))
+  await s.rounds(12)
+  expect(s.over).toEqual([])
+  last = '2026-12-26T10:00:00Z'
+  s.cronjobs(async () => task())
+  await s.rounds(22)
+  expect([s.over, s.told.length]).toEqual([[{ ...NIGHT, ahead: 'late' }], 1])
+  await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...NIGHT, down: false, ahead: [] }], deaf: [] }))
+  // The next one is something new; unmarked while it was being asked, nothing is told.
+  await s.rounds(70)
+  expect(s.told.at(-1)).toEqual({ ...late, due: '2026-12-26T11:00:00.000Z' })
+  last = '2026-12-26T11:00:00Z'
+  await s.rounds(12)
+  const times = s.told.length
+  let go = (): void => undefined
+  s.cronjobs(() => new Promise((yes) => (go = () => yes(task()))))
+  vi.setSystemTime(Date.parse('2026-12-26T12:30:00Z'))
+  await s.rounds(1)
+  await s.watch(NIGHT, false)
+  go()
+  await s.rounds(2)
+  expect(s.told).toHaveLength(times)
+})
+
+it('a fall says it louder', async () => {
+  const s = set({ 'shop/pay': [] })
+  const full = (how: How) => ({ ...one(API.of, how), spec: { containers: [{ name: 'app', resources: { limits: { memory: '1000' } } }] } })
+  let used = 400
+  s.measures(async () => ({ code: 0, stdout: JSON.stringify({ items: [{ metadata: { name: 'api-1' }, timestamp: new Date().toISOString(), containers: [{ name: 'app', usage: { cpu: '1m', memory: String((used += 5)) } }] }] }), stderr: '' }))
+  s.pods['shop/pay'] = [full('down')]
+  await s.watch(API)
+  await s.rounds(70)
+  expect(s.told).toEqual([])
+  s.pods['shop/pay'] = [full('well')]
+  await s.rounds(2)
+  expect([s.told, s.over]).toEqual([[{ ...API, ahead: 'memory', minutes: expect.any(Number) }], [API]])
+})
+
+it('the window is given what it asks of a cluster', async () => {
+  const s = set({ 'shop/pay': [one('Deployment/api', 'down')] })
+  s.deploys[AT] = 'stuck'
+  s.deploys['other/pay/web'] = 'stuck'
+  expect(await s.handlers['atril:pods:rollouts']!(null, 'shop')).toMatchObject([{ ns: 'pay', name: 'api', state: 'stuck' }])
+  const logs = (find: string) => s.handlers['atril:pods:logs']!(null, 'shop', 'pay', 'Deployment/api', 60, find, true)
+  expect(await logs('')).toMatchObject({ pods: 1, read: 1, lines: [{ text: 'DB_POOL_MAX is required' }] })
+  expect(await logs('nowhere in it')).toMatchObject({ lines: [] })
+  expect(await s.handlers['atril:pods:why']!(null, 'shop', 'pay', 'api-1')).toEqual(WHY)
+  expect(s.claude).toEqual(['api-1'])
+  s.stop()
 })
 
 it('nothing of the test before writes into this folder', async () => {

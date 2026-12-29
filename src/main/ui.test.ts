@@ -141,6 +141,19 @@ describe('ui store', () => {
     expect((await readUi()).podsCluster).toBeUndefined()
   })
 
+  it('the environments compared are kept', async () => {
+    const podsCompare = { from: { cluster: 'test', ns: 'pay' }, to: { cluster: 'live' } }
+    await patchUi({ podsCompare })
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).podsCompare).toEqual(podsCompare)
+    await patchUi({ podsCompare: { from: { cluster: 'test', ns: 7, x: 1 }, to: { cluster: 'live' } } })
+    expect((await readUi()).podsCompare).toEqual({ from: { cluster: 'test' }, to: { cluster: 'live' } })
+    for (const bad of [7, null, {}, { from: podsCompare.from }, { ...podsCompare, to: null }, { ...podsCompare, from: { cluster: 7 } }]) {
+      await patchUi({ podsCompare: bad })
+      expect((await readUi()).podsCompare).toBeUndefined()
+    }
+  })
+
   it('keeps the palette and reads an unknown one as the original', async () => {
     for (const palette of PALETTES) {
       await patchUi({ palette })

@@ -3,12 +3,30 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ALLOWLIST, changedTargets, FLOOR, hunks, mutable, parseAllowlist, summary, verdict } from './mutate.mjs'
+import { ALLOWLIST, changedTargets, FLOOR, hunks, mutable, parseAllowlist, summary, UNMUTATED, verdict } from './mutate.mjs'
 
 const dirs: string[] = []
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })))
 const root = join(__dirname, '..')
+
+const LOGICAL = new Set(['&&', '||', '??', '&&=', '||=', '??='])
+function branches(source: string): number {
+  let n = 0
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isIfStatement(node) || ts.isConditionalExpression(node) || ts.isCaseClause(node) || ts.isCatchClause(node) ||
+      ts.isIterationStatement(node, false) ||
+      (ts.isBinaryExpression(node) && LOGICAL.has(node.operatorToken.getText())) ||
+      ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node) || ts.isCallExpression(node)) && node.questionDotToken)
+    )
+      n++
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true))
+  return n
+}
 
 const mutant = (status: string, mutatorName = 'ConditionalExpression', replacement = 'true', line = 3) => ({
   id: String(Math.random()),
@@ -56,6 +74,34 @@ describe('mutation gate', () => {
     git('commit', '-qam', 'on top')
     expect(changedTargets(repo, undefined, 'stack').sort()).toEqual(['src/main/loose.ts', 'src/main/old.ts:2-2', 'src/main/old.ts:5-5', 'src/main/same.ts:4-4'])
     expect(() => changedTargets(repo, undefined, 'nosuchref')).toThrow(/nosuchref/)
+  })
+
+  it('the wiring and the samples are skipped by their exact path', () => {
+    // W1740
+    const skipped = ['src/main/index.ts', 'src/preload/index.ts', 'src/main/snapshot-samples.ts']
+    const kept = ['src/main/pods/index.ts', 'src/renderer/index.ts', 'src/main/forge/snapshot-samples.ts', 'src/preload/snapshot-samples.ts', 'src/main/index.tsx']
+    expect(mutable([...skipped, ...kept], () => true)).toEqual(kept)
+  })
+
+  it('a file skipped by path gains no branch', () => {
+    // W1741: lower a ceiling when a branch leaves; never raise it: put the logic in a file of its own, with its test.
+    const ceilings: Record<string, number> = { 'src/main/index.ts': 205, 'src/preload/index.ts': 0, 'src/main/snapshot-samples.ts': 0 }
+    expect(UNMUTATED).toEqual(Object.keys(ceilings))
+    for (const [file, most] of Object.entries(ceilings)) expect(branches(readFileSync(join(root, file), 'utf8')), file).toBeLessThanOrEqual(most)
+    // The count sees each kind.
+    const each = 'if (a) b; a ? b : c; switch (a) { case 1: } try {} catch {} for (;;) {} for (a in b) {} for (a of b) {} while (a) {} do {} while (a); a && b; a || b; a ?? b; a ||= b; a &&= b; a ??= b; a?.b; a?.[0]; a?.()'
+    expect(branches(each)).toBe(18)
+    expect(branches('const a = b.c(d[0], !e, f === g)')).toBe(0)
+  })
+
+  it('the photograph samples live outside the wiring', () => {
+    // W1742
+    const index = readFileSync(join(root, 'src/main/index.ts'), 'utf8')
+    const samples = readFileSync(join(root, 'src/main/snapshot-samples.ts'), 'utf8')
+    for (const name of ['fakeMrs', 'fakeNotices', 'fakeScores', 'fakeThreads', 'fakeSubagents', 'fakeSubagentLog', 'fakeDrafts', 'fakePage']) {
+      expect(samples).toContain(`export function ${name}(`)
+      expect(index).not.toContain(`function ${name}(`)
+    }
   })
 
   it('a file under the floor or with an unjustified survivor fails', () => {

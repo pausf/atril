@@ -958,6 +958,11 @@ A work whose agent stopped because Claude failed asks for the person in the side
 
 - A permission is asked at once however long its command is, and an agent starts on a busy Mac.
 
+### What is not mutated (mutate-skips-data, 29 dic 2026)
+
+- A branch that edits the photograph samples or the wiring no longer reads red in `pnpm mutate` for that.
+- Logic put into a file the gate does not look at turns a test red.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2037,6 +2042,12 @@ Out: the permissions of bots, that OpenBot asks in its own way; Claude Code's ow
 
 **In:** how long a command takes to be judged; starting anything in a pane.
 
+### What is not mutated (mutate-skips-data, 29 dic 2026)
+
+In: `scripts/mutate.mjs`, the photograph samples in their own file, a ceiling on the branches of each file skipped by path.
+
+Out: testing what `index.ts` already decides, or moving it out; skipping any other file; changing the floor or the allowlist.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2910,6 +2921,11 @@ its ceiling of lines.
 ### GitHub's checks can be trusted (ci-green, 28 dic 2026)
 
 - What is not read whole is never called safe for it.
+
+### What is not mutated (mutate-skips-data, 29 dic 2026)
+
+- Skips added by this change are exact paths, never a pattern.
+- What the app shows, photographed or not, does not change.
 
 ## Prior decisions
 
@@ -7101,6 +7117,26 @@ After the cold reading, all (assumed):
 
 - Over 50,000 characters the messages of a command are not taken out: their search grows with the square of its length. With them in, a word of the dangerous ones that is only text makes it more careful, never less.
 
+### What is not mutated (mutate-skips-data, 29 dic 2026)
+
+- A file that only wires or only holds data is skipped by its exact path, with a ceiling on its branches and loops (assumed, 2026-12-29). Ceiling: a branch swapped for another, or logic with no branch (a sum, a chain of calls), is not seen.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a line ratchet only | a branch fits in a line that is already there |
+| skip every `index.ts` | it would hide any logic file of that name |
+| test `index.ts` with Electron doubled | a large harness for what is one call after another |
+| a `// Stryker disable` in each file | the file still counts as scored, and the reason is spread around |
+
+#### Decision log, answers as given (2026-12-29)
+
+- Q: what of the ask is already done? → A: the gate already skips the Spanish catalog, the test helpers and the invented tasks of the photographs; left are the photograph samples in `src/main/index.ts` and the two files that only wire (assumed)
+- Q: skip `index.ts` as a name? → A: no: by exact path, so a file of the same name elsewhere is still mutated (assumed)
+- Q: `src/main/index.ts` is not only wiring, it has branches; is skipping it honest? → A: yes with a ceiling: no test imports it, so its mutants all survive whatever it says; what must not happen is logic arriving there unseen, and a count of its branches and loops refuses that (assumed)
+- Q: does `fakeQaForge` move too? → A: no: it is a stand-in that reads and writes, not a sample (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8770,7 +8806,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Mutation testing (mutation-testing, 17 dic 2026)
 
-- **W1315** When `pnpm mutate` runs with no files, it shall mutate only non-test `.ts`/`.tsx` files under `src` (not `*.d.ts`, `mockApi.ts`, `test-helpers.ts`, the Spanish catalog `i18n-es.ts`, nor the invented tasks of the photographs `jira/fake.ts`) that still exist, and in them only the lines changed since the merge-base of `HEAD` with `origin/main` (else `main`; with `--base <ref>`, that ref), committed or not; untracked files whole; with `--whole`, the changed files whole; with files named, those files whole.
+- **W1315** When `pnpm mutate` runs with no files, it shall mutate only non-test `.ts`/`.tsx` files under `src` (not `*.d.ts`, `mockApi.ts`, `test-helpers.ts`, the Spanish catalog `i18n-es.ts`, the invented tasks of the photographs `jira/fake.ts`, nor the files of W1740) that still exist, and in them only the lines changed since the merge-base of `HEAD` with `origin/main` (else `main`; with `--base <ref>`, that ref), committed or not; untracked files whole; with `--whole`, the changed files whole; with files named, those files whole.
   Proof: scripts/mutate.test.ts only the changed source lines are mutated
 - **W1316** After a run, each mutated file whose score is under 80%, or that has a surviving or uncovered mutant not matched by an allowlist line on file, mutator and replacement, shall fail the command (non-zero) with its score, the floor and, per unjustified mutant, the line to add and where it is.
   Proof: scripts/mutate.test.ts a file under the floor or with an unjustified survivor fails
@@ -9661,3 +9697,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/permission.test.ts a long command is judged at once
 - **W1718** If tmux says that it could not start what goes in a pane (`fork failed`), a new session, an agent in its pane or one beside another, then Atril shall ask it again, three times in all, before it says so.
   Proof: src/main/tmux.test.ts a Mac with no terminal free for a moment is asked again
+
+### What is not mutated (mutate-skips-data, 29 dic 2026)
+
+- **W1740** `pnpm mutate` shall not mutate `src/main/index.ts`, `src/preload/index.ts` nor `src/main/snapshot-samples.ts`, each taken by its exact path: a file of the same name in another folder shall be mutated.
+  Proof: scripts/mutate.test.ts the wiring and the samples are skipped by their exact path
+- **W1741** Each file that `pnpm mutate` skips by its path shall have at most its ceiling of branches and loops (`if`, `?:`, `case`, `catch`, `for`, `while`, `do`, `&&`, `||`, `??`, `?.` and their assignments): none in `src/preload/index.ts` and `src/main/snapshot-samples.ts`, and in `src/main/index.ts` those it had when it was skipped; a path skipped with no ceiling shall fail. Ceiling: one test holds a case per clause.
+  Proof: scripts/mutate.test.ts a file skipped by path gains no branch
+- **W1742** The invented MR list, notices, scores, threads, subagents and their log, drafts and MR page of the photographs shall be declared in `src/main/snapshot-samples.ts`, not in `src/main/index.ts`.
+  Proof: scripts/mutate.test.ts the photograph samples live outside the wiring
