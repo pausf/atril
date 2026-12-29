@@ -243,7 +243,7 @@ export const ACTS: Tool[] = [
   act('settle_back', 'back:settle', 'Gives up undoing the last going back.', { work: WORK }),
   act('suggest_request', 'refine:ask', 'Has Claude put a request in better words. It spends quota.', { text: text('The request') }),
 
-  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(false), effort: maybe(EFFORT) }),
+  act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(false), effort: maybe(EFFORT), branch: maybe(text('A branch of your own instead of the proposed one, to know what it would do')) }),
   act('place_task', 'jira:place', 'Says which project a task belongs to.', { task: TASK, project: REPO }),
   ask('Start a task of Jira', 'start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
     task: shape('With what propose_start gave', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' }, summary: text('Its title'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['key', 'components', 'repoId', 'branch', 'model'])

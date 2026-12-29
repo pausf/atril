@@ -3005,8 +3005,10 @@ export const ES: Record<string, string> = {
   'It goes on top of {key}, which is not finished yet': 'Va encima de {key}, que aún no está terminada',
   '{key} has not started: this one starts from main': '{key} no ha empezado: esta sale de main',
   '{key} is not finished yet: this one starts from main': '{key} aún no está terminada: esta sale de main',
-  'On top of {key}': 'Encima de {key}',
+  'This branch starts from the one of {key}': 'Esta rama sale de la de {key}',
+  'goes on top of {key}': 'irá encima de {key}',
+  'The ticked ones start from the branch of the one before, without waiting for its merge.': 'Las marcadas empiezan desde la rama de la anterior, sin esperar a que se fusione.',
   'on top of {key}': 'encima de {key}',
-  'next@@stack': 'ahora',
-  'Next: {key} {title}': 'Ahora: {key} {title}'
+  'next@@stack': 'siguiente',
+  'Next: {key} {title}': 'Siguiente: {key} {title}'
 }

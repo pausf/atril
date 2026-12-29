@@ -386,7 +386,7 @@ const api: AtrilApi = {
   jira: {
     inbox: () => ipcRenderer.invoke('atril:jira:inbox'),
     place: (issue, repoId) => ipcRenderer.invoke('atril:jira:place', issue, repoId),
-    proposeStart: (issue, repoId, model, auto, effort) => ipcRenderer.invoke('atril:jira:proposeStart', issue, repoId, model, auto, effort),
+    proposeStart: (issue, repoId, model, auto, effort, branch) => ipcRenderer.invoke('atril:jira:proposeStart', issue, repoId, model, auto, effort, branch),
     start: (req) => ipcRenderer.invoke('atril:jira:start', req)
   },
   settings: {

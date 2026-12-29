@@ -140,10 +140,10 @@ export async function sitsOn(
   const source = open ?? gone
   // Marked merged, open or closed, it is in the main branch whatever git sees of its commits (squashed, not fetched).
   let there = !!source && !source.merged && !!(await tip(source.branch))
-  // Closed unmarked: git says whether its commits are in the main branch.
-  if (there && gone) {
+  // Unmarked: git says whether the main branch has all of it. One with no commit of its own has nothing to sit on.
+  if (there) {
     const main = await mainRef(repo.path, run)
-    there = !main || (await run('git', ['-C', repo.path, 'merge-base', '--is-ancestor', `refs/heads/${gone.branch}`, main.sha])).code !== 0
+    there = !main || (await run('git', ['-C', repo.path, 'merge-base', '--is-ancestor', `refs/heads/${source!.branch}`, main.sha])).code !== 0
   }
   const on = there ? { key: under, branch: source!.branch } : undefined
   const done = work ? await finished(work) : !!linkedWork(under, closed)
@@ -169,8 +169,15 @@ export async function markStacks(result: InboxResult, run: Runner, finished: Fin
   }
   const { works, closed } = await lived(run)
   const nexts = new Map<string, { after: string; workId?: string }>()
+  const goes = new Map<string, string>()
+  const started = (key: string): boolean => !!linkedWork(key, works) || !!linkedWork(key, closed)
   for (const list of Object.values(kept.order)) {
-    const first = list.findIndex((p) => !linkedWork(p.key, works) && !linkedWork(p.key, closed))
+    list.forEach((p, at) => {
+      const under = list[at - 1]?.key
+      // Below one marked merged it will start from main.
+      if (under && p.onTop && !started(p.key) && !(linkedWork(under, works) ?? linkedWork(under, closed))?.merged) goes.set(p.key, under)
+    })
+    const first = list.findIndex((p) => !started(p.key))
     if (first < 1) continue
     const under = list[first - 1]!.key
     const work = linkedWork(under, works)
@@ -182,7 +189,8 @@ export async function markStacks(result: InboxResult, run: Runner, finished: Fin
     issues: result.issues.map((i) => {
       const on = works.find((w) => w.id === i.workspaceId)?.on
       const next = i.workspaceId ? undefined : nexts.get(i.key)
-      return { ...i, ...(on && { on }), ...(next && { next }) }
+      const goesOn = i.workspaceId ? undefined : goes.get(i.key)
+      return { ...i, ...(on && { on }), ...(goesOn && { goesOn }), ...(next && { next }) }
     })
   }
   const damaged = kept.aside ?? aside

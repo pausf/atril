@@ -530,3 +530,15 @@ it('another AI says which pieces build on the one before', async () => {
   // Unsaid is ticked, as the dialog's box; the first has none below.
   expect(sent.map((x) => /(Va encima de|Goes on top of) (WEB-\d)/.exec(x)?.[2])).toEqual([undefined, 'WEB-2', undefined])
 })
+
+it('another AI asks what a typed branch would do', async () => {
+  const propose = vi.fn<(...a: unknown[]) => unknown>(() => ({ command: 'x' }))
+  const { d, url, key } = await door({ 'jira:proposeStart': propose })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const task = { key: 'WEB-2', components: [] }
+  await c.callTool({ name: 'propose_start', arguments: { task, project: 'web', branch: 'mine' } })
+  await c.callTool({ name: 'propose_start', arguments: { task } })
+  expect(propose.mock.calls.map((call) => [call[2], call[6]])).toEqual([['web', 'mine'], [undefined, undefined]])
+})

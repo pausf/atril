@@ -30,7 +30,7 @@ async function freeBranch(repo: { id: string; path: string }, key: string, run: 
 
 export async function proposeStart(
   issue: StartIssue,
-  opts: { repoId?: string; model?: Model; auto?: boolean; effort?: Effort } = {},
+  opts: { repoId?: string; model?: Model; auto?: boolean; effort?: Effort; branch?: string } = {},
   run: Runner = defaultRun,
   finished?: Finished
 ): Promise<StartProposalResult> {
@@ -47,8 +47,10 @@ export async function proposeStart(
   if (!repo) return { command: flowPrompt(issue.key, opts.auto) }
   const free = await freeBranch(repo, issue.key, run)
   if (!free) return { error: t('All the branches {key}, {key}B… {key}Z are taken', { key: issue.key }) }
-  const sits = await sitsOn(issue.key, repo, run, finished)
-  const note = [free.note, sits.note].filter(Boolean).join(' · ')
+  // What will happen to the branch asked for; the note of the proposed one's name is not about another.
+  const typed = opts.branch?.trim() || undefined
+  const sits = await sitsOn(issue.key, repo, run, finished, typed === free.branch ? undefined : typed)
+  const note = [typed && typed !== free.branch ? undefined : free.note, sits.note].filter(Boolean).join(' · ')
   return { repoId: repo.id, branch: free.branch, mode: repo.mode, reason: repo.reason, command: request(issue.key, opts.auto, sits.on), ...(note && { note }) }
 }
 
@@ -57,8 +59,8 @@ export function serveStart(
   ipc: Pick<IpcMain, 'handle'>,
   o: { run: Runner; creds: () => Promise<JiraCreds | null>; finished: Finished; changed: () => void }
 ): void {
-  ipc.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort) =>
-    proposeStart(issue, { repoId, model, auto: auto === true, effort }, o.run, o.finished)
+  ipc.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort, branch?: unknown) =>
+    proposeStart(issue, { repoId, model, auto: auto === true, effort, ...(typeof branch === 'string' && { branch }) }, o.run, o.finished)
   )
   ipc.handle('atril:jira:start', async (_e, req: StartRequest) => {
     const r = await start(req, { run: o.run, creds: await o.creds() })

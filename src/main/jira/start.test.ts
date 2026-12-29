@@ -9,7 +9,7 @@ import { appendHistory, historyEntry } from '../history'
 import { keepOrder } from './stack'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../test-helpers'
 import type { Effort, Model } from '../../preload/api'
-import { proposeStart, start } from './start'
+import { proposeStart, serveStart, start } from './start'
 
 const CREDS = { site: 'https://acme.atlassian.net', email: 'ada@example.com', token: 'tok-SECRET-123' }
 const TRANSITIONS = {
@@ -284,5 +284,39 @@ describe('start', () => {
     // An entry from before the mark reads as it did.
     await appendHistory(closedLine('PF-1'))
     expect(await note()).toBe('Va encima de PF-1')
+  }, 60_000)
+
+  it('an open work below with nothing out of the main branch is not sat on', async () => {
+    const { path } = await stack()
+    const ask = async () => {
+      const p = await proposeStart({ key: 'PF-2', components: [] }, { repoId: 'demo' }, run, async () => false)
+      return 'command' in p ? [p.note, p.command] : []
+    }
+    const main = ['PF-1 aún no está terminada: esta sale de main', '/libretto:libretto-flow PF-2']
+    expect((await ask())[0]).toBe('Va encima de PF-1, que aún no está terminada')
+    // Merged into main and fetched, with no mark yet.
+    git(path, 'push', '-q', 'origin', 'PF-1:main')
+    git(repo, 'fetch', '-q', 'origin')
+    expect(await ask()).toEqual(main)
+    // With no commit of its own there is nothing to sit on either.
+    git(path, 'reset', '-q', '--hard', 'HEAD~1')
+    expect(await ask()).toEqual(main)
+  }, 60_000)
+
+  it('a typed branch is told what will happen to it', async () => {
+    await stack()
+    git(repo, 'branch', 'mine')
+    const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
+    serveStart({ handle: (c: string, f: never) => void handlers.set(c, f) } as never, { run, creds: async () => null, finished: async () => true, changed: () => undefined })
+    const ask = async (branch?: unknown) => {
+      const p = (await handlers.get('atril:jira:proposeStart')!(null, { key: 'PF-2', components: [] }, 'demo', undefined, false, undefined, branch)) as { note?: string; command: string; branch: string }
+      return [p.branch, p.note, p.command.split('\n').length]
+    }
+    git(repo, 'branch', 'PF-2')
+    expect(await ask()).toEqual(['PF-2B', '«PF-2» ya existe en este repo: se propone «PF-2B» · Va encima de PF-1', 2])
+    // A new name of the person's own stacks; one that is already there is used as it is.
+    expect(await ask(' fresh ')).toEqual(['PF-2B', 'Va encima de PF-1', 2])
+    expect(await ask('mine')).toEqual(['PF-2B', undefined, 1])
+    for (const none of ['', 'PF-2B', 7]) expect((await ask(none))[2]).toBe(2)
   }, 60_000)
 })

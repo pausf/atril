@@ -83,8 +83,11 @@ describe('Workspace header', () => {
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByTitle('WEB-2'))
-    expect(await screen.findByText('Encima de WEB-1')).toBeTruthy()
-    expect(screen.getByText('Ahora: WEB-3 Resumen de WEB-3')).toBeTruthy()
+    const sits = (): string | undefined => screen.queryByText(/Esta rama sale de la de/)?.textContent ?? undefined
+    await waitFor(() => expect(sits()).toBe('Esta rama sale de la de WEB-1'))
+    // The one below is not open: nothing to press.
+    expect(screen.queryByRole('button', { name: 'WEB-1' })).toBeNull()
+    expect(screen.getByText('Siguiente: WEB-3 Resumen de WEB-3')).toBeTruthy()
     const [asked, listed] = [inbox.mock.calls.length, list.mock.calls.length]
     act(() => told.forEach((tell) => tell('c1', 'done')))
     await waitFor(() => expect([inbox.mock.calls.length > asked, list.mock.calls.length > listed]).toEqual([true, true]))
@@ -96,6 +99,22 @@ describe('Workspace header', () => {
 
     mockApi()
     render(createElement(Workspace, { ws: workspace('c2', 'feat/plain', false) }))
-    expect(screen.queryByText(/^Encima de|^Ahora:/)).toBeNull()
+    expect(screen.queryByText(/^Esta rama sale|^Siguiente:/)).toBeNull()
+  })
+
+  it('the key of the work below opens it while it is open', async () => {
+    const below = { ...workspace('b1', 'WEB-1'), jiraKey: 'WEB-1' }
+    const above = { ...workspace('a1', 'WEB-2'), jiraKey: 'WEB-2', on: { key: 'WEB-1', branch: 'WEB-1' } }
+    mockApi({ workspaces: [above, below] })
+    mockSystemTheme(false)
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} unobserve(): void {} disconnect(): void {} })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByTitle('WEB-2'))
+    const key = await screen.findByRole('button', { name: 'WEB-1' })
+    expect(key.className).toBe('linklike')
+    await user.click(key)
+    await waitFor(() => expect(screen.queryByText(/Esta rama sale/)).toBeNull())
   })
 })
+

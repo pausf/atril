@@ -520,6 +520,7 @@ function Shell() {
     void inbox.refresh()
     void listWorkspaces()
   }, [done])
+  const below = workspaces.find((w) => w.id !== selected && w.mode !== 'review' && w.repoId === selectedWs?.repoId && w.branch === selectedWs?.on?.branch)
   const after = inbox.issues.find((i) => i.next?.workId === selected && !i.workspaceId)
 
   const openNext = (item: NextItem | undefined): void => {
@@ -764,6 +765,7 @@ function Shell() {
                       newWork(repoId)
                     }}
                     fresh={fresh}
+                    openBelow={below && (() => setSelected(below.id))}
                     // As Tareas' «Start»; what goes wrong is said there.
                     next={after && { key: after.key, title: after.summary, start: () => void beginStart(after, false).then((e) => e && setScreen('tasks')) }}
                     onReopened={async (started) => {

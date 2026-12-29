@@ -518,6 +518,8 @@ export interface JiraIssue {
   repoId?: string
   /** W1766: what its work sits on. */
   on?: WorkOn
+  /** I59: with no work yet, the task whose branch it will start from. */
+  goesOn?: string
   /** I59: it is the next of its split, after the task `after`, whose open work is `workId`. */
   next?: { after: string; workId?: string }
 }
@@ -583,7 +585,7 @@ export interface JiraApi {
   inbox(): Promise<InboxResult>
   /** I42: the first choice places its Jira project and component; a later one, only that task. */
   place(issue: StartIssue, repoId: string): Promise<PlaceResult>
-  proposeStart(issue: StartIssue, repoId?: string, model?: Model, auto?: boolean, effort?: Effort): Promise<StartProposalResult>
+  proposeStart(issue: StartIssue, repoId?: string, model?: Model, auto?: boolean, effort?: Effort, branch?: string): Promise<StartProposalResult>
   start(req: StartRequest): Promise<StartResult>
 }
 

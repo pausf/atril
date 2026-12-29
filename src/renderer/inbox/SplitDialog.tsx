@@ -154,11 +154,16 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
                 <ul>{p.criteria.map((c) => row(c, i))}</ul>
                 {i > 0 && (
                   <label className="why-inline">
-                    <input type="checkbox" checked={p.onTop !== false} disabled={busy || !!p.key} onChange={(e) => edit(i, { onTop: e.target.checked })} /> {t('Builds on the one before')}
+                    <input type="checkbox" aria-describedby="split-stack" checked={p.onTop !== false} disabled={busy || !!p.key} onChange={(e) => edit(i, { onTop: e.target.checked })} /> {t('Builds on the one before')}
                   </label>
                 )}
               </fieldset>
             ))}
+            {pieces.length > 1 && (
+              <p className="why-inline" id="split-stack">
+                {t('The ticked ones start from the branch of the one before, without waiting for its merge.')}
+              </p>
+            )}
             {loose.length > 0 && (
               <fieldset className="loose" aria-label={t('Unassigned')}>
                 <div className="sp-h">

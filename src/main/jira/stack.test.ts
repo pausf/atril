@@ -139,5 +139,21 @@ describe('the order of a split', () => {
     const r = await markStacks(list, none, finishedBy(handlers, none))
     expect('issues' in r && r.issues[0]!.next).toEqual({ after: 'WEB-2' })
   })
-})
 
+  it('a sub-task not started says what it will go on top of', async () => {
+    await keepOrder('WEB-1', [p('WEB-2', false), p('WEB-3'), p('WEB-4'), p('WEB-5', false)])
+    const goes = async (): Promise<unknown> => {
+      const r = await markStacks({ issues: ['WEB-2', 'WEB-3', 'WEB-4', 'WEB-5', 'WEB-9'].map(issue), groups: [] }, none, async () => false)
+      return 'issues' in r ? r.issues.map((i) => i.goesOn) : []
+    }
+    expect(await goes()).toEqual([undefined, 'WEB-2', 'WEB-3', undefined, undefined])
+    // Started, open or closed: it says nothing of what is to come. Below a merged one it will start from main.
+    await writeRecords([rec('w3', 'WEB-3', { merged: true })] as never)
+    expect(await goes()).toEqual([undefined, undefined, undefined, undefined, undefined])
+    await writeRecords([])
+    await appendHistory({ branch: 'WEB-2', repoId: 'web', jiraKey: 'WEB-2', mode: 'worktree', closedAt: 1, cost: null })
+    expect(await goes()).toEqual([undefined, 'WEB-2', 'WEB-3', undefined, undefined])
+    await appendHistory({ branch: 'WEB-2', repoId: 'web', jiraKey: 'WEB-2', mode: 'worktree', closedAt: 2, cost: null, merged: true })
+    expect(await goes()).toEqual([undefined, undefined, 'WEB-3', undefined, undefined])
+  })
+})
