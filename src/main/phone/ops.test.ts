@@ -271,9 +271,9 @@ it('a task is started as New task does', async () => {
   const opened = vi.fn().mockResolvedValue({ workspace: { id: 'w9', path: '/p' } })
   const run = (own: boolean, text: string, ui = {}) => OPS.get('start')!.run(goes({ 'ui:get': ui, 'ws:open': opened }), ...([own, 'shop', text] as never[]))
   expect(await run(false, 'Say it in the cart')).toEqual({ work: 'w9' })
-  expect(opened.mock.lastCall).toEqual(['shop', 'say-it-in-the-cart', 'claude', 'default', 'Say it in the cart', false, false, undefined])
+  expect(opened.mock.lastCall).toEqual(['shop', 'say-it-in-the-cart', 'claude', 'default', 'Say it in the cart', undefined, false, undefined])
   await run(true, '🎉', { startWith: { model: 'opus', effort: 'high' } })
-  expect(opened.mock.lastCall).toEqual(['shop', 'task', 'claude', 'opus', '🎉', false, true, 'high'])
+  expect(opened.mock.lastCall).toEqual(['shop', 'task', 'claude', 'opus', '🎉', undefined, true, 'high'])
   opened.mockResolvedValue({ error: 'Dirty', fix: 'worktree', detail: '/Users/x' })
   expect(await run(false, 'x')).toEqual({ error: 'Dirty', own: true })
   opened.mockResolvedValue({ error: 'Gone', fix: 'settings' })
@@ -605,4 +605,23 @@ it('the lists go without where things are', async () => {
     { work: 'c', title: 'fix/c', project: 'shop-web', on: [], entries: [{ id: 'W1', status: 'pass', text: 'The cart says it', note: '' }] }
   ])
   for (const op of ['notices', 'pods', 'tests']) expect([OPS.get(op)!.takes([]), OPS.get(op)!.takes(['x'])], op).toEqual([true, false])
+})
+
+it('a work stopped by the limit says until when', async () => {
+  const event = (id: string, until: string) => ({ id, at: '', kind: 'event', what: 'limit', text: '', until })
+  const page = vi.fn(() => ({ messages: [event('1', '2026-01-01T00:00:00.000Z'), event('2', '2026-12-29T14:00:00.000Z'), event('3', '2026-12-29T15:00:00.000Z'), { id: '4', at: '', kind: 'event', what: 'stopped', text: '' }], more: false, cursor: '' }))
+  const look = async (why: string) => {
+    const wait = { kind: 'turn-end', why, questions: [], next: 0, idle: false }
+    const go = goes({ 'ws:list': [work('a')], 'status:list': { a: 'needs-you' }, 'status:wait': wait, 'activity:latest': {}, 'flow:get': null, 'ui:get': {}, 'chat:page': page })
+    return ((await OPS.get('now')!.run(go)) as { works: { until?: string }[] }).works[0]!.until
+  }
+  expect(await look('failed')).toBeUndefined()
+  expect(page).not.toHaveBeenCalled()
+  expect(await look('limit')).toBe('2026-12-29T15:00:00.000Z')
+  expect(page).toHaveBeenCalledWith('a', '')
+  // Its conversation cannot be read, or nobody answers.
+  page.mockReturnValueOnce({ unreadable: true } as never)
+  expect(await look('limit')).toBeUndefined()
+  page.mockRejectedValueOnce(new Error('gone') as never)
+  expect(await look('limit')).toBeUndefined()
 })

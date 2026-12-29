@@ -184,7 +184,7 @@ None new.
 
 ### A line of tasks that open one after another (night-queue, 27 dic 2026)
 
-- **AU11** When a task is left in line, main shall keep it in `line.json` with an id, its text of 1 to 2000 characters, its project, its branch, model, effort and mode, 50 waiting at most and no two of a project with the same branch, and refuse anything else, a branch name git would not take among it, saying what is wrong; a task that waits shall be able to go up, go down and be removed. A file it cannot parse shall be set aside with another name and never written over. Those that had their turn shall stay in it, the newest 50. Ceiling: one test holds a case per clause.
+- **AU11** When a task is left in line, main shall keep it in `line.json` with an id, its text of 1 to 2000 characters, its project, its branch, model, effort and mode (automatic unless it says `false`), 50 waiting at most and no two of a project with the same branch, and refuse anything else, a branch name git would not take among it, saying what is wrong; a task that waits shall be able to go up, go down and be removed. A file it cannot parse shall be set aside with another name and never written over. Those that had their turn shall stay in it, the newest 50. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts a task in line is kept only when it is whole
 - **AU12** While the line is on, main shall open the first task that waits, always in a worktree, otherwise as «Nueva tarea» does, and open the next only when no work the line opened is working. A work with no sign yet of its agent shall count as working for 5 minutes; one that has only its own shell alive, for 30. A task that could not be opened shall have had its turn, keep its text and say why, and the line shall go on. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts the next begins when the one before stops working
@@ -203,3 +203,9 @@ None new.
 - **AU20** When it is about to open a task and the last work it opened since the press stopped for `login` or `limit` (W1684), or the last two for `failed`, the line shall turn off and say which, as AU15. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts the line does not spend its tasks while Claude fails
   Proof: src/main/automations-start.test.ts a work of the line that only waits for its own shell lets the next one go
+
+### New tasks go on alone (attacca-default, 29 dic 2026)
+
+- **W1731** When the line opens a task kept without a mode (left before Automatic was the default), or one that had no turn is put back in line, Atril shall keep it Manual.
+  Proof: src/main/automations-start.test.ts a task left in line before the default stays manual
+  Proof: src/renderer/automations/line.test.tsx a task put back keeps its mode

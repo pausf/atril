@@ -44,6 +44,8 @@ describe('libretto screen', () => {
     expect(within(row('add-discounts')).getByRole('button', { name: 'Empezar' })).toBeTruthy()
     expect(within(row('add-export')).queryByRole('button', { name: 'Empezar' })).toBeNull()
     expect(within(row('add-export')).getByText('Empezada · feat/add-export')).toBeTruthy()
+    // What «Empezar» does, said once.
+    expect(screen.getByText('Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar').className).toBe('lbhint')
     // In flight: the count and the first open box, or «Lista para aterrizar».
     expect(within(row('fix-login')).getByText('1/3')).toBeTruthy()
     expect(within(row('fix-login')).getByText('Siguiente: write the tests')).toBeTruthy()
@@ -197,6 +199,14 @@ describe('libretto screen', () => {
     expect(lib(api).init).toHaveBeenLastCalledWith('api')
     await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No encuentro el comando libretto en este Mac.'))
     expect(screen.getByRole('button', { name: 'Iniciar Libretto' })).toBeTruthy()
+  })
+
+  it('with every idea started nothing says what a start does', async () => {
+    mockApi({ repos, libretto: { web: { ...web, queued: web.queued.filter((q) => q.started) }, api: { none: true } } })
+    render(createElement(App))
+    await userEvent.click(rail(/Libretto/))
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^En cola/ }).textContent).toBe('En cola1'))
+    expect(screen.queryByText(/^Sigue solo con las respuestas/)).toBeNull()
   })
 
   it('the Libretto screen is reachable and keeps its repo', async () => {
@@ -632,6 +642,44 @@ describe('libretto screen', () => {
       lib(api).lessons.mockResolvedValueOnce(ledger)
       await user.click(within(r).getByRole('button', { name: 'Volver a intentar' }))
       await waitFor(() => expect(within(section()).queryByRole('alert')).toBeNull())
+    })
+
+    const some = (flags: boolean[]): LessonsState => ({
+      groups: [{ seam: '6', lessons: flags.map((noCheck, i) => ({ date: '2026-12-20', change: `c${i}`, seam: '6', text: `t${i}`, resolved: false, ...(noCheck ? { noCheck } : {}) })) }]
+    })
+
+    it('how many lessons have no check is said over the list', async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: some([true, false, true]) } })
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      const line = await within(await screen.findByRole('region', { name: /^Lecciones/ })).findByText('2 de 3 lecciones aún no tienen comprobación')
+      expect(line.compareDocumentPosition(section().querySelector('details')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      for (const [flags, said] of [
+        [[false, true, false], '1 de 3 lecciones aún no tiene comprobación'],
+        [[true], 'La única lección aún no tiene comprobación'],
+        [[true, true], '2 de 2 lecciones aún no tienen comprobación'],
+        [[false, false], null],
+        [[false], null]
+      ] as const) {
+        lib(api).lessons.mockResolvedValueOnce(some([...flags]))
+        await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+        await waitFor(() => expect(section().querySelector('.lbles-head .n')!.textContent).toBe(String(flags.length)))
+        await waitFor(() => expect(within(section()).queryByText(/aún no tiene/)?.textContent ?? null).toBe(said))
+      }
+    })
+
+    it('a lesson with no check carries a grey mark', async () => {
+      const user = userEvent.setup()
+      mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: some([true, false]) } })
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      await screen.findByRole('heading', { name: /^Lecciones/ })
+      const [words, held] = [...section().querySelectorAll('li')]
+      expect(within(words!).getByText('sin comprobación').className).toBe('k lbles-words')
+      expect(within(held!).queryByText('sin comprobación')).toBeNull()
+      const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+      expect(css).toMatch(/\.lbles-words \{[^}]*color: var\(--sub\);/)
     })
 
     it('the lessons styles use only colour tokens', () => {

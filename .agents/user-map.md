@@ -224,7 +224,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 
 | Dialog | How it opens | Buttons / notes |
 |---|---|---|
-| Nueva tarea (`OwnTaskDialog`, `aria-labelledby="own-title"`) | Sidebar «Nueva tarea» and a project's «+», Tareas, palette | text «¿Qué hay que hacer?» (optional for work), repo, branch, model, mode (radiogroup «Modo»: Manual / Automático), `code` «Comando que se ejecutará», «Cancelar», «Empezar» |
+| Nueva tarea (`OwnTaskDialog`, `aria-labelledby="own-title"`) | Sidebar «Nueva tarea» and a project's «+», Tareas, palette | text «¿Qué hay que hacer?» (optional for work), repo, branch, model, mode (radiogroup «Modo»: Manual / Automático, the default), `code` «Comando que se ejecutará», «Cancelar», «Empezar» |
 | Empezar (`StartDialog`, `start-title`) | Task «Empezar ▸» when the repo is unknown or with Alt-click | Repo, Rama, Dónde, Modelo, Esfuerzo, «Cancelar», «Empezar», «Ir al trabajo» |
 | Buscar (palette) | `CmdOrCtrl+K` | see Command palette |
 | Tour | Help → Tutorial | see Tour |

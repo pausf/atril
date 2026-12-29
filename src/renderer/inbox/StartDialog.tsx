@@ -36,7 +36,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
     setModel(s.model)
     setEffort(s.effort)
   })
-  const [auto, setAuto] = useState(false)
+  const [auto, setAuto] = useState(true)
   const [proposal, setProposal] = useState<StartProposal | null>(null)
   // I58: a branch of the person's own, asked about when its field is left.
   const [asked, setAsked] = useState<string>()
@@ -92,7 +92,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
     setProblem(null)
     setFailed(null)
     try {
-      const r = await window.atril.jira.start({ key: issue.key, summary: issue.summary, components: issue.components, group: issue.group, repoId, branch: branch.trim(), model, ...(effort !== 'default' && { effort }), ...(auto && { auto: true }), ...(worktree && { worktree: true }) })
+      const r = await window.atril.jira.start({ key: issue.key, summary: issue.summary, components: issue.components, group: issue.group, repoId, branch: branch.trim(), model, ...(effort !== 'default' && { effort }), auto, ...(worktree && { worktree: true }) })
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)
       if (r.transitionError) setWarning({ ws: r.workspace, text: r.transitionError })

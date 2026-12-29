@@ -34,7 +34,7 @@ describe('start dialog', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Esfuerzo').value).toBe('medium')
     expect(screen.queryByText(/Sugerido:/)).toBeNull()
     // The command shown follows the effort too.
-    await waitFor(() => expect(proposeStart).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'PF-1' }), 'shop-web', 'sonnet', false, 'medium'))
+    await waitFor(() => expect(proposeStart).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'PF-1' }), 'shop-web', 'sonnet', true, 'medium'))
 
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
@@ -48,7 +48,7 @@ describe('start dialog', () => {
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
     await user.type(screen.getByLabelText('Rama'), ' ')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
-    const asked = { key: 'PF-1', summary: 'Añadir filtro de laboratorios', components: [], group: 'todo', repoId: 'shop-web', branch: 'PF-1', model: 'default' }
+    const asked = { key: 'PF-1', summary: 'Añadir filtro de laboratorios', components: [], group: 'todo', repoId: 'shop-web', branch: 'PF-1', model: 'default', auto: true }
     expect(start.mock.calls).toStrictEqual([[asked]])
     await user.click(await screen.findByRole('button', { name: 'Usar un worktree esta vez' }))
     await waitFor(() => expect(start).toHaveBeenCalledTimes(2))
@@ -126,7 +126,7 @@ describe('start dialog', () => {
     expect(proposeStart).toHaveBeenCalledTimes(asked)
     await user.tab()
     await waitFor(() => expect(screen.queryByText('Va encima de PF-0')).toBeNull())
-    expect(proposeStart).toHaveBeenLastCalledWith(expect.anything(), 'shop-web', 'default', false, 'default', 'mine')
+    expect(proposeStart).toHaveBeenLastCalledWith(expect.anything(), 'shop-web', 'default', true, 'default', 'mine')
     expect(command.textContent).toBe('x')
     expect(branch.value).toBe('mine')
     // Left again with the same value: nothing new to ask.

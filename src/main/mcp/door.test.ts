@@ -361,8 +361,9 @@ it('what needs no leave is done at once', async () => {
   await d.acts(true)
   const c = await come(url, key())
   const act = (name: string, args: Record<string, unknown>) => c.callTool({ name, arguments: args })
-  expect(said(await act('open_work', { project: 'web', branch: 'b', task: 'do it' }))).toBe('{"id":"w1"}')
-  expect(open.mock.calls[0]!.slice(1)).toEqual(['web', 'b', 'claude', undefined, 'do it', false, undefined, undefined])
+  // Without a task it is plain Claude: nothing goes on alone.
+  expect(said(await act('open_work', { project: 'web', branch: 'b' }))).toBe('{"id":"w1"}')
+  expect(open.mock.calls[0]!.slice(1)).toEqual(['web', 'b', 'claude', undefined, undefined, undefined, undefined, undefined])
   expect(await act('open_work', { project: 'web', branch: 'b', auto: true })).toMatchObject({ isError: true })
   expect(open).toHaveBeenCalledTimes(1)
   expect(await act('tune_work', { work: 'w1', to: { model: 'opus', effort: 'low' } })).toMatchObject({ isError: true, content: [{ text: 'no such work' }] })
@@ -541,4 +542,31 @@ it('another AI asks what a typed branch would do', async () => {
   await c.callTool({ name: 'propose_start', arguments: { task, project: 'web', branch: 'mine' } })
   await c.callTool({ name: 'propose_start', arguments: { task } })
   expect(propose.mock.calls.map((call) => [call[2], call[6]])).toEqual([['web', 'mine'], [undefined, undefined]])
+})
+
+it('an agent that goes on alone waits for the yes', async () => {
+  const open = vi.fn<(...a: unknown[]) => unknown>(() => ({ ok: true }))
+  const idea = vi.fn<(...a: unknown[]) => unknown>(() => ({ ok: true }))
+  const line = vi.fn<(...a: unknown[]) => unknown>(() => ({ ok: true }))
+  const { d, deps, url, key } = await door({ 'ws:open': open, 'libretto:start': idea, 'line:add': line, 'libretto:state': () => ({ queued: [{ name: 'n', ask: 'do it' }] }) })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const { leave } = deps
+  const calls: [string, Record<string, unknown>, string, typeof open][] = [
+    ['open_work', { project: 'web', branch: 'b', task: 'do it' }, 'Start an agent that goes on alone', open],
+    ['start_idea', { project: 'web', name: 'n' }, 'Start an idea that goes on alone', idea],
+    ['line_up', { task: { text: 'do it', repoId: 'web', branch: 'b' } }, 'Put in line a task that will go on alone', line]
+  ]
+  for (const [name, args, title, run] of calls) {
+    const answer = c.callTool({ name, arguments: args })
+    await vi.waitFor(() => expect(leave.list()).toHaveLength(1))
+    expect(run).not.toHaveBeenCalled()
+    expect(leave.list()[0]!.title).toBe(title)
+    leave.answer(leave.list()[0]!.id, true)
+    expect(said(await answer)).toBe('{"ok":true}')
+    expect(run).toHaveBeenCalledTimes(1)
+  }
+  // The mode is nobody's to choose from outside: the task goes as Atril starts one.
+  expect(open.mock.calls[0]!.slice(1)).toEqual(['web', 'b', 'claude', undefined, 'do it', undefined, undefined, undefined])
 })

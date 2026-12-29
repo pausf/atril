@@ -30,7 +30,7 @@ export interface OpenInput {
   title?: unknown
   /** First message the agent receives (Start passes the Libretto flow command). */
   prompt?: string
-  /** W58: only `true` counts (the value crosses IPC); starts attacca instead of flow. */
+  /** W58: attacca instead of flow. With a `task`, anything but `false` is yes; without one, only `true`. */
   auto?: boolean
   /** An own task (W40): becomes the flow's request; never a command line of its own. */
   task?: string
@@ -205,8 +205,15 @@ async function markLanded(repoId: string, repoPath: string, ref: string, run: Ru
 
 const MAX_TASK = 2000
 
+/** W1730: the one place that reads the mode: a task goes on alone unless the person said no. */
+export function unattended(auto: unknown): boolean {
+  return auto !== false
+}
+
 /** W58: attacca is Libretto's flow without stops. */
-export const flowPrompt = (request: string, auto?: boolean): string => `/libretto:libretto-${auto === true ? 'attacca' : 'flow'} ${request}`
+export function flowPrompt(request: string, auto?: boolean): string {
+  return `/libretto:libretto-${unattended(auto) ? 'attacca' : 'flow'} ${request}`
+}
 
 /** W41: the flow command and the text are one argv element, so the text can never be a flag. */
 export function taskPrompt(task: unknown, auto?: boolean): string | null {
@@ -440,7 +447,7 @@ export async function openWorktree(
   const id = newId()
   // Only folders Atril created: in-place and review run in the person's own checkout, never touched (W31).
   if (!inPlace && !review) await trustFolder(path)
-  const auto = input.auto === true
+  const auto = input.task === undefined ? input.auto === true : unattended(input.auto)
   if (auto) {
     await mkdir(join(home(), 'auto'), { recursive: true })
     await writeFile(autoMarker(id), '')

@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-compare` (P96–P103): pods compare
+`lessons-debt` (W1719–W1725): lessons debt
 
 ## Next
 

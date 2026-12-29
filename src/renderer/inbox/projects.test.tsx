@@ -76,7 +76,7 @@ it('each row says its project or asks for it', async () => {
 
   expect(Array.from(select('PF-2').options, (o) => o.text)).toEqual(['shop', 'api', 'old · carpeta no encontrada', 'plain · no es un repo git', 'Abrir otro proyecto…'])
   expect([select('PF-2').value, select('PF-2').title]).toEqual(['shop', 'Las tareas de PF · cart van a este proyecto. Cámbialo si esta no.'])
-  expect([start('PF-2').disabled, start('PF-2').title]).toEqual([false, ''])
+  expect([start('PF-2').disabled, start('PF-2').title]).toEqual([false, 'Sigue solo con las respuestas recomendadas; te pregunta antes de subir, abrir una petición o fusionar'])
   await user.click(start('PF-2'))
   expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ key: 'PF-2' }), false)
 

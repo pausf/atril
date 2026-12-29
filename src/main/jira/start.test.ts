@@ -82,7 +82,7 @@ describe('start', () => {
     expect((p as { reason: string }).reason).not.toBe('')
   })
 
-  it('start launches libretto-flow with the key', async () => {
+  it('start launches libretto with the key', async () => {
     const spy = agentSpy(run)
     const jira = fakeJira()
     const r = await start({ ...req, model: 'sonnet' }, { run: spy.run, creds: CREDS, fetchImpl: jira.fetch })
@@ -93,7 +93,7 @@ describe('start', () => {
     expect(argv[argv.indexOf('--settings') + 1]).toMatch(/hooks\.json$/)
     expect(argv).toContain('--plugin-dir')
     expect(argv.slice(argv.indexOf('--model'), argv.indexOf('--model') + 2)).toEqual(['--model', 'sonnet'])
-    expect(argv.at(-1)).toBe('/libretto:libretto-flow PF-1')
+    expect(argv.at(-1)).toBe('/libretto:libretto-attacca PF-1')
 
     expect(r.workspace).toMatchObject({ jiraKey: 'PF-1', agent: 'claude', model: 'sonnet', branch: 'PF-1', alive: true })
     expect(jira.calls).toEqual([
@@ -171,12 +171,14 @@ describe('start', () => {
     // W766: whatever the repo keeps, the model or the effort, «Lanza» never shows claude, a flag or a path.
     mkdirSync2(join(repo, '.agents'), { recursive: true })
     writeFileSync2(join(repo, '.agents', 'lessons.md'), 'x\n')
-    const manual = await proposeStart(issue, { repoId: 'demo', model: 'opus', effort: 'high' })
-    expect('command' in manual && manual.command).toBe('/libretto:libretto-flow PF-1')
+    const untouched = await proposeStart(issue, { repoId: 'demo', model: 'opus', effort: 'high' })
+    expect('command' in untouched && untouched.command).toBe('/libretto:libretto-attacca PF-1')
+    const no = await proposeStart(issue, { repoId: 'demo', auto: false })
+    expect('command' in no && no.command).toBe('/libretto:libretto-flow PF-1')
     const auto = await proposeStart(issue, { repoId: 'demo', auto: true })
     expect('command' in auto && auto.command).toBe('/libretto:libretto-attacca PF-1')
     const noRepo = await proposeStart({ key: 'PF-9', components: [] })
-    expect('command' in noRepo && noRepo.command).toBe('/libretto:libretto-flow PF-9')
+    expect('command' in noRepo && noRepo.command).toBe('/libretto:libretto-attacca PF-9')
   })
 
   /** PF-1 with a commit of its own, under PF-2 (ticked) and PF-3 (not ticked). */
@@ -209,10 +211,10 @@ describe('start', () => {
 
     const on = await go('PF-2')
     expect(on).toMatchObject({ head: tip, baseCommit: tip, baseRef: 'refs/heads/PF-1', on: { key: 'PF-1', branch: 'PF-1' } })
-    expect(on.prompt).toBe(`/libretto:libretto-flow PF-2\n${words('PF-1')}`)
+    expect(on.prompt).toBe(`/libretto:libretto-attacca PF-2\n${words('PF-1')}`)
 
     const free = await go('PF-3')
-    expect(free).toMatchObject({ head: main, prompt: '/libretto:libretto-flow PF-3' })
+    expect(free).toMatchObject({ head: main, prompt: '/libretto:libretto-attacca PF-3' })
     expect(free.on).toBeUndefined()
 
     const records = await readRecords()
@@ -228,7 +230,7 @@ describe('start', () => {
     await only({})
     git(repo, 'branch', 'mine')
     const reused = await go('PF-2', 'mine')
-    expect([reused.on, reused.prompt]).toEqual([undefined, '/libretto:libretto-flow PF-2'])
+    expect([reused.on, reused.prompt]).toEqual([undefined, '/libretto:libretto-attacca PF-2'])
     // Closed, its request still open: its branch is still the one below.
     await writeRecords([])
     await appendHistory(closedLine('PF-1'))
@@ -248,13 +250,13 @@ describe('start', () => {
       return [p.note, p.command]
     }
     await keepOrder('PF-10', [{ key: 'PF-8', onTop: false }, { key: 'PF-9', onTop: true }])
-    expect(await ask('PF-9', false)).toEqual(['PF-8 no ha empezado: esta sale de main', '/libretto:libretto-flow PF-9'])
+    expect(await ask('PF-9', false)).toEqual(['PF-8 no ha empezado: esta sale de main', '/libretto:libretto-attacca PF-9'])
     await stack()
-    expect(await ask('PF-2', false)).toEqual(['Va encima de PF-1, que aún no está terminada', `/libretto:libretto-flow PF-2\n${words('PF-1')}`])
-    expect(await ask('PF-2', true)).toEqual(['Va encima de PF-1', `/libretto:libretto-flow PF-2\n${words('PF-1')}`])
+    expect(await ask('PF-2', false)).toEqual(['Va encima de PF-1, que aún no está terminada', `/libretto:libretto-attacca PF-2\n${words('PF-1')}`])
+    expect(await ask('PF-2', true)).toEqual(['Va encima de PF-1', `/libretto:libretto-attacca PF-2\n${words('PF-1')}`])
     // The first and the unticked one: only the note their own branch's name gives.
-    expect(await ask('PF-1', false)).toEqual(['«PF-1» ya existe en este repo: se propone «PF-1B»', '/libretto:libretto-flow PF-1'])
-    for (const key of ['PF-3', 'PF-77']) expect(await ask(key, false), key).toEqual([undefined, `/libretto:libretto-flow ${key}`])
+    expect(await ask('PF-1', false)).toEqual(['«PF-1» ya existe en este repo: se propone «PF-1B»', '/libretto:libretto-attacca PF-1'])
+    for (const key of ['PF-3', 'PF-77']) expect(await ask(key, false), key).toEqual([undefined, `/libretto:libretto-attacca ${key}`])
     // A work that cannot be sat on.
     const [below] = await readRecords()
     await writeRecords([{ ...below!, repoId: 'other' }])
@@ -292,7 +294,7 @@ describe('start', () => {
       const p = await proposeStart({ key: 'PF-2', components: [] }, { repoId: 'demo' }, run, async () => false)
       return 'command' in p ? [p.note, p.command] : []
     }
-    const main = ['PF-1 aún no está terminada: esta sale de main', '/libretto:libretto-flow PF-2']
+    const main = ['PF-1 aún no está terminada: esta sale de main', '/libretto:libretto-attacca PF-2']
     expect((await ask())[0]).toBe('Va encima de PF-1, que aún no está terminada')
     // Merged into main and fetched, with no mark yet.
     git(path, 'push', '-q', 'origin', 'PF-1:main')

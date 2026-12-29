@@ -207,7 +207,7 @@ it('the line counts the week of the automations and waits for the work it opened
   await line('add', { text: 'Haz b', repoId: 'shop', branch: 'feat/b' })
   void line('turn', true)
   await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: true, tasks: [{ branch: 'feat/b' }, { branch: 'feat/a', workspaceId: 'w1' }] }))
-  expect(open.mock.calls[0]![0]).toEqual({ repoId: 'shop', branch: 'feat/a', agent: 'claude', worktree: true, task: 'Haz a' })
+  expect(open.mock.calls[0]![0]).toEqual({ repoId: 'shop', branch: 'feat/a', agent: 'claude', worktree: true, task: 'Haz a', auto: true })
   // Its agent has given no sign yet: the next one waits, whatever the week says.
   week = 99
   autos.start()
@@ -234,4 +234,22 @@ it('git failing to look at a name does not blame the name', async () => {
   expect(await says(0, 'is not a valid branch name')).toBeUndefined()
   expect(await says(128, "fatal: 'feat/x' is not a valid branch name")).toEqual({ error: '«feat/x» no es un nombre de rama válido' })
   expect(await says(1, 'fatal: boom')).toEqual({ error: 'git no ha podido comprobar el nombre feat/x.', detail: 'fatal: boom', fix: 'terminal' })
+})
+
+it('a task left in line before the default stays manual', async () => {
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'shop', path: tmp() }] }))
+  writeFileSync(join(home, 'line.json'), JSON.stringify({ tasks: [{ id: 'old', text: 'Haz algo', repoId: 'shop', branch: 'feat/old' }] }))
+  vi.mocked(openWorktree).mockResolvedValueOnce({ error: 'no' })
+  const handlers: Record<string, (...a: unknown[]) => unknown> = {}
+  const run: Runner = async () => ({ code: 0, stdout: '', stderr: '' })
+  startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, {
+    run,
+    lists: async () => ({}) as never,
+    usage: () => ({ fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 1, resetsAt: null } }) as UsageResult,
+    tell: () => undefined,
+    changed: () => undefined,
+    wake: async () => ({ ok: true as const })
+  })
+  await handlers['atril:line:turn']!({}, true)
+  await vi.waitFor(() => expect(openWorktree).toHaveBeenLastCalledWith({ repoId: 'shop', branch: 'feat/old', agent: 'claude', worktree: true, task: 'Haz algo', auto: false }, run))
 })

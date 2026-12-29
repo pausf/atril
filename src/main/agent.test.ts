@@ -212,14 +212,30 @@ describe('automatic mode', () => {
     expect(spy.argvs[1]!.at(-1)).toBe('/libretto:libretto-attacca PF-9')
     expect(jira.workspace.auto).toBe(true)
 
-    // Only `true` counts: anything else crossing IPC keeps the manual flow and no field.
-    for (const [i, auto] of (['true', 1, {}, null, false] as unknown[]).entries()) {
-      const r = await openWorktree({ repoId: 'demo', branch: `feat/m${i}`, agent: 'claude', task: 'x', auto: auto as boolean }, spy.run)
+    const manual = await openWorktree({ repoId: 'demo', branch: 'feat/m', agent: 'claude', task: 'x', auto: false }, spy.run)
+    if (!('workspace' in manual)) throw new Error(manual.error)
+    expect(spy.argvs[2]!.at(-1)).toBe('/libretto:libretto-flow x')
+    expect(manual.workspace).not.toHaveProperty('auto')
+    expect(stored().filter((r) => 'auto' in r)).toHaveLength(2)
+
+    // Without a task there is no default: plain Claude, or another command, is never marked by itself.
+    for (const [i, extra] of ([{}, { prompt: '/libretto:libretto-retro' }, { auto: false }] as { prompt?: string; auto?: boolean }[]).entries()) {
+      const r = await openWorktree({ repoId: 'demo', branch: `feat/p${i}`, agent: 'claude', ...extra }, spy.run)
       if (!('workspace' in r)) throw new Error(r.error)
-      expect(spy.argvs[2 + i]!.at(-1)).toBe('/libretto:libretto-flow x')
       expect(r.workspace).not.toHaveProperty('auto')
     }
     expect(stored().filter((r) => 'auto' in r)).toHaveLength(2)
+  }, 60000)
+
+  it('a task goes on alone unless the person said no', async () => {
+    const spy = agentSpy(run)
+    const jira = (branch: string, auto?: boolean) => start({ key: 'PF-9', components: [], repoId: 'demo', branch, model: 'default', ...(auto !== undefined && { auto }) }, { run: spy.run, creds: null })
+    const task = (branch: string, auto?: unknown) => openWorktree({ repoId: 'demo', branch, agent: 'claude', task: 'x', ...(auto !== undefined && { auto: auto as boolean }) }, spy.run)
+    const opened = [await task('feat/a'), await task('feat/b', 'no'), await jira('PF-9'), await jira('PF-9B', false), await task('feat/c', false)]
+    expect(spy.argvs.map((a) => a.at(-1))).toEqual(['/libretto:libretto-attacca x', '/libretto:libretto-attacca x', '/libretto:libretto-attacca PF-9', '/libretto:libretto-flow PF-9', '/libretto:libretto-flow x'])
+    expect(opened.map((r) => 'workspace' in r && r.workspace.auto === true)).toEqual([true, true, true, false, false])
+    // W59: no agent goes on alone without the marker that asks before a push.
+    expect(readdirSync(join(home, 'auto')).sort()).toEqual(opened.slice(0, 3).map((r) => ('workspace' in r ? r.workspace.session : '')).sort())
   }, 60000)
 
   it('the automatic marker lives as long as the workspace', async () => {
@@ -230,7 +246,7 @@ describe('automatic mode', () => {
       if (cmd === 'tmux' && args.includes('new-session')) atStart = markers()
       return spy.run(cmd, args, opts)
     }
-    const manual = await openWorktree({ repoId: 'demo', branch: 'feat/man', agent: 'claude', task: 'x' }, spy.run)
+    const manual = await openWorktree({ repoId: 'demo', branch: 'feat/man', agent: 'claude', task: 'x', auto: false }, spy.run)
     if (!('workspace' in manual)) throw new Error(manual.error)
     expect(markers()).toEqual([])
 
@@ -344,6 +360,59 @@ describe('automatic mode', () => {
     expect(outs).toEqual(CASES.map(([, , asks]) => (asks ? ASK : '')))
     // The existing state file is still written.
     expect(readdirSync(join(home, 'state')).length).toBe(1)
+  }, 30000)
+
+  // W59: nor does it merge alone.
+  const MERGES: Case[] = [
+    bash('gh pr merge 12 --squash', true),
+    bash('gh -R a/b pr merge', true),
+    bash('gh pr merge --auto', true),
+    bash('glab mr merge 3', true),
+    bash('glab mr accept 3', true),
+    bash('glab -R a/b mr merge 3', true),
+    bash('npm test && gh pr merge', true),
+    bash('cd repo; glab mr accept', true),
+    bash('gh pr \\\n  merge 12', true),
+    bash('bash -c "gh pr merge 1"', true),
+    bash('gh api -X PUT repos/o/r/pulls/1/merge', true),
+    bash('gh api repos/o/r/pulls/1/merge -X PUT', true),
+    bash('gh api "repos/o/r/pulls/1/merge" -X PUT', true),
+    bash("gh api -X POST 'repos/o/r/merges' -f base=main", true),
+    bash('gh --hostname git.acme.dev api repos/o/r/pulls/1/merge', true),
+    bash('glab api --method PUT projects/1/merge_requests/2/merge', true),
+    bash('git status && glab api "projects/1/merge_requests/2/merge?squash=true"', true),
+    bash('git log --grep merge', false),
+    bash('git merge main', false),
+    bash('git mergetool', false),
+    bash('gh pr view --json mergeable', false),
+    bash('gh pr list --search "to merge"', false),
+    bash('glab mr list --search merge', false),
+    bash('gh api repos/o/r/pulls/1', false),
+    bash('gh api repos/o/r/merge-upstream', false),
+    bash('gh api repos/o/r/pulls; cat notes/merge', false),
+    bash('git commit -m "gh pr merge asks now"', false),
+    bash('cat <<EOF\ngh pr merge\nEOF', false)
+  ]
+
+  it('the hook asks before an automatic merge', async () => {
+    expect(await runHooks(true, MERGES)).toEqual(ASKED(MERGES))
+  }, 30000)
+
+  it('the hook asks before an automatic release', async () => {
+    const releases = [
+      bash('npm publish', true),
+      bash('pnpm -r publish --access public', true),
+      bash('pnpm test && yarn npm publish', true),
+      bash('cargo publish', true),
+      bash('gh release create v1.0.0', true),
+      bash('gh -R a/b release upload v1 x.dmg', true),
+      bash('glab release create v1', true),
+      bash('gh release list', false),
+      bash('npm run publisher', false),
+      bash('rg publish src', false),
+      bash('git commit -m "npm publish"', false)
+    ]
+    expect(await runHooks(true, releases)).toEqual(ASKED(releases))
   }, 30000)
 
   it('a request the guard refuses is not asked about', async () => {

@@ -208,7 +208,7 @@ export interface LineDraft {
   branch: string
   model?: Model
   effort?: Effort
-  auto?: true
+  auto?: boolean
 }
 export interface LineTask extends LineDraft {
   id: string
@@ -415,7 +415,7 @@ export interface WorkspaceRecord {
   /** W1531: a new model or effort waits for the agent to be at its prompt. */
   tuning?: true
   jiraKey?: string
-  /** Automatic: Libretto's attacca instead of flow; set only when true (W58). */
+  /** Automatic: Libretto's attacca instead of flow; only `false` turns it off (W58). */
   auto?: boolean
   session: string
   paneId: string
@@ -1781,6 +1781,8 @@ export interface Lesson {
   text: string
   /** A body line starts with `Resolved:` (the retro spent it). */
   resolved: boolean
+  /** W1719: `libretto lessons` names it: no working check catches it. */
+  noCheck?: true
 }
 export interface LessonGroup {
   seam: string

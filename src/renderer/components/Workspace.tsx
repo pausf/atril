@@ -14,7 +14,7 @@ import { StateLabel } from './StateLabel'
 import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
 import { AgentCard, type Asks } from './AgentCard'
-import { ContextLine } from './Compact'
+import { ContextLine, useCompact } from './Compact'
 import { EffortButton } from './Effort'
 import { Composer, takesFiles } from './Composer'
 import { tellChat } from '../code/asks'
@@ -165,6 +165,7 @@ export function Workspace({
   const t = useT()
   const panes = useRef<HTMLDivElement>(null)
   const id = ws?.id ?? ''
+  const compacts = useCompact()
   // W1700: by work, whose id is never given again: a closed one leaves only names.
   const [byWork, setByWork] = useState<Record<string, WorkTabs>>({})
   const tabs = byWork[id] ?? NO_TABS
@@ -396,7 +397,7 @@ export function Workspace({
             </button>
           )}
           {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
-          {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
+          {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} compacts={compacts} />}
         </>
       } />}
       </div>

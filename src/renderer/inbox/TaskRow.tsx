@@ -3,6 +3,7 @@ import { stateOf } from '../agents'
 import { repoOption } from './repoOption'
 import { StateLabel } from '../components/StateLabel'
 import { useT } from '../ui'
+import { goesAlone } from './ModePicker'
 
 /** What every row needs from outside: where tasks can go, and the works they became. */
 export interface TaskProps {
@@ -77,7 +78,7 @@ export function TaskRow({ i, section, repos, works, states, onStart, onOpenWorks
               {t('Split…')}
             </button>
           )}
-          <button className="go" aria-label={t('Start {key}', { key: i.key })} disabled={!i.repoId} title={i.repoId ? undefined : t('Choose its project first')} onClick={(e) => onStart(i, e.altKey)}>
+          <button className="go" aria-label={t('Start {key}', { key: i.key })} disabled={!i.repoId} title={i.repoId ? goesAlone(t) : t('Choose its project first')} onClick={(e) => onStart(i, e.altKey)}>
             {t('Start ▸')}
           </button>
         </span>

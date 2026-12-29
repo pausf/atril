@@ -5,7 +5,7 @@ import type { IpcMain } from 'electron'
 import type { Effort, Model, StartIssue, StartProposalResult, StartRequest, StartResult, WorkOn } from '../../preload/api'
 import { listRepos, readRepos } from '../repos'
 import { run as defaultRun, type Runner } from '../run'
-import { flowPrompt, openWorktree, worktreePath } from '../workspaces'
+import { flowPrompt, openWorktree, unattended, worktreePath } from '../workspaces'
 import { t } from '../lang'
 import { netProblem } from '../net-problem'
 import { BAD_KEY, KEY_RE, place, projectOf } from './place'
@@ -60,7 +60,7 @@ export function serveStart(
   o: { run: Runner; creds: () => Promise<JiraCreds | null>; finished: Finished; changed: () => void }
 ): void {
   ipc.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort, branch?: unknown) =>
-    proposeStart(issue, { repoId, model, auto: auto === true, effort, ...(typeof branch === 'string' && { branch }) }, o.run, o.finished)
+    proposeStart(issue, { repoId, model, auto: auto !== false, effort, ...(typeof branch === 'string' && { branch }) }, o.run, o.finished)
   )
   ipc.handle('atril:jira:start', async (_e, req: StartRequest) => {
     const r = await start(req, { run: o.run, creds: await o.creds() })
@@ -86,7 +86,7 @@ export async function start(req: StartRequest, deps: Deps): Promise<StartResult>
   const repo = (await readRepos()).find((r) => r.id === req.repoId)
   const { on } = repo ? await sitsOn(req.key, repo, run, undefined, req.branch) : { on: undefined }
   const opened = await openWorktree(
-    { ...(on && { on }), repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, title: req.summary, auto: req.auto, prompt: request(req.key, req.auto, on), ...(req.worktree === true && { worktree: true }) },
+    { ...(on && { on }), repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, title: req.summary, auto: unattended(req.auto), prompt: request(req.key, req.auto, on), ...(req.worktree === true && { worktree: true }) },
     run
   )
   if ('error' in opened) return opened

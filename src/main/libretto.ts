@@ -9,7 +9,7 @@ import { readChecklist } from './flow/checklist'
 import { changeFolders, isQueued, QUEUED, queuedOn } from './flow/stage'
 import { readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
-import { listWorkspaces, openWorktree, readRecordsOrNone } from './workspaces'
+import { listWorkspaces, openWorktree, readRecordsOrNone, flowPrompt } from './workspaces'
 import { netProblem } from './net-problem'
 
 const MAX_NAME = 40
@@ -112,8 +112,32 @@ const bySeam = (a: string, b: string): number => {
   return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2])
 }
 
+const PROSE = 'prose'
+
+/** W1719, W1722: the lessons `libretto lessons` calls without a working check, as heading and reason; none without the CLI. */
+async function withoutCheck(repoPath: string, run: Runner): Promise<Set<string>> {
+  const r = await run('libretto', ['lessons'], { cwd: repoPath, timeoutMs: 2000 })
+  const out = r.code === 0 && r.stdout.startsWith('lessons: ') ? r.stdout.replace(/\r/g, '') : ''
+  // W1721: a name in «» is one the CLI cannot read, so its «has no «…» says nothing.
+  const named = out.matchAll(/^(?:BROKEN(.*) — Check: (?!.* has no «)(.*)|DEBT(.*) — resolved as prose)/gm) // i18n-ignore: what the CLI prints
+  return new Set([...named].map(([, broken, why, debt]) => `${(broken ?? debt)!.trim()}\n${why ?? PROSE}`))
+}
+
+// ponytail: a `## ` heading that is no lesson is an entry here and part of the lesson above for the CLI, so its own Check: marks neither; join them if a ledger ever has one.
+/** W1720: the reasons the CLI could give for this entry; its headings repeat, so the heading alone is not enough. */
+function reasons({ text }: Lesson): string[] {
+  const check = [...text.matchAll(/^Check:(.*)/gm)].at(-1)?.[1]!.trim()
+  if (check) {
+    const [file, name] = check.split(/\s+/)
+    return [`${file} does not exist`, `${file} has no ${name}`]
+  }
+  // The last one, with the lines it wraps onto.
+  const reading = [...text.matchAll(/^Resolved:.*(?:\n(?!Resolved:|Check:|#).*\S.*)*/gm)].at(-1)?.[0].replace(/\s+/g, ' ')
+  return reading && !/one-off|flow defect/i.test(reading) ? [PROSE] : []
+}
+
 /** W1080, W1081: the ledger grouped by the seam each heading names, newest first (the file is append-only). */
-export async function readLessons(repoPath: string): Promise<LessonsState> {
+export async function readLessons(repoPath: string, run: Runner = defaultRun): Promise<LessonsState> {
   if (!(await hasLessons(repoPath))) return { groups: [] }
   let text: string
   try {
@@ -122,8 +146,12 @@ export async function readLessons(repoPath: string): Promise<LessonsState> {
     return { error: t("I couldn't read this repo's lessons."), detail: (err as NodeJS.ErrnoException).code ?? String(err) }
   }
   const groups = new Map<string, Lesson[]>()
-  for (const entry of text.split(/^## /m).slice(1).reverse()) {
+  const entries = text.split(/^## /m).slice(1).reverse()
+  const named = entries.length > 0 ? await withoutCheck(repoPath, run) : new Set<string>()
+  for (const entry of entries) {
     const l = lesson(entry)
+    const head = entry.split('\n', 1)[0]!.trim()
+    if (reasons(l).some((why) => named.has(`${head}\n${why}`))) l.noCheck = true
     groups.set(l.seam, [...(groups.get(l.seam) ?? []), l])
   }
   return { groups: [...groups.keys()].sort(bySeam).map((seam) => ({ seam, lessons: groups.get(seam) ?? [] })) }
@@ -234,7 +262,7 @@ export async function startQueued(repoId: string, name: string, run: Runner = de
     const commit = await run('git', ['-C', path, 'commit', '-q', '-m', `docs(queue): start ${name}`, '--', rel(name)])
     return commit.code === 0 ? undefined : gitRefused(t('git could not mark the idea as started.'), commit)
   }
-  return openWorktree({ repoId, branch: `feat/${name}`, agent: 'claude', prompt: `/libretto:write-spec ${name}` }, run, prepare)
+  return openWorktree({ repoId, branch: `feat/${name}`, agent: 'claude', auto: true, prompt: flowPrompt(name) }, run, prepare)
 }
 
 const unsafe = (name: unknown): boolean => typeof name !== 'string' || !SAFE_NAME.test(name) || name.includes('..')

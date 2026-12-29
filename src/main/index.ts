@@ -534,7 +534,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:libretto:init', (_e, id: unknown) => initLibretto(String(id), run))
   ipcMain.handle('atril:libretto:lessons', async (_e, id: unknown) => {
     const path = await repoPath(id)
-    return path === undefined ? noRepo(id) : readLessons(path)
+    return path === undefined ? noRepo(id) : readLessons(path, run)
   })
   ipcMain.handle('atril:libretto:retro', (_e, id: unknown) => startRetro(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
@@ -632,7 +632,7 @@ app.whenReady().then(async () => {
         ...(model && MODELS.includes(model) && { model }),
         ...(effort && { effort }),
         ...(task !== undefined && { task: task as string }),
-        ...(auto === true && { auto: true }),
+        ...(typeof auto === 'boolean' && { auto }),
         ...(worktree === true && { worktree: true })
       },
       run
