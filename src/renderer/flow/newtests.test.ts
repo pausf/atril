@@ -117,6 +117,15 @@ describe('new tests', () => {
     expect(within(screen.getByRole('region', { name: 'Pruebas nuevas' })).getAllByRole('listitem')).toHaveLength(4)
   })
 
+  it('with no list on screen the problem says the latest failure', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = await boot(stage('build'), { error: 'No he podido leer', detail: 'one' })
+    await screen.findByText('one')
+    ;(api.flowApi.tests as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'No he podido leer', detail: 'two' })
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('two')
+  })
+
   it('there is no section without files, outside the flow or before construir', async () => {
     await boot(stage('build'), { files: [] })
     await screen.findByRole('list', { name: /casillas/i })

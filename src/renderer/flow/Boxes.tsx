@@ -16,7 +16,7 @@ export function useBoxDiff(workspaceId: string, index: number, file: string | un
   const [shown, setShown] = useState<{ file: string; text: string | null; failed?: string } | null>(null)
   const [again, setAgain] = useState(0)
   // An answer is kept while it is for the same box and file, even if a newer tick has asked again: the poll must never starve a slow diff.
-  const asked = useRef('')
+  const asked = useRef<string | null>(null)
   useEffect(() => {
     if (!file) return
     const key = `${workspaceId}\0${index}\0${file}`
@@ -79,7 +79,7 @@ function BoxCode({ workspaceId, box, version, onBig }: { workspaceId: string; bo
       {failed !== undefined && <Problem what={t('I could not read this diff.')} cant={t("You can't see here what this box changed.")} fix={t('Try again')} onFix={retry} detail={failed} />}
       {failed === undefined && (
         <div className="fx-mini">
-          <pre className="hl diffview fx-diff" tabIndex={0} aria-label={t('Diff of {file}', { file: file ?? '' })}>
+          <pre className="hl diffview fx-diff" tabIndex={0} aria-label={t('Diff of {file}', { file: file! })}>
             {diff === null ? t('Loading…') : diff === '' ? t('This file has no changes any more.') : diffLines(diff)}
           </pre>
         </div>

@@ -239,6 +239,20 @@ describe('box plan cache', () => {
     forgetPlans(r.path)
   }, 60_000)
 
+  it('two boxes closed by one commit list their range once', async () => {
+    const r = repo()
+    r.plan([[false, 'one'], [false, 'two']])
+    r.commit('plan')
+    r.put('src/both.txt', 'dos\n')
+    r.plan([[true, 'one'], [true, 'two']])
+    r.commit('both')
+    const s = spy()
+    const { boxes } = await boxRanges(r.path, r.base, CHANGE, s.run)
+    expect(boxes.map((b) => b.files?.map((f) => f.path))).toEqual([['src/both.txt'], ['src/both.txt']])
+    expect(s.calls.filter((c) => twoRevs(c) && c.includes('--numstat'))).toHaveLength(1)
+    forgetPlans(r.path)
+  }, 60_000)
+
   it('a new commit or checklist edit plans again', async () => {
     const { r } = built()
     const s = spy()

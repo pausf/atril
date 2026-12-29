@@ -1,6 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run, type Runner } from '../run'
 import { cleanTmp, git, tmp } from '../test-helpers'
 import { boxRanges, forgetPlans } from './boxes'
@@ -159,6 +159,10 @@ describe('quiet panel', () => {
     // Arming is all these need of git.
     const arms: Runner = async (_cmd, args) => ({ code: 0, stdout: `${args[1]}/.git\n`, stderr: '' })
     const ask = (w: { path: string }) => quietly(w.path, 'k', arms, async () => 0)
+    // The class of a recursive watcher differs between macOS and Linux: taken from one.
+    const probe = watch(tmp(), { recursive: true })
+    probe.close()
+    const closed = vi.spyOn(Object.getPrototypeOf(probe) as FSWatcher, 'close')
     for (const w of ws.slice(0, 40)) await ask(w)
     expect(openWatchers().sort()).toEqual(ws.slice(0, 40).map((w) => w.path).sort())
     // While all forty were asked in the last 30 s, one more gets none.
@@ -170,6 +174,9 @@ describe('quiet panel', () => {
     now += 1
     await ask(ws[40]!)
     expect(openWatchers().sort()).toEqual([ws[0], ...ws.slice(2)].map((w) => w!.path).sort())
+    // The one that lost its place stopped watching.
+    expect(closed).toHaveBeenCalledTimes(1)
+    closed.mockRestore()
 
     // Closing drops the watcher and its saved answer: the next read computes again.
     const w = ws[3]!

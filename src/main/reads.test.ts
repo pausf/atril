@@ -87,8 +87,10 @@ it('a read that runs out of time is no answer', async () => {
   const d = double((args) => (args[0] === 'slow' ? LATE : said('no', 1)))
   const read = reading(d.runner)
   await expect(read('git', ['slow'])).rejects.toBeInstanceOf(TooSlow)
+  await expect(read('git', ['slow', '--all'])).rejects.toThrow(new TooSlow('git slow --all'))
   expect(await read('git', ['fails'], { cwd: '/x' })).toEqual(said('no', 1))
   expect(d.git().map((c) => c.opts)).toEqual([
+    { timeoutMs: LIMIT, killSignal: 'SIGTERM' },
     { timeoutMs: LIMIT, killSignal: 'SIGTERM' },
     { timeoutMs: LIMIT, killSignal: 'SIGTERM', cwd: '/x' }
   ])
@@ -107,7 +109,7 @@ it('every read asked over and over has a time limit', async () => {
 
   const boxes = double()
   await panelBoxes(rec, undefined, boxes.runner)
-  await panelBoxDiff(rec, undefined, 0, 'a.ts', boxes.runner)
+  expect(await panelBoxDiff(rec, undefined, 0, 'a.ts', boxes.runner)).toBe('')
   allLimited(boxes)
 
   const radar = double()
@@ -118,8 +120,9 @@ it('every read asked over and over has a time limit', async () => {
   await createRedGreen().tests(rec.id, tests.runner)
   allLimited(tests)
 
-  const report = double()
-  await qaReport(rec.id, report.runner)
+  const report = double(() => said('abc1234\n'))
+  expect((await qaReport(rec.id, report.runner))!.head).toBe('abc1234')
+  expect(report.git().map((c) => c.args)).toEqual([['-C', rec.path, 'rev-parse', '--short', 'HEAD']])
   allLimited(report)
   await expect(qaReport(rec.id, double(() => LATE).runner)).rejects.toBeInstanceOf(TooSlow)
 
@@ -135,6 +138,13 @@ it('a watch whose git hangs is not kept', async () => {
   expect(await ask()).toBe('computed')
   expect(await ask()).toBe('computed')
   expect(d.git()).toHaveLength(2)
+
+  // Nor is one that git refuses: nothing is saved without it.
+  const path = tmp()
+  const refused = double(() => said('', 128))
+  let computed = 0
+  for (let i = 0; i < 2; i++) await quietly(path, 'k', refused.runner, async () => ++computed)
+  expect([refused.git().length, computed]).toEqual([2, 2])
 })
 
 const changed = (args: string[]): RunResult => said(args.includes('--numstat') ? '1\t0\ta.ts\0' : args.includes('--name-status') ? 'M\0a.ts\0' : '', args.includes('rev-parse') || args.includes('grep') ? 1 : 0)
@@ -157,6 +167,12 @@ it('a work whose radar read takes too long keeps what was known', async () => {
   expect(told).not.toHaveBeenCalled()
   const never = served((ipc) => serveRadar(ipc, double((args) => (at(args).endsWith('0001') ? LATE : changed(args))).runner, told))
   expect(await never('atril:radar:get')).toEqual({ aaaa0001: [], aaaa0002: [] })
+  // Only running out of time is put up with.
+  const broken = double((args) => {
+    if (args.includes('--numstat')) throw new Error('boom')
+    return changed(args)
+  })
+  await expect(radar(broken.runner)).rejects.toThrow('boom')
 })
 
 it('the radar reads four works at a time and one round at a time', async () => {
@@ -185,7 +201,7 @@ it('the radar reads four works at a time and one round at a time', async () => {
 })
 
 /** `n` works with a folder and a git dir the watcher can watch; asks the radar until a round costs what `costs` says. */
-async function quietRounds(n: number, costs: (paths: string[]) => string[]): Promise<void> {
+async function quietRounds(n: number, costs: (paths: string[]) => string[]) {
   const paths = Array.from({ length: n }, () => tmp())
   for (const p of paths) mkdirSync(join(p, '.git'))
   save(...paths.map((p, i) => work(`bbbb00${String(i).padStart(2, '0')}`, p)))
@@ -199,11 +215,19 @@ async function quietRounds(n: number, costs: (paths: string[]) => string[]): Pro
     await radar(d.runner)
     return [...new Set(d.git().slice(before).map((c) => at(c.args)))].sort()
   }, (seen) => JSON.stringify(seen) === JSON.stringify(wanted))
+  return { d, paths }
 }
 
 it('thirteen quiet works cost nothing on the second round', async () => {
   await quietRounds(13, () => [])
   expect(openWatchers()).toHaveLength(13)
+})
+
+it('a quiet work whose base moved is computed again', async () => {
+  const { d, paths } = await quietRounds(1, () => [])
+  save(work('bbbb0000', paths[0], { baseCommit: 'moved' }))
+  await radar(d.runner)
+  expect(d.git().filter((c) => c.args.includes('moved'))).not.toHaveLength(0)
 })
 
 it('past forty works only those without a watcher are computed again', async () => {
@@ -241,6 +265,16 @@ it('what was known of a project or work that went is dropped from the worktrees'
   // A work closed while its project cannot be read is not told either.
   save(works[1]!)
   expect(await ask('atril:ws:trees')).toEqual({})
+  // Nor is what a project had before it was taken off the list.
+  slow = false
+  save(...works)
+  await ask('atril:ws:trees')
+  const listed = all.map((r) => ({ id: r.id, path: r.repo }))
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: listed.slice(0, 1) }))
+  await ask('atril:ws:trees')
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: listed }))
+  slow = true
+  expect(Object.keys((await ask('atril:ws:trees')) as object)).toEqual(['aaaa0000'])
 })
 
 /** A repo with one work and one worktree of it that has a change of its own; git is `answer`. */
@@ -277,6 +311,12 @@ it('a project whose git takes too long keeps its worktrees', async () => {
   allLimited(d)
   slow = 'list'
   expect(await served((ipc) => serveTrees(ipc, d.runner, () => undefined))('atril:ws:trees')).toEqual({})
+  // A change that cannot be read for another reason costs its name, not the worktree.
+  const broken = double((args) => {
+    if (args.includes('diff')) throw new Error('boom')
+    return answer(args)
+  })
+  expect(await served((ipc) => serveTrees(ipc, broken.runner, () => undefined))('atril:ws:trees')).toMatchObject({ aaaa0000: [{ name: 'mine' }] })
 })
 
 it('the worktrees of four projects are read at a time and one round at a time', async () => {
@@ -326,6 +366,8 @@ it('a merged work whose git hangs is left as it was and the rest are swept', asy
   const close = vi.fn(async () => ({ ok: true as const }))
   await sweepMerged(close, undefined, d.runner)
   expect(close.mock.calls).toEqual([['aaaa0002']])
+  // Their repo's default branch is fetched once for both.
+  expect(d.git().filter((c) => c.args.includes('fetch'))).toHaveLength(1)
   expect((await readRecords())[0]).not.toHaveProperty('kept')
   const reads = d.git().filter((c) => at(c.args) === hung)
   expect(new Set(reads.map((c) => c.opts?.timeoutMs))).toEqual(new Set([LIMIT]))
@@ -410,4 +452,23 @@ it('a default branch that takes too long to read ends the sweep for that work', 
   expect(record).not.toHaveProperty('kept')
   const limits = d.git().map((c) => c.opts?.timeoutMs)
   expect(limits).toEqual([LIMIT, 15_000, LIMIT])
+})
+
+it('a fetch out of time leaves the default branch as last fetched', async () => {
+  const { close } = await sweep((args) => (args.includes('fetch') ? LATE : said(args.includes('rev-parse') ? 'abc\n' : '')))
+  expect(close.mock.calls).toEqual([['aaaa0001']])
+})
+
+it('a repo with no default branch keeps the work and says so', async () => {
+  const { close, record } = await sweep((args) => said('', args.includes('rev-parse') ? 1 : 0))
+  expect(close).not.toHaveBeenCalled()
+  expect(record).toMatchObject({ kept: { why: 'ahead' } })
+})
+
+it('a sweep that fails for another reason than time says so', async () => {
+  const failing = sweep((args) => {
+    if (args.includes('status')) throw new Error('boom')
+    return said(args.includes('rev-parse') ? 'abc\n' : '')
+  })
+  await expect(failing).rejects.toThrow('boom')
 })
