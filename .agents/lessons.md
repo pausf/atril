@@ -3857,6 +3857,7 @@ Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
 Class: should-fix · rare · sticks
 A glob from a document went as it came to `path.matchesGlob`: `a{1..3000000}` held main for 27 s, and one over 65,536 characters threw and took the radar with it. What a document says is bounded before it is a pattern.
 Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · sometimes · sticks
 
