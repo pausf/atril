@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { LibrettoState, RepoView, UiState } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme } from '../mockApi'
+
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+const rail = (): HTMLElement => document.querySelector<HTMLElement>('.rail')!
+const section = (name: string): HTMLElement => within(rail()).getByRole('button', { name })
+const names = (): (string | null)[] => [...rail().querySelectorAll('.ri')].map((b) => b.getAttribute('title'))
+const half = (group: string, name: string): HTMLElement => within(screen.getByRole('group', { name: group })).getByRole('button', { name })
+const lessons = (): HTMLElement | null => document.querySelector('.lbles')
+const open = async (look?: UiState['look']) => {
+  const user = userEvent.setup()
+  const repo = { id: 'shop-web', path: '/r', override: null, health: 'ok' } as unknown as RepoView
+  mockApi({ repos: [repo] }, { tutorialSeen: true, theme: 'light', folded: {}, ...(look && { look }) })
+  vi.mocked(window.atril.libretto.state).mockResolvedValue({ queued: [{ name: 'gift-cards', date: '2026-12-01', ask: 'gift cards', started: false }], inFlight: [], untracked: false } as unknown as LibrettoState)
+  vi.mocked(window.atril.libretto.lessons).mockResolvedValue({ groups: [{ seam: '6→7', lessons: [{ date: '2026-12-01', change: 'cart', text: 'look at the clock', noCheck: true, resolved: false }] }] } as never)
+  render(<App />)
+  await waitFor(() => expect(rail()).toBeTruthy())
+  return user
+}
+
+it('the ideas are in tasks and the lessons in skills', async () => {
+  const user = await open('dock')
+  expect(names()).not.toContain('Libretto')
+  await user.click(section('Tareas'))
+  expect([half('Tareas', 'Tus tareas').getAttribute('aria-pressed'), document.querySelector('.libretto')]).toEqual(['true', null])
+  await user.click(half('Tareas', 'Ideas en cola'))
+  expect(await screen.findByText('gift-cards')).toBeTruthy()
+  expect([half('Tareas', 'Ideas en cola').getAttribute('aria-pressed'), section('Tareas').getAttribute('aria-current'), screen.getByRole('heading', { level: 1 }).textContent, lessons(), document.querySelector('[class*=speccheck], .lbspec')]).toEqual(['true', 'page', 'Ideas en cola', null, null])
+  await user.click(section('Skills'))
+  await user.click(half('Skills', 'Lecciones'))
+  await waitFor(() => expect(lessons()?.textContent).toContain('look at the clock'))
+  expect([screen.getByRole('heading', { level: 1 }).textContent, screen.queryByLabelText('Nueva idea'), screen.queryByText('gift-cards')]).toEqual(['Lecciones', null, null])
+  // It is still where it was left on coming back.
+  await user.click(section('Trabajo'))
+  await user.click(section('Skills'))
+  expect(half('Skills', 'Lecciones').getAttribute('aria-pressed')).toBe('true')
+  await user.click(half('Skills', 'Skills'))
+  expect(document.querySelector('.libretto')).toBeNull()
+})
+
+it('the usual look keeps its section whole', async () => {
+  const user = await open()
+  await user.click(section('Libretto'))
+  await waitFor(() => expect(lessons()?.textContent).toContain('look at the clock'))
+  expect([screen.getByRole('heading', { level: 1 }).textContent, !!screen.getByLabelText('Nueva idea'), document.querySelector('.halves')]).toEqual(['Libretto', true, null])
+  await user.click(section('Tareas'))
+  await user.click(section('Skills'))
+  expect(document.querySelector('.halves')).toBeNull()
+})

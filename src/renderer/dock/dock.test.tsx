@@ -43,7 +43,7 @@ it('the dock is chosen in settings', async () => {
 
 it('the sections are below with their names', async () => {
   const { user } = await open()
-  expect([...rail().querySelectorAll('.rname')].map((n) => n.textContent)).toEqual(['Trabajo', 'Tareas', 'Tablero', 'MR', 'Libretto', 'QA', 'Automatizaciones', 'Pods', 'Bots', 'Skills', 'Ajustes'])
+  expect([...rail().querySelectorAll('.rname')].map((n) => n.textContent)).toEqual(['Trabajo', 'Tareas', 'Tablero', 'MR', 'QA', 'Automatizaciones', 'Pods', 'Bots', 'Skills', 'Ajustes'])
   expect(rail().querySelector('.rbadge')!.textContent).toBe('1')
   expect(within(rail()).getByRole('button', { name: 'Trabajo: 1 te espera' })).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Avisos' }))

@@ -21,7 +21,7 @@ export type OwnChoice = keyof typeof OWN
 
 /** What can be taken out of sight. Work and Settings are always there. */
 export const HIDES = [
-  ...(['batuta', 'tasks', 'board', 'mr', 'libretto', 'qa', 'automations', 'pods', 'bots', 'skills'] as const).map((s) => `sec-${s}` as const),
+  ...(['batuta', 'tasks', 'board', 'mr', 'qa', 'automations', 'pods', 'bots', 'skills'] as const).map((s) => `sec-${s}` as const),
   'top-waits',
   'top-usage',
   'card-project',

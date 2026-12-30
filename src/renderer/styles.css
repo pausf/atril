@@ -15966,6 +15966,18 @@ p.ch-ev :is(span, code) {
   top: 10px;
   right: 16px;
 }
+/* W1900 */
+.halves {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.halves > .seg {
+  align-self: center;
+  margin: 12px 0 0;
+}
 /* W1880: the sidebar, over the window. */
 .docked .body > .col.left {
   position: absolute;

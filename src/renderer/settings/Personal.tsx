@@ -28,7 +28,7 @@ function partsOf(t: T): { id: string; name: string; groups: Group[] }[] {
       id: 'dock',
       name: t('The dock'),
       groups: [
-        { title: t('Sections'), hint: t('The ones you take out are still in the search (⌘K).'), hides: { 'sec-batuta': t('Batuta'), 'sec-tasks': t('Tasks'), 'sec-board': t('Board'), 'sec-mr': t('MR'), 'sec-libretto': t('Libretto'), 'sec-qa': t('QA'), 'sec-automations': t('Automations'), 'sec-pods': t('Pods'), 'sec-bots': t('Bots'), 'sec-skills': t('Skills') } },
+        { title: t('Sections'), hint: t('The ones you take out are still in the search (⌘K).'), hides: { 'sec-batuta': t('Batuta'), 'sec-tasks': t('Tasks'), 'sec-board': t('Board'), 'sec-mr': t('MR'), 'sec-qa': t('QA'), 'sec-automations': t('Automations'), 'sec-pods': t('Pods'), 'sec-bots': t('Bots'), 'sec-skills': t('Skills') } },
         pick(t('When Atril opens'), 'opens', { work: t('Work'), batuta: t('Batuta'), tasks: t('Tasks'), board: t('Board'), notices: t('Notices') }),
         { title: t('Above, in sight'), hides: { 'top-waits': t('Who waits for you'), 'top-usage': t('What you have used') } }
       ]

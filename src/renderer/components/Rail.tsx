@@ -5,16 +5,18 @@ export const SCREENS = ['work', 'batuta', 'tasks', 'board', 'mr', 'libretto', 'q
 export type Screen = (typeof SCREENS)[number]
 
 /** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you; `down`: pods down as last seen (P14). Each shown when not zero. `batuta`: it is chosen (W1802). `dock`: below and with names, notices being in the title bar (W1878). */
-export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta, dock }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta: boolean; dock?: { waiting: number; tasks: number } }) {
+export function Rail({ screen: at, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta, dock }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta: boolean; dock?: { waiting: number; tasks: number } }) {
   const t = useT()
   const { own } = useUi()
+  // W1900: with the dock its ideas are in Tasks and its lessons in Skills.
+  const screen = dock && at === 'libretto' ? 'tasks' : at
   const ITEMS: { id: Screen; icon: IconName; label: string }[] = [
     { id: 'work', icon: 'work', label: t('Work') },
     ...(batuta ? [{ id: 'batuta' as const, icon: 'baton' as const, label: t('Batuta') }] : []),
     { id: 'tasks', icon: 'tasks', label: t('Tasks') },
     { id: 'board', icon: 'board', label: t('Board') },
     { id: 'mr', icon: 'mr', label: t('MR') },
-    { id: 'libretto', icon: 'libretto', label: t('Libretto') },
+    ...(dock ? [] : [{ id: 'libretto' as const, icon: 'libretto' as const, label: t('Libretto') }]),
     { id: 'qa', icon: 'qa', label: t('QA') },
     ...(dock ? [] : [{ id: 'notices' as const, icon: 'notices' as const, label: t('Notices') }]),
     { id: 'automations', icon: 'automations', label: t('Automations') },

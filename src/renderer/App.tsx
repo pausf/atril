@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { AwaySummary, Bots as BotsData, DoctorReport, JiraIssue, MenuAction, NextItem, PodsAsked, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
@@ -65,6 +65,7 @@ import { askClose } from './components/WorkspaceList'
 import { isStopped, stateOf, useAgentStates } from './agents'
 import { Icon } from './components/Icon'
 import { BotCorner } from './dock/BotCorner'
+import { Halves } from './dock/Halves'
 import { Status } from './dock/Status'
 import { Works } from './dock/Works'
 
@@ -140,6 +141,7 @@ function Shell() {
   const [selected, setSelected] = useState<string | null>(null)
   const selectedWs = workspaces.find((w) => w.id === selected)
   const [asked, setScreen] = useState<Screen | null>(null)
+  const [learnt, setLearnt] = useState<'skills' | 'lessons'>('skills')
   // W1802: until something is opened, the design chosen says where. A list that cannot be read is told in Work's sidebar (W1574).
   const batuta = ui?.view === 'batuta' && wsProblem === null
   const screen = asked === null ? (ui?.own?.opens && (ui.own.opens !== 'batuta' || batuta) ? ui.own.opens : batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
@@ -772,6 +774,15 @@ function Shell() {
           : undefined
     })
 
+  /** W1900: with the dock, Tasks has the ideas beside. */
+  const halves = (at: 'tasks' | 'libretto', half: ReactNode): ReactNode =>
+    dock ? (
+      <Halves name={t('Tasks')} halves={{ tasks: t('Your tasks'), libretto: t('Queued ideas') }} at={at} onPick={setScreen}>
+        {half}
+      </Halves>
+    ) : (
+      half
+    )
   const rail = <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} batuta={batuta} dock={dock ? { waiting: inWork.filter((w) => stateOf(states, w) === 'needs-you').length, tasks: next.filter((n) => n.kind === 'task').length } : undefined} />
   const barEnd = (
     <>
@@ -935,7 +946,7 @@ function Shell() {
               <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} mrs={mrs.result?.mine} onMr={openMr} />
             </QaOnBatuta.Provider>
           )}
-          {screen === 'tasks' && (
+          {screen === 'tasks' && halves('tasks',
             <Inbox
               inbox={inbox}
               repos={repos ?? []}
@@ -949,6 +960,7 @@ function Shell() {
               onOpenProject={(then) => setOpeningProject({ then })}
             />
           )}
+          {screen === 'libretto' && halves('libretto', <Libretto part={dock ? 'ideas' : undefined} onOpenProject={() => setOpeningProject({})} />)}
           {screen === 'board' && (
             <Board
               works={inOrder(repos ?? [], workspaces)}
@@ -969,7 +981,6 @@ function Shell() {
             />
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
-          {screen === 'libretto' && <Libretto onOpenProject={() => setOpeningProject({})} />}
           {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} onNewTask={() => newWork()} known={listed && wsProblem === null} dock={dock} />}
           {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
           {screen === 'automations' && (
@@ -994,7 +1005,14 @@ function Shell() {
               onTask={seedTask}
             />
           )}
-          {screen === 'skills' && <Skills />}
+          {screen === 'skills' &&
+            (dock ? (
+              <Halves name={t('Skills')} halves={{ skills: t('Skills'), lessons: t('Lessons') }} at={learnt} onPick={setLearnt}>
+                {learnt === 'skills' ? <Skills /> : <Libretto part="lessons" onOpenProject={() => setOpeningProject({})} />}
+              </Halves>
+            ) : (
+              <Skills />
+            ))}
           {screen === 'settings' && (
             <Settings reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
           )}

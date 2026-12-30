@@ -17,7 +17,7 @@ type LbError = { error: string; cant: string; detail?: string; fix?: WorkFix; re
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const day = (iso: string): string => `${iso.slice(8)}/${iso.slice(5, 7)}`
 
-export function Libretto({ onOpenProject }: { /** W1823: what the sidebar's «Open project» does. */ onOpenProject: () => void }) {
+export function Libretto({ part, onOpenProject }: { /** W1900: only its ideas, or only what was learnt; without it, all. */ part?: 'ideas' | 'lessons';  /** W1823: what the sidebar's «Open project» does. */ onOpenProject: () => void }) {
   const t = useT()
   const { ui, setLibrettoRepo } = useUi()
   const { openWorkspace } = useContext(NavigationContext)
@@ -192,7 +192,7 @@ export function Libretto({ onOpenProject }: { /** W1823: what the sidebar's «Op
 
   return (
     <section className="tasks-screen libretto" data-tour="libretto">
-      <ScreenHeader title={t('Libretto')} lead={t('The idea queue and what is in flight in each repo, read from its .agents folder.')}>
+      <ScreenHeader title={part === 'ideas' ? t('Queued ideas') : part === 'lessons' ? t('Lessons') : t('Libretto')} lead={part === 'lessons' ? t('What each repo has learnt from what went wrong, and whether its papers still tell the truth.') : t('The idea queue and what is in flight in each repo, read from its .agents folder.')}>
         <button className="refresh" onClick={() => void read()} disabled={repoId === null}>
           {t('Refresh')}
         </button>
@@ -243,7 +243,8 @@ export function Libretto({ onOpenProject }: { /** W1823: what the sidebar's «Op
               </button>
             </p>
           )}
-          <SpecCheck key={repoId} repoId={repoId as string} />
+          {part !== 'ideas' && <SpecCheck key={repoId} repoId={repoId as string} />}
+          {part !== 'lessons' && (<>
           <div className="lbcomp">
             <textarea
               aria-label={t('New idea')}
@@ -376,9 +377,10 @@ export function Libretto({ onOpenProject }: { /** W1823: what the sidebar's «Op
               </li>
             ))}
           </ul>
+          </>)}
         </>
       )}
-      {repoId !== null && (lessons !== null || lessonsError !== null) && !(lessons?.length === 0 && ((state !== null && 'none' in state) || loadError?.fix === 'settings' || (state === null && loadError === null))) && (
+      {part !== 'ideas' && repoId !== null && (lessons !== null || lessonsError !== null) && !(lessons?.length === 0 && ((state !== null && 'none' in state) || loadError?.fix === 'settings' || (state === null && loadError === null))) && (
         <section className="lbles" aria-labelledby="lbles-h">
           <div className="lbles-head">
             <h2 className="lbh" id="lbles-h">
