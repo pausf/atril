@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OWN, patchBuild, patchCleanup, patchReviewWork, patchThirdParty, patchTracker } from './libretto-own.mjs'
+import { otherApp, OWN, patchBuild, patchCleanup, patchForge, patchReviewWork, patchThirdParty, patchTracker, refuseApp } from './libretto-own.mjs'
 
 describe('libretto own patches', () => {
   it('the tracker patch swaps the upstream prefix for WEB', () => {
@@ -51,9 +51,28 @@ describe('libretto own patches', () => {
     expect(() => patchBuild('## Isolate\n\n## Commit\n')).toThrow('build-and-check/SKILL.md: expected one place')
     expect(() => patchBuild(build + build)).toThrow('found 2')
 
+    const forge = [
+      'so they do not pile up — in Tidy\'s sidebar or on disk. A worktree is safe when', '',
+      'It asks Tidy about each path — never bare `tidy` on Linux, and never Tidy\'s capped list —', 'and removes through `tidy worktree rm` when Tidy knows it, through `git worktree remove`', 'otherwise, then prunes once. It prints `removed <path>`, `left <path>` and',
+      '`branch-gone <branch>` — an older Tidy host may follow its own branch policy — and the report', 'carries those lines.', '',
+      'is never a candidate — `tidy worktree rm` stops the session inside the workspace it removes.', ''
+    ].join('\n')
+    expect(patchForge(forge)).toBe(
+      ['so they do not pile up on disk. A worktree is safe when', '', 'It removes through `git worktree remove`, then prunes once. It prints `removed <path>` and `left <path>`, and the report', 'carries those lines.', '', 'is never a candidate.', ''].join('\n')
+    )
+    expect(() => patchForge('nothing\n')).toThrow('forge.md: expected one place')
+
     const third = '## Current\nx\n\n## Not vendored\n\n| a | b |\n\n## Naming\ny\n'
     expect(patchThirdParty(third)).toBe('## Current\nx\n\n## Naming\ny\n')
     expect(() => patchThirdParty('## Naming\n')).toThrow('THIRD-PARTY.md: expected one place')
-    expect([OWN['skills/record-work/worktree-cleanup'], OWN['skills/build-and-check/SKILL.md'], OWN['THIRD-PARTY.md']]).toEqual([patchCleanup, patchBuild, patchThirdParty])
+    expect([OWN['skills/record-work/worktree-cleanup'], OWN['skills/build-and-check/SKILL.md'], OWN['THIRD-PARTY.md'], OWN['skills/record-work/forge.md']]).toEqual([patchCleanup, patchBuild, patchThirdParty, patchForge])
+  })
+
+  it('a bundle that still names the other app is refused', () => {
+    expect(otherApp('set -u\ntidy_cmd() {\n}\n')).toBe('tidy')
+    expect(() => otherApp('set -u\n')).toThrow('worktree-cleanup: no other app')
+    expect(() => refuseApp('tidy', [['a.md', 'an untidy desk'], ['b.md', 'git']])).not.toThrow()
+    // Every one, whatever its case.
+    expect(() => refuseApp('tidy', [['a.md', 'ask Tidy'], ['b.md', 'git'], ['c/d.md', '`tidy rm`']])).toThrow('the other app is still named in a.md, c/d.md')
   })
 })
