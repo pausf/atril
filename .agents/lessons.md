@@ -3790,3 +3790,21 @@ Class: nit · always · sticks
 
 The user map kept the old width after the breakpoint moved. Corrected.
 Check: none — a number in prose
+
+## 2026-12-30 · forge-tabs · 6→7
+Class: should-fix · sometimes · sticks
+
+A button that goes away when pressed took the keyboard focus with it: the person was back at the top of the window. Whoever removes the pressed control says where the focus goes.
+Check: src/renderer/mr/mr-forges.test.tsx «the person says which one it opens on»
+
+## 2026-12-30 · forge-tabs · 6→7
+Class: nit · always · sticks
+
+A button read «GitHub Connect» and was named «Connect GitHub»: a name given apart must hold the words on screen in their order, or voice control does not find it. Without the label it does.
+Check: src/renderer/mr/mr-forges.test.tsx «the forge that is missing is connected from here»
+
+## 2026-12-30 · forge-tabs · 6→7
+Class: nit · rare · self-heals
+
+With one forge failed, the empty sections of the healthy one said nothing at all.
+Check: src/renderer/mr/mr-forges.test.tsx «each forge can be seen alone»
