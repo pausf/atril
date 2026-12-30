@@ -8,7 +8,7 @@ const STEP = 40
 const within = (w: number): number => Math.min(MOST, Math.max(LEAST, Math.round(w)))
 
 /** W1849: a project's column, and at its right side what makes it wider or narrower. */
-export function Column({ id, calm, children }: { id: string; calm: boolean; children: ReactNode }) {
+export function Column({ id, calm, can, children }: { id: string; calm: boolean; /** W1856: what is held can be left here. */ can: boolean; children: ReactNode }) {
   const t = useT()
   const { ui, setBatutaWidth } = useUi()
   const col = useRef<HTMLElement>(null)
@@ -46,7 +46,7 @@ export function Column({ id, calm, children }: { id: string; calm: boolean; chil
   const style: CSSProperties | undefined = wide === undefined ? undefined : { flex: `0 0 ${wide}px`, minWidth: 0 }
   return (
     <>
-      <section ref={col} className={calm ? 'bt-col calm' : 'bt-col'} aria-label={id} data-col={id} style={style}>
+      <section ref={col} className={['bt-col', calm && 'calm', can && 'can'].filter(Boolean).join(' ')} aria-label={id} data-col={id} style={style}>
         {children}
       </section>
       <div

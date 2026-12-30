@@ -117,6 +117,15 @@ describe('repos', () => {
     expect(after.reason).toBe('elegido por ti')
   })
 
+  it('each repo says where its origin is, to be compared with an MR', async () => {
+    const root = makeRepo(NOISE, [])
+    await registerRepo(root, run, { id: 'shop' })
+    const origin = async () => ((await listRepos(run)) as RepoView[])[0]!.origin
+    expect(await origin()).toBeUndefined()
+    execFileSync('git', ['-C', root, 'remote', 'add', 'origin', 'https://GitHub.com/Acme/Shop-Web.git'])
+    expect(await origin()).toBe('github.com/acme/shop-web')
+  })
+
   it('each repo says whether its folder is there and is git', async () => {
     const ok = makeRepo(NOISE, [])
     const gone = makeRepo(NOISE, [])

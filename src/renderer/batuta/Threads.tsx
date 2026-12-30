@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { placeOf, type Talk } from './talks'
+import { placeOf, type Talk, type Hold } from './talks'
 
 /** A message that left: which projects got it; `n` tells one from the next. */
 export interface Sent {
@@ -117,10 +117,11 @@ interface Side {
 }
 
 /** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
-export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent | null; talks: Talk[] }) {
+export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chosen: string[]; sent: Sent | null; talks: Talk[]; /** W1854: what the one looked at has told, or was told. */ before: Talk[]; onHold: Hold; onOpen: (work: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
-  const [lines, setLines] = useState<{ key: string; d: string; text: string; edge: boolean }[]>([])
+  const [lines, setLines] = useState<{ key: string; d: string; text: string; edge: boolean; held: boolean; to: string }[]>([])
+  const [old, setOld] = useState<string[]>([])
   const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const read = useCallback(() => {
     const next = measure(svg.current!.parentElement!)
@@ -128,12 +129,14 @@ export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent 
     const told = talks.flatMap((talk) => {
       const d = between(svg.current!.parentElement!, talk)
       // Along the last gap there is only room at its left.
-      return d ? [{ key: talk.key, d, text: talk.text, edge: talk.from.work === talk.to.work }] : []
+      return d ? [{ key: talk.key, d, text: talk.text, edge: talk.from.work === talk.to.work, held: talk.held, to: talk.to.work }] : []
     })
     setLines((was) => (JSON.stringify(was) === JSON.stringify(told) ? was : told))
+    const were = before.flatMap((talk) => between(svg.current!.parentElement!, talk) ?? [])
+    setOld((was) => (JSON.stringify(was) === JSON.stringify(were) ? was : were))
     // One whose column has left the screen would never end, and run when it came back.
     setDots((was) => (was.every((d) => next.some((t) => t.to === d.to)) ? was : was.filter((d) => next.some((t) => t.to === d.to))))
-  }, [talks])
+  }, [talks, before])
   // Every render may have moved something, or brought what is to be watched; unchanged threads render nothing more.
   const settle = useCallback(() => {
     fit(svg.current!.parentElement!)
@@ -174,8 +177,11 @@ export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent 
             ))}
           </g>
         ))}
+        {old.map((d) => (
+          <path key={d} className="bt-was" d={d} />
+        ))}
         {lines.map((l) => (
-          <g key={l.key} className="bt-talk">
+          <g key={l.key} className={l.held ? 'bt-talk held' : 'bt-talk'}>
             {/* A dashed line cannot be drawn little by little: what is, is what lets it be seen. */}
             <mask id={`bt-${l.key}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
               <path className="bt-draw" d={l.d} pathLength={1} />
@@ -193,9 +199,9 @@ export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent 
       {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. */}
       <div className="bt-flights" aria-hidden="true">
         {lines.map((l) => (
-          <span key={l.key} className={l.edge ? 'edge' : undefined} style={{ offsetPath: `path('${l.d}')` }}>
+          <button key={l.key} type="button" tabIndex={-1} className={[l.edge && 'edge', l.held && 'held'].filter(Boolean).join(' ')} style={{ offsetPath: `path('${l.d}')` }} onPointerEnter={() => onHold(l.key, 'pointer', true)} onPointerLeave={() => onHold(l.key, 'pointer', false)} onClick={() => onOpen(l.to)}>
             {l.text}
-          </span>
+          </button>
         ))}
       </div>
     </>
