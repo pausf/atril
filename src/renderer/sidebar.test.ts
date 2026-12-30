@@ -131,7 +131,7 @@ describe('row and Jira', () => {
   it('a finished row names its model, never the agent', async () => {
     mockApi({
       workspaces: [
-        { ...workspace('aaaaaaa1', 'PF-1'), model: 'opus' as const },
+        { ...workspace('aaaaaaa1', 'PF-1'), model: 'claude-opus-5-5' as const },
         { ...workspace('aaaaaaa2', 'PF-2'), model: 'default' as const },
         workspace('aaaaaaa3', 'PF-3'),
         { ...workspace('aaaaaaa4', 'PF-4'), mode: 'review' as const, model: 'sonnet' as const, auto: true }
@@ -142,10 +142,10 @@ describe('row and Jira', () => {
     await screen.findByText('PF-4')
     const meta = (branch: string) =>
       Array.from(document.querySelectorAll('.ws-item')).find((r) => r.querySelector('.ws-branch')?.textContent === branch)!.querySelector('.ws-meta')!.textContent
-    expect(meta('PF-1')).toBe('web · opus')
+    expect(meta('PF-1')).toBe('web · Opus 5.5')
     expect(meta('PF-2')).toBe('web')
     expect(meta('PF-3')).toBe('web')
-    expect(meta('PF-4')).toBe('web · Revisión · sonnet · Auto')
+    expect(meta('PF-4')).toBe('web · Revisión · Sonnet · Auto')
     for (const b of ['PF-1', 'PF-2', 'PF-3', 'PF-4']) expect(meta(b)).not.toContain('claude')
   })
 

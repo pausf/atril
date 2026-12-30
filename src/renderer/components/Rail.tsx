@@ -28,7 +28,7 @@ export function Rail({ screen: at, onChange, reviews = 0, unread = 0, bots = 0, 
   const badge: Partial<Record<Screen, { n: number; name: string }>> = {
     ...(dock && {
       work: { n: dock.waiting, name: dock.waiting === 1 ? t('Work: 1 waits for you') : t('Work: {n} wait for you', { n: dock.waiting }) },
-      tasks: { n: dock.tasks, name: dock.tasks === 1 ? t('Tasks: 1 to start') : t('Tasks: {n} to start', { n: dock.tasks }) }
+      tasks: { n: dock.tasks, name: t('Tasks: {n} to start', { n: dock.tasks }) }
     }),
     mr: { n: reviews, name: t('MR: {n} to review', { n: reviews }) },
     notices: { n: unread, name: t('Notices: {n} unread', { n: unread }) },

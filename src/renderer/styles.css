@@ -12265,6 +12265,9 @@ p.ch-ev :is(span, code) {
   border-radius: 9px;
   background: var(--chip);
 }
+.eff-pick + .eff-pick {
+  margin-top: 6px;
+}
 .eff-pick label {
   position: relative;
   flex: 1;

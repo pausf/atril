@@ -40,7 +40,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
     return () => clearInterval(timer)
   }, [])
   const open = useRef<HTMLLIElement>(null)
-  useEffect(() => void open.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }), [selected])
+  useEffect(() => void open.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), [selected])
   return (
     <div className={slim ? 'works slim' : 'works'}>
       <ul aria-label={t('Works')}>
@@ -49,7 +49,6 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
           const state = stateOf(states, w)
           const mark = markOf(state, flows[w.id], ui?.reviewed?.[w.id])
           const act = latest[w.id]
-          const sum = (key: 'added' | 'removed'): number => (files ?? []).reduce((n, f) => n + f[key], 0)
           return (
             <li key={w.id} ref={on ? open : undefined} className={`wk ${mark}${on ? ' on' : ''}`} data-work={w.id}>
               <div className="wk-main">
@@ -67,7 +66,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   <b>{said(state, mark === 'unseen')}</b>
                   {!slim && on && files && files.length > 0 && (
                     <span className="wk-lines">
-                      +{sum('added')} −{sum('removed')}
+                      +{files.reduce((n, f) => n + f.added, 0)} −{files.reduce((n, f) => n + f.removed, 0)}
                     </span>
                   )}
                   {on && waysOf(t, w).length > 0 && <span className="wk-ways">{waysOf(t, w).join(' · ')}</span>}
