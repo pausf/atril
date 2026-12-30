@@ -17,7 +17,7 @@ import { SuggestLine } from './SuggestLine'
 export interface OwnSeed {
   text: string
   /** The branch, when the person wrote it. */
-  branch?: string
+  branch?: string | null
   fixed?: string[]
   asked?: Asked[]
 }
@@ -45,7 +45,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
   const [repos, setRepos] = useState<RepoView[] | null>(null)
   const [text, setText] = useState(seed?.text ?? '')
   const [repoId, setRepoId] = useState(repo)
-  const [edited, setEdited] = useState<string | null>(seed?.branch ?? null)
+  const [edited, setEdited] = useState(seed?.branch ?? null)
   const [model, setModel] = useState<Model>('default')
   const [effort, setEffort] = useState<Effort>('default')
   useStartWith((s) => {
@@ -175,7 +175,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
           <SavedAsks text={text} onText={setText} box={() => dialog.current!.querySelector('textarea')!} />
         </div>
 
-        {!blank && <Refine startOpen={seed?.fixed !== undefined} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
+        {!blank && <Refine startOpen={Boolean(seed?.fixed?.some(Boolean))} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
 
         <div className="f">
           <label htmlFor="own-repo">{t('Repo')}</label>
@@ -192,7 +192,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         {repos?.length === 0 && (
           <div className="f-note">
             {t('A task needs a project.')}{' '}
-            <button type="button" className="linklike" onClick={() => onOpenProject({ text, ...(edited !== null && { branch: edited }), ...((fixed.some(Boolean) || asked.length > 0) && { fixed, asked }) })}>
+            <button type="button" className="linklike" onClick={() => onOpenProject({ text, branch: edited, fixed, asked })}>
               {t('Open project')}
             </button>
           </div>

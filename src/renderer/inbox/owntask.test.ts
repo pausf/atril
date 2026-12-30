@@ -54,7 +54,7 @@ describe('own task', () => {
   it('own task needs a repo', async () => {
     const o: Parameters<typeof mockApi>[0] = { repos: [] }
     mockApi(o)
-    window.atril.repos.add = async () => ((o.repos = repos), { repo: repos[0]!, path: '/w' })
+    window.atril.repos.add = async () => ((o.repos = [{ ...repos[0]!, id: 'api', path: '/a' }, ...repos]), { repo: repos[0]!, path: '/w' })
     const user = userEvent.setup()
     render(createElement(App))
     const opening = (): Promise<HTMLElement> => screen.findByRole('dialog', { name: 'Abrir proyecto' })
@@ -65,7 +65,7 @@ describe('own task', () => {
       await user.click(screen.getAllByRole('button', { name: 'Nueva tarea' })[0]!)
       const dialog = await screen.findByRole('dialog', { name: 'Nueva tarea' })
       await user.type(within(dialog).getByLabelText(label), 'algo')
-      expect(await within(dialog).findByText('Una tarea necesita un proyecto.')).toBeTruthy()
+      expect((await within(dialog).findByText(/Una tarea necesita un proyecto\./)).textContent).toBe('Una tarea necesita un proyecto. Abrir proyecto')
       expect(within(dialog).getByRole('button', { name: 'Empezar' }).hasAttribute('disabled')).toBe(true)
 
       // Closed without one, or cloning: the dialog does not come back, and the next has what was written.
@@ -101,7 +101,7 @@ describe('own task', () => {
       await vi.waitFor(() => expect(within(back).getByLabelText<HTMLSelectElement>('Repo').value).toBe('web'))
       expect(within(back).getByLabelText<HTMLTextAreaElement>(label).value).toBe('algo mejor')
       expect([within(back).getByLabelText<HTMLInputElement>('¿Qué no entra?').value, within(back).getByLabelText<HTMLInputElement>('Rama').value, back.querySelector('details')!.open]).toEqual(more ? ['la app', 'pay', true] : ['', 'algo-mejor', false])
-      expect(within(back).queryByText('Una tarea necesita un proyecto.')).toBeNull()
+      expect(within(back).queryByText(/Una tarea necesita un proyecto/)).toBeNull()
       expect(within(back).getByRole('button', { name: 'Empezar' }).hasAttribute('disabled')).toBe(false)
       // Closed by the person, it is let go.
       await user.keyboard('{Escape}')

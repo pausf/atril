@@ -197,7 +197,7 @@ describe('start dialog', () => {
   it('the repo cannot be changed with none registered, nor once the work is running', async () => {
     const proposeStart = vi.fn(async () => ({ repoId: 'shop-web', branch: 'PF-1', mode: 'worktree', reason: '', command: 'x' }))
     const start = vi.fn(async () => ({ workspace: { id: 'w1', branch: 'PF-1' } as WorkspaceView, transitionError: 'Jira no responde' }))
-    const list = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }])
+    const list = vi.fn().mockResolvedValue([])
     mockApi({}, undefined, { repos: { list }, jira: { proposeStart, start } })
     const dialog = createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined })
     const user = userEvent.setup()
@@ -205,9 +205,11 @@ describe('start dialog', () => {
     await screen.findByText(/Abre su proyecto con «Abrir proyecto»/)
     expect(screen.getByLabelText<HTMLSelectElement>('Repo').disabled).toBe(true)
     cleanup()
+    list.mockResolvedValue([{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }])
 
     render(dialog)
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
+    expect(screen.queryByText(/Abre su proyecto/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
     await screen.findByRole('alert')
     expect(screen.getByLabelText<HTMLSelectElement>('Repo').disabled).toBe(true)
