@@ -20,7 +20,7 @@ it('a workflow trusts no moving name and starts reading only', () => {
   for (const file of [...flows, '.github/actions/setup/action.yml']) {
     for (const [, used] of read(file).matchAll(/uses: (\S+)/g)) expect(used, file).toMatch(/^(\.\/|[\w.-]+\/[\w./-]+@[0-9a-f]{40}$)/)
   }
-  for (const file of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) expect(read(file), file).toMatch(/^permissions:\n {2}contents: read\n\n/m)
+  for (const file of ['ci', 'release', 'libretto'].map((f) => `.github/workflows/${f}.yml`)) expect(read(file), file).toMatch(/^permissions:\n {2}contents: read\n\n/m)
   expect(read('.github/workflows/ci.yml')).not.toContain('write')
 })
 
@@ -33,6 +33,26 @@ it('a release is not seen before its files', () => {
   // A draft has no tag of its own, and without one the next version would not find this one.
   expect([config['release-type'], config.draft, config['force-tag-creation']]).toEqual(['node', true, true])
   expect(JSON.parse(read('.release-please-manifest.json'))).toEqual({ '.': JSON.parse(read('package.json')).version })
+})
+
+it('a new Libretto comes in only through the gates', () => {
+  const flow = read('.github/workflows/libretto.yml')
+  const [, look, tried, land, tell] = flow.split(/^ {2}(?=(?:look|try|land|tell):$)/m)
+  // The gates of ci, whatever they are.
+  const gates = [...read('.github/workflows/ci.yml').matchAll(/- run: (pnpm (?:typecheck|lint)|pnpm exec vitest run --project )/g)].map((m) => m[1]!)
+  expect(gates).toHaveLength(3)
+  const steps = ['scripts/bundle-libretto.mjs', ...gates.slice(0, 2), '--project unit', '--project slow', 'passed=yes'].map((s) => tried!.indexOf(s))
+  expect(steps).not.toContain(-1)
+  expect(steps).toEqual([...steps].sort((a, b) => a - b))
+  // Only forward, and one that did not fit is not tried each hour.
+  expect(look).toContain('= ahead ] || exit 0')
+  expect(look).toContain('grep -qxF "Libretto $tag does not fit in Atril" <<< "$told" && exit 0')
+  expect(land).toContain("if: needs.try.outputs.passed == 'yes'")
+  expect(tell).toContain("needs.look.outputs.tag != '' && needs.try.outputs.passed != 'yes'")
+  // What runs the new version holds no token that writes, and none of them is ever a red run.
+  for (const job of [look, tried]) expect(job).not.toMatch(/: write/)
+  for (const job of [look, tried, land, tell]) expect(job).toContain('    continue-on-error: true\n')
+  expect(land).not.toContain('pnpm')
 })
 
 it('every dependency is named with its licence', () => {

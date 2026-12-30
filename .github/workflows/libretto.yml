@@ -1,0 +1,121 @@
+# Brings each new version of Libretto into Atril: copied, put through the gates of `ci` and, all green, on main.
+# One that does not pass leaves an issue, and no red run.
+name: libretto
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libretto
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # GitHub not answering is no news: the next hour asks again.
+    continue-on-error: true
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      tag: ${{ steps.new.outputs.tag }}
+      commit: ${{ steps.new.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/pausf/libretto-automata/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          commit=$(gh api "repos/pausf/libretto-automata/commits/$tag" --jq .sha)
+          # Only forward: what Atril has may be newer than the last version.
+          has=$(jq -r .version resources/libretto/.claude-plugin/plugin.json)
+          [ "$(gh api "repos/pausf/libretto-automata/compare/$has...$commit" --jq .status)" = ahead ] || exit 0
+          # Told already: it waits for a person.
+          told=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json title --jq '.[].title')
+          grep -qxF "Libretto $tag does not fit in Atril" <<< "$told" && exit 0
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  try:
+    needs: look
+    if: needs.look.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm exec install-electron
+      - run: sudo apt-get update && sudo apt-get install -y tmux ripgrep
+      - run: git config --global user.name ci && git config --global user.email ci@example.com
+      - run: |
+          git clone --quiet https://github.com/pausf/libretto-automata ~/gitrepos/libretto-automata
+          node scripts/bundle-libretto.mjs "$COMMIT"
+          git add -A
+        env:
+          COMMIT: ${{ needs.look.outputs.commit }}
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm exec vitest run --project unit
+        env:
+          SHELL: /bin/bash
+      - run: pnpm exec vitest run --project slow
+        env:
+          SHELL: /bin/bash
+      - id: passed
+        run: echo "passed=yes" >> "$GITHUB_OUTPUT"
+
+  # Apart, so that nothing of the new version runs where there is a token that writes.
+  land:
+    needs: [look, try]
+    if: needs.try.outputs.passed == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Main moved meanwhile: the next hour tries again.
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          git clone --quiet https://github.com/pausf/libretto-automata ~/gitrepos/libretto-automata
+          node scripts/bundle-libretto.mjs "$COMMIT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add resources/libretto
+          git commit -m "feat(libretto): the bundled Libretto is $TAG"
+          git push origin HEAD:main
+        env:
+          TAG: ${{ needs.look.outputs.tag }}
+          COMMIT: ${{ needs.look.outputs.commit }}
+
+  tell:
+    needs: [look, try]
+    if: always() && needs.look.outputs.tag != '' && needs.try.outputs.passed != 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      issues: write
+    steps:
+      - run: >-
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Libretto $TAG does not fit in Atril"
+          --body "It did not pass Atril's gates, so Atril keeps the version it had: $RUN. Close this issue to have it tried again."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.look.outputs.tag }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
