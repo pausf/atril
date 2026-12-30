@@ -1,0 +1,244 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { QaEntry, QaLive, QaPlatform, QaReport, QaScreen, WorkspaceView } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  cleanup()
+})
+
+type Options = NonNullable<Parameters<typeof mockApi>[0]>
+const work = (id: string, title: string, more: Partial<WorkspaceView> = {}): WorkspaceView => ({ ...workspace(id, `b-${id}`, true), repoId: 'shop', title, ...more })
+const repos = ['shop', 'api'].map((id) => ({ id, path: `/r/${id}`, mode: 'worktree' as const, reason: '', health: 'ok' as const }))
+
+interface Qa {
+  run: string
+  screens: QaScreen[]
+  /** The pictures that can be taken, by platform. */
+  pictures?: Partial<Record<QaPlatform, string>>
+}
+const chrome: QaScreen = { platform: 'chrome' }
+const android: QaScreen = { platform: 'android', device: 'Pixel 8' }
+const qaOf = (more: Partial<Qa> = {}): Qa => ({ run: '%7', screens: [chrome], pictures: { chrome: 'data:,chrome' }, ...more })
+const entry = (id: string, status: QaEntry['status'] = 'pass'): QaEntry => ({ id, status, note: '', steps: [] })
+const report = (at: number, entries: QaEntry[], ids = ['W1', 'W2', 'W3']): QaReport => ({ change: 'c', criteria: ids.map((id) => ({ id, text: id })), entries, at, target: null, targets: [], note: null, branch: 'b', head: '' })
+const all = (status: QaEntry['status'] = 'pass'): QaEntry[] => ['W1', 'W2', 'W3'].map((id) => entry(id, status))
+
+/** What main would answer, and what was asked of it and when. */
+function open(o: Options = {}, qa: Record<string, Qa | null> = {}, reports: Record<string, QaReport | null> = {}) {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  const api = mockApi({ repos, workspaces: [work('a', 'Prices')], ...o }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
+  const asked: Array<{ id: string; only: string | undefined; at: number }> = []
+  const read: string[] = []
+  vi.mocked(window.atril.qa.live).mockImplementation(async (id: string, only?: string): Promise<QaLive | null> => {
+    asked.push({ id, only, at: Date.now() })
+    const q = qa[id]
+    if (!q) return null
+    return { run: q.run, held: false, screens: q.screens.map((s) => ({ ...s, ...(only === s.platform && q.pictures?.[s.platform] && { src: q.pictures[s.platform] }) })) }
+  })
+  vi.mocked(window.atril.qa.report).mockImplementation(async (id: string) => (read.push(id), structuredClone(reports[id] ?? report(0, []))))
+  render(<App />)
+  const of = (id: string) => asked.filter((a) => a.id === id)
+  return { user, api, qa, reports, asked, of, read }
+}
+const pass = (ms: number): Promise<unknown> => act(() => vi.advanceTimersByTimeAsync(ms))
+const card = (name: string): Promise<HTMLElement> => screen.findByRole('article', { name })
+const box = (a: HTMLElement): HTMLElement | null => a.querySelector('.bt-qa')
+/** What the QA of a card says, one line each. */
+const says = (a: HTMLElement): string[] => [...(box(a)?.querySelectorAll('.bt-qa-words') ?? [])].map((e) => e.textContent!)
+const picture = (a: HTMLElement): string | null => box(a)?.querySelector('img')?.getAttribute('src') ?? null
+const waits = (a: HTMLElement): string | null => box(a)?.querySelector('.bt-qa-wait')?.textContent ?? null
+const until = (of: () => unknown, what: unknown): Promise<void> => waitFor(() => expect(of()).toEqual(what), { timeout: 8000 })
+
+it('a work being tested shows its device', async () => {
+  const s = open(
+    {
+      workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide')],
+      states: { a: 'needs-you', b: 'working' },
+      activity: { a: [{ kind: 'edit', text: 'cart.ts', at: Math.floor(Date.now() / 1000) }] }
+    },
+    { a: qaOf({ screens: [chrome, android], pictures: {} }), b: qaOf() },
+    // A report from another run: nothing of it is counted.
+    { a: report(100, all()) }
+  )
+  const [a, b, c] = [await card('Prices'), await card('Rates'), await card('Guide')]
+  await until(() => says(a), ['Probando', 'Chrome', 'Android · Pixel 8'])
+  expect(waits(a)).toBe('Arrancando…')
+  const order = [...a.children].map((e) => e.className.split(' ')[0])
+  expect(order.indexOf('bt-qa')).toBeGreaterThan(order.indexOf('bt-see'))
+  expect(order.indexOf('bt-qa')).toBeLessThan(order.indexOf('bt-act'))
+  // The others say how they go, without a picture.
+  await until(() => says(b), ['Probando', 'Chrome'])
+  expect([picture(b), waits(b)]).toEqual([null, null])
+  expect(box(c)).toBeNull()
+  s.qa['a'] = qaOf({ screens: [chrome, android] })
+  // Chrome gave none, so Android is asked, that gives none either, and Chrome again.
+  await pass(9000)
+  await until(() => picture(a), 'data:,chrome')
+  s.reports['a'] = report(200, [entry('W1', 'fail')])
+  await pass(5000)
+  await until(() => says(a), ['Probando', 'Chrome', 'Android · Pixel 8', '1 de 3'])
+})
+
+it('a QA that ends says how it went', async () => {
+  const s = open({ states: { a: 'idle' } }, { a: qaOf() }, {})
+  const a = await card('Prices')
+  await until(() => says(a), ['Probando', 'Chrome'])
+  s.reports['a'] = report(200, all())
+  await pass(3000)
+  await until(() => says(a), ['QA pasada · 3 pruebas'])
+  expect([picture(a), box(a)!.className]).toEqual([null, 'bt-qa pass'])
+  // Tested again in the same pane: the card follows its report.
+  s.reports['a'] = report(300, [entry('W1')])
+  await pass(5000)
+  await until(() => says(a), ['Probando', 'Chrome', '1 de 3'])
+  s.reports['a'] = report(400, [entry('W1'), entry('W2', 'fail'), entry('W3', 'untested')])
+  await pass(3000)
+  await until(() => says(a), ['QA: 2 no pasan'])
+  expect(box(a)!.className).toBe('bt-qa fail')
+  s.reports['a'] = report(450, [entry('W1'), entry('W2'), entry('W3', 'fail')])
+  await pass(5000)
+  await until(() => says(a), ['QA: 1 no pasa'])
+  act(() => s.api.pushState('a', 'working'))
+  await until(() => box(a), null)
+  // Another run takes its place.
+  s.qa['a'] = qaOf({ run: '%8' })
+  await pass(5000)
+  await until(() => says(a), ['Probando', 'Chrome'])
+  // Its pane dies before all were tried, the report rewritten since it was last read.
+  s.reports['a'] = report(500, [entry('W1')])
+  await pass(3000)
+  await until(() => says(a), ['Probando', 'Chrome', '1 de 3'])
+  s.reports['a'] = report(600, [entry('W1'), entry('W2')])
+  s.qa['a'] = null
+  await pass(3000)
+  await until(() => says(a), ['QA: 1 no pasa'])
+  const reads = s.read.length
+  await pass(15_000)
+  expect(s.read.length).toBe(reads)
+  expect(says(a)).toEqual(['QA: 1 no pasa'])
+  // One whose report never changed says nothing when it dies, even with the pane's id back.
+  s.qa['a'] = qaOf({ run: '%8' })
+  await pass(5000)
+  await until(() => says(a), ['Probando', 'Chrome'])
+  s.qa['a'] = null
+  await pass(3000)
+  await until(() => box(a), null)
+})
+
+it('one device live at a time', async () => {
+  const s = open(
+    { workspaces: [work('a', 'Prices'), work('b', 'Rates', { repoId: 'api' }), work('c', 'Guide'), work('d', 'Old', { merged: true })] },
+    { a: qaOf({ screens: [chrome, android], pictures: { android: 'data:,android' } }), b: qaOf() }
+  )
+  const [a, b] = [await card('Prices'), await card('Rates')]
+  const last = (id: string): string | undefined => s.of(id).at(-1)!.only
+  // The first in its order, one device at a time until one gives its picture.
+  await pass(9000)
+  await until(() => picture(a), 'data:,android')
+  expect(s.of('a').map((x) => x.only).slice(0, 3)).toEqual(['none', 'chrome', 'android'])
+  await pass(3000)
+  await until(() => last('a'), 'android')
+  const gaps = (id: string): number[] => s.of(id).slice(1).map((x, i) => x.at - s.of(id)[i]!.at)
+  expect(gaps('a').slice(1).every((g) => g >= 3000 && g < 3500)).toBe(true)
+  expect(s.of('b').every((x) => x.only === 'none')).toBe(true)
+  expect(s.of('c').every((x) => x.only === 'none')).toBe(true)
+  expect([...gaps('b'), ...gaps('c')].every((g) => g >= 5000 && g < 5500)).toBe(true)
+  expect([s.of('d'), s.read.includes('c'), s.read.includes('d')]).toEqual([[], false, false])
+  // The one pressed last: by its project's name.
+  await s.user.click(screen.getByRole('button', { name: 'api' }))
+  await pass(9000)
+  await until(() => picture(b), 'data:,chrome')
+  expect([picture(a), last('a')]).toEqual([null, 'none'])
+  // Hidden, nothing is asked.
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  const n = s.asked.length
+  await pass(12_000)
+  expect(s.asked.length).toBe(n)
+  hidden.mockReturnValue(false)
+  await pass(6000)
+  await waitFor(() => expect(s.asked.length).toBeGreaterThan(n))
+  // Nor with Batuta away.
+  await s.user.click(screen.getByRole('button', { name: 'Tareas' }))
+  const m = s.asked.length
+  await pass(12_000)
+  expect(s.asked.length).toBe(m)
+  // A question not answered yet is not asked again, not even after leaving and coming back.
+  const held: string[] = []
+  vi.mocked(window.atril.qa.live).mockImplementation((id: string) => (held.push(id), new Promise(() => undefined)))
+  await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
+  await until(() => [...held].sort(), ['a', 'b', 'c'])
+  await s.user.click(screen.getByRole('button', { name: 'Tareas' }))
+  await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
+  await pass(12_000)
+  expect([...held].sort()).toEqual(['a', 'b', 'c'])
+})
+
+it('what it knew is there on coming back', async () => {
+  const s = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide')] }, { a: qaOf(), b: qaOf(), c: qaOf() })
+  let b = await card('Rates')
+  await until(() => says(b), ['Probando', 'Chrome'])
+  s.reports['c'] = report(200, all())
+  await pass(5000)
+  const c = await card('Guide')
+  await until(() => says(c), ['QA pasada · 3 pruebas'])
+  await s.user.click(within(b).getByRole('button', { name: 'Rates' }))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Batuta' })).toBeNull())
+  // Its report changed while away, and main is not asked before the card says what it knew.
+  s.reports['a'] = report(300, [entry('W1')])
+  await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
+  expect(says(await card('Guide'))).toEqual(['QA pasada · 3 pruebas'])
+  b = await card('Rates')
+  await until(() => picture(b), 'data:,chrome')
+  expect(picture(await card('Prices'))).toBeNull()
+  const a = await card('Prices')
+  await until(() => says(a), ['Probando', 'Chrome', '1 de 3'])
+})
+
+it('its QA opens from the card', async () => {
+  const s = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')] }, { a: qaOf(), b: qaOf() })
+  const b = await card('Rates')
+  await until(() => says(b), ['Probando', 'Chrome'])
+  const live = within(b).getByRole('button', { name: 'Rates Probando Chrome' })
+  expect(box(b)).toBe(live)
+  await s.user.click(live)
+  await screen.findByRole('heading', { level: 1, name: /QA/ })
+  await waitFor(() => expect(document.querySelector('.qa-bar')).not.toBeNull())
+  expect(screen.queryByRole('region', { name: 'Batuta' })).toBeNull()
+  expect(vi.mocked(window.atril.qa.status).mock.calls.at(-1)).toEqual(['b'])
+  await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
+  // Pressing it made it the one that is seen.
+  const again = await card('Rates')
+  await until(() => picture(again), 'data:,chrome')
+  s.reports['b'] = report(300, all())
+  await pass(5000)
+  const over = await within(again).findByRole('button', { name: 'Rates QA pasada · 3 pruebas' })
+  await s.user.click(over)
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Batuta' })).toBeNull())
+})
+
+it('a task is made from its project', async () => {
+  const { user } = open({
+    repos: [...repos, { id: 'gone', path: '/r/gone', mode: 'worktree', reason: '', health: 'missing' }],
+    workspaces: [work('a', 'Prices'), work('b', 'Rates', { repoId: 'api' }), work('c', 'Lost', { repoId: 'gone' }), work('d', 'Alien', { repoId: 'unknown' })]
+  })
+  await card('Lost')
+  const s = screen.getByRole('region', { name: 'Batuta' })
+  await waitFor(() => expect(within(s).getAllByRole('button', { name: /^Nueva tarea en / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Nueva tarea en shop', 'Nueva tarea en api']))
+  const plus = within(s).getByRole('button', { name: 'Nueva tarea en api' })
+  expect([plus.textContent, plus.querySelector('svg') !== null, plus.closest('h2')]).toEqual(['', true, within(s).getByRole('region', { name: 'api' }).querySelector('h2')])
+  await user.click(plus)
+  const dialog = await screen.findByRole('dialog', { name: /Nueva tarea/ })
+  await waitFor(() => expect((within(dialog).getByRole('combobox', { name: 'Repo' }) as HTMLSelectElement).value).toBe('api'))
+})

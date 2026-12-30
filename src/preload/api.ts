@@ -1557,7 +1557,8 @@ export interface QaPair {
 
 export interface QaApi {
   /** null: nothing of that work can be seen live. */
-  live(workspaceId: string, only?: QaPlatform): Promise<QaLive | null>
+  /** W1830: `none` says who is being tested without looking at any device. */
+  live(workspaceId: string, only?: QaPlatform | 'none'): Promise<QaLive | null>
   take(workspaceId: string): Promise<QaResult>
   give(workspaceId: string): Promise<QaResult>
   touch(workspaceId: string, platform: QaPlatform, act: QaTouch): Promise<QaResult>

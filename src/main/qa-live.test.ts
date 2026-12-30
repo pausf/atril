@@ -276,6 +276,21 @@ describe('a device under test, live', () => {
     expect([existsSync(profile), existsSync(join(home, 'qa', 'web.live'))]).toEqual([false, false])
   })
 
+  it('it can be asked who is being tested without a picture', async () => {
+    seed('web', 'and', 'ios')
+    launched('web', 'chrome')
+    launched('and', 'android')
+    launched('ios', 'ios')
+    const { asked } = await browser('web')
+    const f = mac()
+    const q = create({ run: f.run, shrink })
+    for (const [id, screens] of [['web', [{ platform: 'chrome' }]], ['and', [{ platform: 'android', device: 'Pixel 8' }]], ['ios', [{ platform: 'ios', device: 'iPhone 17' }]]] as const) {
+      expect(await q.live(id, 'none')).toEqual({ run: '%7', held: false, screens })
+    }
+    expect([asked, f.files]).toEqual([[], []])
+    expect(f.calls.flat().filter((a) => /devices|screencap|screenshot/.test(a))).toEqual([])
+  })
+
   it('no picture is left behind', async () => {
     seed('and', 'ios')
     launched('and', 'android')
