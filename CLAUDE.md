@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`clean-disk` (AU27–AU35, AU1, AU7, AU9): clean the disk
+`batuta-touch` (W1851–W1857): hands, numbers, tasks and MRs in Batuta
 
 ## Next
 
