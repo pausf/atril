@@ -3857,3 +3857,23 @@ Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
 Class: should-fix · rare · sticks
 A glob from a document went as it came to `path.matchesGlob`: `a{1..3000000}` held main for 27 s, and one over 65,536 characters threw and took the radar with it. What a document says is bounded before it is a pattern.
 Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
+## 2026-12-30 · batuta-heard · 6→7
+Class: should-fix · rare · sticks
+The key of a line made of its words was the same for two alike within one second, with another between. A key made of what is written counts its repeats.
+Check: src/renderer/batuta/batuta-heard.test.tsx «it follows what is said only from the end»
+
+## 2026-12-30 · batuta-heard · 6→7
+Class: nit · rare · sticks
+A panel that closes by itself takes the focus with it: only the ways to close it that a person presses gave it back.
+Check: src/renderer/batuta/batuta-heard.test.tsx «what matters opens beside the bots»
+
+## 2026-12-30 · batuta-heard · 6→7
+Class: nit · rare · self-heals
+Escape on the button of a panel that is not open closed the one that was.
+Check: src/renderer/batuta/batuta-heard.test.tsx «what matters opens beside the bots»
+
+## 2026-12-30 · batuta-heard · 6→7
+Class: nit · rare · self-heals
+A log that is filled at once after being on screen tells everything that was already there. It is quiet until then.
+Check: src/renderer/batuta/batuta-heard.test.tsx «it follows what is said only from the end»

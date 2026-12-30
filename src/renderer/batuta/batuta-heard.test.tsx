@@ -94,6 +94,15 @@ it('what matters opens beside the bots', async () => {
   expect(screen.queryByRole('region', { name: 'Ada' })).toBeNull()
   expect(document.querySelectorAll('.bt-side')).toHaveLength(1)
 
+  // Escape on the button of one that is not open leaves the one that is.
+  act(() => within(faces).getByRole('button', { name: /^Ada/ }).focus())
+  await user.keyboard('{Escape}')
+  expect(panel()).not.toBeNull()
+  await user.click(within(faces).getByRole('button', { name: /^Ada/ }))
+  act(() => button().focus())
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('region', { name: 'Ada' })).toBeTruthy()
+
   await user.click(screen.getByRole('button', { name: 'Trabajo' }))
   await user.click(screen.getByRole('button', { name: 'Batuta' }))
   expect([panel(), button().getAttribute('aria-pressed')]).toEqual([null, 'false'])
@@ -101,6 +110,16 @@ it('what matters opens beside the bots', async () => {
   cleanup()
   await open()
   expect(document.querySelector('footer.bt-foot')!.firstElementChild).toBe(button())
+  // With the last work gone it closes, and the focus does not go with it.
+  cleanup()
+  const { user: other, api } = await open()
+  await other.click(button())
+  within(panel()!).getByRole('button', { name: 'Cerrar' }).focus()
+  window.atril.workspaces.list = async () => []
+  await act(async () => api.pushHistory([]))
+  await waitFor(() => expect(panel()).toBeNull())
+  expect(document.activeElement).toBe(document.querySelector('.bt-none button'))
+
   cleanup()
   await open({ workspaces: [] }, true)
   await screen.findByRole('group', { name: 'Tus bots' })
@@ -157,6 +176,18 @@ it('each line says who and takes to its conversation', async () => {
   expect(await screen.findByRole('heading', { name: 'Rates' })).toBeTruthy()
   expect(document.activeElement).not.toBe(document.body)
 
+  // Past midnight, with nothing new said, today's are yesterday's.
+  cleanup()
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date(2026, 11, 30, 23, 59, 30))
+  await open({ activity: { a: [line(seconds(), 'late')] } })
+  fireEvent.click(button())
+  await waitFor(() => expect(lines()).toHaveLength(1))
+  expect(time(lines()[0]!)).toBe('23:59')
+  await act(async () => vi.advanceTimersByTime(90_000))
+  expect(time(lines()[0]!)).toBe('30 dic, 23:59')
+  vi.useRealTimers()
+
   cleanup()
   await open()
   await user.click(button())
@@ -171,6 +202,8 @@ it('it follows what is said only from the end', async () => {
   await user.click(button())
   const log = within(panel()!).getByRole('log')
   expect(log.textContent).toBe('')
+  // What was there is not told aloud, only what comes later.
+  expect(log.getAttribute('aria-live')).toBe('off')
   let height = 1000
   Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => height })
   Object.defineProperty(log, 'clientHeight', { configurable: true, get: () => 200 })
@@ -183,6 +216,7 @@ it('it follows what is said only from the end', async () => {
   await waitFor(() => expect(said()).toEqual(['first']))
   expect(within(panel()!).getByRole('log')).toBe(log)
   expect(log.scrollTop).toBe(1000)
+  expect(log.getAttribute('aria-live')).toBe('polite')
 
   const scrolled = (top: number): void => {
     log.scrollTop = top
@@ -212,4 +246,10 @@ it('it follows what is said only from the end', async () => {
   act(() => api.pushActivity('a', [line(4, 'fourth'), line(1, 'first')]))
   expect(said()).toEqual(['first', 'fourth'])
   expect(lines()[1]).toBe(fourth)
+
+  // The same words twice within one second, with others between.
+  const wrong = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  act(() => api.pushActivity('a', [line(5, 'yes'), line(5, 'no'), line(5, 'yes')]))
+  expect(said()).toEqual(['yes', 'no', 'yes'])
+  expect(wrong).not.toHaveBeenCalled()
 })

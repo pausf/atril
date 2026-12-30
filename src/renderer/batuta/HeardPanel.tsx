@@ -78,8 +78,17 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
   const all = ready ? heard(ids, lines, subs, team, t) : []
   const log = useRef<HTMLDivElement>(null)
   const atEnd = useRef(true)
-  const last = all.at(-1)
-  const newest = last && keyOf(last)
+  const times = new Map<string, number>()
+  const keys = all.map((l) => {
+    const key = keyOf(l)
+    const n = (times.get(key) ?? 0) + 1
+    times.set(key, n)
+    return `${key} ${n}`
+  })
+  const newest = keys.at(-1)
+  // Quiet until what was there is on screen: only what comes later is told aloud.
+  const [quiet, setQuiet] = useState(true)
+  useEffect(() => setQuiet(!ready), [ready])
   useLayoutEffect(() => {
     if (atEnd.current) log.current!.scrollTop = log.current!.scrollHeight
   }, [newest])
@@ -111,6 +120,7 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
       <div
         className="bot-said"
         role="log"
+        aria-live={quiet ? 'off' : 'polite'}
         ref={log}
         onScroll={(e) => {
           const el = e.currentTarget
@@ -118,11 +128,11 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
         }}
       >
         {ready && all.length === 0 && <p className="empty">{t('Nobody has said anything yet')}</p>}
-        {all.map((l) => {
+        {all.map((l, i) => {
           const w = works.find((x) => x.id === l.work)!
           const mine = l.kind === 'prompt'
           return (
-            <article key={keyOf(l)} className={mine ? 'bt-heard-line mine' : 'bt-heard-line'} data-kind={waiting.get(l)}>
+            <article key={keys[i]} className={mine ? 'bt-heard-line mine' : 'bt-heard-line'} data-kind={waiting.get(l)}>
               <header>
                 {l.sub && (
                   <span className="bt-who">

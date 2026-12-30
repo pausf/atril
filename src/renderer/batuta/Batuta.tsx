@@ -162,6 +162,12 @@ function useOpenPanel(openbot: Bots, talk: BotTalking, anyWork: boolean) {
     window.atril.bots.watch(true)
     return () => window.atril.bots.watch(false)
   }, [watching])
+  // Closed by itself with the last work, the focus goes to what is there now.
+  const wasHeard = useRef(false)
+  useEffect(() => {
+    if (wasHeard.current && !anyWork && document.activeElement === document.body) document.querySelector<HTMLElement>('.bt-none button')?.focus()
+    wasHeard.current = open === HEARD
+  }, [open])
   const close = (): void => {
     const button = (): HTMLElement | null => document.querySelector(openBot === null ? '.bt-heard' : `.bt-bots [data-bot="${openBot}"]`)
     button()!.focus()
@@ -175,6 +181,8 @@ function useOpenPanel(openbot: Bots, talk: BotTalking, anyWork: boolean) {
     setOpen(id)
   }
   const onEscape = (e: KeyboardEvent): void => {
+    // The button of another panel.
+    if (e.currentTarget.getAttribute('aria-pressed') === 'false') return
     if (e.key !== 'Escape' || open === null || e.nativeEvent.isComposing || document.querySelector('[aria-modal="true"]')) return
     e.preventDefault()
     close()
