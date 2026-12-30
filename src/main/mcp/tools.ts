@@ -168,7 +168,7 @@ const theClean = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => {
   const run = rows(obj(a)['runs']).find((r) => r['id'] === args['run'])
   const at = rows(run?.['clean']).map((l) => l['id'])
   const ids = Array.isArray(args['ids']) ? (args['ids'] as unknown[]) : []
-  if (!run || run['freed'] !== undefined || ids.length === 0 || !ids.every((id) => at.includes(id))) return undefined
+  if (!run || run['freed'] !== undefined || run['erasing'] || run['state'] === 'failed' || ids.length === 0 || !ids.every((id) => at.includes(id))) return undefined
   return { name: run['name'], delete: ids.map((id) => (run['lines'] as string[])[at.indexOf(id)]) }
 })
 const theRoutine = (t: Tool): Tool => seeing(t, 'bots:routines', ['bot'], (list, args) => some(byId('routine')(list, args), 'name', 'instruction', 'schedule', 'active'))

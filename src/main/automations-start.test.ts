@@ -272,5 +272,5 @@ it('a clean of the disk reaches the home it is given', async () => {
   await handlers['atril:auto:clean']!({}, (await get()).runs[0]!.id, ['homebrew'])
   expect((await get()).runs[0]!.freed).toEqual(expect.any(Number))
   expect(existsSync(join(mine, 'Library/Caches/Homebrew/downloads'))).toBe(false)
-  expect(calls).toEqual([`du -sk ${join(mine, 'Library/Caches/Homebrew/downloads')}`, 'ps -axo command'])
+  expect(calls).toEqual([`du -sk ${join(mine, 'Library/Caches/Homebrew/downloads')}`, 'ps -axo etime=,command='])
 })

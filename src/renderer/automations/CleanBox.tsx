@@ -5,7 +5,7 @@ import { sizeText } from '../../preload/size'
 import { useLocale, useT } from '../ui'
 
 /** AU33: what a clean found, to delete what is ticked. */
-export function CleanBox({ run, onFail }: { run: AutomationRun; onFail: (failed: { error: string; detail: string } | null) => void }) {
+export function CleanBox({ run, wait, onFail }: { run: AutomationRun; /** Something is being deleted, from here or not. */ wait: boolean; onFail: (failed: { error: string; detail: string } | null) => void }) {
   const t = useT()
   const locale = useLocale()
   const lines = run.clean!
@@ -34,7 +34,7 @@ export function CleanBox({ run, onFail }: { run: AutomationRun; onFail: (failed:
               <input
                 type="checkbox"
                 checked={ticked.has(l.id)}
-                disabled={busy}
+                disabled={busy || wait}
                 onChange={() =>
                   setTicked((was) => {
                     const next = new Set(was)
@@ -49,7 +49,7 @@ export function CleanBox({ run, onFail }: { run: AutomationRun; onFail: (failed:
           </li>
         ))}
       </ul>
-      <button type="button" className="btn p" disabled={busy || ticked.size === 0} onClick={erase}>
+      <button type="button" className="btn p" disabled={busy || wait || ticked.size === 0} onClick={erase}>
         {sum > 0 ? t('Delete {size}', { size: sizeText(sum, locale) }) : t('Delete')}
       </button>
     </div>

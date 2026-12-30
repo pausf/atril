@@ -206,6 +206,8 @@ export interface AutomationRun {
   snapshots?: string[]
   /** AU31: bytes, once deleted; null when the disk did not tell. */
   freed?: number | null
+  /** AU31: its deletion began and has not ended. */
+  erasing?: true
 }
 export interface Automations {
   items: Automation[]
@@ -217,6 +219,8 @@ export interface Automations {
   week: number | null
   /** The file was damaged and set aside with this name. */
   aside?: string
+  /** AU33: a deletion is under way, so no other can begin. */
+  deleting?: true
 }
 /** `id`: the one that `save` made. */
 export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' }

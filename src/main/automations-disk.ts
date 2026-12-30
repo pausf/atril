@@ -1,6 +1,7 @@
 /** AU29–AU31, AU35: the only one that knows what a clean of the disk can delete. */
-import { lstat, readdir, readFile, realpath, rm, stat, statfs, unlink } from 'node:fs/promises'
-import { basename, dirname, join, resolve } from 'node:path'
+import type { Dirent } from 'node:fs'
+import { appendFile, lstat, readdir, readFile, realpath, rm, stat, statfs, unlink } from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import type { CleanLine, DiskEntry } from '../preload/api'
 import { sizeText } from '../preload/size'
 import type { Findings } from './automations-checks'
@@ -15,21 +16,48 @@ const READ_MS = 60_000
 const DU_MS = 120_000
 const DELETE_MS = 600_000
 
-/** Who keeps a folder while it runs, as `ps` shows it. */
-const INSTALLING = /(^|[\s/])(npm|npm-cli\.js|pnpm(\.[cm]?js)?)(\s+\S+)*?\s+(install|i|ci|add|update|up|upgrade|dedupe|fetch|rebuild|import|link|install-test|it|install-ci-test|cit)(\s|$)/
+/** npm's own aliases, from its cmd-list, for what writes in the caches; then `create`, `audit fix` and pnpm's. */
+const INSTALLS = [
+  'install|add|i|in|ins|inst|insta|instal|isnt|isnta|isntal|isntall',
+  'ci|ic|clean-install|install-clean|isntall-clean',
+  'install-test|it|install-ci-test|cit|sit|clean-install-test',
+  'update|u|up|upgrade|udpate|dedupe|ddp|rebuild|rb|link|ln',
+  'create|init|innit|audit(\\s+\\S+)*?\\s+fix|fetch|import|dlx|deploy'
+].join('|')
+const INSTALLING = new RegExp(`(^|[\\s/])(npm|npm-cli\\.js|pnpm(\\.[cm]?js)?|pn)(\\s+\\S+)*?\\s+(${INSTALLS})(\\s|$)`)
+/** `npm exec` and `npx`: fetching at first, and then as long as what they started, which may be for ever. */
+const EXEC = /(^|[\s/])(npx(-cli\.js)?|(npm|npm-cli\.js)(\s+\S+)*?\s+(exec|x))(\s|$)/
+const FETCHING_S = 600
 const HOMEBREW = /Library\/Homebrew\/|(^|[\s/])brew(\.rb|\.sh)?(\s|$)/
 const XCODE = /\.app\/Contents\/MacOS\/Xcode(\s|$)|(^|[\s/])xcodebuild(\s|$)/
 const GRADLE = /GradleDaemon|GradleWorkerMain|GradleWrapperMain|org\.gradle\.launcher/
 const EMULATOR = /\/emulator\/qemu\/|qemu-system-.*\s(-avd\s|@)|\/emulator\/emulator(\s|$)|(^|[\s/])emulator(64-[\w-]+)?\s+(.*\s)?(-avd\s|@)/
 
+/** One of those that run; `age` in seconds. */
+interface Proc {
+  command: string
+  age: number
+}
+const by = (re: RegExp) => (p: Proc): boolean => re.test(p.command)
+const installing = (p: Proc): boolean => INSTALLING.test(p.command) || (p.age < FETCHING_S && EXEC.test(p.command))
+/** A line of `ps -o etime=,command=`, `[[dd-]hh:]mm:ss`; an age that cannot be read is a recent one. */
+function proc(line: string): Proc {
+  const m = line.match(/^\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s+(.*)$/)
+  if (!m) return { command: line, age: 0 }
+  const [d, h, min, sec] = [m[1], m[2], m[3], m[4]].map((n) => Number(n ?? 0)) as [number, number, number, number]
+  return { command: m[5]!, age: ((d * 24 + h) * 60 + min) * 60 + sec }
+}
+
 /** AU29: the closed list of folders, each inside the home. */
-const FOLDERS: readonly { id: string; entry: DiskEntry; path: string; name: () => string; busy: RegExp; why: () => string }[] = [
-  { id: 'npm', entry: 'packages', path: '.npm/_cacache', name: () => t('npm cache'), busy: INSTALLING, why: () => t('npm or pnpm is installing') },
-  { id: 'xcode', entry: 'builds', path: 'Library/Developer/Xcode/DerivedData', name: () => t('Xcode builds'), busy: XCODE, why: () => t('Xcode is open') },
-  { id: 'gradle', entry: 'builds', path: '.gradle/caches', name: () => t('Gradle cache'), busy: GRADLE, why: () => t('Gradle is running') },
-  { id: 'homebrew', entry: 'downloads', path: 'Library/Caches/Homebrew/downloads', name: () => t('Homebrew downloads'), busy: HOMEBREW, why: () => t('Homebrew is running') }
+const FOLDERS: readonly { id: string; entry: DiskEntry; path: string; name: () => string; busy: (p: Proc) => boolean; why: () => string }[] = [
+  { id: 'npm', entry: 'packages', path: '.npm/_cacache', name: () => t('npm cache'), busy: installing, why: () => t('npm or pnpm is installing') },
+  { id: 'xcode', entry: 'builds', path: 'Library/Developer/Xcode/DerivedData', name: () => t('Xcode builds'), busy: by(XCODE), why: () => t('Xcode is open') },
+  { id: 'gradle', entry: 'builds', path: '.gradle/caches', name: () => t('Gradle cache'), busy: by(GRADLE), why: () => t('Gradle is running') },
+  { id: 'homebrew', entry: 'downloads', path: 'Library/Caches/Homebrew/downloads', name: () => t('Homebrew downloads'), busy: by(HOMEBREW), why: () => t('Homebrew is running') }
 ]
 const AVD = '.android/avd'
+/** Written in the `.ini`, which goes last, before anything of an emulator is deleted. */
+const MARK = 'atril.deleting=true'
 const SIMULATORS = 'Library/Developer/CoreSimulator/Devices'
 const UDID = /^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$/i
 
@@ -40,13 +68,14 @@ interface Emulator {
   size: number | null
 }
 interface Emulators {
-  found: (Emulator & { dir?: string; ini?: string })[]
+  /** `half`, one that a delete left in pieces. */
+  found: (Emulator & { dir?: string; ini?: string; half?: true })[]
   unread: string[]
 }
 
 const gone = (err: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes((err as NodeJS.ErrnoException).code ?? '')
 
-export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, room }: { home: string; run: Runner; volumes?: string; now?: () => number; room?: () => Promise<number | null> }) {
+export function createDisk({ home, run, now = Date.now, room }: { home: string; run: Runner; now?: () => number; room?: () => Promise<number | null> }) {
   const free = room ?? (() => statfs(home).then((s) => s.bavail * s.bsize, () => null))
 
   /** AU30: the folder, inside the home with no link in its path; null, not there; false, not certain. */
@@ -64,10 +93,10 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
     const kb = Number.parseInt(r.stdout, 10)
     return r.code === 0 && Number.isFinite(kb) ? kb * 1024 : null
   }
-  /** The commands of all that runs; null when it cannot be told. */
-  async function running(): Promise<string[] | null> {
-    const r = await run('ps', ['-axo', 'command'], { timeoutMs: READ_MS })
-    return r.code === 0 ? r.stdout.split('\n') : null
+  /** All that runs; null when it cannot be told. */
+  async function running(): Promise<Proc[] | null> {
+    const r = await run('ps', ['-axo', 'etime=,command='], { timeoutMs: READ_MS })
+    return r.code === 0 ? r.stdout.split('\n').map(proc) : null
   }
   async function pnpmStore(): Promise<string | null | false> {
     // From the home, so that no project says which pnpm answers.
@@ -86,25 +115,29 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
     if (mine.length < 2) return []
     // `deletelocalsnapshots` goes by date on every disk, so one that another has stays.
     const elsewhere = new Set<string>()
-    const disks = await readdir(volumes, { withFileTypes: true }).catch(() => null)
-    if (!disks) return false
-    for (const d of disks) {
-      // The start disk is a link here.
-      if (!d.isDirectory()) continue
-      // ponytail: one disk that cannot be asked (a share, an old image) holds them all back; tell its kind apart if it bites.
-      const other = await list(join(volumes, d.name))
+    const mounted = await run('mount', [], { timeoutMs: READ_MS })
+    if (mounted.code !== 0) return false
+    for (const line of mounted.stdout.split('\n').filter(Boolean)) {
+      // The last pair of brackets: a disk's name can hold its own.
+      const m = line.match(/^.+? on (\/.*) \(([^()]*)\)$/)
+      if (!m) return false
+      const type = m[2]!.split(', ')[0]
+      const disk = m[1]!
+      // Only an APFS disk holds them, the Mac's own are `/`, and Xcode mounts its simulators' systems read-only.
+      if (type !== 'apfs' || disk === '/' || disk.startsWith('/System/') || disk.startsWith('/Library/Developer/CoreSimulator/')) continue
+      const other = await list(disk)
       if (other.code !== 0) return false
       for (const [date] of other.stdout.matchAll(/\d{4}-\d{2}-\d{2}-\d{6}/g)) elsewhere.add(date)
     }
     return mine.slice(0, -1).filter((date) => !elsewhere.has(date))
   }
 
-  /** The date of its newest file, the folder's own too; links are not followed. */
-  async function newest(dir: string): Promise<number> {
-    let last = (await lstat(dir)).mtimeMs
+  /** The date of its newest file, and with `folders` of the folders too; links are not followed. */
+  async function newest(dir: string, folders = true): Promise<number> {
+    let last = folders ? (await lstat(dir)).mtimeMs : 0
     for (const e of await readdir(dir, { withFileTypes: true })) {
       const path = join(dir, e.name)
-      last = Math.max(last, e.isDirectory() ? await newest(path) : (await lstat(path)).mtimeMs)
+      last = Math.max(last, e.isDirectory() ? await newest(path, folders) : (await lstat(path)).mtimeMs)
     }
     return last
   }
@@ -114,34 +147,52 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
     const out: Emulators & { running?: true } = { found: [], unread: [] }
     const cannot = (): typeof out => ({ found: [], unread: [t('the Android emulators')] })
     const avd = join(home, AVD)
-    let inis: string[]
+    let inis: Dirent[]
     try {
-      inis = (await readdir(avd, { withFileTypes: true })).filter((e) => e.isFile() && e.name.endsWith('.ini')).map((e) => e.name).sort()
+      inis = (await readdir(avd, { withFileTypes: true })).filter((e) => e.name.endsWith('.ini')).sort((a, b) => a.name.localeCompare(b.name))
     } catch (err) {
       return gone(err) ? out : cannot()
     }
     if (inis.length === 0) return out
     const ps = await running()
     if (!ps) return cannot()
-    if (ps.some((c) => EMULATOR.test(c))) return { ...out, running: true }
+    if (ps.some(by(EMULATOR))) return { ...out, running: true }
+    // Every `.ini` says which folders it holds, links too: if one cannot be told, none is offered.
     const named = await Promise.all(
-      inis.map(async (ini) => {
-        const path = (await readFile(join(avd, ini), 'utf8').catch(() => '')).match(/^path=(.+)$/m)?.[1]?.trim()
-        return { ini, dir: path ? resolve(path) : undefined }
+      inis.map(async (e) => {
+        const text = await readFile(join(avd, e.name), 'utf8')
+        const value = (key: string): string | undefined => text.match(new RegExp(`^${key}=(.+)$`, 'm'))?.[1]?.trim()
+        const path = value('path')
+        const rel = value('path\\.rel')
+        if (path && !isAbsolute(path)) throw new Error()
+        const targets = [path, rel && join(home, '.android', rel)].filter((p): p is string => !!p)
+        // What is not there is no folder; anything else unresolved is not certain.
+        const real = await Promise.all(targets.map((p) => realpath(p).then((r) => r.toLowerCase(), (err: unknown) => (gone(err) ? '' : Promise.reject(err as Error)))))
+        return { ini: e.name, file: e.isFile(), dir: path && resolve(path), real, marked: text.split('\n').includes(MARK) }
       })
-    )
-    for (const { ini, dir } of named) {
+    ).catch(() => null)
+    if (!named) return cannot()
+    for (const { ini, file, dir, marked } of named) {
       // Only a folder right inside `avd`, named by one `.ini` alone.
+      if (!file || !dir || dirname(dir) !== avd || !dir.endsWith('.avd')) continue
       // The Mac's disk takes two spellings for one folder.
-      if (!dir || dirname(dir) !== avd || !dir.endsWith('.avd') || named.filter((n) => n.dir?.toLowerCase() === dir.toLowerCase()).length > 1) continue
-      if ((await own(join(AVD, basename(dir)))) !== dir) continue
+      const real = join(await realpath(home), AVD, basename(dir)).toLowerCase()
+      if (named.some((o) => o.ini !== ini && (o.dir?.toLowerCase() === dir.toLowerCase() || o.real.some((r) => r === real || r.startsWith(`${real}/`))))) continue
+      const there = await own(join(AVD, basename(dir)))
+      if (there === false || (there === null && !marked)) continue
       const name = ini.slice(0, -'.ini'.length)
       const text = t('Android emulator {name}', { name })
       try {
-        const files = await readdir(dir)
-        // What the emulator writes once it has been started.
-        if (!files.some((f) => ['hardware-qemu.ini', 'userdata-qemu.img', 'userdata-qemu.img.qcow2'].includes(f))) continue
-        if (now() - (await newest(dir)) > UNUSED_MS) out.found.push({ id: `android:${name}`, text, size: await du(dir), dir, ini: join(avd, ini) })
+        // Half deleted: offered whatever its dates, unless a file was written in it since.
+        const half = marked && (!there || (await newest(dir, false)) <= (await stat(join(avd, ini))).mtimeMs)
+        if (!half) {
+          if (!there) continue
+          const files = await readdir(dir)
+          // What the emulator writes once it has been started.
+          if (!files.some((f) => ['hardware-qemu.ini', 'userdata-qemu.img', 'userdata-qemu.img.qcow2'].includes(f))) continue
+          if (now() - (await newest(dir)) <= UNUSED_MS) continue
+        }
+        out.found.push({ id: `android:${name}`, text, size: there ? await du(dir) : 0, dir, ini: join(avd, ini), ...(half && { half }) })
       } catch {
         out.unread.push(text)
       }
@@ -209,14 +260,19 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
         clean.push({ id: 'snapshots', text: found.length === 1 ? t('1 local Time Machine snapshot') : t('{n} local Time Machine snapshots', { n: found.length }) })
       }
     }
+    let half = false
     if (entries.includes('emulators')) {
       for (const some of [await androids(), await simulators()]) {
         unread.push(...some.unread)
-        for (const { id, text, size } of some.found) add(id, text, size)
+        for (const e of some.found) {
+          add(e.id, e.text, e.size)
+          // What is left of one is small, and still news.
+          half ||= e.half === true
+        }
       }
     }
     const found = clean.map((l) => `${l.text}: ${l.size === undefined ? t('known once deleted') : sizeText(l.size, getLang())}`)
-    const worth = clean.some((l) => l.size === undefined) || clean.reduce((sum, l) => sum + (l.size ?? 0), 0) >= WORTH
+    const worth = half || clean.some((l) => l.size === undefined) || clean.reduce((sum, l) => sum + (l.size ?? 0), 0) >= WORTH
     return { found, unread, clean, snapshots: dates, worth }
   }
 
@@ -225,10 +281,10 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
     if (r.code !== 0) throw new Error(r.stderr.trim().split('\n')[0] || t('{command} failed', { command: cmd }))
   }
   /** Stops at whoever has it open, or when that cannot be told. */
-  async function unused(busy: RegExp, why: () => string): Promise<void> {
+  async function unused(busy: (p: Proc) => boolean, why: () => string): Promise<void> {
     const ps = await running()
     if (!ps) throw new Error(t('I cannot see what is running'))
-    if (ps.some((c) => busy.test(c))) throw new Error(why())
+    if (ps.some(busy)) throw new Error(why())
   }
 
   /** AU30: looks again right before, and deletes that one thing or says why not. */
@@ -243,7 +299,7 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
       await rm(path, { recursive: true, force: true })
     } else if (id === 'pnpm') {
       if (!(await pnpmStore())) throw new Error(t('I could not find it again'))
-      await unused(INSTALLING, () => t('npm or pnpm is installing'))
+      await unused(installing, () => t('npm or pnpm is installing'))
       await must('pnpm', ['store', 'prune'], home)
     } else if (id === 'snapshots') {
       const now = await snapshots()
@@ -253,6 +309,8 @@ export function createDisk({ home, run, volumes = '/Volumes', now = Date.now, ro
       const all = await androids()
       const it = all.found.find((e) => e.id === id)
       if (!it) throw new Error(all.running ? t('an Android emulator is running') : t('it is no longer unused'))
+      // Cut halfway, this is how it is known again.
+      if (!it.half) await appendFile(it.ini!, `\n${MARK}\n`)
       await rm(it.dir!, { recursive: true, force: true })
       await unlink(it.ini!)
     } else {

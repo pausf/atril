@@ -3767,3 +3767,63 @@ Class: nit · sometimes · sticks
 
 In a narrow window what was pressed opened under the list, out of sight, and a long one left the next half read. It is brought in sight and read from its top.
 Check: src/renderer/automations/automations-list.test.tsx «without a sidebar the list is over it»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · sometimes · self-heals
+
+A list of commands typed from memory misses the aliases. Take it from the tool's own list, and say what a process that never ends counts as.
+Check: src/main/automations-disk.test.ts «every way of installing holds the package caches»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · sometimes · self-heals
+
+A stamp that every save moves is not the last run. Count from what the criterion names.
+Check: src/main/automations.test.ts «the days are counted from its last run»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · rare · sticks
+
+What shares a folder is found by reading every way of naming it, and one that cannot be read is a no, not a skip.
+Check: src/main/automations-disk.test.ts «a folder that another ini names is not offered»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · rare · sticks
+
+A permission asked before the change is queued is asked of a state that may be gone. Ask and change in one step.
+Check: src/main/automations.test.ts «who is outside is refused as the change is made»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · rare · sticks
+
+What allows something that cannot be undone is checked when it starts, not when it joins the queue.
+Check: src/main/automations-disk.test.ts «one turned off while it waits its turn deletes nothing»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · rare · sticks
+
+A lock is let go only after what the next one reads is written.
+Check: src/main/automations-disk.test.ts «what was freed is kept before another press is heard»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · rare · sticks
+
+A delete in several steps can stop between any two: keep what says it was ours until the last one.
+Check: src/main/automations-disk.test.ts «a delete cut halfway is offered again»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · rare · self-heals
+
+Something that destroys is written down before it starts, or a restart takes it for untouched.
+Check: src/main/automations-disk.test.ts «closed while deleting, it says so and offers nothing»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: nit · sometimes · self-heals
+
+A lock that main holds is said by main: a flag in a component is lost when the screen is left.
+Check: src/renderer/automations/automations-disk.test.tsx «the button waits while anything is being deleted»
+
+## 2026-12-30 · clean-disk · 6→7
+Class: should-fix · sometimes · self-heals
+
+A folder is not a disk. Ask the system what is mounted, and of what type, before asking each one something.
+Check: src/main/automations-disk.test.ts «only a disk that can hold snapshots is asked»

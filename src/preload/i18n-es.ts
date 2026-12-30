@@ -3146,5 +3146,6 @@ export const ES: Record<string, string> = {
   'Delete {size}': 'Borrar {size}',
   'cleaned': 'limpiado',
   'The whole Mac': 'Todo el Mac',
-  'I could not delete what was found.': 'No he podido borrar.'
+  'I could not delete what was found.': 'No he podido borrar.',
+  'Atril was closed while it deleted: part of it may be gone. Run it again to look.': 'Atril se cerró mientras borraba: puede que parte ya no esté. Ejecútala otra vez para ver qué queda.'
 }

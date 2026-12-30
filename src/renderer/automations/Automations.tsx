@@ -168,7 +168,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
               ) : (
                 <div className="empty">{one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
               )}
-              {boxed && <CleanBox key={newest!.id} run={newest!} onFail={setFailed} />}
+              {boxed && <CleanBox key={newest!.id} run={newest!} wait={data?.deleting === true} onFail={setFailed} />}
               {older.length > 0 && (
                 <>
                   <h3 className="auto-g">{t('Before')}</h3>

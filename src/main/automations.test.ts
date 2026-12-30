@@ -570,3 +570,70 @@ it('it runs every so many days, or when little room is left', async () => {
   await a.tick()
   expect(checked).toHaveLength(2)
 })
+
+it('the days are counted from its last run', async () => {
+  const { s, a, checked, one } = set()
+  const DAY = 24 * HOUR
+  const draft: AutomationDraft = { ...disk, when: { every: 'days', days: 7, at: 10 } }
+  await a.save(draft)
+  const { id } = await one()
+  const at = async (days: number): Promise<number> => {
+    s.now = NOW + days * DAY
+    await a.tick()
+    return checked.length
+  }
+  // With none, from when it was saved or turned on.
+  await a.turn(id, false)
+  s.now = NOW + DAY
+  await a.turn(id, true)
+  expect([await at(7), await at(8)]).toEqual([0, 1])
+  await settled(a)
+  // Renamed, or off and on: the days go on.
+  s.now = NOW + 11 * DAY
+  await a.save({ ...draft, id, name: 'Otro' })
+  await a.turn(id, false)
+  await a.turn(id, true)
+  expect([await at(14), await at(15)]).toEqual([1, 2])
+  await settled(a)
+  // Another number of days counts from the last run too.
+  s.now = NOW + 17 * DAY
+  await a.save({ ...draft, id, when: { every: 'days', days: 3, at: 10 } })
+  expect([await at(17), await at(18)]).toEqual([2, 3])
+  await settled(a)
+  // The other times are as they were.
+  await a.save({ ...repo, name: 'Semanal', when: { every: 'weekdays', at: 9 } })
+  const weekly = (await a.get()).items[1]!.id
+  await a.turn(id, false)
+  await a.run(weekly)
+  await settled(a)
+  s.now += 7 * DAY
+  await a.turn(weekly, false)
+  await a.turn(weekly, true)
+  await a.tick()
+  expect(checked).toHaveLength(4)
+})
+
+it('who is outside is refused as the change is made', async () => {
+  const { a, one } = set()
+  await a.save(disk)
+  const { id } = await one()
+  const steps = async (n: number): Promise<void> => {
+    for (let i = 0; i < n; i++) await null
+  }
+  const on: number[] = []
+  const lost: number[] = []
+  // The window makes it delete by itself while each thing from outside is on its way.
+  for (let n = 0; n < 12; n++) {
+    await a.save({ ...disk, id })
+    const window = a.save({ ...disk, id, erase: true })
+    await steps(n)
+    await Promise.all([window, a.turn(id, true, true)])
+    if ((await one()).on && (await one()).erase) on.push(n)
+    await a.save({ ...disk, id })
+    const again = a.save({ ...disk, id, erase: true })
+    await steps(n)
+    await Promise.all([again, a.save({ ...disk, id }, false, true)])
+    if (!(await one()).erase) lost.push(n)
+  }
+  expect([on, lost]).toEqual([[], []])
+})

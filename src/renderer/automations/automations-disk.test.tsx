@@ -151,3 +151,13 @@ it('one press frees it', async () => {
   await area.findByRole('group', { name: 'Lo que puede borrar' })
   expect(rows().map(([, on]) => on)).toEqual([true, true, false])
 }, 30_000)
+
+it('the button waits while anything is being deleted', async () => {
+  const { area, push } = await open({ items: [disk], runs: [found()], deleting: true })
+  const box = () => within(area.getByRole('group', { name: 'Lo que puede borrar' }))
+  await area.findByRole('group', { name: 'Lo que puede borrar' })
+  const off = (): boolean[] => [box().getByRole('button'), ...box().getAllByRole('checkbox')].map((e) => (e as HTMLButtonElement).disabled)
+  expect(off()).toEqual([true, true, true, true])
+  await push({ items: [disk], runs: [found()] })
+  await waitFor(() => expect(off()).toEqual([false, false, false, false]))
+})
