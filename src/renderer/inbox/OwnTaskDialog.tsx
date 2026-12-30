@@ -16,6 +16,8 @@ import { SuggestLine } from './SuggestLine'
 /** Dev snapshot only: what the dialog opens with, its refine section open. */
 export interface OwnSeed {
   text: string
+  /** The branch, when the person wrote it. */
+  branch?: string
   fixed?: string[]
   asked?: Asked[]
 }
@@ -43,7 +45,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
   const [repos, setRepos] = useState<RepoView[] | null>(null)
   const [text, setText] = useState(seed?.text ?? '')
   const [repoId, setRepoId] = useState(repo)
-  const [edited, setEdited] = useState<string | null>(null)
+  const [edited, setEdited] = useState<string | null>(seed?.branch ?? null)
   const [model, setModel] = useState<Model>('default')
   const [effort, setEffort] = useState<Effort>('default')
   useStartWith((s) => {
@@ -190,7 +192,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         {repos?.length === 0 && (
           <div className="f-note">
             {t('A task needs a project.')}{' '}
-            <button type="button" className="linklike" onClick={() => onOpenProject({ text, ...((fixed.some(Boolean) || asked.length > 0) && { fixed, asked }) })}>
+            <button type="button" className="linklike" onClick={() => onOpenProject({ text, ...(edited !== null && { branch: edited }), ...((fixed.some(Boolean) || asked.length > 0) && { fixed, asked }) })}>
               {t('Open project')}
             </button>
           </div>

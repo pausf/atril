@@ -255,6 +255,12 @@ it('the folder picker comes first', async () => {
   const add = vi.spyOn(window.atril.repos, 'add')
   await user.click(screen.getByRole('button', { name: 'Elegir una carpeta…' }))
   expect(add).toHaveBeenCalledTimes(1)
+  cleanup()
+
+  const again = await open({ addPath: async () => ({ error: 'bad-path', what: 'Esa carpeta no existe.', detail: 'ENOENT', fix: 'pick' }) })
+  await again.user.type(screen.getByLabelText('Ruta de un repo de git'), '/nope{Enter}')
+  expect(within(await screen.findByRole('alert')).queryByRole('button')).toBeNull()
+  expect(screen.getAllByRole('button', { name: 'Elegir una carpeta…' })).toHaveLength(1)
 })
 
 it('a project opened from the first steps ticks its step', async () => {

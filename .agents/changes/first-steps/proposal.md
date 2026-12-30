@@ -16,8 +16,8 @@ The person tries Atril for real tomorrow. Driving a new, empty Atril showed what
 
 ### Session 2026-12-30
 - Q: what to call a repo in the first steps? → A: a project, as the button beside it does; Settings keeps «repo» (assumed)
-- Q: what is kept of a task being written when a project is opened from it? → A: its text, with what must stay fixed and the questions; model, effort and mode go back to the usual ones (assumed)
-- Q: and when the project is cloned instead? → A: the task does not come back: a clone never takes the screen (W1549) (assumed)
+- Q: what is kept of a task being written when a project is opened from it? → A: its text, the branch if it was written by hand, what must stay fixed and the questions; model, effort and mode go back to the usual ones (assumed)
+- Q: and when the project is cloned instead, or none is opened? → A: the dialog does not come back, as a clone never takes the screen (W1549), and what was written is in the next «New task» (assumed; found by the cold review, it was lost)
 - Q: shorten the tour of 20 steps? → A: not here; only what it says wrongly (assumed)
 
 ## Outcomes
@@ -28,7 +28,7 @@ The person tries Atril for real tomorrow. Driving a new, empty Atril showed what
 ## Scope boundaries
 
 In: the first steps, the open-project dialog, «New task» without projects, and the texts named below.
-Out: the length of the tour; the words of Settings; a task coming back after a clone.
+Out: the length of the tour; the words of Settings; the dialog coming back by itself after a clone.
 
 ## Constraints
 
@@ -36,7 +36,7 @@ Out: the length of the tour; the words of Settings; a task coming back after a c
 
 ## Prior decisions
 
-- A task's dialog and the open-project one are never both open: the first closes, and comes back with its text and the project (assumed, 30 Dec 2026).
+- A task's dialog and the open-project one are never both open: the first closes, and comes back with its text and the project; without one, the next has the text (assumed, 30 Dec 2026).
 
 ## Task breakdown
 
@@ -56,9 +56,11 @@ Out: the length of the tour; the words of Settings; a task coming back after a c
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
 - **W1867** The «Carpeta» tab of «Abrir proyecto» shall hold first the button «Elegir una carpeta…», the only primary one of the dialog, which opens the folder picker, and under it W1458's path field; it shall show no «＋ Añadir repo…», which stays in Settings, and a path refused because of its folder shall say so with no second button for the picker. Ceiling: one test holds a case per clause.
   Proof: src/renderer/openproject.test.tsx the folder picker comes first
+- **W1458** (amended) When «Open project» is pressed, the sidebar shall open a dialog with the path field and the folder picker of Settings (W440–W446), laid out as W1867 says, and once the repo is added shall close it, list its group unfolded and put the focus on its heading; a refusal shall show in the dialog with its fix; Escape shall close it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/projects.test.ts a folder opens as a project from the sidebar
 - **W1868** While no work is chosen, the centre shall say «Aquí saldrá la conversación con tu agente.» under no title; while the chosen work's stage is `no-libretto`, the Libretto tab shall say «Libretto aún no ha empezado en este trabajo: aquí saldrán sus pasos.». Ceiling: one test holds both.
   Proof: src/renderer/openproject.test.tsx nothing chosen and nothing begun say what will be there
-- **W1869** The row of buttons at the end of a dialog shall stay in view while what is above it scrolls: `.dlg .btns` shall be `position: sticky` at the dialog's lower edge, over its padding, on its own background. Ceiling: jsdom has no layout; the test reads the rule, and «Empezar» on screen is seen in the drive.
+- **W1869** The row of buttons at the end of a dialog shall stay in view while what is above it scrolls: `.dlg .btns` shall be `position: sticky` at the dialog's lower edge, over its padding, on its own background, and a field reached with Tab shall stop over them (`scroll-padding-bottom`). Ceiling: jsdom has no layout; the test reads the rule, and «Empezar» on screen is seen in the drive.
   Proof: src/renderer/newwork.test.ts the buttons of a dialog stay in view
 
 ## Approach
@@ -98,6 +100,6 @@ None.
 
 ## Checklist
 
-- [ ] the first steps go by project and tick themselves · Closes: W97, W1867
+- [ ] the first steps go by project and tick themselves · Closes: W97, W1458, W1867
 - [ ] a task without projects opens one and comes back, with its buttons in view · Closes: I25, W1869
 - [ ] the texts say what is there · Closes: W823, W1868

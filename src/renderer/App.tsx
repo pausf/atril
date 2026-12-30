@@ -967,10 +967,11 @@ function Shell() {
           onClose={closeTask}
           onOpenProject={(seed) => {
             closeTask()
+            // Kept until a task's dialog closes: without a project now, the next «New task» has it.
+            setOwnSeed(seed)
             setOpeningProject({
               opened: (id) => {
                 setNewIn(id)
-                setOwnSeed(seed)
                 setDialog(dialog)
               }
             })

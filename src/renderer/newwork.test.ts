@@ -208,6 +208,8 @@ describe('new work dialog', () => {
 })
 
 it('the buttons of a dialog stay in view', () => {
-  const rule = readFileSync(join(__dirname, 'styles.css'), 'utf8').match(/^\.dlg \.btns \{([^}]*)\}/m)![1]
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+  expect(css).toMatch(/^\.dlg:has\(> \.btns\) \{\n {2}scroll-padding-bottom: 80px;/m)
+  const rule = css.match(/^\.dlg \.btns \{([^}]*)\}/m)![1]
   for (const said of ['position: sticky;', 'bottom: -26px;', 'margin: 20px -28px -26px;', 'padding: 12px 28px 26px;', 'background: var(--card);']) expect(rule).toContain(said)
 })

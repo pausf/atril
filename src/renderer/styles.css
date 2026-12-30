@@ -5616,7 +5616,10 @@ button.mr-reaction:hover {
   color: var(--sub);
   font-size: 12.5px;
 }
-/* W1869: always in view, however long what is above. */
+/* W1869: always in view, however long what is above; a field reached with Tab stops over them. */
+.dlg:has(> .btns) {
+  scroll-padding-bottom: 80px;
+}
 .dlg .btns {
   position: sticky;
   bottom: -26px;
