@@ -3,6 +3,7 @@ import type { LessonGroup, LibrettoCounts, LibrettoState, RepoView, WorkFix } fr
 import { fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { NavigationContext } from '../settings/navigation'
+import { Blank } from '../components/Blank'
 import { useT, useUi } from '../ui'
 import { SpecCheck } from './SpecCheck'
 import { goesAlone } from '../inbox/ModePicker'
@@ -16,7 +17,7 @@ type LbError = { error: string; cant: string; detail?: string; fix?: WorkFix; re
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const day = (iso: string): string => `${iso.slice(8)}/${iso.slice(5, 7)}`
 
-export function Libretto() {
+export function Libretto({ onOpenProject }: { /** W1823: what the sidebar's «Open project» does. */ onOpenProject: () => void }) {
   const t = useT()
   const { ui, setLibrettoRepo } = useUi()
   const { openWorkspace } = useContext(NavigationContext)
@@ -47,7 +48,7 @@ export function Libretto() {
 
   useEffect(() => {
     let live = true
-    void window.atril.repos.list().then((l) => live && setRepos(Array.isArray(l) ? l : []), () => live && setRepos([]))
+    void window.atril.repos.list().then((l) => live && Array.isArray(l) && setRepos(l), () => undefined)
     void window.atril.settings.jira.status().then((s) => live && setJiraReady(s.saved && s.board !== undefined), () => undefined)
     return () => {
       live = false
@@ -196,7 +197,14 @@ export function Libretto() {
           {t('Refresh')}
         </button>
       </ScreenHeader>
-      {repos !== null && repos.length === 0 && <div className="empty">{t('Add a repo in Settings to see its Libretto.')}</div>}
+      {repos !== null && repos.length === 0 && (
+        <Blank icon="libretto" title={t('Follow every idea until it lands')}>
+          <p>{t('Open a project and you will see the ideas in the queue, the ones under way and what each one taught.')}</p>
+          <button type="button" className="btn p" onClick={onOpenProject}>
+            {t('Open project')}
+          </button>
+        </Blank>
+      )}
       {repoId !== null && repos !== null && (
         <div className="lbrepos" role="group" aria-label={t('Repo')}>
           {repos.map((r) => {

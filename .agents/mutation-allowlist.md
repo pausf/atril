@@ -210,7 +210,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/settings/Settings.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
 - src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
-- src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
+- src/renderer/automations/Automations.tsx | ConditionalExpression | true — «new», «runs» and «line» have no id, and before anything is chosen there are no items to look among; an equivalent mutant
+- src/renderer/automations/AutomationList.tsx | ConditionalExpression | true — «new», «runs» and «line» have no id, and before anything is chosen there are no rows; an equivalent mutant- src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
 - src/main/notices.ts | StringLiteral | "" — the routes of `quota`, `auto` and `bot`, read once as the module loads, before the mutant is on; «notification settings default and clean» in avisos.test.ts goes red with any of them changed by hand
 - src/main/bots.ts | ObjectLiteral | {} — the `cause` of an error whose words are all that is ever read; an equivalent mutant
 - src/main/bots.ts | ArrayDeclaration | ["Stryker was here"] — the bots seen after a look that failed: a string has no `id`, so nobody is found, the same as `[]`; an equivalent mutant
@@ -284,7 +285,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/NewMr.tsx | ArrayDeclaration | ["Stryker was here"] — the keys' deps: any constant array listens once, the same as `[]`; an equivalent mutant
 - src/renderer/mr/NewMr.tsx | StringLiteral | "Stryker was here!" — the words of a page that is not read yet, which are not shown; an equivalent mutant
 - src/renderer/mr/MrScreen.tsx | LogicalOperator | !making || left — on opening the page of the work just left: the buttons it looks for are not there; an equivalent mutant
-- src/renderer/mr/Checks.tsx | BooleanLiteral | false — whether it is being read, before its first effect, which says so; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | StringLiteral | "" — a choice that is no connected forge is read as «all», five lines after it is kept; an equivalent mutant- src/renderer/mr/Checks.tsx | BooleanLiteral | false — whether it is being read, before its first effect, which says so; an equivalent mutant
 - src/renderer/mr/Checks.tsx | ArrayDeclaration | [] — deps that do not change while the tab is there: the MR is its key, and the language is changed in another screen; an equivalent mutant
 - src/main/forge/checks.ts | StringLiteral | "Stryker was here!" — what is said when the forge refuses a write, and here nothing is written; an equivalent mutant
 - src/renderer/byWork.ts | ArrowFunction | () => undefined — taking a gone screen off the list of those told: React draws nothing for one that is gone, so only memory would tell
@@ -486,3 +487,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/run.ts | ArrowFunction | () => undefined — `reading` is set once at load, where Stryker cannot switch it on; broken by hand, 22 tests of `src/main/reads.test.ts` go red
 - src/renderer/batuta/Batuta.tsx | ConditionalExpression | true — no other state of OpenBot has a detail, and none draws the same as an empty one; an equivalent mutant
 - src/renderer/batuta/Batuta.tsx | ArrayDeclaration | ["Stryker was here"] — the first `kept` is never read: a bot opens only once OpenBot has answered, and that replaces it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArrayDeclaration | ["Stryker was here"] — the constant dependency of `read` never changes, and a first dot with no `to` is dropped before anything is painted; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArrayDeclaration | ["Stryker was here"] — the first `aim` is replaced by the box's own effect before any thread exists; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | (was?.n ?? 0) - 1 — `n` only tells one message from the next, and counting down does that as well; an equivalent mutant
+- src/renderer/batuta/Say.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener for the window closing is still set once; an equivalent mutant

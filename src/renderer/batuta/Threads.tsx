@@ -13,8 +13,8 @@ interface Thread {
 
 /** From the box to the foot of each column on screen, told from the boxes of the drawing's own parent. */
 function measure(root: Element): Thread[] {
-  const from = root.querySelector('[data-thread="box"]')?.getBoundingClientRect()
-  if (!from) return []
+  // Say's form: the two are drawn together.
+  const from = root.querySelector('[data-thread="box"]')!.getBoundingClientRect()
   const all = root.getBoundingClientRect()
   const x = Math.round(from.left + from.width / 2 - all.left)
   const y = Math.round(from.top - all.top)
@@ -57,7 +57,8 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
     if (!sent || sent.n === seen.current) return
     seen.current = sent.n
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    setDots((was) => [...was, ...sent.to.filter((to) => threads.some((t) => t.to === to)).map((to) => ({ key: `${sent.n}:${to}`, to }))])
+    // `read` drops at once those with no thread.
+    setDots((was) => [...was, ...sent.to.map((to) => ({ key: `${sent.n}:${to}`, to }))])
   }, [sent])
 
   return (

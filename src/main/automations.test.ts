@@ -81,8 +81,10 @@ it('an automation is kept only when it is whole', async () => {
   expect(changed).toHaveBeenCalledTimes(3)
   // The first hour and the first day are as good as any.
   for (const when of [{ every: 'weekdays', at: 0 }, { every: 'week', day: 0, at: 0 }]) {
-    await a.save({ ...repo, when })
+    // Whoever makes one is told which it is.
+    const made = await a.save({ ...repo, when })
     const { id, when: kept } = (await a.get()).items.at(-1)!
+    expect(made).toEqual({ ok: true, id })
     expect(kept).toEqual(when)
     await a.remove(id)
   }
@@ -204,12 +206,12 @@ it('each one runs at its time and once', async () => {
 it('one can be tried as it is kept', async () => {
   // AU17: new or old, on or off; nothing runs when it is refused or when it is only kept.
   const { a, s, checked, opened, last } = set()
-  expect(await a.save(repo)).toEqual({ ok: true })
+  expect(await a.save(repo)).toEqual({ ok: true, id: expect.any(String) })
   expect(await a.save({ ...repo, name: ' ' }, true)).toMatchObject({ field: 'name' })
-  expect(await a.save({ ...repo, name: 'No' }, 'yes')).toEqual({ ok: true })
+  expect(await a.save({ ...repo, name: 'No' }, 'yes')).toEqual({ ok: true, id: expect.any(String) })
   await settled(a)
   expect([checked, (await a.get()).runs]).toEqual([[], []])
-  expect(await a.save({ ...ask, name: 'Nueva' }, true)).toEqual({ ok: true })
+  expect(await a.save({ ...ask, name: 'Nueva' }, true)).toEqual({ ok: true, id: expect.any(String) })
   await settled(a)
   expect([opened.map((x) => x.name), (await last()).state]).toEqual([['Nueva'], 'started'])
   const first = (await a.get()).items[0]!
