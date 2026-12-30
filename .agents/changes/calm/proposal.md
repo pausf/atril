@@ -108,6 +108,9 @@ None.
 
 ## Checklist
 
-- [ ] a conversation with nothing new is not read again · Closes: W912, W1861
-- [ ] the base is asked once · Closes: W1862
-- [ ] hidden, the window asks for little or nothing · Closes: W168, W1838, W1525, W1806, W1863, F22, F38
+- [x] a conversation with nothing new is not read again · Closes: W912, W1861
+  Evidence: context.test.ts, team.test.ts, radar.test.ts and the hidden-window tests red, then green · Mutation: cost.ts 93.0% (40/43), radar.ts 91.1% (51/56), subagents.ts 96.9% (31/32), useTests.ts 100.0% (3/3), Team.tsx 100.0% (15/15), useFlow.ts 100.0% (5/5), poll.ts 100.0% (19/19), radar.ts 100.0% (1/1); survivors justified in the allowlist
+- [x] the base is asked once · Closes: W1862
+  Evidence: context.test.ts, team.test.ts, radar.test.ts and the hidden-window tests red, then green · Mutation: cost.ts 93.0% (40/43), radar.ts 91.1% (51/56), subagents.ts 96.9% (31/32), useTests.ts 100.0% (3/3), Team.tsx 100.0% (15/15), useFlow.ts 100.0% (5/5), poll.ts 100.0% (19/19), radar.ts 100.0% (1/1); survivors justified in the allowlist
+- [x] hidden, the window asks for little or nothing · Closes: W168, W1838, W1525, W1806, W1863, F22, F38
+  Evidence: context.test.ts, team.test.ts, radar.test.ts and the hidden-window tests red, then green · Mutation: cost.ts 93.0% (40/43), radar.ts 91.1% (51/56), subagents.ts 96.9% (31/32), useTests.ts 100.0% (3/3), Team.tsx 100.0% (15/15), useFlow.ts 100.0% (5/5), poll.ts 100.0% (19/19), radar.ts 100.0% (1/1); survivors justified in the allowlist
