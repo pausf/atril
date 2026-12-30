@@ -2,6 +2,7 @@ import type { Own, Style } from './own'
 import type { Model } from './models'
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
+import type { BotNeed } from './bot-templates'
 import type { BotLabel, OwnLabel } from './bot-labels'
 import type { Lang, LangChoice } from './i18n'
 import type { Change } from './suggestion'
@@ -350,12 +351,17 @@ export interface BotDraft extends OwnLabel {
   text: string
   face?: BotFace
   guess?: BotLabel
+  /** BT36: a routine of its own, that is made once it is there. */
+  schedule?: BotSchedule
+  needs?: BotNeed
 }
 /** BT25, BT26: the one that waits to be made in OpenBot. `is`: a bot never met before, with another name. */
 export interface NextBot extends BotLabel {
   name: string
   text: string
   face: BotFace
+  schedule?: BotSchedule
+  needs?: BotNeed
   is?: { id: string; name: string }
 }
 /** BT1, BT9: the bots, or why there are none. */

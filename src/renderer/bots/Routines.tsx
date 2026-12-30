@@ -1,16 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Bot, BotResult, BotRoutine, BotSchedule } from '../../preload/api'
-import { useLocale, useT, type T } from '../ui'
+import { useLocale, useT } from '../ui'
+import { Schedule, whenOf } from './When'
 
-type Every = BotSchedule['kind']
-const dayName = (locale: string, day: number): string => new Date(2026, 1, 1 + day).toLocaleDateString(locale, { weekday: 'long' })
-
-function whenOf(t: T, locale: string, s: BotSchedule | undefined): string {
-  if (!s) return t('At its own time')
-  if (s.kind === 'hourly') return t('Every hour, at minute {n}', { n: s.minute })
-  if (s.kind === 'weekly') return t('Every {day} at {time}', { day: dayName(locale, s.weekday), time: s.time })
-  return s.kind === 'daily' ? t('Every day at {time}', { time: s.time }) : t('Monday to Friday at {time}', { time: s.time })
-}
+const FIRST: BotSchedule = { kind: 'weekdays', time: '09:00' }
 
 /** BT6: what a bot does by itself. */
 export function Routines({ bot, go }: { bot: Bot; go: (call: Promise<BotResult>) => Promise<boolean> }) {
@@ -21,9 +14,7 @@ export function Routines({ bot, go }: { bot: Bot; go: (call: Promise<BotResult>)
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
   const [instruction, setInstruction] = useState('')
-  const [every, setEvery] = useState<Every>('weekdays')
-  const [time, setTime] = useState('09:00')
-  const [weekday, setWeekday] = useState(1)
+  const [schedule, setSchedule] = useState(FIRST)
 
   const load = (): Promise<void> => window.atril.bots.routines(bot.id).then(setList, () => setList({ error: t('OpenBot does not answer.') }))
   useEffect(() => void load(), [])
@@ -36,7 +27,6 @@ export function Routines({ bot, go }: { bot: Bot; go: (call: Promise<BotResult>)
   }
   const add = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
-    const schedule: BotSchedule = every === 'hourly' ? { kind: 'hourly', minute: 0 } : every === 'weekly' ? { kind: 'weekly', weekday, time } : { kind: every, time }
     if (!(await act(window.atril.bots.addRoutine(bot.id, { name, instruction, schedule })))) return
     setMaking(false)
     setName('')
@@ -75,35 +65,7 @@ export function Routines({ bot, go }: { bot: Bot; go: (call: Promise<BotResult>)
             {t('What it has to do')}
             <textarea rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} />
           </label>
-          <div className="bot-when">
-            <label>
-              {t('When')}
-              <select value={every} onChange={(e) => setEvery(e.target.value as Every)}>
-                <option value="weekdays">{t('Monday to Friday')}</option>
-                <option value="daily">{t('Every day')}</option>
-                <option value="weekly">{t('Once a week')}</option>
-                <option value="hourly">{t('Every hour')}</option>
-              </select>
-            </label>
-            {every === 'weekly' && (
-              <label>
-                {t('Day')}
-                <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
-                  {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                    <option key={d} value={d}>
-                      {dayName(locale, d)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {every !== 'hourly' && (
-              <label>
-                {t('Time')}
-                <input type="time" value={time} required onChange={(e) => setTime(e.target.value)} />
-              </label>
-            )}
-          </div>
+          <Schedule from={schedule} onChange={setSchedule} />
           <div className="acts">
             <button type="button" className="btn" onClick={() => setMaking(false)}>
               {t('Cancel')}

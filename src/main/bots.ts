@@ -9,6 +9,7 @@ import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
 import { faceOf, toFace } from '../preload/bot-faces'
 import { filled, LABEL_MOST, labelFor, toLabel, type BotLabel } from '../preload/bot-labels'
+import { botTemplates, NEEDS } from '../preload/bot-templates'
 import { appDirs, atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
@@ -41,6 +42,8 @@ interface Stored {
   next?: Wanted
   /** BT26: what each new one has to do, until OpenBot has it. */
   owed: Record<string, unknown>
+  /** BT36: when each new one works by itself, until its routine has been asked for. */
+  dues: Record<string, unknown>
 }
 type Wanted = BotDraft & Pick<NextBot, 'face'> & { at: number }
 type Obj = Record<string, unknown>
@@ -65,7 +68,7 @@ class Refused extends Error {
 }
 
 const file = (): string => join(atrilHome(), 'bots.json')
-const nothing = (): Stored => ({ talks: {}, told: [], faces: {}, labels: {}, met: [], owed: {} })
+const nothing = (): Stored => ({ talks: {}, told: [], faces: {}, labels: {}, met: [], owed: {}, dues: {} })
 const going = (turns: Turn[] | undefined): Turn[] => (turns ?? []).filter((x) => !ENDED.includes(x.state))
 
 /** BT5: a choice with several picks comes as a list written inside its question. */
@@ -112,7 +115,9 @@ function toWanted(raw: unknown, at: number): Wanted | undefined {
   const [words, drawn] = [toLabel({ label }), toLabel({ label: '', icon })]
   if ((label !== undefined && !words) || !drawn) return undefined
   const guess = toLabel(r['guess'])
-  return { name, text, face: toFace(r['face']) ?? faceOf(name), ...(words && { label: words.label }), ...(icon !== undefined && { icon: drawn.icon }), ...(guess && { guess }), at }
+  const schedule = scheduleOf(r['schedule'])
+  const needs = NEEDS.find((x) => x === r['needs'])
+  return { name, text, face: toFace(r['face']) ?? faceOf(name), ...(words && { label: words.label }), ...(icon !== undefined && { icon: drawn.icon }), ...(guess && { guess }), ...(schedule && { schedule }), ...(needs && { needs }), at }
 }
 const labelled = (n: Wanted): BotLabel => filled(t, n, n.guess, n.text)
 /** `wanted` comes trimmed. */
@@ -146,7 +151,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
           const [talks, faces] = [obj(s.talks) as Stored['talks'], obj(s.faces)]
           const next = toWanted(s.next, Number(s.next?.at))
           // An older Atril kept none: those it had something of were there.
-          return { talks, told: Array.isArray(s.told) ? s.told : nothing().told, faces, labels: obj(s.labels), owed: obj(s.owed), met: Array.isArray(s.met) ? s.met : Object.keys({ ...talks, ...faces }), ...(next && { next }) }
+          return { talks, told: Array.isArray(s.told) ? s.told : nothing().told, faces, labels: obj(s.labels), owed: obj(s.owed), dues: obj(s.dues), met: Array.isArray(s.met) ? s.met : Object.keys({ ...talks, ...faces }), ...(next && { next }) }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
           return nothing()
@@ -246,9 +251,30 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     } catch (err) {
       // BT14: it has some of its own, and they stay.
       if (!(err instanceof Refused && err.status === 409)) return (await said(err)).error
+      // Nor would a routine do what was asked for.
+      await change((s) => void delete s.dues[id], true)
     }
     await change((s) => void delete s.owed[id], true)
     return ''
+  }
+  /** BT36: its routine, once it knows what it has to do. */
+  async function hire({ id, name }: { id: string; name: string }): Promise<void> {
+    const { owed, dues } = await read()
+    const schedule = scheduleOf(dues[id])
+    if (!schedule || owed[id]) return
+    const over = (): Promise<void> => change((s) => void delete s.dues[id], true)
+    const no = async (err: unknown): Promise<void> => tell({ id, name }, t('The routine of {name} was not made: {why}', { name, why: (await said(err)).error }))
+    try {
+      // Reading them costs nothing: with nobody there, or no room this hour, the next look tries again.
+      await call(at(id, 'routines'))
+    } catch (err) {
+      if (!(err instanceof Refused) || err.status === 429) return
+      await over()
+      return no(err)
+    }
+    // Off the disk before it is sent: two would spend twice.
+    await over()
+    await call(at(id, 'routines'), { name, instruction: t('Do what your instructions say.'), schedule }).catch((err: unknown) => (err instanceof Refused || err instanceof Away ? no(err) : tell({ id, name }, t('Look in {name} whether its routine is there: OpenBot did not answer.', { name }))))
   }
   /** BT26: the one that was asked for, as it was asked for; whoever comes first, once. `rename`: it goes by another name there. */
   async function dress(bot: { id: string; name: string }, rename: boolean): Promise<BotResult> {
@@ -262,6 +288,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       if (label.label || n.label === '') s.labels[bot.id] = label
       // On disk until it is written there: it is nowhere else.
       s.owed[bot.id] = n.text
+      if (n.schedule) s.dues[bot.id] = n.schedule
       delete s.next
       return n
     })
@@ -270,6 +297,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     const no = await pay(bot.id, next.text)
     const rules = no && t('Its instructions are not written yet, and Atril goes on trying: {why}', { why: no })
     tell({ id: bot.id, name: rename && !name ? next.name : bot.name }, [t('{name} is ready@@bot', { name: next.name }), name, rules].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. '))
+    await hire(bot).catch(() => undefined)
     return { ok: true }
   }
   /** BT26: who was never here before: the one that waits, or somebody to ask about. */
@@ -299,7 +327,10 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       why = seen.length === 0 ? { state: 'off' } : undefined
       const { owed } = await read()
       // A write that fails here is kept in memory, and hides no bot (BT32).
-      for (const { id } of seen) if (owed[id]) await pay(id, owed[id]).catch(() => undefined)
+      for (const b of seen) {
+        if (owed[b.id]) await pay(b.id, owed[b.id]).catch(() => undefined)
+        await hire(b).catch(() => undefined)
+      }
       await meet().catch(() => undefined)
       const { told } = await read()
       const waiting = seen.flatMap((b) => b.waits.map((w) => ({ b, w })))
@@ -394,7 +425,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       // Its file may be what cannot be read.
       const { talks, faces, labels, met, next } = await read().catch(nothing)
       const is = next && seen.find((b) => !met.includes(b.id) && !alike(b.name, next.name))
-      const wanted = next && { next: { name: next.name, text: next.text, face: next.face, ...labelled(next), ...(is && { is: { id: is.id, name: is.name } }) } }
+      const wanted = next && { next: { name: next.name, text: next.text, face: next.face, ...labelled(next), ...(next.schedule && { schedule: next.schedule }), ...(next.needs && { needs: next.needs }), ...(is && { is: { id: is.id, name: is.name } }) } }
       if (why) return { ...why, ...wanted }
       const looks = (id: string, name: string): Pick<Bot, 'face' | 'label' | 'icon'> => {
         const kept = toFace(faces[id])
@@ -475,6 +506,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     create: async (raw: unknown): Promise<BotResult> => {
       const wanted = toWanted(raw, now())
       if (!wanted) return { error: t('Give it a name of {n} characters at most, what you want it to do and, if you like, a label of {label}.', { n: SHORT, label: LABEL_MOST }) }
+      if (obj(raw)['schedule'] !== undefined && !wanted.schedule) return { error: t('A bot cannot have that time.') }
       // It may have been installed since the last look, up to a minute ago.
       if (seen.length === 0) await lookOnce()
       if (why?.state === 'missing' && !why.installed) return { error: t('OpenBot is not on this Mac: install it first.') }
@@ -557,6 +589,7 @@ export async function openOpenBot(run: Runner, browse: (url: string) => Promise<
 export type BotsMain = ReturnType<typeof createBots>
 export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open: (download: boolean) => Promise<BotResult>): void {
   ipc.handle('atril:bots:get', () => b.get())
+  ipc.handle('atril:bots:templates', () => botTemplates(t))
   ipc.on('atril:bots:watch', (_e, on: unknown) => b.watch(on))
   ipc.handle('atril:bots:send', (_e, id: unknown, text: unknown) => b.send(id, text))
   ipc.handle('atril:bots:answer', (_e, id: unknown, request: unknown, answers: unknown) => b.answer(id, request, answers))

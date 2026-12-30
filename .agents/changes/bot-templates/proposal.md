@@ -60,7 +60,7 @@ Out: templates that need Slack; templates of one's own; checking in OpenBot what
 
 ## Verification criteria
 
-- **BT33** There shall be 28 templates in six groups: «Code» (MR reviewer, Bug detective, Dependencies, Not reviewed, Tidy works, Security, Missing tests), «Releases and CI» (Next release, Release notes, Red CI, Deploys), «Pods» (Pod guard, Usage, Errors in the logs), «Plan» (The week, Docs up to date, Writes specs, Clean Jira, Splits tasks, Issues in order), «For you» (The daily, Important mail, Before the meeting, Your AI spend) and «Shop and web» (Shop open, Translations, Fast web, Accessible). Each shall have an id, a name of 80 characters at most, one line about it, what it has to do in at most 600 characters, a character and a colour of BT12, a label and an icon of BT23, and, unless it works only when talked to, a schedule that BT6 takes. What it has to do shall end by saying what it must not do by itself: write to others, publish, merge, delete or change files, whichever its work comes near. No two shall share a name, nor two neighbours of a group a colour. With Atril in Spanish every one of their texts shall be in Spanish, and with Atril in English none shall be.
+- **BT33** There shall be 28 templates in six groups: «Code» (MR reviewer, Bug detective, Dependencies, Not reviewed, Tidy works, Security, Missing tests), «Releases and CI» (Next release, Release notes, Red CI, Deploys), «Pods» (Pod guard, Pod usage, Errors in the logs), «Plan» (The week, Docs up to date, Writes specs, Clean Jira, Splits tasks, Issues in order), «For you» (The daily, Important mail, Before the meeting, Your AI spend) and «Shop and web» (Shop open, Translations, Fast web, Accessible). Each shall have an id, a name of 80 characters at most, one line about it, what it has to do in at most 600 characters, a character and a colour of BT12, a label and an icon of BT23, and, unless it works only when talked to, a schedule that BT6 takes. What it has to do shall end by saying what it must not do by itself: write to others, publish, merge, delete or change files, whichever its work comes near. No two shall share a name, nor two neighbours of a group a colour. With Atril in Spanish every one of their texts shall be in Spanish, and with Atril in English none shall be.
   Proof: src/preload/bot-templates.test.ts every template is whole and can be made
   Proof: src/preload/bot-templates.test.ts every template reads in both languages
   Proof: src/preload/bot-templates.test.ts every template says what it leaves to the person
@@ -70,8 +70,8 @@ Out: templates that need Slack; templates of one's own; checking in OpenBot what
   Proof: src/renderer/bots/templates.test.tsx a template fills the form and never goes over what is written
   Proof: src/renderer/bots/templates.test.tsx in a narrow window one is in the place of the other
 - **BT41** On the phone, «New bot» shall have BT34, BT35 as under 900 px, BT36's switch and BT37, each thing to press at least 44 px high.
-  Proof: src/renderer/phone/newbot.test.tsx a bot is made from a template on the phone
-- **BT36** The form of a template with a schedule shall have «Let it do it by itself», off, with when and that each time spends the bot's plan, and «Change», that shows the fields of BT6. Created with it on, main shall keep the routine with the bot that waits, and when the bot is recognised (BT26) make it once, with the bot's name, the schedule, and «Do what your instructions say.» as instruction, only after OpenBot has taken the instructions of the person. If the bot already had some of its own (BT14), no routine shall be made. While OpenBot cannot be reached, or says to wait, nothing has been sent and main shall try at each look. Once sent, it shall never be sent again: refused, or with its answer lost, it is over. What came of it other than well shall be said in a notice of that bot: «The routine of {name} was not made: {why}», or, with the answer lost, «Look in {name} whether its routine is there». With it off, no routine shall be made. It shall survive closing Atril, and «Forget it» shall forget it too.
+  Proof: src/renderer/phone/bot.test.tsx a bot is made from a template on the phone
+- **BT36** The form of a template with a schedule shall have «Let it do it by itself», off, with when and that each time spends the bot's plan, and «Change», that shows the fields of BT6. Created with it on, main shall keep the routine with the bot that waits, and when the bot is recognised (BT26) make it once, with the bot's name, the schedule, and «Do what your instructions say.» as instruction, only after OpenBot has taken the instructions of the person. If the bot already had some of its own (BT14), no routine shall be made. While OpenBot cannot be reached, or says to wait, nothing has been sent and main shall try at each look. Once sent, it shall never be sent again: refused, or with its answer lost, it is over. What came of it other than well shall be said in a notice of that bot: «The routine of {name} was not made: {why}», or, with the answer lost, «Look in {name} whether its routine is there: OpenBot did not answer». With it off, no routine shall be made. It shall survive closing Atril, and «Forget it» shall forget it too.
   Proof: src/renderer/bots/templates.test.tsx it does nothing by itself unless it is asked to
   Proof: src/main/bots.test.ts the routine comes with the new bot, once
   Proof: src/main/bots.test.ts a routine that OpenBot refuses is said and not insisted on
@@ -145,7 +145,11 @@ When · needs (— none). «Talk»: only when talked to, with no schedule.
 
 ## Checklist
 
-- [ ] on the Mac a template is found, fills the form in either language, says what it needs and makes the bot · Closes: BT33, BT34, BT35, BT37, BT25
-- [ ] the routine that comes with the bot, from the switch to OpenBot · waits on box 1 · Closes: BT36
-- [ ] the phone, with the same pieces · waits on boxes 1 and 2 · Closes: BT41
-- [ ] MCP · waits on boxes 1 and 2 · Closes: BT38
+- [x] on the Mac a template is found, fills the form in either language, says what it needs and makes the bot · Closes: BT33, BT34, BT35, BT37, BT25
+  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
+- [x] the routine that comes with the bot, from the switch to OpenBot · waits on box 1 · Closes: BT36
+  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
+- [x] the phone, with the same pieces · waits on boxes 1 and 2 · Closes: BT41
+  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
+- [x] MCP · waits on boxes 1 and 2 · Closes: BT38
+  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
