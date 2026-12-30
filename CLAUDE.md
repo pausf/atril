@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta` (W1800–W1809): batuta
+`automations-list` (AU21–AU26, V26, W1483): automations list
 
 ## Next
 
