@@ -8,7 +8,7 @@ export function Sample() {
   const seen = (h: string): boolean => !own.hide?.some((x) => x === h)
   const works = [
     { name: t('Payment in Safari'), of: t('shop'), branch: 'fix/pay', says: '', mark: 'run' },
-    { name: t('Discounts'), of: t('orders'), branch: 'feat/sale', says: t('Do they add up?'), mark: 'you' }
+    { name: t('Discounts'), of: t('orders'), branch: 'feat/offer', says: t('Do they add up?'), mark: 'you' }
   ]
   if (own.order === 'waiting') works.reverse()
   return (
