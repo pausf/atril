@@ -265,7 +265,7 @@ function Crew({ id, subs, newest, stay, before, talks }: { id: string; subs: Sub
               <p className="bt-who">
                 <Icon name="done" size={14} />
                 <b title={subName(e)}>{subName(e)}</b>
-                <time title={t('finished in {time}@@subagent', { time: duration(t, e.endedAt - e.startedAt) })}>{t('finished@@subagent')}</time>
+                <time title={t('finished in {time}@@subagent', { time: duration(t, e.endedAt - e.startedAt) })}>{t('finished@@card')}</time>
               </p>
             </div>
           )

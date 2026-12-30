@@ -35,8 +35,9 @@ export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEn
     const seen = new Set<string>()
     const timers = new Set<ReturnType<typeof setTimeout>>()
     const off = window.atril.activity.onChange((id, lines) => {
-      for (const l of lines) {
-        const key = `${id} ${l.at} ${l.by ?? ''} ${l.text}`
+      // They come newest first.
+      for (const l of [...lines].reverse()) {
+        const key = JSON.stringify([id, l.at, l.by, l.to, l.text])
         if (l.kind !== 'tells' || !l.to || seen.has(key) || Date.now() - l.at * 1000 > NEWS_MS) continue
         seen.add(key)
         const talk = { key, from: { work: id, ...(l.by && { sub: l.by }) }, to: { work: l.to.work ?? id, ...(l.to.sub && { sub: l.to.sub }) }, text: l.text }

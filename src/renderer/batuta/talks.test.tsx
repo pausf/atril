@@ -54,15 +54,19 @@ it('what an agent tells another is seen for a while', async () => {
   act(() => vi.advanceTimersByTime(1000))
   expect(said()).toEqual([])
   // Within one work, by its name; to one that has ended or is not known, to the agent itself.
-  act(() => api.pushActivity('p', [told('One.', { sub: 'Refunds' }), told('Two.', { sub: 'Old' }, { by: 'p1' }), told('Three.', { sub: 'main' }, { by: 'p1' })]))
+  act(() => api.pushActivity('p', [told('One.', { sub: 'Refunds' }), told('Three.', { sub: 'main' }, { by: 'p1' }), told('Two.', { sub: 'Old' }, { by: 'p1' })]))
   expect(said()).toEqual([['p', 'a Refunds One.'], ['p/p1', 'a Payments Two.'], ['p/p1', 'a Payments Three.']])
   act(() => vi.advanceTimersByTime(TALK_MS + 100))
   // Old news, another kind of line, itself, a work that is not here, and one with nobody named.
   act(() => api.pushActivity('p', [told('Old.', { work: 's' }, { at: Math.floor(Date.now() / 1000) - 6 }), told('Kind.', { work: 's' }, { kind: 'says' }), told('Me.', { work: 'p' }), told('Far.', { work: 'z' }), told('None.', undefined)]))
   act(() => api.pushActivity('z', [told('From far.', { work: 's' })]))
   expect(said()).toEqual([])
-  // Four at most, the last ones.
-  act(() => api.pushActivity('p', [1, 2, 3, 4, 5].map((n) => told(`n${n}`, { work: 's' }))))
+  // The same words to two at once are two things said.
+  act(() => api.pushActivity('p', [told('Same.', { work: 's' }), told('Same.', { work: 's', sub: 's1' })]))
+  expect(said()).toEqual([['p', 'a Prices Same.'], ['p', 'a Sales Same.']])
+  act(() => vi.advanceTimersByTime(TALK_MS + 100))
+  // Four at most, the last ones; they come newest first.
+  act(() => api.pushActivity('p', [5, 4, 3, 2, 1].map((n) => told(`n${n}`, { work: 's' }))))
   expect(said().map(([, t]) => t)).toEqual(['a Sales n2', 'a Sales n3', 'a Sales n4', 'a Sales n5'])
   const clear = vi.spyOn(globalThis, 'clearTimeout')
   act(() => screen.getByRole('button', { name: 'Tareas' }).click())
@@ -103,10 +107,15 @@ it('a dashed line goes from one to the other', () => {
   expect(draw(at, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 320 230 320'])
   expect(draw(at, [talk(b1, a2)])).toEqual(['M230 320C220 320 220 220 210 220'])
   // In one column, out by the right and back.
-  expect(draw(at, [talk(a1, a2)])).toEqual(['M150 120C186 120 246 220 210 220'])
+  expect(draw(at, [talk(a1, a2)])).toEqual(['M150 120H207Q215 120 215 128V212Q215 220 210 220H210'])
+  // Two at nearly one height turn in half of what there is between them.
+  expect(draw({ ...at, 'a/2': [70, 104, 140, 40] }, [talk(a1, a2)])).toEqual(['M150 120H207Q215 120 215 122V122Q215 124 210 124H210'])
+  expect(draw(at, [talk(a2, a1)])).toEqual(['M210 220H210Q215 220 215 212V128Q215 120 207 120H150'])
   // Past another column, by the gaps and over the names.
-  expect(draw(at, [talk(a, { work: 'c' })])).toEqual(['M210 60Q219 60 219 46V26Q219 14 231 14H429Q441 14 441 26V66Q441 80 450 80'])
-  expect(draw(at, [talk({ work: 'c' }, a)])).toEqual(['M450 80Q441 80 441 66V26Q441 14 429 14H231Q219 14 219 26V46Q219 60 210 60'])
+  expect(draw(at, [talk(a, { work: 'c' })])).toEqual(['M210 60H210Q215 60 215 52V22Q215 14 223 14H437Q445 14 445 22V72Q445 80 450 80H450'])
+  expect(draw(at, [talk({ work: 'c' }, a)])).toEqual(['M450 80H450Q445 80 445 72V22Q445 14 437 14H223Q215 14 215 22V52Q215 60 210 60H210'])
+  // The gap is that of its column: a small card is well inside it.
+  expect(draw(at, [talk(a1, { work: 'c' })])).toEqual(['M150 120H207Q215 120 215 112V22Q215 14 223 14H437Q445 14 445 22V72Q445 80 450 80H450'])
   // To what is seen of a card that its column cuts; to one out of sight, or not there, none.
   expect(draw({ ...at, 'b/1': [230, 380, 140, 60] }, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 390 230 390'])
   expect(draw({ ...at, 'b/1': [230, -20, 140, 60] }, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 30 230 30'])
@@ -114,7 +123,7 @@ it('a dashed line goes from one to the other', () => {
   expect(draw(at, [talk(a, { work: 'b', sub: '9' })])).toEqual([])
   const css = readFileSync('src/renderer/styles.css', 'utf8')
   expect(css).toMatch(/\.bt-talk path \{[^}]*stroke-dasharray: 5 5;/)
-  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk path,\s*\.bt-tells \{\s*animation: none;\s*\}\s*\.bt-talk circle \{\s*display: none;/)
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk path,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-talk circle \{\s*display: none;/)
 })
 
 it('a column that does not fit is made to', () => {

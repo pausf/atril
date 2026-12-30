@@ -49,7 +49,7 @@ function measure(root: Element): Thread[] {
   })
 }
 
-/** W1847: the least that makes each column fit; what still does not, scrolls. */
+/** W1848: the least that makes each column fit; what still does not, scrolls. */
 function fit(root: Element): void {
   for (const col of root.querySelectorAll<HTMLElement>('[data-col]')) {
     const at = col.scrollTop
@@ -61,7 +61,7 @@ function fit(root: Element): void {
   }
 }
 
-/** W1846: from one card to the other, by their nearest sides; one out of sight has no line. */
+/** W1847: from one card to the other, by their nearest sides; one out of sight has no line. */
 function between(root: Element, talk: Talk): string | null {
   const all = root.getBoundingClientRect()
   const cols = [...root.querySelectorAll('[data-col]')]
@@ -72,24 +72,38 @@ function between(root: Element, talk: Talk): string | null {
     if (!r || !col || r.bottom <= col.top || r.top >= col.bottom || r.right <= all.left || r.left >= all.right) return null
     // Of a card cut by its column, the part that is seen.
     const y = (Math.max(r.top, col.top) + Math.min(r.bottom, col.bottom)) / 2
-    return { col: cols.indexOf(el!.closest('[data-col]')!), l: Math.round(r.left - all.left), r: Math.round(r.right - all.left), y: Math.round(y - all.top), top: Math.round(col.top - all.top) }
+    return { col: cols.indexOf(el!.closest('[data-col]')!), l: Math.round(r.left - all.left), r: Math.round(r.right - all.left), y: Math.round(y - all.top), top: Math.round(col.top - all.top), left: Math.round(col.left - all.left), right: Math.round(col.right - all.left) }
   }) as [Side | null, Side | null]
   if (!a || !b) return null
-  // One over the other, in one column: out by the right side and back.
-  const beside = a.r > b.l && b.r > a.l
-  const [x1, x2] = beside ? [a.r, b.r] : a.l < b.l ? [a.r, b.l] : [a.l, b.r]
+  // One over the other, in one column: out by the right side, down or up the gap, and back.
+  if (a.r > b.l && b.r > a.l) {
+    const g = a.right + GAP
+    return `M${a.r} ${a.y}${corner(a.r, a.y, g, b.y)}${corner(b.r, b.y, g, a.y, true)}`
+  }
+  const way = a.l < b.l ? 1 : -1
+  const [x1, x2] = way > 0 ? [a.r, b.l] : [a.l, b.r]
   // With columns between them it goes over the names, by the gaps, so that it crosses no words.
   if (Math.abs(a.col - b.col) > 1) {
-    const way = x1 < x2 ? 1 : -1
-    const [g1, g2, up] = [x1 + 9 * way, x2 - 9 * way, a.top - 6]
-    return `M${x1} ${a.y}Q${g1} ${a.y} ${g1} ${a.y - 14}V${up + 12}Q${g1} ${up} ${g1 + 12 * way} ${up}H${g2 - 12 * way}Q${g2} ${up} ${g2} ${up + 12}V${b.y - 14}Q${g2} ${b.y} ${x2} ${b.y}`
+    const [g1, g2, up] = [(way > 0 ? a.right : a.left) + GAP * way, (way > 0 ? b.left : b.right) - GAP * way, a.top - 6]
+    return `M${x1} ${a.y}${corner(x1, a.y, g1, up)}V${up + TURN}Q${g1} ${up} ${g1 + TURN * way} ${up}H${g2 - TURN * way}Q${g2} ${up} ${g2} ${up + TURN}${corner(x2, b.y, g2, up, true)}`
   }
-  const bend = beside ? 36 : Math.round((x2 - x1) / 2)
-  return `M${x1} ${a.y}C${x1 + bend} ${a.y} ${beside ? x2 + bend : x2 - bend} ${b.y} ${x2} ${b.y}`
+  const bend = Math.round((x2 - x1) / 2)
+  return `M${x1} ${a.y}C${x1 + bend} ${a.y} ${x2 - bend} ${b.y} ${x2} ${b.y}`
+}
+/** The middle of the gap between two columns, from the side of one; and how round a turn is. */
+const GAP = 5
+const TURN = 8
+/** From a card at `x` to the gap `g` and on towards `to`; or, `back`, from the gap to the card. */
+function corner(x: number, y: number, g: number, to: number, back = false): string {
+  const [side, on] = [g - Math.sign(g - x) * Math.min(TURN, Math.abs(g - x)), y + Math.sign(to - y) * Math.min(TURN, Math.abs(to - y) / 2)]
+  return back ? `V${on}Q${g} ${y} ${side} ${y}H${x}` : `H${side}Q${g} ${y} ${g} ${on}`
 }
 interface Side {
   col: number
   top: number
+  /** Its column's sides. */
+  left: number
+  right: number
   l: number
   r: number
   y: number

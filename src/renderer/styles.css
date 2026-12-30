@@ -13916,6 +13916,8 @@ p.ch-ev :is(span, code) {
   overflow-x: auto;
 }
 .bt-col {
+  /* What is only for a screen reader scrolls with it. */
+  position: relative;
   flex: 1 1 0;
   min-width: 220px;
   min-height: 0;
@@ -14308,7 +14310,7 @@ p.ch-ev :is(span, code) {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+  box-shadow: 0 1px 4px var(--shadow-sm);
 }
 .bt-sub.right {
   align-self: flex-end;
@@ -14554,7 +14556,7 @@ p.ch-ev :is(span, code) {
 @media (prefers-reduced-motion: reduce) {
   .bt-talk,
   .bt-talk path,
-  .bt-tells {
+  .bt-work .bt-tells {
     animation: none;
   }
   .bt-talk circle {

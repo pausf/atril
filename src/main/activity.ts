@@ -66,7 +66,8 @@ export function createActivity({ run = defaultRun, emit }: ActivityOptions) {
     for (const ws of await listWorkspacesOrNone(run)) {
       const lines = await readActivity(ws.session)
       const prev = known.get(ws.id)
-      if (prev?.[0]?.at === lines[0]?.at && prev?.[0]?.text === lines[0]?.text && prev?.length === lines.length) continue
+      // The whole of it: with a line that stays on top and the log full, a new one changes neither the first nor how many.
+      if (JSON.stringify(prev) === JSON.stringify(lines)) continue
       known.set(ws.id, lines)
       emit(ws.id, lines)
     }

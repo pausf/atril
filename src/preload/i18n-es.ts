@@ -3050,7 +3050,7 @@ export const ES: Record<string, string> = {
   'Width of {repo}': 'Ancho de {repo}',
   'Drag to make it wider; double click to leave it as it was': 'Arrastra para ensancharla; doble clic para dejarla como estaba',
   'finished in {time}@@subagent': 'terminado en {time}',
-  'finished@@subagent': 'terminado',
+  'finished@@card': 'terminado',
   '{n} finished@@subagents': '{n} terminados',
   'Nothing in progress': 'Nada en marcha',
   'Subagent@@icon': 'Subagente',
