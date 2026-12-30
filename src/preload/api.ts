@@ -1,4 +1,5 @@
 import type { Own, Style } from './own'
+import type { Model } from './models'
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
 import type { BotLabel, OwnLabel } from './bot-labels'
@@ -393,7 +394,7 @@ export type RepoResult = { ok: true } | { error: string } | StateProblem
 
 
 export type Agent = 'claude'
-export type Model = 'default' | 'opus' | 'sonnet' | 'haiku'
+export type { Model }
 /** Claude Code's `--effort`; 'default' adds no flag (W137). */
 export type Effort = 'default' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 /** W1530: `permanent` is the share of the week it may spend; `all` keeps the choice for new works too. */

@@ -4,6 +4,7 @@ import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Effort } from '../preload/api'
 import { translate } from '../preload/i18n'
+import { familyOf } from '../preload/models'
 import { effortOptions, modelOptions } from '../renderer/components/models'
 import { agentArgv, EFFORTS, hooksSettings, MODELS, writeHooksFile } from './agent'
 import { resourcesDir } from './paths'
@@ -76,6 +77,13 @@ describe('model', () => {
     cleanTmp()
   })
 
+  it('an exact version is offered under its family and reaches claude as it is', () => {
+    const id = (k: string): string => translate('es', k)
+    expect(modelOptions(id).map((m) => m.label)).toEqual(['Por defecto (tu Claude Code)', 'Opus · el más capaz', 'Opus 5.6', 'Opus 5.5', 'Opus 5', 'Opus 4.8', 'Sonnet · equilibrado', 'Sonnet 5.6', 'Sonnet 5.5', 'Sonnet 5', 'Haiku · rápido y barato', 'Haiku 5.5', 'Haiku 4.5'])
+    expect(agentArgv({ model: 'claude-opus-5-5' }).slice(-2)).toEqual(['--model', 'claude-opus-5-5'])
+    expect(MODELS.map(familyOf)).toEqual(['default', ...Array(5).fill('opus'), ...Array(4).fill('sonnet'), ...Array(3).fill('haiku')])
+  })
+
   it('chosen model reaches claude and the record', async () => {
     expect(agentArgv({ model: 'opus' }).slice(-2)).toEqual(['--model', 'opus'])
     expect(agentArgv({ model: 'default' })).not.toContain('--model')
@@ -92,7 +100,8 @@ describe('model', () => {
 
     // W34: Fable is not offered; the effort picker beside the model offers default plus the five levels.
     const id = (k: string): string => translate('es', k)
-    expect(MODELS).toEqual(['default', 'opus', 'sonnet', 'haiku'])
+    expect(MODELS.filter((m) => m === familyOf(m))).toEqual(['default', 'opus', 'sonnet', 'haiku'])
+    expect(MODELS.filter((m) => m.includes('fable'))).toEqual([])
     expect(modelOptions(id).map((m) => m.value)).toEqual([...MODELS])
     expect(effortOptions(id)).toEqual([
       { value: 'default', label: 'Por defecto' },

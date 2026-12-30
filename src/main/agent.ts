@@ -29,7 +29,7 @@ export async function writeHooksFile(): Promise<void> {
   await writeFile(hooksFile(), JSON.stringify(hooksSettings(), null, 2) + '\n')
 }
 
-export const MODELS: readonly Model[] = ['default', 'opus', 'sonnet', 'haiku']
+export { MODELS } from '../preload/models'
 export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 
 /** W137: null for no effort, 'default' or a level from the list; the refusal otherwise. */

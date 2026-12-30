@@ -3,6 +3,7 @@ import { useT, useUi, type T } from '../ui'
 import { StateLabel, useSaid } from './StateLabel'
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { FlowStage, KeptWhy, RemoveResult, WorkspaceView, WorkTree } from '../../preload/api'
+import { modelTitle } from '../../preload/models'
 import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { stagesOf } from '../flow/stages'
 import { AgentCard, useAsking, Waited } from './AgentCard'
@@ -144,7 +145,7 @@ export function WorkspaceList({ workspaces, flows = {}, trees = {}, onLook = () 
                     <span className="ws-meta">
                       {w.repoId}
                       {w.mode === 'review' && ` · ${t('Review@@noun')}`}
-                      {w.model && w.model !== 'default' && ` · ${w.model}`}
+                      {w.model && w.model !== 'default' && ` · ${modelTitle(w.model)}`}
                       {w.auto === true && (
                         <>
                           {' · '}
