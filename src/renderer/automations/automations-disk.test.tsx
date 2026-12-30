@@ -107,6 +107,7 @@ it('one press frees it', async () => {
     ['Almacén de pnpmse sabrá al borrar', true],
     ['Emulador de Android Old3,0 GB', false]
   ])
+  expect(box().getByRole('heading').textContent).toBe('Puedes liberar 12,1 GB')
   expect(box().getByText('No se ha borrado nada todavía.')).toBeTruthy()
   // What it could not look at is still said; what has a box is not said twice.
   expect([...document.querySelectorAll('.auto-what li')].map((e) => e.textContent)).toEqual(['No he podido mirar Caché de Gradle.'])
@@ -115,6 +116,8 @@ it('one press frees it', async () => {
   const [xcode, pnpm, emulator] = box().getAllByRole('checkbox') as [HTMLElement, HTMLElement, HTMLElement]
   await user.click(emulator)
   expect(box().getByRole('button', { name: 'Borrar 12,1 GB' })).toBeTruthy()
+  // What there is does not change with what is ticked.
+  expect(box().getByRole('heading').textContent).toBe('Puedes liberar 12,1 GB')
   await user.click(emulator)
   await user.click(xcode)
   // None of the ticked has a known size.

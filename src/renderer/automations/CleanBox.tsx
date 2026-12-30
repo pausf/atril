@@ -13,6 +13,7 @@ export function CleanBox({ run, wait, onFail }: { run: AutomationRun; /** Someth
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(lines.map((l) => l.id).filter((id) => !/^(android|simulator):/.test(id))))
   const [busy, setBusy] = useState(false)
   const sum = lines.reduce((all, l) => all + (ticked.has(l.id) ? (l.size ?? 0) : 0), 0)
+  const all = lines.reduce((sum, l) => sum + (l.size ?? 0), 0)
   const erase = (): void => {
     setBusy(true)
     onFail(null)
@@ -26,6 +27,7 @@ export function CleanBox({ run, wait, onFail }: { run: AutomationRun; /** Someth
   }
   return (
     <div className="auto-clean" role="group" aria-label={t('What it can delete')}>
+      {all > 0 && <h3>{t('You can free {size}', { size: sizeText(all, locale) })}</h3>}
       <p>{t('Nothing has been deleted yet.')}</p>
       <ul className="auto-list">
         {lines.map((l) => (

@@ -3142,6 +3142,7 @@ export const ES: Record<string, string> = {
   'Ask me first': 'Preguntarme antes',
   'It deletes only at its time.': 'Solo borra a su hora.',
   'It never touches your projects or your documents.': 'Nunca toca tus proyectos ni tus documentos.',
+  'You can free {size}': 'Puedes liberar {size}',
   'Nothing has been deleted yet.': 'No se ha borrado nada todavía.',
   'Delete {size}': 'Borrar {size}',
   'cleaned': 'limpiado',

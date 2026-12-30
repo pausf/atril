@@ -4480,6 +4480,11 @@ div.auto-rows {
 .auto-clean {
   margin-top: 14px;
 }
+.auto-clean h3 {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 500;
+}
 .auto-clean > p {
   margin: 0;
   font-size: 12.5px;
