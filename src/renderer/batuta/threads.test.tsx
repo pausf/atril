@@ -136,6 +136,15 @@ it('a thread goes on to each small card', () => {
     expect(document.querySelector('.bt-threads g')!.getAttribute('data-kind')).toBe(kind)
     away()
   }
+  // On the limits: a card that starts at the foot, or that ends right at the top, has no thread; two that touch have no line between them.
+  Object.assign(at, { one: [10, 100, 140, 70], two: [70, 210, 140, 190], cut: [10, 388, 140, 70], under: [10, 395, 140, 70] })
+  const edge = render(draw(['one', 'two', 'cut', 'under']))
+  expect(twigs()).toEqual(['M80 170C80 216 110 376 110 400', 'M110 100C110 140 140 170 140 210'])
+  expect(nodes()).toEqual(['110,400', '110,100', '140,210'])
+  Object.assign(at, { one: [10, -70, 140, 70] })
+  act(() => void fireEvent.scroll(document.querySelector('#col')!))
+  expect(twigs()).toEqual(['M110 100C110 140 140 170 140 210'])
+  edge.unmount()
   // Nothing under a column already full.
   at['note'] = [10, 60, 200, 340]
   render(draw([]))
