@@ -92,4 +92,5 @@ None.
 
 ## Checklist
 
-- [ ] a card says whom it clashes with, who goes first, and leaves the message written · Closes: W1834, W1835, W1836
+- [x] a card says whom it clashes with, who goes first, and leaves the message written · Closes: W1834, W1835, W1836
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: Batuta.tsx 100.0% (4/4), Clash.tsx 95.0% (96/101), Say.tsx 80.0% (4/5), order.ts 93.9% (46/49); survivors justified in the allowlist
