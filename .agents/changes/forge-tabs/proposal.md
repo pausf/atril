@@ -110,5 +110,7 @@ None.
 
 ## Checklist
 
-- [ ] the selector, what it leaves out and the forge that is missing · Closes: M110, M111, M112, M113, M117
-- [ ] the one it opens on · waits on the first · Closes: M114, M115, M116
+- [x] the selector, what it leaves out and the forge that is missing · Closes: M110, M111, M112, M113, M117
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ui.ts 100.0% (15/15), ForgeTabs.tsx 100.0% (42/42), MrScreen.tsx 99.2% (126/127), ui.tsx 100.0% (2/2); survivors justified in the allowlist
+- [x] the one it opens on · waits on the first · Closes: M114, M115, M116
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: ui.ts 100.0% (15/15), ForgeTabs.tsx 100.0% (42/42), MrScreen.tsx 99.2% (126/127), ui.tsx 100.0% (2/2); survivors justified in the allowlist
