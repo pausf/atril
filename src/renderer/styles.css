@@ -10513,6 +10513,176 @@ p.ch-ev :is(span, code) {
   flex: 1;
   border-top: 1px solid var(--line);
 }
+/* W1600, W1865: what a turn changed, and each change under its file. */
+.ch-changed {
+  container: files / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+}
+.ch-changed header {
+  display: flex;
+  gap: 10px;
+  padding: 9px 14px;
+}
+.ch-changed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-changed li {
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+.ch-changed summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  /* The room of «Open file», which is not inside: a button in a summary is not reached by all. */
+  padding: 6px 126px 6px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.ch-changed summary::-webkit-details-marker {
+  display: none;
+}
+.ch-changed summary::before {
+  content: '▸';
+  flex: none;
+  width: 10px;
+  color: var(--sub);
+}
+.ch-changed details[open] > summary::before {
+  content: '▾';
+}
+.ch-changed summary:hover {
+  background: var(--hover);
+}
+.ch-changed summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.ch-changed summary b {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-changed small {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-changed bdi + em::before {
+  content: ' · ';
+}
+.ch-changed em {
+  font-style: normal;
+}
+.ch-changed s {
+  position: relative;
+  flex: 0 1 90px;
+  min-width: 48px;
+  height: 6px;
+  margin-left: auto;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--chip);
+}
+.ch-changed s i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  background: var(--ok-text);
+}
+.ch-changed s .removed {
+  background: var(--bad-text);
+}
+.ch-n {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-changed summary small ~ .ch-n,
+.ch-changed summary b + .ch-n {
+  margin-left: auto;
+}
+.ch-changed summary s ~ .ch-n {
+  margin-left: 0;
+}
+.ch-n ins,
+.ch-n del {
+  color: var(--ok-text);
+  text-decoration: none;
+}
+.ch-n del {
+  color: var(--bad-text);
+}
+.ch-changed li > .btn {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+}
+.ch-diff {
+  max-height: 360px;
+  padding: 6px 0;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  font: 12px/1.6 ui-monospace, Menlo, monospace;
+}
+.ch-diff .code-l {
+  grid-template-columns: 44px 18px minmax(0, 1fr);
+}
+.ch-diff .code-l button {
+  all: unset;
+  align-self: start;
+  color: var(--sub);
+  text-align: right;
+  cursor: pointer;
+}
+.ch-diff .code-l button:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.ch-diff p {
+  margin: 4px 0;
+  padding: 2px 14px;
+  background: var(--chip);
+  color: var(--sub);
+}
+.ch-changed .ch-none,
+.ch-changed details > .problem {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.ch-changed .more {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  cursor: pointer;
+}
+.ch-changed .more:hover {
+  background: var(--hover);
+}
+@container files (max-width: 440px) {
+  .ch-changed s {
+    display: none;
+  }
+}
 .ch-files {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -10537,11 +10707,6 @@ p.ch-ev :is(span, code) {
 .ch-files button:hover {
   background: var(--hover);
 }
-.ch-files .more {
-  display: block;
-  color: var(--sub);
-  text-align: center;
-}
 .ch-files b,
 .ch-files small {
   overflow: hidden;
@@ -10552,10 +10717,6 @@ p.ch-ev :is(span, code) {
   grid-area: 2 / 2 / auto / -1;
   color: var(--sub);
 }
-.ch-links small span {
-  display: inline;
-  font-size: inherit;
-}
 .ch-me .ch-links {
   margin-top: 8px;
 }
@@ -10564,26 +10725,6 @@ p.ch-ev :is(span, code) {
 }
 .ch-links .ok {
   color: var(--ok-text);
-}
-.ch-files bdi + em::before {
-  content: ' · ';
-}
-.ch-files em {
-  font-style: normal;
-}
-.ch-files span {
-  display: flex;
-  gap: 6px;
-  grid-area: 1 / 3;
-  font-variant-numeric: tabular-nums;
-}
-.ch-files ins,
-.ch-files del {
-  color: var(--ok-text);
-  text-decoration: none;
-}
-.ch-files del {
-  color: var(--bad-text);
 }
 .ch-did summary .bad {
   flex: none;

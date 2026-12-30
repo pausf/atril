@@ -124,7 +124,7 @@ Selectors:
 - `.ch-me` a bubble of the person's; `.ch-who` «Claude» and the hour before what the agent says or does; `.ch-day` where each day starts.
 - The panel's «Código»: «+» (`Pedir algo sobre la línea n`), a number, ⇧ or a drag marks lines and opens `.ask-box` («Qué pedirle a Claude», «Explícame esto» / «Hazlo más simple» / «Quítalo», «Cancelar», «Añadir otra», «Pedírselo a Claude» ⌘↩). Kept ones: `.ask-kept` under their lines («Cambiar», «Quitar») and `.ask-bar` at the foot («n peticiones sin enviar», «Pedirle las n a Claude»).
 - `.con` (group «Comandos») the commands of a stretch, under its line: the latest three («Ver los n anteriores»), one `.con-one` each (`.con-failed` when it did) with «Copiar» and the end of its answer, `.con-out` («Ver n líneas más»). The phone draws the same.
-- `.ch-did` a stretch of steps, but its commands: icons with their count, what failed apart; its line opens the list. `.ch-files` after a turn: a card per file changed, which opens it in the tab of the code; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
+- `.ch-did` a stretch of steps, but its commands: icons with their count, what failed apart; its line opens the list. `.ch-changed` after a turn: a row per file changed, whose `summary` unfolds its change (`.ch-diff`); «Abrir archivo» opens its tab, and a line's number does it there with the box for a request; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
 
 ## Going back to a message (the chat)
 
