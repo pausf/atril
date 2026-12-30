@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { CiState, ForgeId, MrItem, MrListName, MrScoreState, NetFix } from '../../preload/api'
+import { Blank } from '../components/Blank'
 import { FoldSection } from '../components/Fold'
 import { Problem, fixLabel } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -9,7 +10,7 @@ import { useT } from '../ui'
 import { Branches, useBranches } from './Branches'
 import { MrPage } from './MrPage'
 import { createdText, NewMr, type Created } from './NewMr'
-import { Criticality } from './Criticality'
+import { Criticality, levelName } from './Criticality'
 import { criticalityOf, groupsOf, isSerious, type Criticality as Level, type GroupId } from './groups'
 import { isStale } from './ScoreView'
 import type { MrsState } from './useMrs'
@@ -31,7 +32,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   const [merged, setMerged] = useState<{ title: string; list?: { error: string; detail: string; fix: NetFix } } | null>(null)
   const dirty = useRef(false)
   const escape = useRef<(() => boolean) | null>(null)
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openConnection } = useContext(NavigationContext)
   const t = useT()
   // M43: leaving the page, for the inbox or another row, asks first while a reply waits unsent.
   const go = (url: string | null): void => {
@@ -194,12 +195,22 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
       ) : !result ? (
         <div className="empty">{t('Loading your MRs…')}</div>
       ) : result.connected.length === 0 ? (
-        <div className="empty">
-          <p>{t('Connect GitHub or GitLab in Settings')}</p>
-          <button className="btn p" onClick={openSettings}>
-            {t('Open Settings')}
-          </button>
-        </div>
+        <Blank
+          icon="mr"
+          title={t('Your reviews, without leaving Atril')}
+          example={[
+            { title: t('Delivery date skips the holidays'), sub: `shop-web · ${t('3 threads waiting for you')}`, tag: { text: levelName(t).high, tone: 'crit high' } },
+            { title: t('New filter by brand'), sub: `shop-web · ${t('CI is failing')}`, tag: { text: levelName(t).medium, tone: 'crit medium' } },
+            { title: t('Retry the charge when the bank does not answer'), sub: `shop-web · ${t('Ready to approve')}`, tag: { text: levelName(t).low, tone: 'crit low' } }
+          ]}
+        >
+          <p>{t('You will see which ones are your turn, how risky each MR is and the comments waiting for a reply.')}</p>
+          {(['github', 'gitlab'] as const).map((id) => (
+            <button key={id} type="button" className={id === 'github' ? 'btn p' : 'btn'} onClick={() => (openConnection ?? openSettings)(id)}>
+              {id === 'github' ? t('Connect GitHub') : t('Connect GitLab')}
+            </button>
+          ))}
+        </Blank>
       ) : (
         <>
         <div className="mr-tools">

@@ -714,6 +714,7 @@ function Shell() {
         value={{
           openSettings: () => connect(),
           openRepos: () => connect('repos'),
+          openConnection: connect,
           openJiraSettings: () => {
             setJiraOpen(true)
             connect()
@@ -878,8 +879,8 @@ function Shell() {
             />
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
-          {screen === 'libretto' && <Libretto />}
-          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} />}
+          {screen === 'libretto' && <Libretto onOpenProject={() => setOpeningProject({})} />}
+          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} onNewTask={() => newWork()} known={listed && wsProblem === null} />}
           {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
           {screen === 'automations' && (
             <Automations

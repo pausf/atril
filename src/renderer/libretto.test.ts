@@ -6,8 +6,9 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LessonsState, LibrettoState, RepoView, UiState, SpecCheck } from '../preload/api'
+import { turn } from '../../test/wait'
 import { App } from './App'
-import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { blankSays, drawn, mockApi, mockSystemTheme, workspace } from './mockApi'
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -32,12 +33,39 @@ const row = (name: string): HTMLElement => screen.getByText(name).closest('li') 
 const board = { saved: true, account: 'Pau', site: 'https://x.atlassian.net', board: { id: 7, name: 'TEAM' } }
 
 describe('libretto screen', () => {
+  it('with no repo it says what libretto is for', async () => {
+    const user = userEvent.setup()
+    mockApi({ repos: [] })
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    const block = (await screen.findByRole('heading', { level: 2, name: 'Sigue cada idea hasta que aterrice' })).closest('.blank')!
+    expect(blankSays(block)).toEqual({
+      icon: drawn('libretto'),
+      words: ['Sigue cada idea hasta que aterrice', 'Abre un proyecto y verás las ideas en cola, las que están en marcha y lo que enseñó cada una.'],
+      buttons: ['Abrir proyecto .btn p'],
+      rows: []
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(within(block as HTMLElement).getByRole('button', { name: 'Abrir proyecto' }))
+    expect(await screen.findByRole('dialog', { name: 'Abrir proyecto' })).toBeTruthy()
+  })
+
+  it('a damaged list of repos is not an empty one', async () => {
+    mockApi({ repos: [], reposProblem: { error: 'No puedo leer repos.json: está dañado.', detail: 'x', fix: 'reveal', file: 'repos' } })
+    render(createElement(App))
+    await userEvent.setup().click(rail(/Libretto/))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Libretto' })).toBeTruthy()
+    for (let i = 0; i < 3; i++) await act(turn)
+    expect(document.querySelector('.blank')).toBeNull()
+  })
+
   it('the Libretto screen shows the queue and queues an idea', async () => {
     const user = userEvent.setup()
     const api = mockApi({ repos, libretto: { web, api: { none: true } } })
     render(createElement(App))
     await user.click(rail(/Libretto/))
     await screen.findByText('add-discounts')
+    expect(document.querySelector('.blank')).toBeNull()
 
     // The queue, oldest first, with Empezar only where nothing started.
     expect(within(row('add-discounts')).getByText('01/11 · Descuentos relativos')).toBeTruthy()

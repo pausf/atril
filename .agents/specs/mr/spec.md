@@ -955,7 +955,7 @@ In: the comments of threads and the general ones, on GitHub and GitLab. Out: the
 - **M6** If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Nada por aquí.».
   Proof: src/main/forge/mrs.test.ts one forge failing keeps the other
   Proof: src/renderer/mr/mrscreen.test.ts a failed list shows its problem and no empty sections
-- **M7** While the lists answered with no forge connected, the screen shall say «Conecta GitHub o GitLab en Ajustes» in its `.empty` block with one `btn p` button «Abrir Ajustes» that opens Ajustes, and its header shall hold no «Actualizar»; while the first answer is pending, «Actualizar» shows as before. Ceiling: one test holds a case per clause.
+- **M7** While the lists answered with no forge connected, the screen shall show W1821's block, «Your reviews, without leaving Atril», with two buttons, «Connect GitHub» and «Connect GitLab», each of which opens Settings on that connection with its form open, and an example of three MRs with how critical each is; and its header shall hold no «Refresh»; while the first answer is pending, «Refresh» shows as before. Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/mrs.test.ts no forge connected points to ajustes
 - **M8** Atril shall follow per forge the 10 followed projects with the most recent activity, cut
   each list at 50 rows with «Hay más: ábrelas en {forge}» when more existed, and fetch at most 60 MR

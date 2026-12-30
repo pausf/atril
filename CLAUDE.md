@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-bots` (BT27–BT31): bots in Batuta
+`empty-screens` (W1821–W1824, I61, M7, V28, V29, W726, W729): empty screens
 
 ## Next
 
