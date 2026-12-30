@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta` (W1800–W1809): batuta
+`batuta-bots` (BT27–BT31): bots in Batuta
 
 ## Next
 

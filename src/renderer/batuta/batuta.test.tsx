@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -242,6 +242,8 @@ it('with nothing in progress it says how to begin', async () => {
   const { user } = open({ workspaces: [work('d', 'Old', { merged: true })] })
   const s = await section()
   expect(s.querySelector('p')!.textContent).toBe('Nada en marcha')
+  // Nobody to write to, so no box and no threads.
+  expect([within(s).queryByRole('textbox'), s.querySelector('.bt-threads')]).toEqual([null, null])
   await user.click(within(s).getByRole('button', { name: 'Nueva tarea' }))
   expect(await screen.findByRole('dialog', { name: /Nueva tarea/ })).toBeTruthy()
   await user.keyboard('{Escape}')
@@ -293,4 +295,43 @@ it('the shortcuts work from it', async () => {
   await user.click(screen.getByRole('button', { name: 'Tareas' }))
   act(() => api.menu({ kind: 'select', index: 0 }))
   expect(current()).toBe('Tareas')
+})
+
+it("the send shortcut is the box's while it has the focus", async () => {
+  const { user, api } = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')], states: { a: 'working', b: 'needs-you' }, waits: { b: mail }, nextup: [{ kind: 'agent', id: 'b' }] } as Options)
+  await screen.findByRole('button', { name: 'Prices', pressed: true })
+  await user.type(screen.getByRole('textbox', { name: 'Escribe a tus agentes' }), 'go on')
+  act(() => api.menu({ kind: 'next' }))
+  expect(current()).toBe('Batuta')
+  expect(document.querySelector('.bt-pending span')!.textContent).toBe('A Prices')
+  act(() => (document.activeElement as HTMLElement).blur())
+  act(() => api.menu({ kind: 'next' }))
+  expect(current()).toBe('Trabajo')
+})
+
+it('each message that leaves runs its own dot, and one not delivered stays when nothing is left', async () => {
+  open({ workspaces: [work('a', 'Prices')], states: { a: 'working' } })
+  await screen.findByRole('button', { name: 'Prices', pressed: true })
+  const compose = vi.mocked(window.atril.status.compose)
+  const box = screen.getByRole('textbox', { name: 'Escribe a tus agentes' })
+  const dots = (): NodeListOf<Element> => document.querySelectorAll('.bt-pulse')
+  vi.useFakeTimers()
+  const send = async (text: string): Promise<void> => {
+    fireEvent.change(box, { target: { value: text } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await act(() => vi.advanceTimersByTimeAsync(4500))
+  }
+  await send('one')
+  await send('two')
+  await vi.waitFor(() => expect(dots()).toHaveLength(2))
+  fireEvent(dots()[0]!, new Event('webkitAnimationEnd', { bubbles: true }))
+  expect(dots()).toHaveLength(1)
+  compose.mockResolvedValueOnce({ error: 'no llegó' })
+  await send('three')
+  await vi.waitFor(() => screen.getByRole('group', { name: 'No ha llegado' }))
+  window.atril.workspaces.list = async () => [work('a', 'Prices', { merged: true })]
+  await act(async () => vi.mocked(window.atril.automations.onChange).mock.calls.forEach(([changed]) => (changed as () => void)()))
+  await vi.waitFor(() => expect(screen.queryByRole('article')).toBeNull())
+  expect(screen.getByRole('group', { name: 'No ha llegado' }).querySelector('blockquote')!.textContent).toBe('three')
+  expect(screen.getByRole('textbox', { name: 'Escribe a tus agentes' })).toBeTruthy()
 })

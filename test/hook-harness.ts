@@ -32,7 +32,7 @@ export interface Entry { id: string; type: string; description?: string; transcr
 
 export interface Pending { type: string; description: string; at: number }
 
-export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; allowed?: string; mode?: 'review' | 'in-place' }
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; allowed?: string; mode?: 'review' | 'in-place'; tell?: Record<string, string[]> }
 
 export const NOW = (): number => Math.floor(Date.now() / 1000)
 
@@ -81,6 +81,10 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     mkdirSync(join(home, 'subagents'), { recursive: true })
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
   }
+  for (const [agent, texts] of Object.entries(seed?.tell ?? {})) {
+    mkdirSync(join(home, 'tell', session, agent), { recursive: true })
+    texts.forEach((t, i) => writeFileSync(join(home, 'tell', session, agent, String(i)), t))
+  }
   writeFileSync(gate, '')
   await until(() => existsSync(join(dir, 'done')))
   const path = join(home, 'subagents', `${session}.json`)
@@ -94,7 +98,8 @@ export const stop = (id: string, type: string): [string, object] => ['SubagentSt
 
 export const finished = (i: number): Entry => ({ id: `f${i}`, type: 'explorer', startedAt: i, endedAt: i + 1 })
 
-export const running = (i: number): Entry => ({ id: `r${i}`, type: 'explorer', startedAt: 100 + i })
+/** Started after its session, as a real one is. */
+export const running = (i: number): Entry => ({ id: `r${i}`, type: 'explorer', startedAt: 9e9 + i })
 
 export const stateOf = (session: string): Record<string, unknown> => JSON.parse(readFileSync(join(home, 'state', `${session}.json`), 'utf8'))
 
