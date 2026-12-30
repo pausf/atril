@@ -4174,3 +4174,8 @@ Class: nit · rare · sticks
 A criterion with two halves had a test for one: deleting the rule of the colour left it green. Each half of a sentence is deleted once to see its test fail.
 
 Check: src/renderer/look.test.ts «a project without Libretto is read, and «Copiar» can be pressed»
+
+## 2026-12-30 · model-version · 6→7
+Class: nit · sometimes · sticks
+The header and the finished row went on printing the value itself, "claude-opus-5-5": giving a value a name reached the places where it is chosen and not the ones where it is only shown. The change looks for every reader of the value, not for its pickers.
+Check: src/renderer/workheader.test.ts «the work header names the repo and model, never claude»

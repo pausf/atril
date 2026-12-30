@@ -14,7 +14,7 @@ describe('work header', () => {
     const api = mockApi({
       workspaces: [
         workspace('aaaaaaa1', 'PF-1', false),
-        { ...workspace('aaaaaaa2', 'PF-2', false), model: 'opus' },
+        { ...workspace('aaaaaaa2', 'PF-2', false), model: 'claude-opus-5-5' },
         { ...workspace('aaaaaaa3', 'PF-3', false), model: 'default' },
         { ...workspace('aaaaaaa4', 'PF-4', false), mode: 'review', model: 'sonnet' }
       ]
@@ -23,7 +23,7 @@ describe('work header', () => {
     await screen.findByText('PF-4')
     const line = (): string => document.querySelector('.col.center .whead .m')?.textContent ?? ''
     expect(line()).toBe('Ningún trabajo abierto')
-    const expected = ['web', 'web · opus', 'web', 'web · Revisión · sonnet']
+    const expected = ['web', 'web · Opus 5.5', 'web', 'web · Revisión · Sonnet']
     for (const [index, text] of expected.entries()) {
       act(() => api.menu({ kind: 'select', index }))
       await screen.findByRole('heading', { name: `PF-${index + 1}` })

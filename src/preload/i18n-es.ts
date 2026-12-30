@@ -373,6 +373,8 @@ export const ES: Record<string, string> = {
   'Repo': 'Repo',
   'Branch': 'Rama',
   'Model': 'Modelo',
+  'Version': 'Versión',
+  'The latest': 'La última',
   'Where': 'Dónde',
   'Runs': 'Lanza',
   'Depends on the repo': 'Depende del repo',
