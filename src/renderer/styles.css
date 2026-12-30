@@ -4477,7 +4477,12 @@ div.auto-rows {
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
-  margin-top: 18px;
+  /* In sight however long the form is. */
+  position: sticky;
+  bottom: -26px;
+  margin: 6px -28px -26px;
+  padding: 12px 28px 26px;
+  background: var(--card);
 }
 .auto-del {
   margin-right: auto;
