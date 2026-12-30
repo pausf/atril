@@ -22,9 +22,11 @@ function Left({ name, of }: { name: string; of: UsageWindow }) {
   )
 }
 
-export function Footer({ works, onOpen }: { works: WorkspaceView[]; onOpen: (id: string) => void }) {
+/** `inBar`: in the title bar (W1878). */
+export function Footer({ works, onOpen, inBar }: { works: WorkspaceView[]; onOpen: (id: string) => void; inBar?: boolean }) {
   const t = useT()
   const [usage, setUsage] = useState<UsageResult | null>(null)
+  const Tag = inBar ? 'div' : 'footer'
   const [fixFailed, setFixFailed] = useState<string | null>(null)
   useEffect(() => {
     void window.atril.usage.get().then(setUsage)
@@ -32,7 +34,7 @@ export function Footer({ works, onOpen }: { works: WorkspaceView[]; onOpen: (id:
   }, [])
 
   return (
-    <footer className="foot" data-tour="usage">
+    <Tag className={inBar ? 'foot in-bar' : 'foot'} data-tour="usage">
       <span className="meter">
         <b>Claude</b>{' '}
         {!usage ? (
@@ -70,6 +72,6 @@ export function Footer({ works, onOpen }: { works: WorkspaceView[]; onOpen: (id:
         )}
       </span>
       <SpendCard works={works} onOpen={onOpen} />
-    </footer>
+    </Tag>
   )
 }

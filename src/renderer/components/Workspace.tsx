@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, us
 import { flushSync } from 'react-dom'
 import type { Carried, CarryFail, CodeChange, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
-import { fullName, nameOf } from '../projects'
+import { fullName, nameOf, waysOf } from '../projects'
 import { Chat, type Sent, type ChatQa } from '../chat/Chat'
 import type { GoTo } from '../chat/Find'
 import { take } from '../given'
@@ -283,7 +283,7 @@ export function Workspace({
       <div className="whead">
         <div className="wname">
         <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
-        <span className="m">{ws ? [ws.repoId, ws.mode === 'review' && !ws.talk && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</span>
+        <span className="m">{ws ? [ws.repoId, ...waysOf(t, ws)].join(' · ') : t('No work open')}</span>
         </div>
         {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
         <span className="sp" />

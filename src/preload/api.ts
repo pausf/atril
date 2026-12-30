@@ -1,3 +1,4 @@
+import type { Model } from './models'
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
 import type { BotLabel, OwnLabel } from './bot-labels'
@@ -392,7 +393,7 @@ export type RepoResult = { ok: true } | { error: string } | StateProblem
 
 
 export type Agent = 'claude'
-export type Model = 'default' | 'opus' | 'sonnet' | 'haiku'
+export type { Model }
 /** Claude Code's `--effort`; 'default' adds no flag (W137). */
 export type Effort = 'default' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 /** W1530: `permanent` is the share of the week it may spend; `all` keeps the choice for new works too. */
@@ -2312,6 +2313,8 @@ export interface UiState {
   palette?: Palette
   /** W1800: how the agents are seen; missing reads as the usual design. */
   view?: 'batuta'
+  /** W1876: how the whole window looks; missing reads as the usual design. */
+  look?: 'dock'
   /** W1849: how wide the person left a project's column, in px; a project without one shares the room. */
   batutaWidths?: Record<string, number>
   /** M115: the forge the MRs open on; missing reads as all of them. */

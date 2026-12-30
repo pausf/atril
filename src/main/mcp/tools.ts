@@ -1,5 +1,6 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
 import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
+import { MODELS } from '../../preload/models'
 import { CONTROL } from '../tmux'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
@@ -207,7 +208,7 @@ const maybe = (k: Kind): Kind => ({ ...k, or: undefined })
 const bool = (description: string): Kind => ({ type: 'boolean', description })
 const num = (description: string): Kind => ({ type: 'integer', description })
 const always = (is: unknown): Kind => ({ ...none, is })
-const MODEL = oneOf('Model of Claude', 'default', 'opus', 'sonnet', 'haiku')
+const MODEL = oneOf('Model of Claude; without a version, its latest', ...MODELS)
 const EFFORT = oneOf('How much it thinks', 'default', 'low', 'medium', 'high', 'xhigh', 'max')
 const PLATFORM = oneOf('Where', 'chrome', 'safari', 'android', 'ios')
 const THREAD = text('Id of the thread, as mr_threads gives it')
@@ -399,7 +400,7 @@ export const ACTS: Tool[] = [
   act('cancel_dictation_model', 'dictation:cancel', 'Stops the model of dictation that is coming.'),
   act('use_dictation_model', 'dictation:use', 'Chooses the model that turns the voice into words, among those here.', { model: DICTATION }),
   act('delete_dictation_model', 'dictation:remove', 'Deletes a model of dictation; it can be downloaded again.', { model: DICTATION }),
-  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta') }, []) })
+  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta'), look: oneOf('How the window looks: the usual bars at the sides, or the dock below', 'usual', 'dock') }, []) })
 ]
 
 const IN_FRONT = 'it opens a page or a program in front of the person'

@@ -545,3 +545,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/automations.ts | MethodExpression | next.setMinutes(12) — a thread, as Stryker's, cannot change its zone, so the test that needs it does not run there; without that noon, by hand, automations.test.ts «an hour that a day ends without is the first of the next» or «the night the clocks go forward runs nothing twice» fails
 - src/main/automations.ts | MethodExpression | d.setMinutes(12) — as the one above
 - src/main/trust.ts | OptionalChaining | projects[path].hasTrustDialogAccepted — a folder that is not there throws, and the `catch` answers the same `false`; an equivalent mutant
+- src/renderer/dock/BotCorner.tsx | ArrayDeclaration | ["Stryker was here"] — the closed bubbles are looked for by the id of a wait, and none is called that; an equivalent mutant
+- src/renderer/dock/BotCorner.tsx | ConditionalExpression | false — the sort only has to put before the one that waits, and it is always asked with it on the left; an equivalent mutant
+- src/renderer/components/Appearance.tsx | OptionalChaining | ui.look — the settings are not drawn until what is kept is read; an equivalent mutant
+- src/renderer/dock/Works.tsx | ArrowFunction | () => undefined — a clock that goes on after its list is gone changes nothing on screen; an equivalent mutant
+- src/renderer/dock/Works.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list of what the effect looks at runs it once, as the empty one; an equivalent mutant
