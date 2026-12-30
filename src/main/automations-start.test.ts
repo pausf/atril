@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
+import { statfs } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AutomationResult, AutomationRun, Automations, UsageResult } from '../preload/api'
@@ -7,6 +8,11 @@ import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 import { dropPanes } from './tmux'
 import { branchProblem, openWorktree } from './workspaces'
+
+vi.mock('node:fs/promises', async (real) => {
+  const actual = await real<typeof import('node:fs/promises')>()
+  return { ...actual, statfs: vi.fn(actual.statfs) }
+})
 
 vi.mock('./workspaces', async (real) => {
   const actual = await real<typeof import('./workspaces')>()
@@ -273,4 +279,19 @@ it('a clean of the disk reaches the home it is given', async () => {
   expect((await get()).runs[0]!.freed).toEqual(expect.any(Number))
   expect(existsSync(join(mine, 'Library/Caches/Homebrew/downloads'))).toBe(false)
   expect(calls).toEqual([`du -sk ${join(mine, 'Library/Caches/Homebrew/downloads')}`, 'ps -axo etime=,command='])
+})
+
+it('one that waits for little room is woken by the room of its disk', async () => {
+  process.env['ATRIL_DISK_HOME'] = tmp()
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  vi.mocked(statfs).mockResolvedValue({ bavail: 1, bsize: 1 } as never)
+  const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
+  const autos = startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run: async () => ({ code: 127, stdout: '', stderr: '' }), lists: async () => null, usage: () => ({ error: 'x' }) as unknown as UsageResult, tell: () => undefined, changed: () => undefined, wake: async () => ({ ok: true as const }) })
+  const get = (): Promise<Automations> => handlers['atril:auto:get']!({}) as Promise<Automations>
+  await handlers['atril:auto:save']!({}, { name: 'Disco', kind: 'disk', entries: ['downloads'], when: { free: 10 } })
+  autos.start()
+  await vi.advanceTimersByTimeAsync(30_000)
+  await vi.waitFor(async () => expect((await get()).runs).toHaveLength(1))
+  autos.stop()
+  vi.mocked(statfs).mockReset()
 })

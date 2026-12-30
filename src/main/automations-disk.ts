@@ -179,7 +179,7 @@ export function createDisk({ home, run, now = Date.now, room }: { home: string; 
       const real = join(await realpath(home), AVD, basename(dir)).toLowerCase()
       if (named.some((o) => o.ini !== ini && (o.dir?.toLowerCase() === dir.toLowerCase() || o.real.some((r) => r === real || r.startsWith(`${real}/`))))) continue
       const there = await own(join(AVD, basename(dir)))
-      if (there === false || (there === null && !marked)) continue
+      if (there === false) continue
       const name = ini.slice(0, -'.ini'.length)
       const text = t('Android emulator {name}', { name })
       try {

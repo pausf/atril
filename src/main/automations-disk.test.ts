@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, ut
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AutomationDraft, AutomationRun } from '../preload/api'
+import { sizeText } from '../preload/size'
 import { createAutomations } from './automations'
 import { createDisk } from './automations-disk'
 import type { Runner, RunResult } from './run'
@@ -66,12 +67,16 @@ function mac() {
     devices: {} as Record<string, object[]>,
     fail: {} as Record<string, RunResult>,
     free: 30 * GB as number | null,
-    gain: 0
+    gain: 0,
+    seen: undefined as ((line: string) => void) | undefined
   }
   const calls: string[] = []
-  const run: Runner = async (cmd, args) => {
+  const asked: Record<string, object | undefined> = {}
+  const run: Runner = async (cmd, args, opts) => {
     const line = [cmd, ...args].join(' ')
     calls.push(line)
+    asked[line] = opts
+    s.seen?.(line)
     const ok = (stdout = ''): RunResult => ({ code: 0, stdout, stderr: '' })
     const bad = Object.entries(s.fail).find(([k]) => line.startsWith(k))
     if (bad) return bad[1]
@@ -90,7 +95,7 @@ function mac() {
     throw new Error(`no such command here: ${line}`)
   }
   const disk = createDisk({ home, run, now: () => NOW, room: async () => s.free })
-  return { s, calls, disk }
+  return { s, calls, disk, run, asked }
 }
 
 /** A simulator as simctl lists it, with its device.plist. */
@@ -429,7 +434,7 @@ it('every way of installing holds the package caches', async () => {
     // Still fetching, as far as anybody can tell.
     '09:59 npm exec @acme/mcp', '00:05 npx cowsay', '01:00 npm x cowsay', '02:00 node /x/npx-cli.js cowsay', '?? npm exec @acme/mcp'
   ]
-  const free = ['10:00 npm exec @acme/mcp', '01:00:00 npx server', '3-00:00:00 npm exec @acme/mcp', 'npm run dev', 'npm audit', 'npm ls', '00:05 npm start', 'pnpm dev']
+  const free = ['10:00 npm exec @acme/mcp', '10:01 npm exec @acme/mcp', '12-00:00:00 npm exec @acme/mcp', '01:00:00 npx server', '3-00:00:00 npm exec @acme/mcp', 'npm run dev', 'npm audit', 'npm ls', '00:05 npm start', 'pnpm dev']
   const wrong: string[] = []
   for (const command of holding) if (!(await held(command))) wrong.push(command)
   for (const command of free) if (await held(command)) wrong.push(command)
@@ -597,7 +602,7 @@ it('closed while deleting, it says so and offers nothing', async () => {
     expect([written[0]!.erasing, (await a.get()).deleting]).toEqual([true, true])
     const next = atril()
     const after = await next.last()
-    expect(after).toMatchObject({ state: 'failed', lines: [cut] })
+    expect(after).toMatchObject({ id: written[0]!.id, automationId: id, name: 'Disco', state: 'failed', lines: [cut] })
     expect([after.erasing, after.freed, next.told.map((r) => r.lines)]).toEqual([undefined, undefined, [[cut]]])
     expect(await next.a.clean(after.id, ['npm'])).toMatchObject({ error: expect.any(String) })
     await next.a.run(id)
@@ -628,4 +633,328 @@ it('only a disk that can hold snapshots is asked', async () => {
   s.mounts.pop()
   s.fail = { mount: { code: 1, stdout: '', stderr: 'no' } }
   expect(await disk.look(['snapshots'])).toMatchObject(unsure)
+})
+
+it('every command has its time limit, and a delete is asked to stop politely', async () => {
+  const { s, asked, disk } = mac()
+  s.mounts.push('/dev/disk9s1 on /Volumes/Backup (apfs, local, journaled)')
+  s.devices = { 'com.apple.CoreSimulator.SimRuntime.iOS-17-0': [simulator(UDID[0], 'iPhone', 40, 50, { dataPathSize: undefined })] }
+  const { clean: lines, snapshots } = await disk.look(['packages', 'snapshots', 'emulators'])
+  await disk.erase(lines, snapshots)
+  const read = { timeoutMs: 60_000 }
+  const gone = { timeoutMs: 600_000, killSignal: 'SIGTERM' }
+  expect(asked).toStrictEqual({
+    'pnpm store path': { cwd: home, timeoutMs: 60_000 },
+    'pnpm store prune': { cwd: home, ...gone },
+    [`du -sk ${join(home, '.npm/_cacache')}`]: { timeoutMs: 120_000 },
+    [`du -sk ${join(home, 'Library/Developer/CoreSimulator/Devices', UDID[0], 'data')}`]: { timeoutMs: 120_000 },
+    'ps -axo etime=,command=': read,
+    mount: read,
+    'tmutil listlocalsnapshots /': read,
+    'tmutil listlocalsnapshots /Volumes/Backup': read,
+    'tmutil deletelocalsnapshots 2026-12-27-100000': gone,
+    'tmutil deletelocalsnapshots 2026-12-28-100000': gone,
+    'xcrun simctl list devices -j': read,
+    [`xcrun simctl delete ${UDID[0]}`]: gone
+  })
+})
+
+it('which snapshots can go is certain or nothing', async () => {
+  const { s, disk } = mac()
+  const dates = async (): Promise<unknown> => {
+    const r = await disk.look(['snapshots'])
+    return r.unread.length ? 'unsure' : r.snapshots
+  }
+  const said = (stdout: string): RunResult => ({ code: 0, stdout, stderr: '' })
+  s.local = ['2026-12-29-100000', '2026-12-27-100000', '2026-12-28-100000']
+  expect(await dates()).toEqual(['2026-12-27-100000', '2026-12-28-100000'])
+  s.local = ['2026-12-27-100000', '2026-12-28-100000']
+  expect(await dates()).toEqual(['2026-12-27-100000'])
+  // A line that only holds such a name is not one.
+  s.fail = { 'tmutil listlocalsnapshots /': said([snap('2026-12-27-100000'), snap('2026-12-28-100000'), `x${snap('2026-12-29-100000')}`, `${snap('2026-12-30-100000')}.old`].join('\n')) }
+  expect(await dates()).toEqual(['2026-12-27-100000'])
+  // Without `tmutil` there is nothing to say, and with one alone no other disk matters.
+  s.fail = { 'tmutil listlocalsnapshots /': { code: 127, stdout: '', stderr: 'ENOENT' } }
+  expect(await disk.look(['snapshots'])).toMatchObject({ clean: [], unread: [] })
+  s.fail = { mount: { code: 1, stdout: '', stderr: 'no' } }
+  s.local = ['2026-12-28-100000']
+  expect(await dates()).toEqual([])
+  s.fail = {}
+  s.local = ['2026-12-27-100000', '2026-12-28-100000']
+  s.mounts.push('/dev/disk9s1 on /Volumes/Backup (apfs, local) and more')
+  expect(await dates()).toBe('unsure')
+  expect((await disk.look(['downloads'])).snapshots).toEqual([])
+})
+
+it('a folder or a size that cannot be told is said, and what is not there is not', async () => {
+  const { s, disk, run } = mac()
+  android('Old')
+  expect((await disk.look(['downloads'])).clean.map((l) => l.id)).toEqual(['homebrew'])
+  for (const du of [{ code: 1, stdout: '5\tx\n', stderr: 'denied' }, { code: 0, stdout: 'what', stderr: '' }]) {
+    s.fail = { du }
+    expect(await disk.look(['downloads'])).toMatchObject({ clean: [], unread: ['Descargas de Homebrew'] })
+  }
+  s.fail = {}
+  // A relative path is no store, even if there is such a folder.
+  s.store = '.'
+  rmSync(join(home, '.npm'), { recursive: true })
+  put('.npm')
+  expect(await disk.look(['packages'])).toMatchObject({ clean: [], unread: [] })
+  rmSync(join(home, '.gradle/caches'), { recursive: true })
+  symlinkSync(join(home, '.gradle/caches'), join(home, '.gradle/caches'))
+  expect((await disk.look(['builds'])).unread).toEqual(['Caché de Gradle'])
+
+  // Left to itself, the room is that of the disk the home is on.
+  expect(await createDisk({ home, run }).room()).toBeGreaterThan(1e6)
+  expect(await createDisk({ home: join(home, 'nowhere'), run }).room()).toBeNull()
+  expect([sizeText(1e9, 'es'), sizeText(999e6, 'es')]).toEqual(['1,0 GB', '999 MB'])
+})
+
+it('what cannot be deleted says why', async () => {
+  const { s, calls, disk, run } = mac()
+  const left = async (id: string, counted: string[] = []): Promise<string[]> => (await disk.erase([{ id, text: id }], counted)).left
+  s.fail = { 'pnpm store prune': { code: 1, stdout: '', stderr: '\n  Cannot delete a.app.\nmore\n' } }
+  expect(await left('pnpm')).toEqual(['pnpm sigue ahí: Cannot delete a.app.'])
+  s.fail = { 'pnpm store prune': { code: 1, stdout: '', stderr: '' } }
+  expect(await left('pnpm')).toEqual(['pnpm sigue ahí: pnpm ha fallado.'])
+  s.fail = {}
+  calls.length = 0
+  s.store = null
+  expect(await left('pnpm')).toEqual(['pnpm sigue ahí: no he podido volver a encontrarlo.'])
+  s.fail = { 'tmutil listlocalsnapshots /': { code: 1, stdout: '', stderr: 'no' } }
+  expect(await left('snapshots', ['2026-12-27-100000'])).toEqual(['snapshots sigue ahí: no he podido volver a encontrarlo.'])
+  expect(deletes(calls)).toEqual([])
+  s.fail = {}
+
+  // Gone by the time its turn comes, or while it was being looked at: nothing to say.
+  s.seen = (line) => {
+    if (line.startsWith('ps')) rmSync(join(home, '.npm/_cacache'), { recursive: true, force: true })
+  }
+  expect(await left('npm')).toEqual([])
+  s.seen = undefined
+  s.ps = ['npm install']
+  expect(await left('npm')).toEqual([])
+
+  // Freed is what there is more of, and unknown when either reading is.
+  for (const [readings, freed] of [[[null, 5], null], [[5, null], null], [[10, 5], 0], [[5, 12], 7]] as const) {
+    const queue: (number | null)[] = [...readings]
+    expect((await createDisk({ home, run, room: async () => queue.shift()! }).erase([], [])).freed).toBe(freed)
+  }
+})
+
+it('only the emulator that was ticked is deleted', async () => {
+  const { s, calls, disk } = mac()
+  android('alpha')
+  android('Beta')
+  // By their name as a person reads it.
+  expect((await disk.look(['emulators'])).clean.map((l) => l.id)).toEqual(['android:alpha', 'android:Beta'])
+  expect((await disk.erase([{ id: 'android:Other', text: 'Other' }], [])).left).toEqual(['Other sigue ahí: ya no está sin usar.'])
+  expect((await disk.erase([{ id: 'android:Beta', text: 'Beta' }], [])).left).toEqual([])
+  expect(there('.android/avd/alpha.avd', '.android/avd/alpha.ini', '.android/avd/Beta.avd', '.android/avd/Beta.ini')).toEqual([true, true, false, false])
+
+  s.devices = { 'com.apple.CoreSimulator.SimRuntime.iOS-17-0': [simulator(UDID[0], 'iPhone', 40, 50), simulator(UDID[1], 'iPad', 40, 50, { state: 'Booted' })] }
+  calls.length = 0
+  expect((await disk.erase([{ id: `simulator:${UDID[1]}`, text: 'iPad' }], [])).left).toEqual(['iPad sigue ahí: ya no está sin usar.'])
+  expect(deletes(calls)).toEqual([])
+})
+
+it('an emulator is old only by all it holds, and only inside its own folder', async () => {
+  const { s, disk } = mac()
+  const look = async (): Promise<{ ids: string[]; unread: string[] }> => {
+    const r = await disk.look(['emulators'])
+    return { ids: r.clean.map((l) => l.id), unread: r.unread }
+  }
+  const nothing = { ids: [], unread: [] }
+  // Without an `.ini` nothing is asked about what runs.
+  mkdirSync(join(home, '.android/avd'))
+  s.fail = { ps: { code: 1, stdout: '', stderr: 'no' } }
+  expect(await look()).toEqual(nothing)
+  s.fail = {}
+  android('Edge', 30)
+  android('Added')
+  age('.android/avd/Added.avd', 2)
+  // Its `.ini` names one outside, one with no `.avd`, and one that is not there.
+  android('Far')
+  put('.android/avd/Far.ini', `path=${join(outside, 'Far.avd')}\n`)
+  put('.android/avd/Plain/hardware-qemu.ini', 'x', 40)
+  age('.android/avd/Plain', 40)
+  put('.android/avd/Plain.ini', `path=${join(home, '.android/avd/Plain')}\n`)
+  put('.android/avd/Gone.ini', `path=${join(home, '.android/avd/Gone.avd')}\n`)
+  expect(await look()).toEqual(nothing)
+
+  // What a started one writes, any of them; spaces after the path are not part of it.
+  android('Img', 40, ['userdata-qemu.img'])
+  android('Qcow', 40, ['userdata-qemu.img.qcow2'])
+  put('.android/avd/Img.ini', `path=${join(home, '.android/avd/Img.avd')}   \n`)
+  expect(await look()).toEqual({ ids: ['android:Img', 'android:Qcow'], unread: [] })
+  rmSync(join(home, '.android/avd'), { recursive: true })
+
+  android('Locked')
+  mkdirSync(join(home, '.android/avd/Locked.avd/held'))
+  chmodSync(join(home, '.android/avd/Locked.avd/held'), 0o000)
+  try {
+    expect(await look()).toEqual({ ids: [], unread: ['Emulador de Android Locked'] })
+  } finally {
+    chmodSync(join(home, '.android/avd/Locked.avd/held'), 0o700)
+  }
+})
+
+it('what is left of a delete is news however small, and nothing else is', async () => {
+  const { s, disk } = mac()
+  const ini = join(home, '.android/avd/Old.ini')
+  const marked = (daysAgo: number): void => {
+    writeFileSync(ini, `path=${join(home, '.android/avd/Old.avd')}\n\natril.deleting=true\n`)
+    utimesSync(ini, (NOW - daysAgo * DAY) / 1000, (NOW - daysAgo * DAY) / 1000)
+  }
+  s.fail = { du: { code: 0, stdout: '10\tx\n', stderr: '' } }
+  android('Old')
+  expect(await disk.look(['emulators'])).toMatchObject({ clean: [{ id: 'android:Old' }], worth: false })
+  // The newest file is as old as the mark, and the folder changed when its files went.
+  marked(40)
+  age('.android/avd/Old.avd', 1)
+  expect(await disk.look(['emulators'])).toMatchObject({ clean: [{ id: 'android:Old' }], worth: true })
+
+  // Cut again, it is not marked twice.
+  put('.android/avd/Old.avd/held/file', 'x', 40)
+  chmodSync(join(home, '.android/avd/Old.avd/held'), 0o500)
+  try {
+    expect((await disk.erase([{ id: 'android:Old', text: 'Old' }], [])).left).toHaveLength(1)
+    expect(readFileSync(ini, 'utf8').split('atril.deleting=true')).toHaveLength(2)
+  } finally {
+    chmodSync(join(home, '.android/avd/Old.avd/held'), 0o700)
+  }
+
+  // Its folder is now a link: it is not what was being deleted.
+  rmSync(join(home, '.android/avd/Old.avd'), { recursive: true })
+  symlinkSync(join(home, 'Documents'), join(home, '.android/avd/Old.avd'))
+  marked(0)
+  expect((await disk.look(['emulators'])).clean).toEqual([])
+  expect((await disk.erase([{ id: 'android:Old', text: 'Old' }], [])).left).toHaveLength(1)
+  expect(there('Documents/mine.txt', '.android/avd/Old.ini')).toEqual([true, true])
+  // Two that name a folder which is gone.
+  rmSync(join(home, '.android/avd/Old.avd'))
+  expect((await disk.look(['emulators'])).clean.map((l) => l.id)).toEqual(['android:Old'])
+  put('.android/avd/Copy.ini', `path=${join(home, '.android/avd/Old.avd')}\n`)
+  expect((await disk.look(['emulators'])).clean).toEqual([])
+})
+
+it('simulators are asked for only where there are some, and by the day they were used', async () => {
+  const { s, calls, disk } = mac()
+  expect(await disk.look(['emulators'])).toMatchObject({ clean: [], unread: [] })
+  expect(calls).toEqual([])
+  s.devices = { 'com.apple.CoreSimulator.SimRuntime.iOS-17-0': [simulator(UDID[0], 'iPhone', 30, 30)] }
+  expect((await disk.look(['emulators'])).clean).toEqual([])
+  s.devices = { 'com.apple.CoreSimulator.SimRuntime.iOS-17-0': [simulator(UDID[0], 'iPhone', 40, 50, { dataPathSize: 1e9 })] }
+  expect((await disk.look(['emulators'])).worth).toBe(true)
+  s.fail = { xcrun: { code: 127, stdout: '', stderr: 'ENOENT' } }
+  expect(await disk.look(['emulators'])).toMatchObject({ clean: [], unread: [] })
+  // It failed, whatever it printed.
+  s.fail = { xcrun: { code: 1, stdout: JSON.stringify({ devices: s.devices }), stderr: 'no' } }
+  expect(await disk.look(['emulators'])).toMatchObject({ clean: [], unread: ['los simuladores'] })
+})
+
+it('by itself it deletes only at its time, as the one that was turned on, and says so', async () => {
+  const m = atril()
+  const { a, calls, told } = m
+  const draft: AutomationDraft = { ...clean, entries: ['packages'], erase: true }
+  await m.go(draft)
+  const { id } = (await a.get()).items[0]!
+  await a.turn(id, true)
+  await a.run(id)
+  await m.settled()
+  expect(deletes(calls)).toEqual([])
+
+  let states: string[] = []
+  const erase = m.disk.erase
+  m.disk.erase = async (l, c) => {
+    states = [(await m.last()).state]
+    m.clock.now += 5000
+    return erase(l, c)
+  }
+  m.clock.now += 8 * DAY
+  await a.tick()
+  expect([states, (await m.last()).ms, (await m.last()).freed]).toEqual([['running'], 5000, 0])
+
+  // Another one that is on, with the same entries, does not answer for the one turned off.
+  m.disk.erase = erase
+  put('.npm/_cacache/a')
+  await a.save({ ...draft, name: 'Otra' })
+  const other = (await a.get()).items[1]!.id
+  await a.run(other)
+  await m.settled()
+  await a.turn(other, true)
+  await a.turn(id, false)
+  await a.turn(id, true)
+  const look = m.disk.look
+  m.disk.look = async (e) => {
+    const found = await look(e)
+    await a.turn(other, false)
+    await a.turn(id, true)
+    return found
+  }
+  calls.length = 0
+  told.length = 0
+  m.clock.now += 8 * DAY
+  await a.turn(id, false)
+  await a.tick()
+  // What it found is what it had found: nothing new to say either.
+  expect([deletes(calls), there('.npm/_cacache/a'), told]).toEqual([[], [true], []])
+})
+
+it('a delete that breaks is told, and the window hears when it is over', async () => {
+  const m = atril()
+  const { a } = m
+  const run = await m.go({ ...clean, entries: ['packages'] })
+  m.disk.erase = async () => {
+    throw new Error('pum')
+  }
+  let heard = 0
+  m.on.changed = () => void heard++
+  expect(await a.clean(run.id, ['npm'])).toEqual({ ok: true })
+  expect(await m.last()).toMatchObject({ freed: null, lines: ['No he podido medir lo que se ha liberado.', 'pum'] })
+  // Begun, done, and no longer deleting.
+  expect(heard).toBe(3)
+})
+
+it('only the newest run of an automation that is still there can be cleaned', async () => {
+  const m = atril()
+  const { a } = m
+  const first = await m.go({ ...clean, entries: ['packages'] })
+  const second = await m.go({ ...clean, entries: ['builds'] })
+  const [one, two] = (await a.get()).items.map((i) => i.id) as [string, string]
+  const refused = { error: 'Eso ya no se puede borrar: ejecútala otra vez.' }
+  // Another automation ran since: it is still the newest of its own.
+  expect(await a.clean(first.id, ['npm'])).toEqual({ ok: true })
+  await a.run(two)
+  await m.settled()
+  expect(await a.clean(second.id, ['xcode'])).toEqual(refused)
+  const last = await m.last()
+  await a.remove(two)
+  expect((await a.get()).items.map((i) => i.id)).toEqual([one])
+  expect(await a.clean(last.id, ['xcode'])).toEqual(refused)
+  expect(there('Library/Developer/Xcode/DerivedData')).toEqual([true])
+})
+
+it('a bot is told of a new thing to delete', async () => {
+  const woken: string[][] = []
+  const lines = [{ id: 'npm', text: 'npm' }]
+  const a = createAutomations({
+    repos: async () => [],
+    check: async () => ({ found: lines.map((l) => l.text), unread: [], clean: [...lines], worth: true }),
+    erase: async () => ({ freed: 0, left: [] }),
+    room: async () => null,
+    wake: async (_bot, _ask, found) => (woken.push(found), { ok: true }),
+    open: async () => ({ id: 'w' }),
+    isOpen: async () => false,
+    week: () => 0,
+    tell: () => undefined,
+    changed: () => undefined
+  })
+  const go = async (): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
+  await a.save({ ...clean, bot: { id: 'ada', name: 'Ada', ask: 'Mira' } }, true)
+  await go()
+  lines.push({ id: 'xcode', text: 'Xcode' })
+  await a.run((await a.get()).items[0]!.id)
+  await go()
+  expect(woken).toEqual([['npm'], ['npm', 'Xcode']])
 })

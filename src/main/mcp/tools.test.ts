@@ -236,6 +236,9 @@ it('deleting what a clean found asks the person', async () => {
   // Each line as its run says it; one it does not have, or a run already cleaned, is nothing to ask about.
   expect(pick(answer, { run: 'r', ids: ['npm'] })).toEqual({ name: 'Disk', delete: ['npm: 2,1 GB'] })
   expect([pick(answer, { run: 'r', ids: ['xcode'] }), pick(answer, { run: 'x', ids: ['npm'] }), pick(answer, { run: 'r', ids: [] }), pick({ runs: [{ ...answer.runs[0], freed: 0 }] }, { run: 'r', ids: ['npm'] })]).toEqual([undefined, undefined, undefined, undefined])
+  const run = answer.runs[0]!
+  const of = (more: object, ids = ['npm']): unknown => pick({ runs: [{ ...run, ...more }] }, { run: 'r', ids })
+  expect([of({ erasing: true }), of({ state: 'failed' }), of({}, ['npm', 'xcode'])]).toEqual([undefined, undefined, undefined])
   expect(tool('turn_automation').sees![0]!.pick({ items: [{ id: 'a', entries: ['packages'], erase: true }] }, { automation: 'a' })).toEqual({ entries: ['packages'], erase: true })
 
   // Made, run and read as the others are; `erase`, only from the window.

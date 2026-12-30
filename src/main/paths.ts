@@ -14,7 +14,9 @@ export function envPath(name: string, fallback: () => string): string {
 // HOME first: os.homedir() reads the process-wide env, so a worker thread's own HOME (tests under Stryker) never reached it.
 export const userHome = (): string => process.env['HOME'] || homedir()
 /** AU29: whose disk a clean looks at; a test that forgets to say never reaches the person's. */
-export const diskHome = (): string => envPath('ATRIL_DISK_HOME', userHome)
+export function diskHome(): string {
+  return envPath('ATRIL_DISK_HOME', userHome)
+}
 export const atrilHome = (): string => envPath('ATRIL_HOME', () => join(homedir(), '.atril'))
 /** Where OpenBot writes its address; the variable is the one its own tools read. */
 /** W1606: the pictures the person gives their agents, a folder for each work. */

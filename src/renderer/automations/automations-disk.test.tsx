@@ -130,12 +130,16 @@ it('one press frees it', async () => {
   a.clean.mockResolvedValueOnce({ error: 'Ya se está borrando.' }).mockRejectedValueOnce(new Error('pum'))
   await user.click(box().getByRole('button', { name: 'Borrar 9,1 GB' }))
   expect((await area.findByRole('alert')).textContent).toContain('Ya se está borrando.')
+  // Main said why: there is nothing more to unfold.
+  expect(area.queryByText('Ver detalle')).toBeNull()
   await user.click(box().getByRole('button', { name: 'Borrar 9,1 GB' }))
   await waitFor(() => expect(area.getByRole('alert').textContent).toContain('No he podido borrar.'))
   let end!: (r: { ok: true }) => void
   a.clean.mockReturnValueOnce(new Promise((r) => (end = r)))
   await user.click(box().getByRole('button', { name: 'Borrar 9,1 GB' }))
   expect(a.clean).toHaveBeenLastCalledWith('r1', ['xcode', 'pnpm'])
+  // Pressing again takes away what the last press said.
+  expect(area.queryByRole('alert')).toBeNull()
   expect(box().getByRole('button', { name: 'Borrar 9,1 GB' })).toHaveProperty('disabled', true)
   await act(async () => end({ ok: true }))
 
@@ -163,4 +167,53 @@ it('the button waits while anything is being deleted', async () => {
   expect(off()).toEqual([true, true, true, true])
   await push({ items: [disk], runs: [found()] })
   await waitFor(() => expect(off()).toEqual([false, false, false, false]))
+})
+
+it('each form asks and says only what is its own', async () => {
+  const stuck: Automation = { id: 's', name: 'Parados', kind: 'stuck', when: { every: 'weekdays', at: 9 }, on: true, since: 0 }
+  const some: Automation = { ...disk, when: { every: 'days', days: 3, at: 10 } }
+  const low: Automation = { ...disk, id: 'l', name: 'Poco', when: { free: 50 } }
+  const { user, a, area } = await open({ items: [some, low, stuck], runs: [{ id: 'q', automationId: 's', name: 'Parados', at: Date.now(), state: 'fine', lines: [] }] })
+  const form = () => within(screen.getByRole('dialog'))
+  const value = (label: string): string => (form().getByLabelText(label) as HTMLSelectElement).value
+  const about = 'Agentes que te esperan, commits que solo están en este Mac y carpetas olvidadas.'
+  const never = 'Nunca toca tus proyectos ni tus documentos.'
+  const edit = async (name: string): Promise<void> => {
+    await user.click(await area.findByRole('button', { name: new RegExp(`^.?${name}`) }))
+    await user.click(area.getByRole('button', { name: `Editar «${name}»` }))
+  }
+
+  expect((await area.findAllByText('Cada 3 días a las 10:00')).length).toBeGreaterThan(0)
+  await edit('Disco')
+  expect([value('Cada cuántos días'), form().queryByLabelText('Quedan menos de'), form().queryByText(about)]).toEqual(['3', null, null])
+  expect(form().getByRole('group', { name: 'Lo que puede borrar' })).toBeTruthy()
+  expect(form().getByRole('group', { name: 'Cuando encuentre algo' })).toBeTruthy()
+  expect(screen.getByRole('dialog').textContent).toContain(never)
+  expect(form().queryByText(/Empieza apagada/)).toBeNull()
+  // It did not delete by itself: that is a new yes.
+  await user.click(form().getByRole('button', { name: 'Borrar y avisarme' }))
+  expect(form().getByText(/Empieza apagada/)).toBeTruthy()
+  await user.selectOptions(form().getByLabelText('Cada cuántos días'), '5')
+  await user.click(form().getByRole('button', { name: 'Guardar' }))
+  expect(a.save.mock.lastCall![0]).toMatchObject({ when: { every: 'days', days: 5, at: 10 } })
+  expect(Object.keys(a.save.mock.lastCall![0] as object)).not.toContain('text')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  await edit('Poco')
+  expect([value('Quedan menos de'), form().queryByLabelText('Cada cuántos días')]).toEqual(['50', null])
+  await user.click(form().getByRole('button', { name: 'Cancelar' }))
+
+  await edit('Parados')
+  expect(form().getByText(about)).toBeTruthy()
+  expect(screen.getByRole('dialog').textContent).not.toContain(never)
+  await user.click(form().getByRole('button', { name: 'Cancelar' }))
+  expect(area.getAllByText('Todos los proyectos')).toHaveLength(2)
+}, 30_000)
+
+it('with no size known, no sum is promised', async () => {
+  const { area } = await open({ items: [disk], runs: [found({ clean: [{ id: 'pnpm', text: 'Almacén de pnpm' }] })] })
+  const box = within(await area.findByRole('group', { name: 'Lo que puede borrar' }))
+  expect([box.queryByRole('heading'), box.getByRole('button').textContent]).toEqual([null, 'Borrar'])
+  // Of the automation and of its run.
+  expect(area.getAllByText('Todo el Mac')).toHaveLength(2)
 })

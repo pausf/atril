@@ -25,7 +25,7 @@ const ask: AutomationDraft = { name: 'Revisión', kind: 'ask', repoId: 'shop', w
 const fine: Findings = { found: [], unread: [] }
 
 function set() {
-  const s = { now: NOW, week: 10 as number | null, open: true, wake: { ok: true } as { ok: true } | { error: string }, answer: async (): Promise<Findings> => fine, room: null as number | null, work: { id: 'ws1' } as { id: string } | { error: string } }
+  const s = { now: NOW, week: 10 as number | null, open: true, wake: { ok: true } as { ok: true } | { error: string }, answer: async (): Promise<Findings> => fine, room: null as number | null, asked: 0, work: { id: 'ws1' } as { id: string } | { error: string } }
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
@@ -36,7 +36,7 @@ function set() {
     repos: async () => ['shop', 'api'],
     check: async (x) => (checked.push(x.name), s.answer()),
     erase: async () => ({ freed: 0, left: [] }),
-    room: async () => s.room,
+    room: async () => (s.asked++, s.room),
     wake: async (...w) => (woken.push(w), s.wake),
     open: async (x, url) => (opened.push(x), urls.push(url), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
@@ -546,7 +546,7 @@ it('it runs every so many days, or when little room is left', async () => {
     const r = await a.save(raw)
     return 'error' in r ? r.field : 'ok'
   }
-  const never = [{ every: 'days' }, { every: 'days', days: 0, at: 9 }, { every: 'days', days: 61, at: 9 }, { every: 'days', days: 1.5, at: 9 }, { every: 'days', days: 7, at: 24 }, { free: 30 }, { free: '10' }]
+  const never = [{ every: 'days' }, { every: 'day', days: 1, at: 9 }, { every: 'days', days: 0, at: 9 }, { every: 'days', days: 61, at: 9 }, { every: 'days', days: 1.5, at: 9 }, { every: 'days', days: 7, at: 24 }, { free: 30 }, { free: '10' }]
   expect(await Promise.all(never.map((when) => field({ ...disk, when })))).toEqual(never.map(() => 'when'))
   expect(await field({ ...repo, when: { free: 10 } })).toBe('when')
   for (const when of [{ every: 'days', days: 1, at: 0 }, { every: 'days', days: 60, at: 23 }, { free: 10 }, { free: 100 }]) expect(await field({ ...disk, when })).toBe('ok')
@@ -636,4 +636,20 @@ it('who is outside is refused as the change is made', async () => {
     if (!(await one()).erase) lost.push(n)
   }
   expect([on, lost]).toEqual([[], []])
+})
+
+it('the room is asked only for one that waits for it, and counted from its own last run', async () => {
+  const { s, a, checked } = set()
+  await a.save({ ...disk, name: 'Poco', when: { free: 20 } })
+  await a.save({ ...disk, name: 'Semana' })
+  const [low, weekly] = (await a.get()).items.map((i) => i.id) as [string, string]
+  await a.turn(low, false)
+  await a.tick()
+  expect(s.asked).toBe(0)
+  await a.turn(low, true)
+  await a.run(weekly)
+  await settled(a)
+  s.room = 19e9
+  await a.tick()
+  expect(checked).toEqual(['Semana', 'Poco'])
 })
