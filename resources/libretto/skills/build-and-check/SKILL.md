@@ -4,7 +4,7 @@ description: "Trigger: a checklist exists and a task is ready to implement; writ
 license: MIT
 metadata:
   author: pausf
-  version: "1.6"
+  version: "1.7"
 ---
 
 ## What this does
@@ -90,6 +90,13 @@ project names them once, with a `Playbook: <name>` line in its `AGENTS.md`. The 
 value are filled with what the change touched. A project with no `Playbook:` line keeps its
 commands in `AGENTS.md`, read as before.
 
+## Before a file outside `Touches:`
+
+Before changing a file that the `Touches:` line at the top of `proposal.md` does not cover, add it to the line,
+and say why in one entry of the `## Decision log`: `- Q: why <file>? → A: <reason>`. It is
+never a reason to stop, and the line is never edited afterwards to hide what was done.
+`skills/write-plan/` says what needs no entry. A change with no such line has none to widen.
+
 ## How much to check
 
 Proportionate. The smallest thing that fails when the logic fails — not a suite per
@@ -166,38 +173,6 @@ yes, a worktree is nearly free. If no, the honest options are a branch in place,
 reproducing the setup deliberately and saying how long it took.
 
 One task at a time on one machine does not need a worktree at all.
-
-### Inside Orca, the worktree is Orca's
-
-Orca's sidebar shows the worktrees Orca made; one made with `git worktree add` inside the
-checkout did not show there, with the repository's non-Orca worktree visibility on
-(observed 2026-12-18). So once the worktree is decided, ask Orca first:
-
-1. Resolve its executable: `$ORCA_CLI_COMMAND` when set, else `orca-ide` on Linux, else `orca`.
-   Never bare `orca` on Linux — there it is the GNOME screen reader, and it starts talking.
-2. Run `<orca> worktree current --json`. `"ok": true` means the repository sits in an Orca
-   workspace. A missing command, a non-zero exit, `"ok": false` —
-   anything else, and `using-git-worktrees` runs as written, its own fallback included.
-3. When it is `"ok": true`, the native tool for Step 1a is `<orca> worktree create`:
-
-   ```
-   <orca> worktree create --name <task> --parent-worktree active --base-branch "$(git branch --show-current)" --json
-   ```
-
-   Then work in the worktree path its JSON result returns — read it there, never guess it.
-   `--base-branch` is the change branch because step 0 committed the change folder there;
-   Orca's default base does not have it. The branch Orca makes from `--name` rejoins the
-   change like any per-task branch — *Commit as you go*. No `--agent` (this session does
-   the work) and no `--activate` (Orca's window is not pulled over the user's).
-
-Step 0's "already in a linked worktree" exit does not apply here; its consent question does.
-Inside Orca an isolated task is a child of the current workspace, so being in one is no
-reason to skip it — but whether to isolate is still the user's.
-
-If `create` fails, stop and report its error. Never fall back to `git worktree add`: Orca
-was there, and the fallback would make the invisible worktree this section exists to avoid.
-`using-git-worktrees` itself is vendored and stays untouched — `THIRD-PARTY.md` puts the
-divergence here.
 
 ## Commit as you go
 

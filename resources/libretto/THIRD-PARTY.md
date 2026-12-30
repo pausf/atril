@@ -60,14 +60,6 @@ accepted cost of working out of the box.
 To update: replace the directory from upstream, bump the version in the table above,
 and re-read the Libretto skill that calls it in case what it delegates has moved.
 
-## Not vendored
-
-Referenced when present, never required. The flow works without them.
-
-| Item | Origin | Role |
-|---|---|---|
-| `chained-pr` | gentle-ai | chains dependent branches instead of racing them at the trunk |
-
 ## Naming
 
 Vendored items keep their upstream names. Plugin-installed skills are namespaced by
