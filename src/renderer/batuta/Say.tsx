@@ -46,12 +46,14 @@ interface Props {
   pressed: { id: string } | null
   onAim: (ids: string[]) => void
   onSent: (ids: string[]) => void
+  /** W1836: the works that can be written to, joined by commas. */
+  onWritable: (ids: string) => void
 }
 
 let failures = 0
 
 /** W1813-W1816: one line, to the session it is about. */
-export function Say({ projects, states, subs, latest, said, onSaid, pressed, onAim, onSent }: Props) {
+export function Say({ projects, states, subs, latest, said, onSaid, pressed, onAim, onSent, onWritable }: Props) {
   const t = useT()
   const box = useRef<HTMLTextAreaElement>(null)
   const works = projects.flatMap((p) => p.works)
@@ -60,6 +62,8 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const of = (p: Project): Session[] => sessionsOf(p, states, waits, subs, branches)
   const open = projects.filter((p) => of(p).length > 0)
   const newest = (p: Project): number => Math.max(0, ...p.works.map((w) => latest[w.id]?.at ?? 0))
+  const writable = open.flatMap(of).flatMap((s) => (s.sub ? [] : [s.work.id])).join()
+  useEffect(() => onWritable(writable), [writable, onWritable])
   const first = [...(open.length ? open : projects)].sort((a, b) => newest(b) - newest(a))[0]
 
   const { picked, forced } = said

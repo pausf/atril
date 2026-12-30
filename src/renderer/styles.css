@@ -13818,6 +13818,16 @@ p.ch-ev :is(span, code) {
 .bt-proof .btn {
   margin-top: 6px;
 }
+/* W1835: the files it shares with another, at the foot. */
+.bt-clash {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bt-clash .btn {
+  margin: 4px 0 2px;
+}
 /* W1805: what it asks, tinted by its kind. */
 .ask-kind {
   display: flex;

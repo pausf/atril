@@ -3085,5 +3085,12 @@ export const ES: Record<string, string> = {
   // W1826
   'Not finished: {k}': 'Sin terminar: {k}',
   'The reviewer found {n}, {k} still open': 'El revisor encontró {n}, {k} sin resolver',
-  'The reviewer found {n}, all settled': 'El revisor encontró {n}, todo resuelto'
+  'The reviewer found {n}, all settled': 'El revisor encontró {n}, todo resuelto',
+  // W1835, W1836
+  'Also changes {file}: {work}': 'También cambia {file}: {work}',
+  'this one goes first': 'este va primero',
+  'goes after': 'va después',
+  'Leave it for last': 'Dejarlo para el final',
+  'Leave it for last: after {work}': 'Dejarlo para el final: después de {work}',
+  'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para el final.'
 }
