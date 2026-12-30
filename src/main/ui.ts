@@ -63,7 +63,7 @@ function clean(raw: unknown): UiState {
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const asks = orNone(entries(r['asks'], isAsk))
-  const widths = orNone(entries(r['batutaWidths'], (v): v is number => Number.isInteger(v) && (v as number) >= 180 && (v as number) <= 900))
+  const widths = orNone(entries(r['batutaWidths'], (v): v is number => Number.isInteger(v) && (v as number) >= 150 && (v as number) <= 900))
   const dictation = dictationOf(r['dictation'])
   const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])

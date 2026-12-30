@@ -134,11 +134,11 @@ describe('ui store', () => {
     expect(await readUi()).toEqual({ ...fallback, crashLast: { at: 2, error: 'e' } })
   })
   it('keeps how wide each project of Batuta was left', async () => {
-    await patchUi({ batutaWidths: { shop: 180, api: 900 } })
+    await patchUi({ batutaWidths: { shop: 150, api: 900 } })
     await patchUi({ theme: 'dark' })
-    expect((await readUi()).batutaWidths).toEqual({ shop: 180, api: 900 })
+    expect((await readUi()).batutaWidths).toEqual({ shop: 150, api: 900 })
     // One without it shares the room again; what is no width is dropped.
-    await patchUi({ batutaWidths: { shop: 300, api: 179, a: 901, b: 300.5, c: '300' } })
+    await patchUi({ batutaWidths: { shop: 300, api: 149, a: 901, b: 300.5, c: '300' } })
     expect((await readUi()).batutaWidths).toEqual({ shop: 300 })
     await patchUi({ batutaWidths: {} })
     expect('batutaWidths' in (await readUi())).toBe(false)

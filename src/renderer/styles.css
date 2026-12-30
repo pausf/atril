@@ -14496,9 +14496,9 @@ p.ch-ev :is(span, code) {
   background: var(--run);
 }
 /* W1850: one that has finished, for a while. */
-.bt-sub.over,
 .bt-sub.over b {
-  color: var(--faint);
+  color: var(--sub);
+  font-weight: 500;
 }
 .bt-sub.over .bt-who {
   flex-wrap: nowrap;
@@ -14510,7 +14510,18 @@ p.ch-ev :is(span, code) {
   content: none;
 }
 /* W1846: one agent tells another: a dashed line that is there only while it does. */
-.bt-talk path {
+.bt-talk .bt-draw {
+  stroke: white;
+  stroke-width: 12;
+  stroke-dasharray: 1;
+  animation: bt-draw 0.9s ease-in-out both;
+}
+@keyframes bt-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.bt-talk .bt-dashes {
   stroke: var(--run);
   stroke-width: 1.5;
   stroke-dasharray: 5 5;
@@ -14519,10 +14530,10 @@ p.ch-ev :is(span, code) {
 .bt-talk circle {
   fill: var(--run);
   offset-rotate: 0deg;
-  animation: bt-run 1.8s ease-in-out infinite;
+  animation: bt-run 1.8s ease-in-out 0.9s infinite backwards;
 }
 .bt-talk {
-  animation: bt-come 0.4s ease-out;
+  animation: bt-come 0.4s ease-out 8.6s reverse forwards;
 }
 @keyframes bt-dash {
   to {
@@ -14555,7 +14566,8 @@ p.ch-ev :is(span, code) {
 }
 @media (prefers-reduced-motion: reduce) {
   .bt-talk,
-  .bt-talk path,
+  .bt-talk .bt-dashes,
+  .bt-talk .bt-draw,
   .bt-work .bt-tells {
     animation: none;
   }

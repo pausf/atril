@@ -60,12 +60,20 @@ it('a project is made wider by dragging and stays so', async () => {
   fireEvent.pointerMove(grip, { clientX: 800 })
   expect(flex()).toBe('0 0 420px')
   // Within its limits, and back to sharing the room with a double click.
-  for (const [x, w] of [[5000, 900], [-5000, 180]] as const) {
+  for (const [x, w] of [[5000, 900], [-5000, 150]] as const) {
     fireEvent.pointerDown(grip, { button: 0, clientX: 250 })
     fireEvent.pointerMove(grip, { clientX: x })
     fireEvent.pointerUp(grip)
     expect(flex()).toBe(`0 0 ${w}px`)
   }
+  // Let go still moving, with nothing drawn between the last move and that.
+  act(() => {
+    grip.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 250 }))
+    grip.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 300 }))
+    grip.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 370 }))
+    grip.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+  })
+  expect(flex()).toBe('0 0 370px')
   fireEvent.doubleClick(grip)
   expect(set).toHaveBeenLastCalledWith({ batutaWidths: { api: 300 } })
   expect(flex()).toBe('')
@@ -74,7 +82,7 @@ it('a project is made wider by dragging and stays so', async () => {
 it('and with the keyboard', async () => {
   const { grip, flex } = await open()
   expect(grip.tabIndex).toBe(0)
-  expect(['aria-orientation', 'aria-valuemin', 'aria-valuemax'].map((a) => grip.getAttribute(a))).toEqual(['vertical', '180', '900'])
+  expect(['aria-orientation', 'aria-valuemin', 'aria-valuemax'].map((a) => grip.getAttribute(a))).toEqual(['vertical', '150', '900'])
   wide = 263.6
   act(() => resized.forEach((cb) => cb()))
   await waitFor(() => expect(grip.getAttribute('aria-valuenow')).toBe('264'))

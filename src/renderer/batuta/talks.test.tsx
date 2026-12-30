@@ -57,6 +57,11 @@ it('what an agent tells another is seen for a while', async () => {
   act(() => api.pushActivity('p', [told('One.', { sub: 'Refunds' }), told('Three.', { sub: 'main' }, { by: 'p1' }), told('Two.', { sub: 'Old' }, { by: 'p1' })]))
   expect(said()).toEqual([['p', 'a Refunds One.'], ['p/p1', 'a Payments Two.'], ['p/p1', 'a Payments Three.']])
   act(() => vi.advanceTimersByTime(TALK_MS + 100))
+  // Who tells it and finishes still says it, in its card.
+  act(() => api.pushActivity('p', [told('Bye.', { sub: 'main' }, { by: 'p1' })]))
+  act(() => api.pushSubagents('p', [sub('p1', 'Refunds', { endedAt: Math.floor(Date.now() / 1000) })]))
+  expect(said()).toEqual([['p/p1', 'a Payments Bye.']])
+  act(() => vi.advanceTimersByTime(TALK_MS + 100))
   // Old news, another kind of line, itself, a work that is not here, and one with nobody named.
   act(() => api.pushActivity('p', [told('Old.', { work: 's' }, { at: Math.floor(Date.now() / 1000) - 6 }), told('Kind.', { work: 's' }, { kind: 'says' }), told('Me.', { work: 'p' }), told('Far.', { work: 'z' }), told('None.', undefined)]))
   act(() => api.pushActivity('z', [told('From far.', { work: 's' })]))
@@ -95,7 +100,7 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
       <Threads chosen={[]} sent={null} talks={talks} />
     </div>
   )
-  const lines = [...view.container.querySelectorAll('.bt-talk path')].map((p) => p.getAttribute('d'))
+  const lines = [...view.container.querySelectorAll('.bt-dashes')].map((p) => p.getAttribute('d'))
   view.unmount()
   return lines
 }
@@ -108,8 +113,10 @@ it('a dashed line goes from one to the other', () => {
   expect(draw(at, [talk(b1, a2)])).toEqual(['M230 320C220 320 220 220 210 220'])
   // In one column, out by the right and back.
   expect(draw(at, [talk(a1, a2)])).toEqual(['M150 120H207Q215 120 215 128V212Q215 220 210 220H210'])
-  // Two at nearly one height turn in half of what there is between them.
-  expect(draw({ ...at, 'a/2': [70, 104, 140, 40] }, [talk(a1, a2)])).toEqual(['M150 120H207Q215 120 215 122V122Q215 124 210 124H210'])
+  // Also when a wide column leaves them apart; and side by side, over the two.
+  expect(draw({ ...at, 'a/1': [10, 100, 60, 40] }, [talk(a1, a2)])).toEqual(['M70 120H207Q215 120 215 128V212Q215 220 210 220H210'])
+  expect(draw({ ...at, 'a/1': [10, 100, 60, 40], 'a/2': [80, 104, 60, 40] }, [talk(a1, a2)])).toEqual(['M40 100C40 82 110 82 110 104'])
+  expect(draw({ ...at, 'a/2': [70, 140, 140, 10] }, [talk(a1, a2)])).toEqual(['M150 120H207Q215 120 215 128V137Q215 145 210 145H210'])
   expect(draw(at, [talk(a2, a1)])).toEqual(['M210 220H210Q215 220 215 212V128Q215 120 207 120H150'])
   // Past another column, by the gaps and over the names.
   expect(draw(at, [talk(a, { work: 'c' })])).toEqual(['M210 60H210Q215 60 215 52V22Q215 14 223 14H437Q445 14 445 22V72Q445 80 450 80H450'])
@@ -122,8 +129,8 @@ it('a dashed line goes from one to the other', () => {
   for (const [end, box] of [['b/1', [230, 400, 140, 40]], ['b/1', [230, -20, 140, 40]], ['b/1', [700, 300, 140, 40]], ['a/2', [-140, 200, 140, 40]]] as [string, Box][]) expect(draw({ ...at, [end]: box }, [talk(a2, b1)])).toEqual([])
   expect(draw(at, [talk(a, { work: 'b', sub: '9' })])).toEqual([])
   const css = readFileSync('src/renderer/styles.css', 'utf8')
-  expect(css).toMatch(/\.bt-talk path \{[^}]*stroke-dasharray: 5 5;/)
-  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk path,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-talk circle \{\s*display: none;/)
+  expect(css).toMatch(/\.bt-talk \.bt-dashes \{[^}]*stroke-dasharray: 5 5;/)
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk \.bt-dashes,\s*\.bt-talk \.bt-draw,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-talk circle \{\s*display: none;/)
 })
 
 it('a column that does not fit is made to', () => {

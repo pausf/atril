@@ -261,12 +261,13 @@ function Crew({ id, subs, newest, stay, before, talks }: { id: string; subs: Sub
       {here.map((e, i) => {
         if (e.endedAt !== undefined)
           return (
-            <div className={side(before + i, 'bt-sub over')} key={e.id} role="group" aria-label={subName(e)}>
+            <div className={side(before + i, 'bt-sub over')} key={e.id} data-end={placeOf({ work: id, sub: e.id })} role="group" aria-label={subName(e)}>
               <p className="bt-who">
                 <Icon name="done" size={14} />
                 <b title={subName(e)}>{subName(e)}</b>
                 <time title={t('finished in {time}@@subagent', { time: duration(t, e.endedAt - e.startedAt) })}>{t('finished@@card')}</time>
               </p>
+              <Tells talks={talks.filter((x) => x.from.sub === e.id)} />
             </div>
           )
         const m = team[e.id]
@@ -301,14 +302,15 @@ type Stay = (e: SubagentEntry) => boolean
 
 /** Which subagents have a card: those that run, and for a while those that have finished. */
 function useStay(subs: Record<string, SubagentEntry[]>): Stay {
-  const [, look] = useState(0)
+  const [looked, look] = useState(0)
   const stay: Stay = (e) => e.endedAt === undefined || Date.now() / 1000 - e.endedAt < STAY_S
   const next = Math.min(...Object.values(subs).flatMap((l) => l.flatMap((e) => (e.endedAt !== undefined && stay(e) ? [e.endedAt + STAY_S] : []))))
   useEffect(() => {
     if (next === Infinity) return
     const timer = setTimeout(() => look((n) => n + 1), next * 1000 - Date.now())
     return () => clearTimeout(timer)
-  }, [next])
+    // `looked`: a clock set back leaves the same moment still to come.
+  }, [next, looked])
   return stay
 }
 

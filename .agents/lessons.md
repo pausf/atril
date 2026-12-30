@@ -4001,3 +4001,33 @@ Class: nit · always · sticks
 
 Three comments cited the criterion next to theirs.
 Check: none — a reading; the numbers were moved after the code was written
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · sticks
+
+What is dragged was saved from the last render, and the last move and the letting go come before the next one: the width kept was an old one.
+Check: src/renderer/batuta/grip.test.tsx «a project is made wider by dragging and stays so»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+That two cards are in one column was told by whether one is over the other, and a wide column leaves them apart.
+Check: src/renderer/batuta/talks.test.tsx «a dashed line goes from one to the other»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+Who had just told something and finished was looked for among those that run, and its words went to another card.
+Check: src/renderer/batuta/talks.test.tsx «what an agent tells another is seen for a while»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · always · self-heals
+
+The faintest colour is for lines: a name in it was at 1.5 to 1.
+Check: none — jsdom draws nothing; measured in Chrome
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: nit · sometimes · sticks
+
+The least that a column could be dragged to was more than the least it can have, and narrowing it made it wider.
+Check: src/main/ui.test.ts «keeps how wide each project of Batuta was left»

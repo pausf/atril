@@ -53,7 +53,8 @@ export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEn
   const cut = t('Tells another agent: {detail}', { detail: '' })
   return heard.flatMap((h) => {
     const [from, to] = [h.from, h.to].map((end) => {
-      const running = (subs[end.work] ?? []).find((e) => e.endedAt === undefined && (e.id === end.sub || subName(e) === end.sub))
+      // Who tells it may finish meanwhile, and its card is still there.
+      const running = (subs[end.work] ?? []).find((e) => (end === h.from ? e.id === end.sub : e.endedAt === undefined && (e.id === end.sub || subName(e) === end.sub)))
       return { work: works.find((w) => w.id === end.work), sub: running }
     }) as [{ work?: WorkspaceView; sub?: SubagentEntry }, { work?: WorkspaceView; sub?: SubagentEntry }]
     // Both have to be in sight, and be two.

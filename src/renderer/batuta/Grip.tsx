@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useT, useUi } from '../ui'
 
-const LEAST = 180
+/** That of one with nobody waiting. */
+const LEAST = 150
 const MOST = 900
 const STEP = 40
 const within = (w: number): number => Math.min(MOST, Math.max(LEAST, Math.round(w)))
@@ -11,7 +12,7 @@ export function Column({ id, calm, children }: { id: string; calm: boolean; chil
   const t = useT()
   const { ui, setBatutaWidth } = useUi()
   const col = useRef<HTMLElement>(null)
-  const from = useRef<{ x: number; w: number } | null>(null)
+  const from = useRef<{ x: number; w: number; now?: number } | null>(null)
   const [drag, setDrag] = useState<number | null>(null)
   const [drawn, setDrawn] = useState(LEAST)
   const kept = ui?.batutaWidths?.[id]
@@ -28,10 +29,11 @@ export function Column({ id, calm, children }: { id: string; calm: boolean; chil
     from.current = { x: e.clientX, w: width() }
   }
   const move = (e: PointerEvent): void => {
-    if (from.current) setDrag(within(from.current.w + e.clientX - from.current.x))
+    // Kept here too: the last move and the letting go can come before the next render.
+    if (from.current) setDrag((from.current.now = within(from.current.w + e.clientX - from.current.x)))
   }
   const end = (): void => {
-    if (from.current && drag !== null) setBatutaWidth(id, drag)
+    if (from.current?.now) setBatutaWidth(id, from.current.now)
     from.current = null
     setDrag(null)
   }

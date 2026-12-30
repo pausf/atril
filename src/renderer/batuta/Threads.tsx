@@ -71,12 +71,16 @@ function between(root: Element, talk: Talk): string | null {
     const r = el?.getBoundingClientRect()
     if (!r || !col || r.bottom <= col.top || r.top >= col.bottom || r.right <= all.left || r.left >= all.right) return null
     // Of a card cut by its column, the part that is seen.
-    const y = (Math.max(r.top, col.top) + Math.min(r.bottom, col.bottom)) / 2
-    return { col: cols.indexOf(el!.closest('[data-col]')!), l: Math.round(r.left - all.left), r: Math.round(r.right - all.left), y: Math.round(y - all.top), top: Math.round(col.top - all.top), left: Math.round(col.left - all.left), right: Math.round(col.right - all.left) }
+    const [t, b] = [Math.max(r.top, col.top) - all.top, Math.min(r.bottom, col.bottom) - all.top]
+    return { col: cols.indexOf(el!.closest('[data-col]')!), l: Math.round(r.left - all.left), r: Math.round(r.right - all.left), y: Math.round((t + b) / 2), t: Math.round(t), b: Math.round(b), top: Math.round(col.top - all.top), left: Math.round(col.left - all.left), right: Math.round(col.right - all.left) }
   }) as [Side | null, Side | null]
   if (!a || !b) return null
-  // One over the other, in one column: out by the right side, down or up the gap, and back.
-  if (a.r > b.l && b.r > a.l) {
+  // In one column: side by side, over the two; one over the other, out by the right, along the gap and back.
+  if (a.col === b.col && a.t < b.b && b.t < a.b) {
+    const [from, to, over] = [Math.round((a.l + a.r) / 2), Math.round((b.l + b.r) / 2), Math.min(a.t, b.t) - 18]
+    return `M${from} ${a.t}C${from} ${over} ${to} ${over} ${to} ${b.t}`
+  }
+  if (a.col === b.col) {
     const g = a.right + GAP
     return `M${a.r} ${a.y}${corner(a.r, a.y, g, b.y)}${corner(b.r, b.y, g, a.y, true)}`
   }
@@ -107,6 +111,9 @@ interface Side {
   l: number
   r: number
   y: number
+  /** What is seen of it, from top to bottom. */
+  t: number
+  b: number
 }
 
 /** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
@@ -167,7 +174,11 @@ export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent 
       ))}
       {lines.map((l) => (
         <g key={l.key} className="bt-talk">
-          <path d={l.d} />
+          {/* A dashed line cannot be drawn little by little: what is, is what lets it be seen. */}
+          <mask id={`bt-${l.key}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <path className="bt-draw" d={l.d} pathLength={1} />
+          </mask>
+          <path className="bt-dashes" d={l.d} mask={`url("#bt-${CSS.escape(l.key)}")`} />
           <circle r="3" style={{ offsetPath: `path('${l.d}')` }} />
         </g>
       ))}
