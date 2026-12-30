@@ -101,6 +101,35 @@ it('in a narrow window one is in the place of the other', async () => {
   expect([narrow(), name().value]).toEqual(['bot-maker writing', 'Guardia de pods 2'])
 })
 
+it('going back to the same template keeps the whole form', async () => {
+  const { user } = await open()
+  await user.click(card('Dependencias'))
+  await user.click(screen.getByRole('switch'))
+  await user.clear(label())
+  await user.type(label(), 'Lo mío')
+  await user.click(press('Volver a las plantillas'))
+  expect(document.activeElement).toBe(card('Dependencias'))
+  await user.click(card('Dependencias'))
+  expect([narrow(), screen.getByRole('switch').getAttribute('aria-checked'), label().value, document.activeElement === name()]).toEqual(['bot-maker writing', 'true', 'Lo mío', true])
+})
+
+it('escape says no to the question, and only that', async () => {
+  mockApi()
+  const onClose = vi.fn()
+  render(<NewBot next={undefined} onClose={onClose} />)
+  const user = userEvent.setup()
+  await user.click(card('Seguridad'))
+  await user.type(name(), ' mía')
+  await user.click(card('Dependencias'))
+  await user.keyboard('{Escape}')
+  expect([onClose.mock.calls, screen.queryByRole('alertdialog'), name().value, document.activeElement === card('Dependencias')]).toEqual([[], null, 'Seguridad mía', true])
+  // Any other key goes on being the dialog's, and Escape closes it when nothing is asked.
+  await user.keyboard('{Tab}')
+  expect(document.activeElement).not.toBe(card('Dependencias'))
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledTimes(1)
+})
+
 it('it does nothing by itself unless it is asked to', async () => {
   const { user, b } = await open()
   // Refused, the form stays.

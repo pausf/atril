@@ -245,35 +245,46 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
   }
 
   /** BT26: what a new one has to do, written there; why not, when it is not. */
-  async function pay(id: string, text: unknown): Promise<string> {
+  async function pay({ id, name }: { id: string; name: string }, text: unknown): Promise<string> {
     try {
       await call(at(id, 'instructions'), { text, expected: '' })
     } catch (err) {
-      // BT14: it has some of its own, and they stay.
       if (!(err instanceof Refused && err.status === 409)) return (await said(err)).error
-      // Nor would a routine do what was asked for.
-      await change((s) => void delete s.dues[id], true)
+      // These same ones, when the answer to them was lost.
+      let there: unknown
+      try {
+        there = obj(await call(at(id, 'instructions')))['text']
+      } catch (unread) {
+        return (await said(unread)).error
+      }
+      // BT14: it has some of its own, and they stay: a routine would not do what was asked for.
+      if (there !== text && (await due(id))) tell({ id, name }, t('The routine of {name} was not made: {why}', { name, why: t('It already had instructions of its own.') }))
     }
     await change((s) => void delete s.owed[id], true)
     return ''
   }
+  /** BT36: when it works by itself, for whoever comes first: off the disk before anything is sent, as two would spend twice. */
+  const due = (id: string): Promise<BotSchedule | undefined> =>
+    change((s) => {
+      const schedule = scheduleOf(s.dues[id])
+      delete s.dues[id]
+      return schedule
+    }, true)
   /** BT36: its routine, once it knows what it has to do. */
   async function hire({ id, name }: { id: string; name: string }): Promise<void> {
     const { owed, dues } = await read()
-    const schedule = scheduleOf(dues[id])
-    if (!schedule || owed[id]) return
-    const over = (): Promise<void> => change((s) => void delete s.dues[id], true)
+    if (!dues[id] || owed[id]) return
     const no = async (err: unknown): Promise<void> => tell({ id, name }, t('The routine of {name} was not made: {why}', { name, why: (await said(err)).error }))
     try {
       // Reading them costs nothing: with nobody there, or no room this hour, the next look tries again.
       await call(at(id, 'routines'))
     } catch (err) {
       if (!(err instanceof Refused) || err.status === 429) return
-      await over()
-      return no(err)
+      if (await due(id)) await no(err)
+      return
     }
-    // Off the disk before it is sent: two would spend twice.
-    await over()
+    const schedule = await due(id)
+    if (!schedule) return
     await call(at(id, 'routines'), { name, instruction: t('Do what your instructions say.'), schedule }).catch((err: unknown) => (err instanceof Refused || err instanceof Away ? no(err) : tell({ id, name }, t('Look in {name} whether its routine is there: OpenBot did not answer.', { name }))))
   }
   /** BT26: the one that was asked for, as it was asked for; whoever comes first, once. `rename`: it goes by another name there. */
@@ -294,10 +305,11 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     })
     if (!next) return { error: t('That no longer waits for an answer.') }
     const name = rename ? await call(at(bot.id, 'profile'), { name: next.name }).then(() => '', async (err: unknown) => t('Its name was not changed: {why}', { why: (await said(err)).error })) : ''
-    const no = await pay(bot.id, next.text)
+    const called = { id: bot.id, name: rename && !name ? next.name : bot.name }
+    const no = await pay(called, next.text)
     const rules = no && t('Its instructions are not written yet, and Atril goes on trying: {why}', { why: no })
-    tell({ id: bot.id, name: rename && !name ? next.name : bot.name }, [t('{name} is ready@@bot', { name: next.name }), name, rules].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. '))
-    await hire(bot).catch(() => undefined)
+    tell(called, [t('{name} is ready@@bot', { name: next.name }), name, rules].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. '))
+    await hire(called).catch(() => undefined)
     return { ok: true }
   }
   /** BT26: who was never here before: the one that waits, or somebody to ask about. */
@@ -328,7 +340,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       const { owed } = await read()
       // A write that fails here is kept in memory, and hides no bot (BT32).
       for (const b of seen) {
-        if (owed[b.id]) await pay(b.id, owed[b.id]).catch(() => undefined)
+        if (owed[b.id]) await pay(b, owed[b.id]).catch(() => undefined)
         await hire(b).catch(() => undefined)
       }
       await meet().catch(() => undefined)

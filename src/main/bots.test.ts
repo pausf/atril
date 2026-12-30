@@ -841,12 +841,52 @@ it('the routine comes with the new bot, once', async () => {
   await last.b.look()
   await last.b.look()
   expect([hired(f).length, due()]).toEqual([2, {}])
+  expect(last.tell.mock.calls.map(([, said]) => said).slice(-2)).toEqual(['No se ha creado la rutina de Orion: Ya tenía instrucciones propias.', 'Orion ya está listo'])
   // Forgotten, it is forgotten whole.
   await last.b.create({ ...DUE, name: 'Zeta' })
   await last.b.forgetNew()
   lets(f, 'agent-zeta', 'Zeta')
   await last.b.look()
   expect(hired(f)).toHaveLength(2)
+})
+
+it('the routine is not lost with the answer to its instructions, nor made twice by two at once', async () => {
+  let cut = true
+  const f = await openbot((url, seen) => {
+    const { method, body } = seen.at(-1)! as unknown as { method: string; body: { text: string } }
+    if (method !== 'POST' || !url.endsWith('/agent-lynx/instructions') || !cut) return undefined
+    // They arrive, and it is the answer that is lost.
+    cut = false
+    f.agents.find((a) => a.id === 'agent-lynx')!.text = body.text
+    return 'cut'
+  })
+  const { b, tell } = set()
+  await b.look()
+  await b.create(DUE)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  expect(hired(f)).toEqual([])
+  await b.look()
+  await b.look()
+  expect([hired(f).length, due(), tell.mock.calls.length]).toEqual([1, {}, 1])
+
+  // «Yes, it is that one», with a look that comes in the middle of each step.
+  for (const [i, step] of [['POST', '/instructions'], ['GET', '/routines']].entries()) {
+    const [id, name] = [`agent-${i}`, `Uno ${i}`]
+    await b.create({ ...DUE, name })
+    lets(f, id, 'Equis')
+    await b.look()
+    const real = globalThis.fetch
+    let came = 0
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (to, init) => {
+      if (String(to).endsWith(`/${id}${step[1]}`) && (init?.method ?? 'GET') === step[0] && came++ === 0) await b.look()
+      return real(to, init)
+    })
+    expect(await b.isNew(id, true)).toEqual({ ok: true })
+    spy.mockRestore()
+    expect([came > 0, hired(f).slice(1 + i), due()]).toEqual([true, [expect.objectContaining({ name })], {}])
+    expect(tell.mock.calls.length).toBe(2 + i)
+  }
 })
 
 it('a routine that OpenBot refuses is said and not insisted on', async () => {

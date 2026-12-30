@@ -47,7 +47,9 @@ export function useOpenPanel(openbot: Bots, talk: BotTalking, on: boolean, anyWo
     e.preventDefault()
     close()
   }
-  return { bots, bot, open: openBot, listening: open === HEARD, press, close, onEscape }
+  /** For the dock's bar: the one that is open does not leave it. */
+  const data: Bots = openBot === null ? openbot : { state: 'ok', bots }
+  return { data, bots, bot, open: openBot, listening: open === HEARD, press, close, onEscape }
 }
 
 export type OpenPanel = ReturnType<typeof useOpenPanel>

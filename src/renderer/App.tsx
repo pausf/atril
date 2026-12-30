@@ -854,7 +854,7 @@ function Shell() {
           {dock ? (
             <div className="deck">
               {rail}
-              <BotCorner data={openbot} {...(screen === 'batuta' ? { open: batutaPanel.open, onPick: batutaPanel.press, onEscape: batutaPanel.onEscape } : { onPick: showBot })} onNew={() => setNewBot(true)} onAll={() => go('bots')} />
+              <BotCorner {...(screen === 'batuta' ? { data: batutaPanel.data, open: batutaPanel.open, onPick: batutaPanel.press, onEscape: batutaPanel.onEscape } : { data: openbot, onPick: showBot })} onNew={() => setNewBot(true)} onAll={() => go('bots')} />
             </div>
           ) : (
             rail

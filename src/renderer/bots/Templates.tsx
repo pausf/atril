@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { botTemplates, type BotNeed, type BotTemplate } from '../../preload/bot-templates'
 import { Icon } from '../components/Icon'
 import { fold } from '../palette/items'
@@ -75,6 +76,24 @@ export function BotMaker(form: Omit<FormProps, 'start' | 'focus'>) {
   const [writing, setWriting] = useState(name !== '' || text !== '')
   /** The one that would go over what is written. */
   const [over, setOver] = useState<{ to: BotTemplate | undefined; from: Element | null }>()
+  const box = useRef<HTMLDivElement>(null)
+  /** What had the focus may be hidden by this. */
+  const show = (form: boolean): void => {
+    flushSync(() => setWriting(form))
+    const to = (form ? ['.bot-new-who input'] : ['.bot-card[aria-pressed="true"]', '.bot-gallery input']).map((s) => box.current!.querySelector<HTMLElement>(s))
+    to.find(Boolean)!.focus()
+  }
+  const keep = (): void => {
+    ;(over!.from as HTMLElement | null)?.focus()
+    setOver(undefined)
+  }
+  /** It says no to the question, and is not the dialog's. */
+  const escape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') return
+    e.stopPropagation()
+    e.preventDefault()
+    keep()
+  }
   const put = (one: BotTemplate | undefined): void => {
     onName(one?.name ?? '')
     onText(one?.text ?? '')
@@ -83,25 +102,17 @@ export function BotMaker(form: Omit<FormProps, 'start' | 'focus'>) {
     setWriting(true)
   }
   const pick = (to: BotTemplate | undefined): void => {
+    if (to?.id === at.one?.id) return show(true)
     if (name === (at.one?.name ?? '') && text === (at.one?.text ?? '')) return put(to)
-    if (to?.id === at.one?.id) return setWriting(true)
     setOver({ to, from: document.activeElement })
   }
   return (
-    <div className={`bot-maker${writing ? ' writing' : ''}`}>
+    <div className={`bot-maker${writing ? ' writing' : ''}`} ref={box}>
       <Gallery on={at.one} onPick={pick} />
       {over && (
-        <div className="bot-over" role="alertdialog" aria-label={t('Replace what you have written?')}>
+        <div className="bot-over" role="alertdialog" aria-label={t('Replace what you have written?')} onKeyDown={escape}>
           <b>{t('Replace what you have written?')}</b>
-          <button
-            type="button"
-            className="btn"
-            autoFocus
-            onClick={() => {
-              ;(over.from as HTMLElement | null)?.focus()
-              setOver(undefined)
-            }}
-          >
+          <button type="button" className="btn" autoFocus onClick={keep}>
             {t('Keep mine')}
           </button>
           <button type="button" className="btn p" onClick={() => put(over.to)}>
@@ -110,7 +121,7 @@ export function BotMaker(form: Omit<FormProps, 'start' | 'focus'>) {
         </div>
       )}
       <div className="bot-form">
-        <button type="button" className="bot-back" onClick={() => setWriting(false)}>
+        <button type="button" className="bot-back" onClick={() => show(false)}>
           <Icon name="back" size={16} /> {t('Back to the templates')}
         </button>
         <BotForm key={at.n} {...form} start={at.one} focus={at.n > 0} />

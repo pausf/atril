@@ -304,6 +304,13 @@ it('with the dock the bots are once and talk inside batuta', async () => {
   expect([talk('Ada'), !!talk('Otto')]).toEqual([null, true])
   await user.click(screen.getByRole('button', { name: 'Hablar' }))
   expect(talk('Otto')).not.toBeNull()
+  // Nor does it leave while OpenBot is quiet; with none open, the bar says what there is.
+  await set({ state: 'off' })
+  expect([!!talk('Otto'), dockBots()[0]]).toEqual([true, 'Otto true'])
+  await user.click(inDock('Otto'))
+  expect([talk('Otto'), dockBots()]).toEqual([null, []])
+  await set(ok(calm[0]!, ...calm.slice(1).map((b) => ({ ...b, waits: there }))))
+  await user.click(inDock('Otto'))
   // Leaving Batuta closes it, and a bot of another page opens «Bots».
   const go = (name: RegExp): Promise<void> => user.click(within(document.querySelector<HTMLElement>('.rail')!).getByRole('button', { name }))
   await go(/^Tareas/)

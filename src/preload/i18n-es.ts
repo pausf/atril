@@ -3516,5 +3516,6 @@ export const ES: Record<string, string> = {
   'Replace what you have written?': '¿Cambiar lo que has escrito?',
   'Keep mine': 'Dejar lo mío',
   'Back to the templates': 'Volver a las plantillas',
-  'Each time it spends from the plan of this bot.': 'Cada vez gasta del plan de este bot.'
+  'Each time it spends from the plan of this bot.': 'Cada vez gasta del plan de este bot.',
+  'It already had instructions of its own.': 'Ya tenía instrucciones propias.'
 }
