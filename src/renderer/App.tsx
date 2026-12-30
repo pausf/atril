@@ -473,8 +473,7 @@ function Shell() {
   const [goTo, setGoTo] = useState<GoTo | null>(null)
   const wentTo = useCallback(() => setGoTo(null), [])
   const openWorkspace = (id: string): void => {
-    setSelected(id)
-    setAll(false)
+    pick(id)
     setScreen('work')
   }
   /** W1804: what was pressed goes away with Batuta, so the focus goes to the box, or to Work itself where nobody listens. */
@@ -506,6 +505,7 @@ function Shell() {
   const pick = (id: string): void => {
     setSelected(id)
     setAll(false)
+    setDrawer(false)
   }
   // The projects stay beside every other screen while the window has room for both; Automations has a list of its own (AU21).
   const beside = !dock && screen !== 'work' && screen !== 'batuta' && screen !== 'automations' && wide && !sideHidden
@@ -524,7 +524,10 @@ function Shell() {
   const botRows = <BotRows data={openbot} current={screen === 'bots' ? botOn : null} onPick={showBot} onNew={() => setNewBot(true)} onNext={() => (setScreen('bots'), setNewBot(true))} />
   useEffect(() => window.atril.menu.setOverview(overviewAvailable), [overviewAvailable])
 
-  useEffect(() => setDrawer(false), [screen])
+  // Only on leaving Work: a close asked from outside opens it on the way in.
+  useEffect(() => {
+    if (screen !== 'work') setDrawer(false)
+  }, [screen])
   useEffect(() => {
     if (!drawer) return
     const onKey = (e: KeyboardEvent): void => {
@@ -827,7 +830,7 @@ function Shell() {
           ) : (
             rail
           )}
-          {dock && !focused && screen === 'work' && inWork.length > 0 && <Works works={inWork} states={states} selected={selected} files={codeFiles} onOpen={openWorkspace} onNew={newWork} projects={sideButton} />}
+          {dock && !focused && screen === 'work' && <Works works={inWork} states={states} selected={selected} files={codeFiles} onOpen={openWorkspace} onNew={newWork} projects={sideButton} />}
           {/* Hidden, not unmounted: the terminals must survive a visit to Settings. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${dock || focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
@@ -836,7 +839,7 @@ function Shell() {
                   workspaces={workspaces}
                   problem={wsProblem}
                   selected={selected}
-                  onSelect={(id) => (setDrawer(false), openWorkspace(id))}
+                  onSelect={openWorkspace}
                   onRemove={remove}
                   onForget={(id) => remove(id, true)}
                   repos={repos}

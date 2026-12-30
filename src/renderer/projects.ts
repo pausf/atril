@@ -1,10 +1,15 @@
 import type { RepoView, WorkspaceView } from '../preload/api'
+import type { T } from './ui'
 
 /** W1451: what the person asked for; works without a title keep their branch. */
 export const nameOf = (w: WorkspaceView): string => w.title ?? w.branch
 
 /** For the tooltip: a cut name whole, and its branch. */
 export const fullName = (w: WorkspaceView): string => (w.title ? `${w.title} · ${w.branch}` : w.branch)
+
+/** How it was started, when it is not the usual way. */
+export const waysOf = (t: T, w: WorkspaceView): string[] =>
+  [w.mode === 'review' && !w.talk && t('Review@@noun'), w.model && w.model !== 'default' && w.model, w.auto === true && t('Auto@@short')].filter((x) => typeof x === 'string' && x !== '') as string[]
 
 /** A repo Atril knows, or one only a work still names (`repo` unset). */
 export interface Project {

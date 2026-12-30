@@ -15438,16 +15438,16 @@ p.ch-ev :is(span, code) {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  padding: 8px 18px 12px;
+  padding: 4px 18px 8px;
 }
 .docked .rail {
   grid-column: 2;
   width: auto;
   flex-direction: row;
   gap: 2px;
-  padding: 6px;
+  padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: 0 6px 22px var(--shadow-sm);
 }
@@ -15455,10 +15455,10 @@ p.ch-ev :is(span, code) {
   width: auto;
   min-width: 58px;
   height: auto;
-  padding: 7px 8px 6px;
+  padding: 4px 8px 3px;
   justify-items: center;
-  gap: 3px;
-  border-radius: 14px;
+  gap: 1px;
+  border-radius: 13px;
 }
 .docked .ri.on {
   background: var(--mode-bg);
@@ -15624,7 +15624,7 @@ p.ch-ev :is(span, code) {
   right: 8px;
   z-index: 1;
 }
-.wk.on:not(:has(> .wk-trees)) .wk-open {
+.wk.on .wk-open {
   padding-right: 26px;
 }
 .wk .stp-line {
@@ -15653,6 +15653,11 @@ p.ch-ev :is(span, code) {
 }
 .wk.unseen .wk-foot b {
   color: var(--ok-text);
+}
+.wk-ways {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .wk-lines {
   color: var(--text);
@@ -15757,11 +15762,70 @@ p.ch-ev :is(span, code) {
   min-height: 0;
   padding: 4px 0;
 }
+/* Room for the tools beside them: in the middle while it fits, to the left when it does not. */
+.docked:has(.wk.on) .tabs-row {
+  padding-right: 240px;
+  padding-left: clamp(0px, 100% - 960px, 240px);
+}
 .docked:has(.wk.on) .whead > :is(.wname, .state) {
   position: absolute;
   clip-path: inset(50%);
 }
-/* W1882: one line, for the conversation to be taller. */
+/* W1882: beside the conversation, so it is as tall as the window lets it. */
+.docked .shell:has(> .works:not(.slim)) {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / clamp(250px, 24vw, 340px) minmax(0, 1fr);
+}
+.shell:has(> .works:not(.slim)) > .deck {
+  grid-area: 2 / 1 / auto / -1;
+}
+.shell:has(> .works:not(.slim)) > .work {
+  grid-area: 1 / 2;
+}
+.works:not(.slim) {
+  grid-area: 1 / 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 0 4px 16px;
+}
+.works:not(.slim) > ul {
+  flex-direction: column;
+  overflow: hidden auto;
+}
+.works:not(.slim) .wk {
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  max-width: none;
+}
+.works:not(.slim) .works-more {
+  order: -1;
+  flex-direction: row;
+}
+.works:not(.slim) .works-more button {
+  flex: none;
+  height: 32px;
+  border-radius: 11px;
+}
+.works:not(.slim) .works-more button:first-child {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.works:not(.slim) .wk-says:empty {
+  display: none;
+}
+.works:not(.slim) .wk-trees {
+  padding: 8px 0 0;
+  border-width: 1px 0 0;
+}
+/* One line above, for who wants the width. */
 .works.slim {
   padding-bottom: 8px;
 }
@@ -15796,12 +15860,32 @@ p.ch-ev :is(span, code) {
 .slim .works-more .chev {
   transform: rotate(90deg);
 }
-/* The conversation has all the room there is. */
+/* Tall before wide: a line longer than this is hard to read. */
 .docked .one-work {
-  --talk: none;
+  --talk: 1080px;
 }
 .docked .talk-side > :is(.away, .review, .term-ask, .composer) {
   width: 100%;
+}
+/* The box starts as one line, with its buttons beside, and grows with the words. */
+.docked .composer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  padding: 7px 8px 7px 14px;
+}
+.docked .composer-row > * {
+  flex: 1 0 100%;
+}
+.docked .composer-row > textarea {
+  flex: 1 1 200px;
+  width: auto;
+  min-height: 1lh;
+  margin-bottom: 4px;
+}
+.docked .composer-row > .composer-tools {
+  flex: none;
+  margin: 0;
 }
 .docked .talk-side > :is(.panes, .bigcode) {
   margin: 0;

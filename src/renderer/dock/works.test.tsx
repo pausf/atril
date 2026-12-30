@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { FileChange, FlowStage, WorkTree } from '../../preload/api'
+import type { FileChange, FlowStage, WorkspaceView, WorkTree } from '../../preload/api'
 import { mockApi, workspace } from '../mockApi'
 import { UiProvider } from '../ui'
 import { Works } from './Works'
@@ -20,15 +20,15 @@ const tree = (name: string, min: number, over: Partial<WorkTree> = {}): WorkTree
 const flow: FlowStage = { stage: 'build', change: 'cart', others: [], checklist: { closed: 1, total: 3 } } as unknown as FlowStage
 const file = (path: string, added: number, removed: number): FileChange => ({ path, status: 'M', added, removed })
 
-async function open(selected: string | null, trees: WorkTree[] = [], files: FileChange[] | null = null) {
+async function open(selected: string | null, trees: WorkTree[] = [], files: FileChange[] | null = null, more: Partial<WorkspaceView> = {}, slim: boolean | undefined = false) {
   const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
-  mockApi({ flows: { [A]: flow } } as never, { tutorialSeen: true, theme: 'auto', folded: {} })
+  mockApi({ flows: { [A]: flow } } as never, { tutorialSeen: true, theme: 'auto', folded: { works: slim } })
   window.atril.workspaces.trees = async () => ({ [A]: trees })
   window.atril.workspaces.revealTree = vi.fn(async () => true)
   window.atril.activity.latest = async () => ({ [A]: { at: T0 / 1000 - 240, text: 'Edita cart.ts' } }) as never
   window.atril.flow.get = async (id) => (id === A ? flow : null)
   const calls = { open: vi.fn(), more: vi.fn() }
-  const works = [{ ...workspace(A, 'feat/cart'), title: 'El carrito', repoId: 'shop-web', jiraKey: 'WEB-1' }, { ...workspace(B, 'feat/mail'), repoId: 'orders-api' }]
+  const works = [{ ...workspace(A, 'feat/cart'), title: 'El carrito', repoId: 'shop-web', jiraKey: 'WEB-1', ...more }, { ...workspace(B, 'feat/mail'), repoId: 'orders-api' }]
   render(
     <UiProvider>
       <Works works={works} states={{ [A]: 'working', [B]: 'needs-you' }} selected={selected} files={files} onOpen={calls.open} onNew={calls.more} projects={<button type="button">P</button>} />
@@ -42,12 +42,12 @@ const text = (id: string, at: string): string | undefined => card(id).querySelec
 
 it('each work says what it is and how it goes', async () => {
   const { user, ...on } = await open(null, [tree('one', 1), tree('two', 2)])
-  expect([text(A, '.wk-of'), text(A, '.wk-open'), text(A, '.wk-branch span:not(.wk-of)'), text(A, '.wk-branch b'), text(A, '.wk-foot b')]).toEqual(['shop-web', 'El carrito', 'feat/cart', '+2', 'trabajando'])
+  expect([text(A, '.wk-of'), text(A, '.wk-open'), text(A, '.wk-branch span:not(.wk-of)'), text(A, '.wk-trees > p'), text(A, '.wk-foot b')]).toEqual(['shop-web', 'El carrito', 'feat/cart', '2 worktrees', 'trabajando'])
   expect(text(A, '.wk-says')).toBe('Edita cart.ts')
   expect(text(A, 'time')).toBe('hace 4 min')
   expect(card(A).querySelectorAll('.stp')).toHaveLength(6)
   expect(card(A).className).toContain('run')
-  expect([card(B).className.includes('you'), text(B, '.wk-foot b'), text(B, '.wk-branch b'), card(B).querySelector('.wk-trees')]).toEqual([true, 'te necesita', undefined, null])
+  expect([card(B).className.includes('you'), text(B, '.wk-foot b'), card(B).querySelector('.wk-trees')]).toEqual([true, 'te necesita', null])
   await user.click(screen.getByRole('button', { name: 'feat/mail' }))
   expect(on.open).toHaveBeenCalledExactlyOnceWith(B)
   await user.click(screen.getByRole('button', { name: 'Nueva tarea' }))
@@ -71,7 +71,7 @@ it('the open one has its changes and worktrees', async () => {
 })
 
 it('the works fold into one line', async () => {
-  const { user } = await open(A, [tree('one', 1)], [file('a.ts', 2, 1)])
+  const { user } = await open(A, [tree('one', 1)], [file('a.ts', 2, 1)], {}, undefined)
   const button = (): HTMLElement => screen.getByRole('button', { name: 'Trabajos con detalle' })
   expect([button().getAttribute('aria-expanded'), document.querySelector('.slim')]).toEqual(['true', null])
   await user.click(button())
@@ -80,4 +80,16 @@ it('the works fold into one line', async () => {
   expect(card(A).textContent).toBe('El carritotrabajando')
   await user.click(button())
   expect(card(A).querySelector('.wk-trees')).toBeTruthy()
+})
+
+it('the open one says how it was started', async () => {
+  await open(A, [], null, { auto: true, model: 'opus', mode: 'review' })
+  expect(text(A, '.wk-ways')).toBe('Revisión · opus · Auto')
+  expect(card(B).querySelector('.wk-ways')).toBeNull()
+  cleanup()
+  await open(A, [], null, { model: 'default', talk: true, mode: 'review' })
+  expect(card(A).querySelector('.wk-ways')).toBeNull()
+  cleanup()
+  await open(B, [], null, { auto: true })
+  expect(document.querySelector('.wk-ways')).toBeNull()
 })

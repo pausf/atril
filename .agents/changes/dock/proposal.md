@@ -16,6 +16,8 @@ Durable decisions: the two in Prior decisions below
 - Q: where does what the sidebar does go? → A: the same sidebar opens over the window from a folder button beside the works, so nothing is lost (assumed)
 - Q: is «Libretto» in the dock? → A: until its ideas are in Tasks and its lessons in Skills, yes (assumed)
 
+- Q: wide or tall? → A: «Necesito que el chat te va más height aunque tenga menos witdh»
+- Q: and the works? → A: «No los trabajo los necesito grande con la info del.worktrww etc»: a column beside the chat, which gives width for height
 - Q: how big is the chat? → A: «el chat es muy estrecho» · «Como podemos hacer que el chat sea más grande»: the whole width, the panel hidden at first, the works in one line when asked
 
 ## Outcomes
@@ -49,19 +51,23 @@ Without the choice, nothing changes on screen.
   Proof: src/main/mcp/door.test.ts another ai chooses the dock
 - **W1877** Settings, Appearance shall show a group «How Atril looks» with «The usual» and «Dock», the one worn pressed.
   Proof: src/renderer/dock/dock.test.tsx the dock is chosen in settings
-- **W1878** While the dock is chosen, the sections shall be in one bar below with their names in sight, the works that wait and the tasks to start counted on theirs; notices, the search and the usage shall be in the title bar with how many works wait, work and are to be reviewed, and pressing it goes to what comes next.
+- **W1878** While the dock is chosen, the sections shall be in one bar below with their names in sight, the works that wait and the tasks to start counted on theirs; notices, the search and the usage shall be in the title bar with how many works wait, work and are to be reviewed, as their cards say it, and pressing it goes to what comes next.
   Proof: src/renderer/dock/dock.test.tsx the sections are below with their names
   Proof: src/renderer/dock/dock.test.tsx the title bar says who waits
-- **W1879** While the dock is chosen, Work shall have its works not merged above, in the sidebar's order: each with its project, name, branch, step, state and since when, and what it asks when it needs the person. The open one shall also have its key, the lines it adds and takes, and its worktrees. Pressing one opens it.
+- **W1879** While the dock is chosen, Work shall have its works not merged in sight, in the sidebar's order: each with its project, name, branch, step, state and since when, what it asks when it needs the person, and its worktrees. The open one shall also have its key, how it was started when it is not the usual way (review, model, auto), and the lines it adds and takes. Pressing one opens it.
   Proof: src/renderer/dock/works.test.tsx each work says what it is and how it goes
   Proof: src/renderer/dock/works.test.tsx the open one has its changes and worktrees
+  Proof: src/renderer/dock/works.test.tsx the open one says how it was started
   Proof: src/renderer/dock/dock.test.tsx the works are above only in work
-- **W1880** While the dock is chosen, a button «Projects» beside the works (and ⌘B) shall open the sidebar over the window; Escape or choosing a work closes it.
+- **W1880** While the dock is chosen, a button «Projects» beside the works (and ⌘B) shall open the sidebar over the window; Escape, leaving Work or choosing a work anywhere closes it. It is there without works too, and a close asked from outside opens it.
   Proof: src/renderer/dock/dock.test.tsx the projects open over the window
+  Proof: src/renderer/dock/dock.test.tsx choosing a work anywhere closes the projects
+  Proof: src/renderer/dock/dock.test.tsx without works the projects are still there
+  Proof: src/renderer/dock/dock.test.tsx a close asked from outside opens the projects
 - **W1881** While the dock is chosen, the bots shall be beside it, up to four with their name and what they do, those that wait first, and a button to the rest; the first that waits shall say it in a bubble that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
   Proof: src/renderer/dock/bots.test.tsx the bots say what they do
   Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
-- **W1882** While the dock is chosen, the conversation shall take the whole width left, the panel at the right being hidden until it is asked for and then kept as it was left; and a button beside the works shall turn them into one line, each with its name and state, kept too.
+- **W1882** While the dock is chosen, the conversation shall have the height first: the works beside it with all they say, or in one line above, each with its name and state, by a button; the box to write in one line until its words need more, and a line to read never wider than 1080 px; the panel at the right being hidden until it is asked for and then kept as it was left, and so the works.
   Proof: src/renderer/dock/dock.test.tsx the conversation has the whole width
   Proof: src/renderer/dock/works.test.tsx the works fold into one line
 

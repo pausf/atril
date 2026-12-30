@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { UiState } from '../../preload/api'
@@ -15,11 +15,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const open = async (more: Partial<UiState> = { look: 'dock' }, states: Parameters<typeof mockApi>[0] = {}) => {
+const open = async (more: Partial<UiState> = { look: 'dock' }, states: Parameters<typeof mockApi>[0] = {}, before: () => void = () => undefined) => {
   const user = userEvent.setup()
   const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/cart'), workspace('aaaaaaa2', 'feat/mail'), workspace('aaaaaaa3', 'feat/map')], states: { aaaaaaa1: 'working', aaaaaaa2: 'needs-you', aaaaaaa3: 'done' }, ...states }, { tutorialSeen: true, theme: 'auto', folded: {}, ...more })
+  before()
   render(<App />)
-  await screen.findAllByText('feat/cart')
+  await screen.findByRole('button', { name: 'Proyectos' }).catch(() => screen.findAllByText('feat/cart'))
   return { user, api }
 }
 const rail = (): HTMLElement => document.querySelector<HTMLElement>('.rail')!
@@ -52,7 +53,9 @@ it('the sections are below with their names', async () => {
 })
 
 it('the title bar says who waits', async () => {
-  const { user } = await open(undefined, { next: [{ kind: 'agent', id: 'aaaaaaa2' }] } as never)
+  // As its card says it: landed and not accepted is to be reviewed; a finished turn is not.
+  const { user } = await open(undefined, { next: [{ kind: 'agent', id: 'aaaaaaa2' }], flows: { aaaaaaa3: { stage: 'landed' } } } as never)
+  await waitFor(() => expect(document.querySelector('.bar-status span')!.textContent).toContain('listo'))
   const said = document.querySelector<HTMLButtonElement>('.bar-status')!
   expect(said.textContent).toBe('1 te espera1 trabaja solo · 1 listo para ver')
   expect(document.querySelector('.bar .in-bar')).toBeTruthy()
@@ -100,4 +103,35 @@ it('the conversation has the whole width', async () => {
   cleanup()
   await open({})
   expect(document.querySelector('.work > .body')!.className).not.toContain('no-panel')
+})
+
+it('a close asked from outside opens the projects', async () => {
+  type To = Parameters<Parameters<typeof window.atril.notify.onOpen>[0]>[0]
+  let ask: (to: To) => void = () => undefined
+  const { user } = await open(undefined, {}, () => {
+    window.atril.notify.onOpen = (cb) => ((ask = cb), () => undefined)
+  })
+  await user.click(within(rail()).getByRole('button', { name: /^Tareas/ }))
+  act(() => ask({ kind: 'close', id: 'aaaaaaa2' }))
+  expect(document.querySelector('.col.left [data-work=aaaaaaa2]')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Cancelar' })).toBeTruthy()
+})
+
+it('choosing a work anywhere closes the projects', async () => {
+  const { user } = await open()
+  await user.click(screen.getByRole('button', { name: 'Proyectos' }))
+  await user.click(document.querySelector<HTMLElement>('.works [data-work=aaaaaaa3] .wk-open')!)
+  expect(document.querySelector('.col.left')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Proyectos' }))
+  await user.click(within(rail()).getByRole('button', { name: /^Tareas/ }))
+  await user.click(within(rail()).getByRole('button', { name: /^Trabajo/ }))
+  expect(document.querySelector('.col.left')).toBeNull()
+})
+
+it('without works the projects are still there', async () => {
+  await open(undefined, { workspaces: [{ ...workspace('aaaaaaa1', 'feat/cart'), merged: true }] })
+  expect(document.querySelectorAll('.wk')).toHaveLength(0)
+  expect(screen.queryByRole('button', { name: 'Trabajos con detalle' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Proyectos' }))
+  expect(document.querySelector('.col.left')).toBeTruthy()
 })

@@ -8,7 +8,7 @@ import { stateWords } from '../components/StateLabel'
 import { useTrees } from '../components/Trees'
 import { ago } from '../flow/ActivityFeed'
 import { StepLine } from '../flow/Steps'
-import { fullName, nameOf } from '../projects'
+import { fullName, nameOf, waysOf } from '../projects'
 import { useFolded, useT, useUi } from '../ui'
 
 const TREES = 3
@@ -26,7 +26,7 @@ interface Props {
   projects: ReactNode
 }
 
-/** W1879: the works, always above in Work; the open one is wide. */
+/** W1879: the works, always in sight in Work: beside the conversation, or in one line above it. */
 export function Works({ works, states, selected, files, onOpen, onNew, projects }: Props) {
   const t = useT()
   const { ui } = useUi()
@@ -61,7 +61,6 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   <span className="wk-of">{on && w.jiraKey ? `${w.repoId} · ${w.jiraKey}` : w.repoId}</span>
                   <Icon name="worktree" size={13} />
                   <span>{w.branch}</span>
-                  {!on && mine.length > 0 && <b title={t('{n} worktrees', { n: mine.length })}>+{mine.length}</b>}
                 </p>}
                 {!slim && <p className="wk-says">{state === 'needs-you' ? <AgentCard workspaceId={w.id} activityAt={act?.at} compact /> : act?.text}</p>}
                 {!slim && <StepLine flow={flows[w.id] ?? null} />}
@@ -72,6 +71,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                       +{sum('added')} −{sum('removed')}
                     </span>
                   )}
+                  {on && waysOf(t, w).length > 0 && <span className="wk-ways">{waysOf(t, w).join(' · ')}</span>}
                   {!slim && act && <time>{ago(t, act.at, now)}</time>}
                 </p>
                 {on && !slim && (
@@ -80,7 +80,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   </button>
                 )}
               </div>
-              {on && !slim && mine.length > 0 && (
+              {!slim && mine.length > 0 && (
                 <div className="wk-trees">
                   <p>{mine.length === 1 ? t('1 worktree') : t('{n} worktrees', { n: mine.length })}</p>
                   {mine.slice(0, TREES).map((x) => (
@@ -100,13 +100,14 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
       <div className="works-more">
         <button type="button" aria-label={t('New task')} title={t('New task')} onClick={() => onNew()}>
           <Icon name="plus" size={18} />
+          {!slim && t('New task')}
         </button>
         {projects}
-        <button type="button" aria-expanded={!slim} aria-label={t('Works in detail')} title={t('Works in detail')} onClick={toggle}>
+        {works.length > 0 && <button type="button" aria-expanded={!slim} aria-label={t('Works in detail')} title={t('Works in detail')} onClick={toggle}>
           <span className="chev" aria-hidden>
             ▾
           </span>
-        </button>
+        </button>}
       </div>
     </div>
   )

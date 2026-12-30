@@ -4174,3 +4174,45 @@ Class: nit · rare · sticks
 A criterion with two halves had a test for one: deleting the rule of the colour left it green. Each half of a sentence is deleted once to see its test fail.
 
 Check: src/renderer/look.test.ts «a project without Libretto is read, and «Copiar» can be pressed»
+
+## 2026-12-30 · dock · 6→7
+Class: blocks · sometimes · sticks
+
+A close asked from outside, from another section, was lost: an effect that shut the drawer on every change of section also ran on the way into Work. An effect that resets says on which change, not on any.
+
+Check: src/renderer/dock/dock.test.tsx «a close asked from outside opens the projects»
+
+## 2026-12-30 · dock · 6→7
+Class: blocks · sometimes · sticks
+
+With no works the only button to the projects went with their list. What opens the way to the first one cannot live inside a list that may be empty.
+
+Check: src/renderer/dock/dock.test.tsx «without works the projects are still there»
+
+## 2026-12-30 · dock · 6→7
+Class: should-fix · sometimes · sticks
+
+The drawer closed only for a work chosen inside it. What closes on choosing goes in the choosing, not in one of its callers.
+
+Check: src/renderer/dock/dock.test.tsx «choosing a work anywhere closes the projects»
+
+## 2026-12-30 · dock · 6→7
+Class: should-fix · sometimes · sticks
+
+The title bar counted by the state of the agent and the cards by their mark, so both said «to review» of different works. Two places that say the same word count with the same function.
+
+Check: src/renderer/dock/dock.test.tsx «the title bar says who waits»
+
+## 2026-12-30 · dock · 6→7
+Class: should-fix · sometimes · sticks
+
+Tools laid over a centred row took no room from it, so a long row went under them. What is placed over a row takes its width from that row.
+
+Check: none — jsdom has no layout; the drive photographs it with five tabs
+
+## 2026-12-30 · dock · 6→7
+Class: nit · always · sticks
+
+Hiding a header hid the only place that said auto, model and review. Before hiding a line, each thing it says is given another place.
+
+Check: src/renderer/dock/works.test.tsx «the open one says how it was started»
