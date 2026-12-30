@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`bundle-names` (W1864): the bundled Libretto names no other app
+`calm` (W1861–W1863): at rest, Atril asks for little
 
 ## Next
 
