@@ -116,4 +116,5 @@ None.
 
 ## Checklist
 
-- [ ] the list, the one chosen, its runs, templates, all the runs and the line · Closes: AU8, AU9, AU10, AU15, AU16, AU21, AU22, AU23, AU24, AU25, AU26, V26, W1483
+- [x] the list, the one chosen, its runs, templates, all the runs and the line · Closes: AU8, AU9, AU10, AU15, AU16, AU21, AU22, AU23, AU24, AU25, AU26, V26, W1483
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations.ts 100.0% (15/15), App.tsx 100.0% (32/32), AutomationDialog.tsx 100.0% (1/1), AutomationList.tsx 98.5% (67/68), Automations.tsx 99.2% (240/242), RunRow.tsx 100.0% (126/126), focus.ts 100.0% (11/11); survivors justified in the allowlist
