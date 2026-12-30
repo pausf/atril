@@ -40,7 +40,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
     return () => clearInterval(timer)
   }, [])
   const open = useRef<HTMLLIElement>(null)
-  useEffect(() => void open.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }), [selected])
+  useEffect(() => void open.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), [selected])
   return (
     <div className={slim ? 'works slim' : 'works'}>
       <ul aria-label={t('Works')}>

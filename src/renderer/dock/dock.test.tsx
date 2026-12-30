@@ -33,6 +33,7 @@ it('the dock is chosen in settings', async () => {
   if (!screen.queryByRole('group', { name: 'Cómo se ve Atril' })) await user.click(screen.getByRole('button', { name: /^Apariencia/ }))
   const pressed = async (): Promise<string[]> => [...(await usual()).querySelectorAll('[aria-pressed=true]')].map((b) => b.textContent!)
   expect(await pressed()).toEqual(['El de siempre'])
+  expect(screen.getByText('Cómo se ve Atril')).toBeTruthy()
   await user.click(within(await usual()).getByRole('button', { name: 'Muelle' }))
   expect(await pressed()).toEqual(['Muelle'])
   expect(screen.getByText('Con el muelle, las secciones van abajo y tus trabajos arriba, sin barras a los lados.')).toBeTruthy()
@@ -57,7 +58,7 @@ it('the sections are below with their names', async () => {
 
 it('the title bar says who waits', async () => {
   // As its card says it: landed and not accepted is to be reviewed; a finished turn is not.
-  const { user } = await open(undefined, { nextup: [{ kind: 'agent', id: 'aaaaaaa2' }, { kind: 'task', key: 'WEB-1' }], flows: { aaaaaaa3: { stage: 'landed' } } } as never)
+  const { user } = await open(undefined, { nextup: [{ kind: 'agent', id: 'aaaaaaa2' }, { kind: 'agent', id: 'aaaaaaa1' }, { kind: 'task', key: 'WEB-1' }], flows: { aaaaaaa3: { stage: 'landed' } } } as never)
   await waitFor(() => expect(document.querySelector('.bar-status span')!.textContent).toContain('listo'))
   const said = document.querySelector<HTMLButtonElement>('.bar-status')!
   expect(said.textContent).toBe('1 te espera1 trabaja solo · 1 listo para ver')
@@ -102,6 +103,10 @@ it('the projects open over the window', async () => {
   await user.click(side()!.querySelector<HTMLElement>('[data-work=aaaaaaa2] .ws-row')!)
   expect(side()).toBeNull()
   expect(document.querySelector('.wk.on')!.getAttribute('data-work')).toBe('aaaaaaa2')
+  // Closed, Escape is no longer its own.
+  const at = document.activeElement
+  await user.keyboard('{Escape}')
+  expect([at === button(), document.activeElement === button()]).toEqual([false, false])
 })
 
 it('the conversation has the whole width', async () => {

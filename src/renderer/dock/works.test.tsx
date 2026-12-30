@@ -84,10 +84,12 @@ it('the open one has its changes and worktrees', async () => {
 it('the works fold into one line', async () => {
   const { user, kept } = await open(A, [tree('one', 1)], [file('a.ts', 2, 1)], {}, null)
   const button = (): HTMLElement => screen.getByRole('button', { name: 'Trabajos con detalle' })
+  expect(card(A).querySelector('.wk-new')!.getAttribute('aria-label')).toBe('Nueva tarea en shop-web')
   expect([button().getAttribute('aria-expanded'), document.querySelector('.slim')]).toEqual(['true', null])
   await user.click(button())
   expect(button().getAttribute('aria-expanded')).toBe('false')
   expect(document.querySelector('.works')!.className).toBe('works slim')
+  expect([...document.querySelectorAll('.works-more [aria-label]')].map((b) => b.getAttribute('aria-label'))).toEqual(['Nueva tarea', 'Trabajos con detalle'])
   expect(kept.set).toHaveBeenLastCalledWith({ folded: { works: true } })
   expect(card(A).textContent).toBe('El carritotrabajando')
   expect([card(A).querySelector('.wk-new'), screen.getByRole('button', { name: 'Nueva tarea' }).textContent]).toEqual([null, ''])
@@ -128,14 +130,21 @@ it('a worktree that is gone and a new work have them read again', async () => {
   const { user, ask, again, works } = await open(A, [tree('one', 1)])
   const reads = ask.mock.calls.length
   const press = () => user.click(within(card(A)).getByRole('button', { name: /^one/ }))
+  const settled = () => act(async () => void (await vi.advanceTimersByTimeAsync(10)))
   await press()
+  await settled()
   expect(ask).toHaveBeenCalledTimes(reads)
   vi.mocked(window.atril.workspaces.revealTree).mockResolvedValueOnce(false)
   await press()
+  await settled()
   expect(ask).toHaveBeenCalledTimes(reads + 1)
   again(A, [...works, { ...workspace('aaaaaaa3', 'feat/map') }])
   await act(async () => void (await vi.advanceTimersByTimeAsync(10)))
   expect(ask).toHaveBeenCalledTimes(reads + 2)
+  // As many as before, and another.
+  again(A, [...works, { ...workspace('aaaaaaa4', 'feat/tax') }])
+  await settled()
+  expect(ask).toHaveBeenCalledTimes(reads + 3)
 })
 
 it('the open one is brought into sight', async () => {

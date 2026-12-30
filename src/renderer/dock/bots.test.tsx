@@ -42,7 +42,7 @@ it('one that waits says it in a bubble', async () => {
   expect([document.querySelector('.corner-says b')!.textContent, bubble()]).toEqual(['Cartero', 'Crear una tarea'])
   await user.click(screen.getByRole('button', { name: 'Hablar' }))
   expect(onPick).toHaveBeenCalledExactlyOnceWith('Cartero')
-  expect(screen.getByRole('button', { name: 'Cerrar' }).title).toBe('Cerrar')
+  expect([screen.getByRole('button', { name: 'Cerrar' }).title, screen.getByLabelText('Cerrar').tagName]).toEqual(['Cerrar', 'BUTTON'])
   await user.click(screen.getByRole('button', { name: 'Cerrar' }))
   expect(bubble()).toBeNull()
   again([one])
@@ -56,7 +56,7 @@ it('one that waits says it in a bubble', async () => {
 it('as many bots as there is room for leave the way to a new one', async () => {
   const running = bot('d', { label: 'x', turns: [{ state: 'running' }] as never })
   await open([bot('a'), bot('b'), bot('c'), running])
-  expect([faces().at(-1), screen.getByRole('button', { name: 'Nuevo bot' }).title]).toEqual(['d: Trabajando…', 'Nuevo bot'])
+  expect([faces().at(-1), screen.getByLabelText<HTMLElement>('Nuevo bot').title]).toEqual(['d: Trabajando…', 'Nuevo bot'])
 })
 
 it('a question without words is still one', async () => {
