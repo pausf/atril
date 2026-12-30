@@ -86,4 +86,5 @@ Risk: a rule of the usual look reaching the dock or the other way round; caught 
 
 ## Checklist
 
-- [ ] the frame: choice, dock, title bar, works, projects, bots · Closes: W1876, W1877, W1878, W1879, W1880, W1881, W1882
+- [x] the frame: choice, dock, title bar, works, projects, bots · Closes: W1876, W1877, W1878, W1879, W1880, W1881, W1882
+  Evidence: ui.test.ts, door.test.ts, dock.test.tsx, works.test.tsx and bots.test.tsx green; driven in the app in light and dark · Mutation: tools.ts 100.0% (0/0), ui.ts 100.0% (8/8), App.tsx 94.6% (209/221), BotCorner.tsx 97.2% (70/72), projects.ts 100.0% (0/0), Appearance.tsx 90.9% (10/11), Footer.tsx 100.0% (4/4), Rail.tsx 100.0% (20/20), SideButton.tsx 100.0% (6/6), Workspace.tsx 100.0% (3/3), Status.tsx 100.0% (68/68), Works.tsx 98.7% (155/157), ui.tsx 100.0% (2/2); survivors justified in the allowlist
