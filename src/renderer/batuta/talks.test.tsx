@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ActivityLine, SubagentEntry } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
-import { TALK_MS, type Talk } from './talks'
+import { gist, TALK_MS, type Talk } from './talks'
 import { Threads } from './Threads'
 
 beforeEach(() => {
@@ -107,6 +107,20 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
   view.unmount()
   return lines
 }
+
+it('what goes along the line is short and whole', async () => {
+  expect(gist('I use your format of dates.')).toBe('I use your format of dates.')
+  expect(gist('x'.repeat(56))).toBe('x'.repeat(56))
+  expect(gist('The refund gives back the taxes. Look at the test of the partial ones too.')).toBe('The refund gives back the taxes.')
+  expect(gist('These are the cases that fail: the partial ones and those of last year')).toBe('These are the cases that fail')
+  // One that says nothing by itself is not enough, and no word is cut.
+  expect(gist('Fine. I use your format of dates, and I change it in the queue also')).toBe('Fine. I use your format of dates, and I change it in the…')
+  expect(gist('I have changed the refund and the taxes of the partials, and more')).toBe('I have changed the refund and the taxes of the partials…')
+  // Who tells it says it better.
+  const api = await open()
+  act(() => api.pushActivity('p', [told('Look at refund.ts, it has changed.', { sub: 'p1' }, { brief: 'The refund changed' })]))
+  expect(said()).toEqual([['p', 'a Refunds The refund changed']])
+})
 
 it('a dashed line goes from one to the other', () => {
   const at: Record<string, Box> = { root: [0, 0, 700, 500], box: [100, 440, 400, 40], A: [10, 20, 200, 380], B: [230, 20, 200, 380], C: [450, 20, 200, 380], a: [10, 40, 200, 40], 'a/1': [10, 100, 140, 40], 'a/2': [70, 200, 140, 40], b: [230, 40, 200, 40], 'b/1': [230, 300, 140, 40], c: [450, 60, 200, 40] }

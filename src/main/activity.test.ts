@@ -143,6 +143,9 @@ describe('activity', () => {
     const text = 'Le dice a otro agente: Hola a todos'
     expect(post(write, { work: 'w2', text: ' Hola\n a todos ' })).toEqual({ kind: 'tells', text, to: { work: 'w2' } })
     expect(post(write, { work: 'w2', subagent: 's1', text: 'Hola a todos' }, { agent_id: 'a9' })).toEqual({ kind: 'tells', text, to: { work: 'w2', sub: 's1' }, by: 'a9' })
+    // In a few words too, when who tells it gives them.
+    expect(post(write, { work: 'w2', text: 'Hola a todos', summary: ' Un\n saludo ' })).toEqual({ kind: 'tells', text, to: { work: 'w2' }, brief: 'Un saludo' })
+    expect(post('SendMessage', { to: 'Fechas', message: 'Hola a todos', summary: 'x'.repeat(200) })).toMatchObject({ brief: `${'x'.repeat(79)}…` })
     // Among those of one session, by Claude Code's own.
     expect(post('SendMessage', { to: 'Fechas', message: 'Hola a todos' })).toEqual({ kind: 'tells', text, to: { sub: 'Fechas' } })
     expect(post(write, { work: 'w2', text: 'x'.repeat(500) })!.text.length).toBeLessThan(200)
@@ -308,8 +311,8 @@ describe('activity', () => {
     expect((await readLines('s')).map((l) => l.text)).toEqual(['Claude dice: listo', 'Leyendo a.php'])
     // Whom a line tells comes with it, and nothing that is no name.
     const tells = { at: 1, kind: 'tells', text: 'x' }
-    writeFileSync(join(home, 'activity', 'to.jsonl'), [{ ...tells, to: { work: 'w', sub: 's' }, by: 'a' }, { ...tells, to: { work: 5, sub: '' }, by: {} }, { ...tells, to: { sub: 's' } }, { ...tells, to: { work: 'w' } }].map((l) => JSON.stringify(l)).join('\n'))
-    expect(await readLines('to')).toEqual([{ ...tells, to: { work: 'w' } }, { ...tells, to: { sub: 's' } }, tells, { ...tells, to: { work: 'w', sub: 's' }, by: 'a' }])
+    writeFileSync(join(home, 'activity', 'to.jsonl'), [{ ...tells, to: { work: 'w', sub: 's' }, by: 'a', brief: 'b' }, { ...tells, to: { work: 5, sub: '' }, by: {}, brief: 7 }, { ...tells, to: { sub: 's' } }, { ...tells, to: { work: 'w' } }].map((l) => JSON.stringify(l)).join('\n'))
+    expect(await readLines('to')).toEqual([{ ...tells, to: { work: 'w' } }, { ...tells, to: { sub: 's' } }, tells, { ...tells, to: { work: 'w', sub: 's' }, by: 'a', brief: 'b' }])
   })
 
   it('prompt line is short and tool events mean working', async () => {

@@ -1244,6 +1244,8 @@ export interface ActivityLine {
   to?: { work?: string; sub?: string }
   /** The subagent that tells it; the work's own agent without it. */
   by?: string
+  /** The same in a few words, by who tells it. */
+  brief?: string
 }
 
 /** W891: what happened in a work while it was not the selected one. */

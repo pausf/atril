@@ -14533,22 +14533,23 @@ p.ch-ev :is(span, code) {
   z-index: 2;
   inset: 0;
   /* Not cut at the top, where a line goes over the names. */
-  clip-path: inset(-8px 0 0);
+  clip-path: inset(-24px 0 0);
   pointer-events: none;
 }
 .bt-flights span {
   position: absolute;
-  max-width: 190px;
-  padding: 4px 10px;
-  overflow: hidden;
+  width: max-content;
+  max-width: 176px;
+  padding: 5px 10px;
   border: 1px solid var(--run);
   border-radius: 12px;
   background: color-mix(in srgb, var(--run) 14%, var(--card));
   box-shadow: 0 2px 8px var(--shadow);
   color: var(--text);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   offset-rotate: 0deg;
   opacity: 0;
   animation: bt-fly 4s ease-in-out 0.5s 2;

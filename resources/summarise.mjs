@@ -97,11 +97,12 @@ function tells(p) {
   if (!atril && p.tool_name !== 'SendMessage') return null
   const to = atril ? { work: flat(i?.work), ...(flat(i?.subagent) && { sub: flat(i.subagent) }) } : { sub: flat(i?.to) }
   const said = flat(atril ? i?.text : i?.message)
+  const brief = clip(flat(i?.summary), PROMPT)
   // Asked for is not sent: Atril answers ok once it is, and otherwise that it waits for the person's yes.
   const answer = JSON.stringify(p.tool_response ?? null)
   if (atril ? !/\bok\\*":\s*true/.test(answer) : /\bsuccess\\*":\s*false/.test(answer)) return null
   if (!said || !(to.work || (!atril && to.sub))) return null
-  return { ...done('tells', `Le dice a otro agente: ${clip(said, PROMPT)}`), to, ...(flat(p.agent_id) && { by: flat(p.agent_id) }) }
+  return { ...done('tells', `Le dice a otro agente: ${clip(said, PROMPT)}`), to, ...(flat(p.agent_id) && { by: flat(p.agent_id) }), ...(brief && { brief }) }
 }
 
 /** @returns {{kind: string, text: string} | null} null when the event leaves no line. */

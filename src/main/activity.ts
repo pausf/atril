@@ -36,8 +36,8 @@ export async function readLines(session: string): Promise<ActivityLine[]> {
       const v = JSON.parse(l) as Partial<ActivityLine>
       if (typeof v.at === 'number' && typeof v.kind === 'string' && typeof v.text === 'string' && !(v.kind === 'asks' && IDLE_REMINDER.has(v.text))) {
         const word = (x: unknown): string | undefined => (typeof x === 'string' && x ? x : undefined)
-        const [work, sub, by] = [word(v.to?.work), word(v.to?.sub), word(v.by)]
-        lines.push({ at: v.at, kind: v.kind as ActivityLine['kind'], text: v.text, ...((work || sub) && { to: { ...(work && { work }), ...(sub && { sub }) } }), ...(by && { by }) })
+        const [work, sub, by, brief] = [word(v.to?.work), word(v.to?.sub), word(v.by), word(v.brief)]
+        lines.push({ at: v.at, kind: v.kind as ActivityLine['kind'], text: v.text, ...((work || sub) && { to: { ...(work && { work }), ...(sub && { sub }) } }), ...(by && { by }), ...(brief && { brief }) })
       }
     } catch {
       /* skip */
