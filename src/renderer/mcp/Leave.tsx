@@ -19,7 +19,8 @@ const called = (t: T): Record<string, string> => ({
   since: t('Since@@asked'),
   mr: 'MR',
   thread: t('Thread'),
-  author: t('Author')
+  author: t('Author'),
+  delete: t('Delete')
 })
 
 /** Each value by where it is, down to the last one: nothing is folded or cut. */

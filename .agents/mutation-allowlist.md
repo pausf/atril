@@ -500,6 +500,19 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/Clash.tsx | StringLiteral | "Stryker was here!" — the first text is no work's id either, and the box's own effect replaces it; an equivalent mutant
 - src/renderer/batuta/Clash.tsx | ArrayDeclaration | ["Stryker was here"] — what is put in the empty list has no id nor is a line of the box, so nothing finds it; an equivalent mutant
 - src/renderer/batuta/Clash.tsx | EqualityOperator | first(w, other, works, flows) >= 0 — the order of two works is never a draw; an equivalent mutant
+- src/main/automations-disk.ts | StringLiteral | "Stryker was here!" — it stands for «no code», «no folder» or «no date»: no errno, real path or parsed date can match it either way; an equivalent mutant
+- src/main/automations-disk.ts | Regex | /\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s+(.*)$/ — every line of ps begins with its etime, so the match starts at the same place without the anchor; an equivalent mutant
+- src/main/automations-disk.ts | Regex | /^\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s+(.*)/ — the greedy (.*) already takes the rest of a line split at its newlines; an equivalent mutant
+- src/main/automations-disk.ts | Regex | /^\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s(.*)$/ — the command only keeps leading spaces, and every pattern that reads it takes them; an equivalent mutant
+- src/main/automations-disk.ts | Regex | /^\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\S+(.*)$/ — only the second digit of the seconds is lost, and seconds never move a command across the 600 s line; an equivalent mutant
+- src/main/automations-disk.ts | ArrowFunction | () => undefined — a stat that fails, or an unreadable `.ini`, gives a falsy value either way; an equivalent mutant
+- src/main/automations-disk.ts | Regex | /.+? on (\/.*) \(([^()]*)\)$/ — .+? from the start of the line already takes whatever an unanchored match would skip; an equivalent mutant
+- src/main/automations-disk.ts | OptionalChaining | text.match(new RegExp(`^${key}=(.+)$`, 'm'))?.[1].trim — a match always has its group, and without a match the chain already stops at ?.[1]; an equivalent mutant
+- src/main/automations.ts | BooleanLiteral | true — the file is already read and kept when a deletion asks, so `may` is always assigned before it is used; an equivalent mutant
+- src/main/automations.ts | OptionalChaining | still.on — for a removed automation the TypeError is caught by the same .catch and `may` stays false; an equivalent mutant
+- src/renderer/automations/AutomationDialog.tsx | OptionalChaining | from.entries.join — reached only for a kept disk automation that deletes, which always has entries; an equivalent mutant
+- src/renderer/automations/Automations.tsx | OptionalChaining | data.deleting — `boxed` needs a run, so data has been read; an equivalent mutant
+- src/renderer/automations/CleanBox.tsx | Regex | /(android|simulator):/ — only the ids of emulators hold «android:» or «simulator:», and they begin with it; an equivalent mutant
 - src/main/radar.ts | ArrowFunction | () => undefined — read through `?.`, nothing and null are the same; a read that fails right after `lstat` is a race no test makes; an equivalent mutant
 - src/main/radar.ts | EqualityOperator | st.size < MAX_DOC — one byte of a limit chosen by eye; an equivalent mutant
 - src/main/radar.ts | StringLiteral | "Stryker was here!" — a text with no criterion and no `Touches:` says what the empty one does; an equivalent mutant

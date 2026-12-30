@@ -138,9 +138,10 @@ Selectors:
 
 - Rail → «Automatizaciones». In place of the projects, the sidebar is the list `.auto-side` («Tus automatizaciones»): one row each with its mark, when and the state of its last run, the chosen one `aria-current`; under them the rows «Nueva automatización», «Todas las ejecuciones» and «En fila», and the bots at the foot. It opens on the first one on with something to look at. With the sidebar hidden or under 1240 px, the list is over the right side (`.autos.flat`).
 - Right side (`.auto-pane`). An automation: its switch, «Ejecutar ahora», «Editar», the newest run open and the older ones («Antes», `.auto-fold`) that open on press.
-- «Nueva automatización»: «Escribir la mía» and the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan»). They and «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- «Nueva automatización»: «Escribir la mía» and the fifteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan»). They and «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- «Limpiar el disco» (a free template): in place of the project, the group «Lo que puede borrar» (`.auto-disk`, one checkbox each) and «Cuando encuentre algo»: «Preguntarme antes» / «Borrar y avisarme». «Cuándo» also has «Cada varios días» and, only here, «Cuando quede poco sitio». When its newest run found something, under it `.auto-clean`: a box per thing and «Borrar {size}».
 - «Todas las ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
-- `.autos`, `.auto-rows`, `.auto-list`, `.auto-tpls`
+- `.autos`, `.auto-rows`, `.auto-list`, `.auto-tpls`, `.auto-clean`
 
 ## Batuta (`batuta`)
 

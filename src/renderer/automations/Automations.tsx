@@ -4,6 +4,7 @@ import { Problem, rejection } from '../components/Problem'
 import { useLocale, useT } from '../ui'
 import { AutomationDialog } from './AutomationDialog'
 import { AutomationList, type Pick } from './AutomationList'
+import { CleanBox } from './CleanBox'
 import { Line } from './Line'
 import { RunRow, wrong, type RunActions } from './RunRow'
 import { templates, whenText } from './when'
@@ -108,6 +109,8 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const runs = data?.runs ?? []
   const one = typeof pick === 'object' ? items.find((a) => a.id === pick.id) : undefined
   const [newest, ...older] = one ? runs.filter((r) => r.automationId === one.id) : []
+  // AU33: while main would take it.
+  const boxed = one?.kind === 'disk' && newest?.state === 'found' && newest.freed === undefined && newest.clean !== undefined
   const filters = [...new Set(runs.flatMap((r) => r.repoId ?? []))]
   const listed = runs.filter((r) => only === '' || (only === '!' ? wrong(r) : r.repoId === only.slice(1)))
   const cost = ({ kind, bot }: AutomationDraft) => (bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
@@ -147,7 +150,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
               <p className="auto-meta auto-about">
                 {cost(one)}
                 <span>{whenText(t, locale, one.when)}</span>
-                <span>{one.repoId ?? t('All the projects')}</span>
+                <span>{one.repoId ?? (one.kind === 'disk' ? t('The whole Mac') : t('All the projects'))}</span>
               </p>
               <div className="auto-acts">
                 <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
@@ -160,11 +163,12 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
               {one.kind === 'ask' && limit}
               {newest ? (
                 <ul className="auto-list runs" aria-label={t('Runs@@list')}>
-                  <RunRow key={newest.id} run={newest} lit={newest.id === lit} row={row} {...actions} />
+                  <RunRow key={newest.id} run={newest} lit={newest.id === lit} row={row} boxed={boxed} {...actions} />
                 </ul>
               ) : (
                 <div className="empty">{one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
               )}
+              {boxed && <CleanBox key={newest!.id} run={newest!} wait={data?.deleting === true} onFail={setFailed} />}
               {older.length > 0 && (
                 <>
                   <h3 className="auto-g">{t('Before')}</h3>

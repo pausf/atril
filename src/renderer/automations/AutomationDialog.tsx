@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Automation, AutomationDraft, AutomationResult, RepoView, When } from '../../preload/api'
+import type { Automation, AutomationDraft, AutomationResult, DiskEntry, RepoView, When } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { useModalKeys } from '../flow/modalKeys'
 import { useLocale, useT } from '../ui'
-import { about, DAYS, every, hourText } from './when'
+import { about, DAYS, diskEntries, every, hourText } from './when'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
+const EVERY_DAYS = Array.from({ length: 60 }, (_, d) => d + 1)
+const FREE_GB = [10, 20, 50, 100]
 /** The select has one value for each kind of time; the hour goes apart. */
-const kindOf = (w: When): string => ('on' in w ? w.on : w.every === 'week' ? `day-${w.day}` : w.every)
+const kindOf = (w: When): string => ('free' in w ? 'free' : 'on' in w ? w.on : w.every === 'week' ? `day-${w.day}` : w.every)
 
-function whenOf(kind: string, at: number): When {
+function whenOf(kind: string, at: number, days: number, free: number): When {
   if (kind === 'hour') return { every: 'hour' }
+  if (kind === 'days') return { every: 'days', days, at }
+  if (kind === 'free') return { free }
   if (kind === 'weekdays') return { every: 'weekdays', at }
   if (kind === 'merged' || kind === 'ci') return { on: kind }
   return { every: 'week', day: Number(kind.slice(4)), at }
@@ -27,6 +31,10 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
   const [repoId, setRepoId] = useState((repos.find((r) => r.id === from.repoId) ?? repos[0])?.id)
   const [kind, setKind] = useState(kindOf(from.when))
   const [at, setAt] = useState('at' in from.when ? from.when.at : 9)
+  const [days, setDays] = useState('days' in from.when ? from.when.days : 7)
+  const [free, setFree] = useState('free' in from.when ? from.when.free : 20)
+  const [entries, setEntries] = useState(from.entries ?? [])
+  const [erase, setErase] = useState(from.erase === true)
   const [bots, setBots] = useState<{ id: string; name: string }[]>(from.bot ? [from.bot] : [])
   const [botId, setBotId] = useState(from.bot?.id ?? '')
   const [ask, setAsk] = useState(from.bot?.ask ?? t('Look at why this happens and tell me what you would do. Do not change anything.'))
@@ -48,11 +56,18 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
     if ('error' in r) return setFailed(r)
     onSaved(r.id)
   }
+  /** Of one project; the others look at the whole Mac and wait for no event. */
+  const local = from.kind === 'repo' || from.kind === 'ask'
+  const disk = from.kind === 'disk'
   const save = (andRun = false): Promise<void> => {
-    const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && repoId && { repoId }), ...(from.kind === 'ask' && { text }), ...(bot && { bot: { id: bot.id, name: bot.name, ask } }) }
+    const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at, days, free), ...(local && repoId && { repoId }), ...(from.kind === 'ask' && { text }), ...(disk && { entries, erase }), ...(bot && { bot: { id: bot.id, name: bot.name, ask } }) }
     return go(() => window.atril.automations.save(draft, andRun))
   }
-  const blank = busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '') || (bot !== undefined && ask.trim() === '')
+  const blank = busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '') || (bot !== undefined && ask.trim() === '') || (disk && entries.length === 0)
+  const tick = (id: DiskEntry): void => setEntries((now) => diskEntries(t).map((e) => e.id).filter((e) => now.includes(e) !== (e === id)))
+  // AU27, AU18: what is turned off for, until the person turns it on.
+  const newYes = bot ? !from.id || bot.id !== from.bot?.id || ask !== from.bot.ask : from.kind === 'ask' && !from.id
+  const newErase = erase && (!from.id || from.erase !== true || entries.join() !== from.entries?.join())
   const bad = (field: string): true | undefined => (failed?.field === field ? true : undefined)
 
   return (
@@ -75,10 +90,10 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               <textarea rows={4} value={text} maxLength={2000} aria-invalid={bad('text')} onChange={(e) => setText(e.target.value)} />
             </label>
           ) : (
-            <p>{about(t, from.kind)}.</p>
+            !disk && <p>{about(t, from.kind)}.</p>
           )}
           <div className="auto-two">
-            {from.kind !== 'stuck' && (
+            {local && (
               <label>
                 {t('Project')}
                 <select value={repoId} aria-invalid={bad('repoId')} onChange={(e) => setRepoId(e.target.value)}>
@@ -98,11 +113,35 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
                     {every(t, locale, d)}
                   </option>
                 ))}
-                {from.kind !== 'stuck' && <option value="merged">{t('When an MR is merged')}</option>}
-                {from.kind !== 'stuck' && <option value="ci">{t('When CI turns red')}</option>}
+                <option value="days">{t('Every few days')}</option>
+                {disk && <option value="free">{t('When little room is left')}</option>}
+                {local && <option value="merged">{t('When an MR is merged')}</option>}
+                {local && <option value="ci">{t('When CI turns red')}</option>}
               </select>
             </label>
-            {(kind === 'weekdays' || kind.startsWith('day-')) && (
+            {kind === 'days' && (
+              <label>
+                {t('How many days apart')}
+                <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                  {EVERY_DAYS.map((d) => (
+                    <option key={d}>{d}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {kind === 'free' && (
+              <label>
+                {t('Fewer than')}
+                <select value={free} onChange={(e) => setFree(Number(e.target.value))}>
+                  {FREE_GB.map((n) => (
+                    <option key={n} value={n}>
+                      {t('{n} GB', { n })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {(kind === 'weekdays' || kind === 'days' || kind.startsWith('day-')) && (
               <label>
                 {t('At')}
                 <select value={at} onChange={(e) => setAt(Number(e.target.value))}>
@@ -115,6 +154,31 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               </label>
             )}
           </div>
+          {disk && (
+            <>
+              <fieldset className="auto-disk">
+                <legend>{t('What it can delete')}</legend>
+                {diskEntries(t).map((e) => (
+                  <label key={e.id}>
+                    <input type="checkbox" checked={entries.includes(e.id)} onChange={() => tick(e.id)} />
+                    <span>
+                      <b>{e.name}</b>
+                      <small>{e.cost}</small>
+                    </span>
+                    {e.care && <em>{t('With care')}</em>}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="seg" role="group" aria-label={t('When it finds something')}>
+                {([false, true] as const).map((v) => (
+                  <button key={String(v)} type="button" aria-pressed={erase === v} onClick={() => setErase(v)}>
+                    {v ? t('Delete and tell me') : t('Ask me first')}
+                  </button>
+                ))}
+              </div>
+              {erase && <p>{t('It deletes only at its time.')}</p>}
+            </>
+          )}
           {bots.length > 0 && (
             <label>
               {t('Tell a bot')}
@@ -140,7 +204,8 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               : from.kind === 'ask'
                 ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.')
                 : t('Free: Atril does it by itself, without Claude.')}
-            {(bot ? !from.id || bot.id !== from.bot?.id || ask !== from.bot.ask : from.kind === 'ask' && !from.id) && ` ${t('It starts turned off.')}`}
+            {disk && ` ${t('It never touches your projects or your documents.')}`}
+            {(newYes || newErase) && ` ${t('It starts turned off.')}`}
           </p>
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
           {asking ? (

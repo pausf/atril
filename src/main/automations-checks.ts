@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AgentState, ForgeId, MrLists, WorkspaceView } from '../preload/api'
+import type { AgentState, CleanLine, ForgeId, MrLists, WorkspaceView } from '../preload/api'
 import { getLang, t } from './lang'
 import { atrilHome } from './paths'
 import type { Repo } from './repos'
@@ -18,6 +18,10 @@ const AUDIT_MS = 60_000
 export interface Findings {
   found: string[]
   unread: string[]
+  /** AU29: of a clean of the disk, one for each of `found`; `worth`, whether it is news. */
+  clean?: CleanLine[]
+  snapshots?: string[]
+  worth?: boolean
 }
 
 type Audit = { file: string; cmd: string; args: string[]; count: (out: unknown) => number | undefined }

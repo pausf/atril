@@ -398,6 +398,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       remove: vi.fn(async () => ({ ok: true as const })),
       run: vi.fn(async () => ({ ok: true as const })),
       limit: vi.fn(async () => ({ ok: true as const })),
+      clean: vi.fn(async () => ({ ok: true as const })),
       line: {
         get: vi.fn(async (): Promise<Line> => ({ tasks: [], on: false })),
         add: vi.fn(async () => ({ ok: true as const })),

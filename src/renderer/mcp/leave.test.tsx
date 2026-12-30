@@ -49,9 +49,9 @@ it('what another AI wants is seen whole and answered', async () => {
   press('No')
   expect(answer.mock.lastCall).toEqual([2, false])
   // What it calls things is said in the person's words.
-  const names = { work: 1, project: 1, bot: 1, text: 1, body: 1, title: 1, name: 1, file: 1, line: 1, path: 1, branch: 1, command: 1, since: 1, mr: 1, thread: 1, author: 1 }
+  const names = { work: 1, project: 1, bot: 1, text: 1, body: 1, title: 1, name: 1, file: 1, line: 1, path: 1, branch: 1, command: 1, since: 1, mr: 1, thread: 1, author: 1, delete: 1 }
   act(() => api.pushLeave([asked(8, { args: names })]))
-  expect([...band()!.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Trabajo', 'Proyecto', 'Bot', 'Texto', 'Texto', 'Título', 'Nombre', 'Archivo', 'Línea', 'Carpeta', 'Rama', 'Comando', 'Lo pidió a las', 'MR', 'Hilo', 'Autor'])
+  expect([...band()!.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Trabajo', 'Proyecto', 'Bot', 'Texto', 'Texto', 'Título', 'Nombre', 'Archivo', 'Línea', 'Carpeta', 'Rama', 'Comando', 'Lo pidió a las', 'MR', 'Hilo', 'Autor', 'Borrar'])
   expect([within(band()!).getByRole('group', { name: 'Lo que haría' }).className, within(band()!).queryByText('De qué se trata'), band()!.querySelector('.leave-why')]).toEqual(['leave-what', null, null])
   // An empty list is said too, and what Atril does not know of a permission.
   const unknown = 'Atril no sabe más de esto: mira su conversación antes de contestar.'
