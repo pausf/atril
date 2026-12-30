@@ -13,6 +13,9 @@ const missing = (points: ReviewPoint[]): string => {
   return bare.length > 0 ? `Falta la prueba de: ${bare.join(', ')}.` : '' // i18n-ignore: words for Claude
 }
 
+/** W1444: how many parts have their proof. */
+export const proven = (points: ReviewPoint[]): number => points.filter((p) => p.proof).length
+
 function Criteria({ items }: { items: ReviewCriterion[] }) {
   return (
     <ul className="review-criteria">
@@ -171,7 +174,7 @@ function Review({ id, waiting, flow }: { id: string; waiting: boolean; flow: Flo
     <section className={waiting ? 'review waiting' : 'review'} aria-label={t('To review@@work')}>
       <div className="review-head">
         <b>{t('To review@@work')}</b>
-        <span className="m">{t('{n} of {m} parts with proof', { n: points.filter((p) => p.proof).length, m: points.length })}</span>
+        <span className="m">{t('{n} of {m} parts with proof', { n: proven(points), m: points.length })}</span>
         {dirty > 0 && (!waiting || open) && <span className="m">{dirty === 1 ? t('1 uncommitted file') : t('{n} uncommitted files', { n: dirty })}</span>}
         <span className="sp" />
         {sent && <span role="status">{t('Sent to the agent')}</span>}

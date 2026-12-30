@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, SubagentEntry, TeamMember, WorkspaceView } from '../../preload/api'
@@ -58,7 +58,7 @@ const go = (name: string): void => void fireEvent.click(within(document.querySel
 it('the box says whom it goes to', async () => {
   await open()
   expect(project()).toBe('@shop')
-  expect(goes()).toEqual([['Prices', 'true'], ['Dates · Prices', 'false'], ['Rates', 'false']])
+  await waitFor(() => expect(goes()).toEqual([['Prices', 'true'], ['Dates · Prices', 'false'], ['Rates', 'false']]))
   write('check the dates')
   expect(pressed()).toBe('Dates · Prices')
   write('the rates')

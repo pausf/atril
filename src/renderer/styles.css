@@ -13907,22 +13907,26 @@ p.ch-ev :is(span, code) {
 /* Relative: what only a screen reader sees is absolute, and would widen the page from the last column. */
 .bt-cols {
   position: relative;
-  display: grid;
+  display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(220px, 1fr);
   gap: 10px;
   padding: 14px;
   overflow-x: auto;
 }
 .bt-col {
+  flex: 1 1 0;
+  min-width: 220px;
   min-height: 0;
   padding: 0 10px 10px;
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
+}
+/* W1803: one with nobody waiting for the person gives way further. */
+.bt-col.calm {
+  min-width: 150px;
 }
 .bt-col h2 {
   position: sticky;
@@ -14005,6 +14009,41 @@ p.ch-ev :is(span, code) {
 .bt-act time {
   font-size: 11.5px;
 }
+/* W1819: in the line of the state, at its end. */
+.bt-changed {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.bt-changed:hover {
+  text-decoration: underline;
+}
+.bt-changed .add {
+  color: var(--ok-text);
+}
+.bt-changed .del {
+  color: var(--bad-text);
+}
+/* W1825, W1826: the plan and the proof, above the question and above the activity. */
+.bt-plan,
+.bt-proof {
+  margin-bottom: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bt-two span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bt-proof .btn {
+  margin-top: 6px;
+}
 /* W1805: what it asks, tinted by its kind. */
 .ask-kind {
   display: flex;
@@ -14075,13 +14114,16 @@ p.ch-ev :is(span, code) {
 }
 .bt-who {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   font-size: 12.5px;
 }
 .bt-who b {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  /* Beside its icon; in a narrow column the time goes under it, instead of leaving it no room. */
+  max-width: calc(100% - 19px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

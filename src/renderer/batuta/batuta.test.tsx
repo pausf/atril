@@ -94,7 +94,7 @@ it('atril opens on it', async () => {
 })
 
 it('every project with work in progress has its column', async () => {
-  open({ workspaces: [work('b', 'Rates', { repoId: 'api' }), work('a', 'Prices'), work('c', 'Guide'), work('d', 'Old', { merged: true })] })
+  open({ workspaces: [work('b', 'Rates', { repoId: 'api' }), work('a', 'Prices'), work('c', 'Guide'), work('d', 'Old', { merged: true })], states: { c: 'needs-you' } } as Options)
   const s = await section()
   expect(within(s).getByRole('heading', { level: 1 }).textContent).toBe('Batuta')
   await waitFor(() => expect(within(s).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['shop', 'api']))
@@ -104,7 +104,15 @@ it('every project with work in progress has its column', async () => {
   expect(document.querySelector<HTMLElement>('.work')!.hidden).toBe(true)
   const side = document.querySelector<HTMLButtonElement>('.side-toggle')!
   expect([side.disabled, side.getAttribute('aria-expanded')]).toEqual([true, 'false'])
-  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.bt-cols \{[^}]*position: relative;[^}]*grid-auto-columns: minmax\(220px, 1fr\);[^}]*overflow-x: auto;/)
+  // One with nobody waiting for the person gives way further.
+  await waitFor(() => expect(['shop', 'api'].map((p) => within(s).getByRole('region', { name: p }).className)).toEqual(['bt-col', 'bt-col calm']))
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  expect(css).toMatch(/\.bt-cols \{[^}]*position: relative;[^}]*display: flex;[^}]*overflow-x: auto;/)
+  expect(css).toMatch(/\.bt-col \{[^}]*flex: 1 1 0;[^}]*min-width: 220px;/)
+  expect(css).toMatch(/\.bt-col\.calm \{\s*min-width: 150px;\s*\}/)
+  // There the time of a subagent goes under its name, which keeps its room.
+  expect(css).toMatch(/\n\.bt-who \{[^}]*flex-wrap: wrap;/)
+  expect(css).toMatch(/\n\.bt-who b \{[^}]*flex: 1 1 auto;[^}]*max-width: calc\(100% - 19px\);/)
 })
 
 it('a work says what it is doing and opens', async () => {

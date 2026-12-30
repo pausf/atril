@@ -3075,6 +3075,20 @@ export const ES: Record<string, string> = {
   'on top of {key}': 'encima de {key}',
   'next@@stack': 'siguiente',
   'Next: {key} {title}': 'Siguiente: {key} {title}',
+  // W1819
+  'See its changes: 1 file, {added} lines added and {removed} removed': 'Ver sus cambios: 1 archivo, líneas añadidas: {added}, quitadas: {removed}',
+  'See its changes: {n} files, {added} lines added and {removed} removed': 'Ver sus cambios: {n} archivos, líneas añadidas: {added}, quitadas: {removed}',
+  // W1825
+  'It will': 'Hará',
+  'It will not': 'No hará',
+  '1 thing to check': '1 cosa que comprobar',
+  '{n} things to check': '{n} cosas que comprobar',
+  '1 part': '1 parte',
+  '{n} parts': '{n} partes',
+  // W1826
+  'Not finished: {k}': 'Sin terminar: {k}',
+  'The reviewer found {n}, {k} still open': 'El revisor encontró {n}, {k} sin resolver',
+  'The reviewer found {n}, all settled': 'El revisor encontró {n}, todo resuelto',
   // W1821: the sections with nothing in them.
   'This is how it will look (example)': 'Así se verá (ejemplo)',
   'Your reviews, without leaving Atril': 'Tus revisiones, sin salir de Atril',
