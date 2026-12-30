@@ -189,3 +189,24 @@ it('in the usual look what only the dock has says so', async () => {
   await personal(docked.user, 'Tarjetas')
   expect(says()).toBe(0)
 })
+
+it('the phrases are said in the usual look too', async () => {
+  const says = { working: 'Currando', waits: 'Ven aquí', done: 'Míralo' }
+  const { user } = await open(says, { look: undefined })
+  const row = (id: string): string => document.querySelector(`.col.left [data-work=${id}]`)!.textContent!
+  await waitFor(() => expect(row('aaaaaaa1')).toContain('Currando'))
+  expect(document.querySelector('.col.left [data-work=aaaaaaa2] .mark')!.getAttribute('title')).toBe('Ven aquí')
+  await user.click(document.querySelector<HTMLElement>('.col.left [data-work=aaaaaaa1] .ws-row')!)
+  expect(document.querySelector('.whead .state')!.textContent!.trim()).toBe('Currando')
+})
+
+it('the sample has the shape of Atril', async () => {
+  const shape = (): string => document.querySelector('.own-sample')!.className
+  const { user } = await open(undefined, { look: undefined })
+  await personal(user, 'Tarjetas')
+  expect([shape(), document.querySelector('.own-sample .own-top')]).toEqual(['own-sample', null])
+  cleanup()
+  const docked = await open()
+  await personal(docked.user, 'Tarjetas')
+  expect([shape(), !!document.querySelector('.own-sample .own-top')]).toEqual(['own-sample docked', true])
+})

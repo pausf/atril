@@ -4,7 +4,8 @@ import { useT, useUi } from '../ui'
 /** W1895: a small Atril that wears what is chosen; nobody can press it, and it is not read aloud. */
 export function Sample() {
   const t = useT()
-  const { own } = useUi()
+  const { ui, own } = useUi()
+  const dock = ui?.look === 'dock'
   const seen = (h: string): boolean => !own.hide?.some((x) => x === h)
   const works = [
     { name: t('Payment in Safari'), of: t('shop'), branch: 'fix/pay', says: '', mark: 'run' },
@@ -12,11 +13,11 @@ export function Sample() {
   ]
   if (own.order === 'waiting') works.reverse()
   return (
-    <div className="own-sample docked" aria-hidden="true" inert>
-      <p className="own-top">
+    <div className={dock ? 'own-sample docked' : 'own-sample'} aria-hidden="true" inert>
+      {dock && <p className="own-top">
         {seen('top-waits') && <b>{t('1 waits for you')}</b>}
         {seen('top-usage') && <span>{t('{n} % left', { n: 66 })}</span>}
-      </p>
+      </p>}
       <ul>
         {works.map((w) => (
           <li key={w.name} className={`wk ${w.mark}`}>
@@ -30,7 +31,7 @@ export function Sample() {
               {w.says && <p className="wk-says">{w.says}</p>}
               <p className="wk-foot">
                 <b>{w.mark === 'you' ? (own.waits ?? t('Needs you')) : (own.working ?? t('Working'))}</b>
-                <span className="wk-lines">+57 −12</span>
+                {dock && <span className="wk-lines">+57 −12</span>}
                 <time>{'3 min'}</time>
               </p>
             </div>
