@@ -2,7 +2,7 @@
 
 Tracker: conversation
 Targets: workspaces
-Touches: src/renderer/batuta/** src/renderer/App.tsx src/main/automations.ts src/main/bots.ts src/main/subagents.ts
+Touches: src/renderer/batuta/** src/renderer/App.tsx src/main/automations.ts src/main/bots.ts src/main/subagents.ts src/main/trust.ts src/renderer/inbox/StartDialog.tsx
 Durable decisions: the ones in Prior decisions below
 
 ## The ask
@@ -38,6 +38,7 @@ In: the faults below. Out: the numbers of the questions changing after each answ
 ## Prior decisions
 
 - **On a draw the latest activity only chooses the first time**, 2026-12-30. It went on choosing while the person wrote, and Enter reached another agent.
+- **Claude Code asks for each repo**, 2026-12-30, tried with 2.1.358: that the folder above is trusted no longer counts, and a conversation with a project waited for ever behind that question.
 - **A failed write is not a damaged file**, 2026-12-30. Only what cannot be read as automations is set aside.
 
 ## Task breakdown
@@ -51,12 +52,13 @@ In: the faults below. Out: the numbers of the questions changing after each answ
   Proof: src/renderer/batuta/whom.test.ts with nothing in common it goes to the work with the latest activity
   Proof: src/renderer/batuta/whom.test.ts who waits for an answer is not written to
   Proof: src/renderer/batuta/say.test.tsx what others do does not change whom a draw goes to
-- **W1813** (amended) Batuta shall have, at the bottom, a box «Write to your agents» with whom it is for: a button with the project, that opens the list of projects and «All the projects»; and, for one project, one button for each session it can go to (W1812), the one of W1812 pressed. One pressed by the person shall stay chosen whatever is written after, until the message is sent, the project changes or that session can no longer be written to, also while Batuta is left and come back to; while it is not known yet whether it can, nothing is sent to another. Pressing a project's name, also of one that cannot be written to, or writing «@» and the start of one, shall choose it, the one of that very name first and, with the same likeness, one that can be written to before one that cannot; with one that cannot chosen, the box shall say why, as the list does, and nothing shall be sent. At the start it is the project with the latest activity. A project none of whose works can be written to shall be off in the list, saying why.
+- **W1813** (amended) Batuta shall have, at the bottom, a box «Write to your agents» with whom it is for: a button with the project, that opens the list of projects and «All the projects»; and, for one project, one button for each session it can go to (W1812), the one of W1812 pressed. One pressed by the person shall stay chosen whatever is written after, until the message is sent, the project changes or that session can no longer be written to, also while Batuta is left and come back to; while it is not known yet whether it can, nothing is sent to another. Pressing a project's name, also of one that cannot be written to, or writing «@» and the start of one, shall choose it, the one of that very name first and, with the same likeness, one that can be written to before one that cannot; with one that cannot chosen, also one with no work, or whose last work closes with something written, the box shall say why, as the list does, and nothing shall be sent. At the start it is the project with the latest activity. A project none of whose works can be written to shall be off in the list, saying why.
   Proof: src/renderer/batuta/say.test.tsx the box says whom it goes to
   Proof: src/renderer/batuta/say.test.tsx a project is chosen by its name
   Proof: src/renderer/batuta/say.test.tsx the one pressed is not lost on the way
   Proof: src/renderer/batuta/say.test.tsx a project of that very name goes before a longer one
   Proof: src/renderer/batuta/say.test.tsx a project that cannot be written to is chosen and says why
+  Proof: src/renderer/batuta/say.test.tsx a project with nobody working takes no message to another
 - **W1814** (amended) When the person sends (Enter, the button, or ⌘↩ with the focus in the box, which elsewhere on Batuta keeps W1809; ⇧Enter is a new line), the box shall empty and say «To {whom}» with «Undo» for 4.5 s, whom fixed at that moment; undoing shall bring back the text, before what was written since, with the project and the session it was for, or with «All the projects», and send nothing; undoing one that came from «Try again» or «Give it to {work}» shall bring its card back as it was, and leave the box as it is; after them it shall send it, to a work with `status.compose`, to a subagent by W1810. A second message sent within them shall make the first leave at once. Text that starts with `/` or `!` shall not be sent, saying that those go in its conversation. Leaving Batuta, or closing the window, before then shall send it at once.
   Proof: src/renderer/batuta/say.test.tsx nothing leaves until it can no longer be undone
   Proof: src/renderer/batuta/say.test.tsx a second message lets the first go
@@ -64,6 +66,8 @@ In: the faults below. Out: the numbers of the questions changing after each answ
   Proof: src/renderer/batuta/batuta.test.tsx the send shortcut is the box's while it has the focus
   Proof: src/renderer/batuta/say.test.tsx undoing brings back whom it was for
   Proof: src/renderer/batuta/say.test.tsx undoing another try brings its card back
+- **W1556** (amended) When the window asks to talk with a repo, main shall answer the repo's record with `talk` if there is one, started again as W141 does when it is stopped, and otherwise open a review session (W90) in the repo's folder with `talk`, the title «Conversation» and the branch it is on, or the short commit when on none, running no git that writes; Claude shall start with `--tools Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion`, `--strict-mcp-config`, `--no-chrome` and a note that says it can only read and where a change goes, joined to the lessons' note (W169) when the repo has them. Two requests at once shall open one. An unknown repo or a broken folder shall be refused as W155 does, and a folder that is not itself trusted, whatever is said of those above it, in Claude Code's own file, with that reason and `fix: 'trust'`. Ceiling: one test holds a case per clause.
+  Proof: src/main/talk.test.ts a talk opens once and can only read
 - **W1858** When a task is started from Batuta's tray or from the board, the work that is open in Work shall go on being it; started from anywhere else, the new one shall open as until now; also when it goes through the start dialog. Ceiling: one test per place it is started from.
   Proof: src/renderer/board/board.test.tsx a task started from the board leaves the open work open
   Proof: src/renderer/batuta/touch.test.tsx a task started from Batuta leaves the open work open
@@ -116,6 +120,6 @@ None.
 ## Checklist
 
 - [ ] a message goes to whom the box said, also after undoing · Closes: W1812, W1813, W1814
-- [ ] starting and closing leave the open work alone · Closes: W1858, W1859
+- [ ] starting and closing leave the open work alone · Closes: W1858, W1859, W1556
 - [ ] automations go on through a failed write and a change of hour · Closes: AU2, AU36, AU37
 - [ ] bots and subagents keep what is known · Closes: BT32, W1860

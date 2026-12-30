@@ -292,6 +292,23 @@ it('one answer that fails hides no bot', async () => {
   }
 })
 
+it('a write that fails in a look hides no bot and loses no notice', async () => {
+  const f = await openbot()
+  const { b, tell } = set()
+  await b.look()
+  await b.send('agent-otto', 'hola', 'auto')
+  // Nothing can be written from here on.
+  mkdirSync(join(home, 'bots.json.tmp'))
+  f.pending.get('agent-ada')!.prompts.push(ASK)
+  Object.assign([...f.deliveries.values()][0]!, { status: 'completed', answer: 'uno' })
+  await b.look()
+  expect(bots(await b.get()).map((x) => [x.waits.length, x.turns.at(-1)?.state])).toEqual([[1, undefined], [0, 'completed']])
+  expect(tell.mock.calls.map(([who]) => who.id).sort()).toEqual(['agent-ada', 'agent-otto'])
+  // Told once, here.
+  await b.look()
+  expect(tell).toHaveBeenCalledTimes(2)
+})
+
 it('one that does not answer is not waited for', async () => {
   await openbot()
   const { b } = set()

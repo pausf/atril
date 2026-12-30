@@ -95,7 +95,7 @@ it('a talk opens once and can only read', async () => {
   branch = ''
   mkdirSync(join(shop, '.agents'))
   writeFileSync(join(shop, '.agents/lessons.md'), '# x')
-  trust(dirname(shop))
+  trust(shop)
   expect(await call('talk', 'shop')).toMatchObject({ workspace: { branch: 'abc1234' } })
   expect(calls).toContainEqual(['git', '-C', shop, 'rev-parse', '--short', 'HEAD'])
   expect(argv().filter((x) => x === '--append-system-prompt')).toHaveLength(1)
@@ -105,7 +105,7 @@ it('a talk opens once and can only read', async () => {
   writeFileSync(join(home, 'workspaces.json'), '{"workspaces":[]}')
   calls = []
   expect(await call('talk', 'nope')).toEqual({ error: 'No hay ningún repo «nope»' })
-  for (const no of [() => trust(shop, false), () => trust(shop, 'yes'), () => trust(join(shop, 'inner')), () => writeFileSync(claude, '{}'), () => writeFileSync(claude, 'broken')]) {
+  for (const no of [() => trust(shop, false), () => trust(shop, 'yes'), () => trust(join(shop, 'inner')), () => trust(dirname(shop)), () => writeFileSync(claude, '{}'), () => writeFileSync(claude, 'broken')]) {
     no()
     expect(await call('talk', 'shop')).toEqual({ error: expect.stringContaining('aún no conoce la carpeta de shop'), fix: 'trust' })
   }

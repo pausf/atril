@@ -142,7 +142,7 @@ it('a project of that very name goes before a longer one', async () => {
 })
 
 it('a project that cannot be written to is chosen and says why', async () => {
-  const { compose, tell } = await open({ repos: [...repos, { ...repos[0]!, id: 'docs-web' }], workspaces: [...base.workspaces!, work('w', 'Front', 'docs-web')] })
+  const { compose, tell } = await open({ repos: [...repos, { ...repos[0]!, id: 'docs-web' }, { ...repos[0]!, id: 'idle' }], workspaces: [...base.workspaces!, work('w', 'Front', 'docs-web')] })
   press('docs')
   expect([project(), aim(), document.activeElement]).toEqual(['@docs', 'Espera tu respuesta', box()])
   write('hello')
@@ -154,12 +154,49 @@ it('a project that cannot be written to is chosen and says why', async () => {
   expect(project()).toBe('@docs-web')
   write('@docs')
   expect([project(), aim()]).toEqual(['@docs', 'Espera tu respuesta'])
+  // Of one with no column of its own too.
+  write('@idle')
+  expect([project(), send().disabled]).toEqual(['@idle', true])
   cleanup()
   // With no other like it, the start of its name is enough.
   await open()
   write('@do')
   expect([project(), aim()]).toEqual(['@docs', 'Espera tu respuesta'])
   expect([compose.mock.calls, tell.mock.calls]).toEqual([[], []])
+})
+
+it('a project with nobody working takes no message to another', async () => {
+  const all = projectsOf([...repos, { ...repos[0]!, id: 'empty' }], base.workspaces!)
+  const s = await alone({ projects: all })
+  // Of one known with no work, its name chooses it and says why.
+  write('@empty fix it')
+  write('@empty')
+  expect([project(), aim(), send().disabled]).toEqual(['@empty', 'Ahora no trabaja nadie aquí', true])
+  write('@empty fix it')
+  enter()
+  expect([box().value, bar()]).toEqual(['@empty fix it', null])
+  // The last work of the chosen one closes with the message written, its project known or not.
+  write('@api')
+  write('@api go on')
+  expect(pressed()).toBe('Login')
+  for (const left of [all, all.filter((p) => p.id !== 'api')]) {
+    await s.set({ projects: left.map((p) => (p.id === 'api' ? { ...p, works: [] } : p)) })
+    expect([project(), aim(), send().disabled]).toEqual(['@api', 'Ahora no trabaja nadie aquí', true])
+    enter()
+    expect([box().value, bar()]).toEqual(['@api go on', null])
+  }
+  // With nothing written there is nothing to lose: it goes to the one at work.
+  write('')
+  expect(project()).toBe('@shop')
+  // It is off in the list, and out of what is said of all without a work.
+  menu()
+  expect(item(/^empty/)).toHaveProperty('disabled', true)
+  menu()
+  toAll()
+  write('all of you')
+  expect(aim()).toContain('docs')
+  expect(aim()).not.toContain('empty')
+  expect([s.compose.mock.calls, s.tell.mock.calls]).toEqual([[], []])
 })
 
 it('nothing leaves until it can no longer be undone', async () => {
@@ -308,7 +345,7 @@ it('what failed after leaving is there on coming back', async () => {
 
 const nothing = (): void => undefined
 /** The box alone, with whatever the test says there is. */
-type Given = Partial<Omit<ComponentProps<typeof Say>, 'projects' | 'said' | 'onSaid'>> & { works?: WorkspaceView[] }
+type Given = Partial<Omit<ComponentProps<typeof Say>, 'said' | 'onSaid'>> & { works?: WorkspaceView[] }
 async function alone(given: Given = {}, o: Options = {}, start: Partial<Saying> = {}) {
   const api = mockApi({ ...o, waits: { d: question, ...o.waits } })
   const onAim = vi.fn()

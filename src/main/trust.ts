@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { envPath } from './paths'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 // Claude Code has no flag or setting that pre-trusts a folder (`claude --help` only skips the
 // dialog in -p mode), so the dialog's own record is written: projects[path].hasTrustDialogAccepted.
@@ -72,14 +72,11 @@ async function update(transform: (c: Config) => Config, file: string, attempts: 
   return false
 }
 
-/** W1556: Claude Code asks for a folder once, and never for one inside another it trusts. */
+/** W1556: Claude Code asks once for each repo; that it trusts a folder above says nothing. */
 export async function isTrusted(path: string, file = claudeConfigPath()): Promise<boolean> {
   try {
     const projects = (JSON.parse(await readFile(file, 'utf8')) as { projects: Record<string, { hasTrustDialogAccepted?: unknown } | undefined> }).projects
-    for (let at = path; ; at = dirname(at)) {
-      if (projects[at]?.hasTrustDialogAccepted === true) return true
-      if (at === dirname(at)) return false
-    }
+    return projects[path]?.hasTrustDialogAccepted === true
   } catch {
     return false
   }

@@ -39,6 +39,7 @@ interface Message {
 }
 
 interface Props {
+  /** Those with nobody working too: their name may be written. */
   projects: Project[]
   states: Record<string, AgentState>
   subs: Record<string, SubagentEntry[]>
@@ -68,7 +69,9 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const first = [...(open.length ? open : projects)].sort((a, b) => newest(b) - newest(a))[0]
 
   const { picked, forced } = said
-  const project = picked === ALL ? undefined : (projects.find((p) => p.id === picked) ?? first)
+  const chosen = picked === null || picked === ALL ? undefined : (projects.find((p) => p.id === picked) ?? { id: picked, works: [] })
+  // With something written, one that nobody works in any more keeps it: it is not for another.
+  const project = picked === ALL ? undefined : chosen?.works.length || said.text ? (chosen ?? first) : first
   const all = picked === ALL
   const sessions = project ? of(project) : []
   const kept = sessions.find((s) => keyOf(s) === forced)
@@ -82,7 +85,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   }, [gone])
   const session = unread ? undefined : kept ?? whom(said.text, sessions, latest, said.aimed?.[project?.id ?? ALL])
   const to = all ? open.flatMap((p) => whom(said.text, of(p), latest, said.aimed?.[p.id]) ?? []) : session ? [session] : []
-  const out = all ? projects.filter((p) => !open.includes(p)).map((p) => p.id) : []
+  const out = all ? projects.filter((p) => p.works.length > 0 && !open.includes(p)).map((p) => p.id) : []
   const whomTo = (m: { to: Session[]; out: string[] }): string => [m.to.map(labelOf).join(', '), ...(m.out.length ? [t('Left out: {names}', { names: m.out.join(', ') })] : [])].join('. ')
 
   const aimed = to.map((s) => s.work.repoId).join()
