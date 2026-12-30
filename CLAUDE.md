@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`automations-list` (AU21–AU26, V26, W1483): automations list
+`batuta-clash` (W1834–W1836): clashes in Batuta
 
 ## Next
 

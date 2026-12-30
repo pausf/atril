@@ -121,3 +121,25 @@ it('its message waits in the box', async () => {
   cleanup()
   expect([vi.mocked(window.atril.status.compose).mock.calls, vi.mocked(window.atril.status.tell).mock.calls]).toEqual([[], []])
 })
+
+it('it can be left for last while its box takes words', async () => {
+  const five = ['a', 'b', 'c', 'd', 'e'].map((n) => `src/${n}.ts`)
+  const api = open({
+    workspaces: [work('one', 'Prices'), work('two', 'Rates')],
+    states: { one: 'working', two: 'working' },
+    flows: { two: at('build') },
+    radar: { one: [hit('two', ...five)] }
+  })
+  const ends = vi.spyOn(HTMLTextAreaElement.prototype, 'setSelectionRange')
+  const button = (): HTMLElement | null => screen.queryByRole('button', { name: /^Dejarlo/ })
+  await waitFor(() => expect(button()).toBeTruthy())
+  act(() => api.pushState('one', 'stopped'))
+  await waitFor(() => expect(button()).toBeNull())
+  act(() => api.pushState('one', 'working'))
+  await waitFor(() => expect(button()).toBeTruthy())
+  fireEvent.click(button()!)
+  const box = screen.getByRole('textbox', { name: 'Escribe a tus agentes' }) as HTMLTextAreaElement
+  // Five are said whole, with nothing left to count.
+  expect(box.value).toBe('Otro trabajo, «Rates», también cambia estos archivos y se fusionará antes: src/a.ts, src/b.ts, src/c.ts, src/d.ts, src/e.ts. Déjalos para lo último.')
+  expect(ends).toHaveBeenCalledWith(box.value.length, box.value.length)
+})
