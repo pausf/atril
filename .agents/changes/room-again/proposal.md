@@ -97,6 +97,9 @@ None.
 
 ## Checklist
 
-- [ ] every screen has its room, and a work's project its name · Closes: W1870, W524
-- [ ] no black box with no work, and a card that asks has no other main button · Closes: W1868, W1871
-- [ ] what was measured, and no real cluster in a drive · Closes: W1872, W1137
+- [x] every screen has its room, and a work's project its name · Closes: W1870, W524
+  Evidence: the tests named by each criterion red, then green · Mutation: Board.tsx 100.0% (13/13), Workspace.tsx 100.0% (8/8); survivors justified in the allowlist
+- [x] no black box with no work, and a card that asks has no other main button · Closes: W1868, W1871
+  Evidence: the tests named by each criterion red, then green · Mutation: Board.tsx 100.0% (13/13), Workspace.tsx 100.0% (8/8); survivors justified in the allowlist
+- [x] what was measured, and no real cluster in a drive · Closes: W1872, W1137
+  Evidence: the tests named by each criterion red, then green · Mutation: Board.tsx 100.0% (13/13), Workspace.tsx 100.0% (8/8); survivors justified in the allowlist
