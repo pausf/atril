@@ -4,6 +4,7 @@ import type { ActivityLine, AgentState, Bot, Bots, FlowStage, MrItem, SubagentEn
 import { localiseActivity } from '../../preload/activity-i18n'
 import { mrOn } from '../../preload/mr-place'
 import { BotFaces } from './BotFaces'
+import { Heard } from './HeardPanel'
 import { BotProblem, BotTalk, type BotTalking } from '../bots/BotTalk'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
 import { nameOf as subName, useTeam } from '../chat/Team'
@@ -78,7 +79,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   // Where a task can be left whose project has no column.
   const places = (held?.repoId ? [held.repoId] : held ? projects.flatMap((p) => (p.repo?.health === 'ok' ? [p.id] : [])) : []).filter((id) => !shown.some((p) => p.id === id))
   const telling: Told = { talks, hold, onTold: onOpen, picked, onPick: (place) => setPicked((was) => (was === place ? null : place)), heard }
-  const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
+  const { bots, bot, open, listening, press, close, onEscape } = useOpenPanel(openbot, talk, shown.length > 0)
   const [pressed, setPressed] = useState<{ id: string } | null>(null)
   const [aim, setAim] = useState<string[]>([])
   const [sent, setSent] = useState<Sent | null>(null)
@@ -129,6 +130,11 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
             )}
           </div>
         )}
+        {listening && (
+          <aside className="bt-side" tabIndex={-1} onKeyDown={onEscape}>
+            <Heard order={projects.map((p) => p.id)} works={shown.flatMap((p) => p.works)} states={states} subs={subs} onOpen={onOpen} onClose={close} />
+          </aside>
+        )}
         {bot && (
           <aside className="bt-side" onKeyDown={onEscape}>
             <BotTalk
@@ -152,6 +158,12 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
       </div>
       {(says || bots.length > 0) && (
         <footer className="bt-foot">
+          {shown.length > 0 && (
+            <button type="button" className="bt-heard" aria-pressed={listening} onClick={() => press(HEARD)} onKeyDown={onEscape}>
+              <Icon name="a-says" size={28} />
+              <b>{t('What matters')}</b>
+            </button>
+          )}
           {bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
           {says && (
             <div className="bt-say">
@@ -165,39 +177,51 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   )
 }
 
-/** BT28: which bot's conversation is open; OpenBot is asked more often meanwhile (BT4). */
-function useOpenBot(openbot: Bots, talk: BotTalking) {
-  const [open, setOpen] = useState<string | null>(null)
+/** The panel that is not a bot's. */
+const HEARD = Symbol('heard')
+
+/** BT28, W1841: which panel is open at the right, a bot's or «What matters»; OpenBot is asked more often while it is a bot's (BT4). */
+function useOpenPanel(openbot: Bots, talk: BotTalking, anyWork: boolean) {
+  const [open, setOpen] = useState<string | typeof HEARD | null>(null)
+  const openBot = typeof open === 'string' ? open : null
   // What it last had, for while OpenBot is quiet.
   const [kept, setKept] = useState<Bot[]>([])
   if (openbot.state === 'ok' && openbot.bots !== kept) setKept(openbot.bots)
-  const bots = openbot.state === 'ok' ? openbot.bots : open === null ? [] : kept
-  const bot = bots.find((b) => b.id === open)
-  if (open !== null && !bot) setOpen(null)
-  const watching = open !== null
+  const bots = openbot.state === 'ok' ? openbot.bots : openBot === null ? [] : kept
+  const bot = bots.find((b) => b.id === openBot)
+  if ((openBot !== null && !bot) || (open === HEARD && !anyWork)) setOpen(null)
+  const watching = openBot !== null
   useEffect(() => {
     if (!watching) return
     window.atril.bots.watch(true)
     return () => window.atril.bots.watch(false)
   }, [watching])
+  // Closed by itself with the last work, the focus goes to what is there now.
+  const wasHeard = useRef(false)
+  useEffect(() => {
+    if (wasHeard.current && !anyWork && document.activeElement === document.body) document.querySelector<HTMLElement>('.bt-none button')?.focus()
+    wasHeard.current = open === HEARD
+  }, [open])
   const close = (): void => {
-    const button = (): HTMLElement | null => document.querySelector(`.bt-bots [data-bot="${open}"]`)
+    const button = (): HTMLElement | null => document.querySelector(openBot === null ? '.bt-heard' : `.bt-bots [data-bot="${openBot}"]`)
     button()!.focus()
     flushSync(() => setOpen(null))
     // One that was only there for being open has gone with it.
     if (!button()) document.querySelector<HTMLElement>('.bt-bots button:last-child')?.focus()
   }
-  const press = (id: string): void => {
+  const press = (id: string | typeof HEARD): void => {
     if (id === open) return close()
-    if (talk.failed?.to !== id) talk.setFailed(null)
+    if (typeof id === 'string' && talk.failed?.to !== id) talk.setFailed(null)
     setOpen(id)
   }
   const onEscape = (e: KeyboardEvent): void => {
+    // The button of another panel.
+    if (e.currentTarget.getAttribute('aria-pressed') === 'false') return
     if (e.key !== 'Escape' || open === null || e.nativeEvent.isComposing || document.querySelector('[aria-modal="true"]')) return
     e.preventDefault()
     close()
   }
-  return { bots, bot, open, press, close, onEscape }
+  return { bots, bot, open: openBot, listening: open === HEARD, press, close, onEscape }
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827, W1857. */

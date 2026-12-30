@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-touch` (W1851–W1857): hands, numbers, tasks and MRs in Batuta
+`batuta-heard` (W1840–W1843): what matters in Batuta
 
 ## Next
 

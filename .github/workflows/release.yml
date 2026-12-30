@@ -45,6 +45,11 @@ jobs:
         run: |
           git clone --quiet https://github.com/pausf/libretto-automata "$RUNNER_TEMP/libretto"
           git -C "$RUNNER_TEMP/libretto" checkout --quiet "$(node -p "require('./resources/libretto/.claude-plugin/plugin.json').version")"
+      # GitHub's Mac keeps Go, but not on the PATH, and the bundled Libretto is built with it.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ runner.temp }}/libretto/go.mod
+          cache: false
       - run: pnpm dist --publish never
         env:
           LIBRETTO_SRC: ${{ runner.temp }}/libretto

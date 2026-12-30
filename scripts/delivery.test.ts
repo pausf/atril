@@ -26,7 +26,7 @@ it('a workflow trusts no moving name and starts reading only', () => {
 
 it('a release is not seen before its files', () => {
   const release = read('.github/workflows/release.yml')
-  const order = ['release_created', "if: needs.version.outputs.created == 'true'", 'ref: ${{ needs.version.outputs.tag }}', 'pnpm dist --publish never', 'shasum -a 256 *.dmg *.zip', 'gh release upload', 'Open Anyway', '--draft=false'].map((s) => release.indexOf(s))
+  const order = ['release_created', "if: needs.version.outputs.created == 'true'", 'ref: ${{ needs.version.outputs.tag }}', 'actions/setup-go@', 'pnpm dist --publish never', 'shasum -a 256 *.dmg *.zip', 'gh release upload', 'Open Anyway', '--draft=false'].map((s) => release.indexOf(s))
   expect(order).not.toContain(-1)
   expect(order).toEqual([...order].sort((a, b) => a - b))
   const config = JSON.parse(read('release-please-config.json'))

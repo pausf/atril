@@ -151,7 +151,8 @@ At the foot the box (`form.say`, `getByLabel('Escribe a tus agentes')`): whom it
 Each work that waits has a number (`.bt-nth`): its key takes the focus to what it asks, and answers nothing; under a question, what happens without an answer (`.bt-else`). At the left, with Jira tasks to start, «Por empezar {n}» (`aside.bt-tray`, folded): drag one to its project (`[data-col]`), «Empezar {key}» or «Elegir proyecto». A work whose branch has an MR of yours has `.bt-mr` («MR !41 creada»), that opens it in MR.
 Between columns, a separator «Ancho de {project}» makes one wider (drag, ← →; double click gives it back).
 Threads run from the box to each column and on to each small card (`svg.bt-threads`).
-Left of the box, only with bots, their faces (`getByRole('group', { name: 'Tus bots' })`, a button each with what it is doing; «+n» opens Bots): a press opens its conversation at the right (`aside.bt-side`, a region with its name), another press, «Cerrar» or Escape closes it. Under 1240 px it covers the columns.
+At the start of the foot, with a work, «Lo importante» (`.bt-heard`): it opens at the right, where a bot's conversation does, a region of that name (`role="log"`, `.bt-heard-line`, the newest 80): what was written to each work («a {trabajo}», at the right), what it said, asks, that it got stuck or stopped, and what its ended subagents answered, with the time (and the day when not today). Each work's name opens it; the last line of one that waits is tinted. «Cerrar», Escape or another press closes it; a bot and it take each other's place. Closed each time Batuta is opened. Nothing said: «Nadie ha dicho nada todavía».
+After it, only with bots, their faces (`getByRole('group', { name: 'Tus bots' })`, a button each with what it is doing; «+n» opens Bots): a press opens its conversation at the right (`aside.bt-side`, a region with its name), another press, «Cerrar» or Escape closes it. Under 1240 px it covers the columns.
 
 ## Pods (`pods`)
 

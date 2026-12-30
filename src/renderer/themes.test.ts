@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { UiState } from '../preload/api'
 import { blockOf, contrast, oklab, PAIRS, tokensOf } from '../../test/colours'
+import { FACE_COLOURS } from '../preload/bot-faces'
 import { PALETTES, sideOf } from '../preload/themes'
 import { App } from './App'
 import { mockApi, mockSystemTheme } from './mockApi'
@@ -47,6 +48,16 @@ it('every theme keeps its texts readable', () => {
   }
   expect(sideOf('original')).toBeUndefined()
   expect(sideOf('graphite')).toBeUndefined()
+})
+
+it('the colour of a project reads in every theme', () => {
+  const place = blockOf(css, '.bt-place')
+  const part = (rule: RegExp): number => Number(rule.exec(place)![1]) / 100
+  const [ground, ink] = [part(/background: color-mix\(in srgb, var\(--face\) (\d+)%, var\(--card\)\)/), part(/\scolor: color-mix\(in srgb, var\(--face\) (\d+)%, var\(--text\)\)/)]
+  const mix = (a: string, b: string, k: number): string =>
+    `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')}`
+  for (const set of [base.light, base.dark, ...ids.map(worn)])
+    for (const c of FACE_COLOURS) expect(contrast(mix(set[`face-${c}`]!, set['text']!, ink), mix(set[`face-${c}`]!, set['card']!, ground)), c).toBeGreaterThanOrEqual(4.5)
 })
 
 it('the four states stay apart in every theme', () => {

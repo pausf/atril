@@ -56,7 +56,9 @@ it('the bots are at hand in batuta', async () => {
   const many = [bot('Ada'), bot('Otto', { turns: [turn('a', { state: 'running' })] }), bot('Vera', { waits: there }), bot('Dan', { turns: [turn('b', { state: 'queued' })] }), bot('Eve', { waits: there }), bot('Fay')]
   await set(ok(...many))
   expect(faces()).toEqual(['VeraTe necesita', 'EveTe necesita', 'Ada', 'OttoTrabajando…', '+2'])
-  expect(group().closest('footer.bt-foot')!.firstElementChild).toBe(group())
+  // W1841 puts «What matters» first.
+  expect(group().previousElementSibling).toBe(screen.getByRole('button', { name: 'Lo importante' }))
+  expect(group().parentElement!.matches('footer.bt-foot')).toBe(true)
   expect(face('Ada').querySelector('.bot-face')).not.toBeNull()
   await set(ok(...many.slice(0, 4)))
   expect(faces()).toEqual(['VeraTe necesita', 'Ada', 'OttoTrabajando…', 'DanTrabajando…'])
