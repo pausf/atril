@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`first-steps` (W1867–W1869): a project opened, a task begun
+`room-again` (W1870–W1872): every screen has its room
 
 ## Next
 

@@ -1078,6 +1078,11 @@ As in `proposal.md`: «Automations» has a list of its own.
 - From a new Atril, a project is opened and a task started without going through Settings.
 - Each step ticks itself wherever it was done.
 
+### Every screen has its room (room-again, 30 dic 2026)
+
+- Whatever was open in a work, every other screen has the whole room beside the projects.
+- With no work chosen there is no empty black box.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2267,6 +2272,11 @@ In: the faults below. Out: the numbers of the questions changing after each answ
 In: the first steps, the open-project dialog, «New task» without projects, and the texts named below.
 Out: the length of the tour; the words of Settings; the dialog coming back by itself after a clone.
 
+### Every screen has its room (room-again, 30 dic 2026)
+
+In: the projects beside the other screens, the centre with no work, the main button of a card that asks, and what was measured as unreadable or too small.
+Out: the ten colour themes; the length of the tour.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3252,6 +3262,10 @@ None of its own.
 ### First steps by project (first-steps, 30 dic 2026)
 
 - W444 and W445 hold in Settings as they are.
+
+### Every screen has its room (room-again, 30 dic 2026)
+
+- W1868's sentence for a work without Libretto stays as it is.
 
 ## Prior decisions
 
@@ -7896,6 +7910,23 @@ None of its own.
 - Q: and when the project is cloned instead, or none is opened? → A: the dialog does not come back, as a clone never takes the screen (W1549), and what was written is in the next «New task» (assumed; found by the cold review, it was lost)
 - Q: shorten the tour of 20 steps? → A: not here; only what it says wrongly (assumed)
 
+### Every screen has its room (room-again, 30 dic 2026)
+
+- Beside another screen the work's grid is a row: rules that give its columns a width cannot reach it (assumed, 30 Dec 2026).
+- A drive never has a real `kubectl`: opening Pods in one asked a real cluster (30 Dec 2026).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `:not(.beside)` on each rule that sets columns | the next rule would forget it |
+| Closing «Código» on leaving the work | it loses what the person had open |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: what does the centre show with no work chosen? → A: the same empty block as the other sections, with no button: «New task» is a step away in the sidebar (assumed)
+- Q: which button of a board card is the main one while its agent asks? → A: none: the answer is what follows (assumed)
+- Q: and the tags «Free» repeated under the title «Free» in Automations? → A: left as they are (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9021,7 +9052,7 @@ None of its own.
   Proof: src/renderer/layout.test.ts the panel button folds and opens the Libretto panel
 - **W523** The steps (`.seg6`) shall be six equal bars at any width, over one line with the current step's name, its place «paso {n} de {total}» and the Spec and Plan buttons reached so far; the other names shall stay in the accessibility tree. One test holds every clause.
   Proof: src/renderer/layout.test.ts the steps are six bars with only the current name
-- **W524** The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, keeping at least 120 px, the repo's text giving way before it and going under it below 1240 px, never away, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
+- **W524** The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, keeping at least 120 px, the repo's text giving way before it down to 56 px, enough to tell the project by, and going under it below 1240 px, never away, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
   Proof: src/renderer/layout.test.ts the work header keeps its tools on one line
 - **W525** If a tour step's target has no box (zero width or height), then the tour shall show the step's text without a spotlight, the same as for a target that is not there.
   Proof: src/renderer/tutorial.test.ts a tour step whose target has no box shows no spotlight
@@ -9440,7 +9471,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1136** `concatList(frames, end)` shall write, for frames `{ file, ts }` in seconds, one `file '<file>'` line and one `duration <d>` line per frame kept, a frame less than 0.04 after the last one kept giving it its file instead of being kept, `d` being the next kept frame's `ts` minus its own and, for the last, `max(end - ts, 1)`, followed by the last `file` line again (an empty list throws «no frames»); and `ffmpegArgs(list, out)` shall answer two argument lists, the first reading `-f concat -safe 0 -i <list>` and writing `<out>.mp4` as H.264 `yuv420p` with width and height rounded down to even, the second reading `<out>.mp4` and writing `<out>.gif` through `palettegen` and `paletteuse`. Ceiling: one test holds a case per clause.
   Proof: scripts/cdp-record.test.ts frames last until the next one and encode to mp4 and gif
-- **W1137** `fakeShell(dir)` shall write `<dir>/doubles/claude` and `<dir>/shell`, both executable, such that `<dir>/shell -ilc 'command -v claude'` and `<dir>/shell -c 'command -v claude'` print `<dir>/doubles/claude`; `checkFake(shell, doubles)` shall throw, naming the path it got, when the shell's `-ilc` answer is not the double. Ceiling: one test holds a case per clause, running the real `/bin/sh`.
+- **W1137** `fakeShell(dir)` shall write `<dir>/doubles/claude`, `<dir>/doubles/kubectl` and `<dir>/shell`, all executable, the fake `kubectl` saying it has no clusters and exiting 1 whatever it is asked, such that `<dir>/shell -ilc 'command -v claude'` and `<dir>/shell -c 'command -v claude'` print `<dir>/doubles/claude`, and the same for `kubectl`; `checkFake(shell, doubles)` shall throw, naming the path it got, when the shell's `-ilc` answer for `claude` is not the double. Ceiling: one test holds a case per clause, running the real `/bin/sh`.
   Proof: scripts/cdp-record.test.ts the fake shell puts the fake claude first
 - **W1138** `launch({ root, seed, spawn, attach, exec })` shall check the fake shell first, call `seed(home, socket)`, and then spawn `pnpm -s dev` in `root` as a new process group with `ATRIL_HOME` a new temp folder, `ATRIL_CLAUDE_DIR` an empty `claude` folder inside it unless the seed set another, `ATRIL_TMUX_SOCKET` starting `atril-rec-`, `ATRIL_CDP_PORT` from 40000 to 59999, `ATRIL_LAUNCH_TOKEN` 32 characters of `A-Za-z0-9_-` and `SHELL` the fake shell, retrying `attach(port, token)` (by default `attachVerified`) until it answers a page or 90 s pass, then wait `settleMs` (3 s), close that connection and attach once more (the dev window can reload once while Vite settles, leaving the first page dead); if the child exits first, then `launch` shall reject at once naming its exit code and the last lines of its output (kept in `<home>/dev.log`), and after 90 s it shall reject, having stopped the child. Its `stop()` shall signal the spawned process group, run `pkill -f <root>/node_modules` and `tmux -L <socket> kill-server`, and nothing else that ends processes. `record(page, out, drive)` shall start `Page.startScreencast` on a CDP session of `page`, write each frame's JPEG to a new temp folder with its `metadata.timestamp`, acknowledge every frame, run `drive(page)`, take `end` as the time (epoch seconds) the drive returned, stop the screencast even when `drive` throws (rethrowing it after), and only after a drive that did not throw run ffmpeg with `ffmpegArgs`, answering `{ mp4, gif }`, and remove the temp folder either way. Ceiling: one test holds a case per clause.
   Proof: scripts/cdp-record.test.ts launch starts a dev atril only inside the safe setup
@@ -10781,7 +10812,16 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 - **W1867** The «Carpeta» tab of «Abrir proyecto» shall hold first the button «Elegir una carpeta…», the only primary one of the dialog, which opens the folder picker, and under it W1458's path field; it shall show no «＋ Añadir repo…», which stays in Settings, and a path refused because of its folder shall say so with no second button for the picker. Ceiling: one test holds a case per clause.
   Proof: src/renderer/openproject.test.tsx the folder picker comes first
-- **W1868** While no work is chosen, the centre shall say «Aquí saldrá la conversación con tu agente.» under no title; while the chosen work's stage is `no-libretto`, the Libretto tab shall say «Libretto aún no ha empezado en este trabajo: aquí saldrán sus pasos.». Ceiling: one test holds both.
+- **W1868** While no work is chosen, the centre shall show the empty block of the other sections with the title «Aquí saldrá la conversación con tu agente» and «Elige un trabajo de la izquierda, o empieza uno con «Nueva tarea».», on the page and not in a terminal's box; while the chosen work's stage is `no-libretto`, the Libretto tab shall say «Libretto aún no ha empezado en este trabajo: aquí saldrán sus pasos.». Ceiling: one test holds both.
   Proof: src/renderer/openproject.test.tsx nothing chosen and nothing begun say what will be there
 - **W1869** The row of buttons at the end of a dialog shall stay in view while what is above it scrolls: `.dlg .btns` shall be `position: sticky` at the dialog's lower edge, over its padding, on its own background, and a field reached with Tab shall stop over them (`scroll-padding-bottom`). Ceiling: jsdom has no layout; the test reads the rule, and «Empezar» on screen is seen in the drive.
   Proof: src/renderer/newwork.test.ts the buttons of a dialog stay in view
+
+### Every screen has its room (room-again, 30 dic 2026)
+
+- **W1870** While the projects are beside another screen, they shall take 288 px and that screen the rest, whatever the work had open («Código» included). Ceiling: jsdom has no layout; the test reads the rule, and the room is measured in the drive.
+  Proof: src/renderer/look.test.ts what a work had open does not squeeze the other screens
+- **W1871** While a work's agent waits for an answer, its card in «En progreso» of the board shall have no main button among its steps. Ceiling: held with the main step of the other cards.
+  Proof: src/renderer/board/board.test.tsx the main step of a card is the one that follows
+- **W1872** The name and the note of a project without Libretto shall be in the secondary text's colour with no opacity over it, and «Copiar» beside a command shall be at least 24 px high. Ceiling: jsdom has no layout; one test reads both rules.
+  Proof: src/renderer/look.test.ts a project without Libretto is read, and «Copiar» can be pressed
