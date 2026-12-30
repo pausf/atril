@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { stripVTControlCharacters } from 'node:util'
 import type { Findings } from './automations-checks'
 import { getLang, t } from './lang'
+import { userHome } from './paths'
 
 const LIMIT_MS = 5 * 60_000
 const LINES = 50
@@ -45,7 +46,7 @@ export function runScript({ cwd, text, url, limitMs = LIMIT_MS }: { cwd: string;
       cwd,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
-      env: { PATH: process.env['PATH'], HOME: process.env['HOME'], LANG: getLang() === 'es' ? 'es_ES.UTF-8' : 'en_US.UTF-8', ...(url && { ATRIL_MR_URL: url }) }
+      env: { PATH: process.env['PATH'], HOME: userHome(), LANG: getLang() === 'es' ? 'es_ES.UTF-8' : 'en_US.UTF-8', ...(url && { ATRIL_MR_URL: url }) }
     })
     const { pid } = child
     const timer = setTimeout(() => {

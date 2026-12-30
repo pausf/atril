@@ -7,10 +7,11 @@ import { AutomationList, type Pick } from './AutomationList'
 import { CleanBox } from './CleanBox'
 import { Line } from './Line'
 import { RunRow, wrong, type RunActions } from './RunRow'
-import { templates, whenText } from './when'
+import { templates, waits, whenText } from './when'
 
 const LIMITS = [25, 50, 75, 90]
-const NEW: AutomationDraft = { name: '', kind: 'ask', when: { every: 'weekdays', at: 9 }, text: '' }
+const NEW: AutomationDraft = { name: '', kind: 'script', when: { every: 'hour' }, text: '', script: '' }
+const ASK: AutomationDraft = { name: '', kind: 'ask', when: { every: 'weekdays', at: 9 }, text: '' }
 
 /** AU23: the first with something to look at, else the first. */
 function choose({ items, runs }: Data): Pick {
@@ -146,16 +147,22 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
         <div id="auto-panel">
           {one && (
             <>
-              {head(one.name, <button type="button" role="switch" className="sw" aria-checked={one.on} aria-label={one.name} onClick={() => ask(window.atril.automations.turn(one.id, !one.on))} />)}
+              {head(one.name, !waits(one) && <button type="button" role="switch" className="sw" aria-checked={one.on} aria-label={one.name} onClick={() => ask(window.atril.automations.turn(one.id, !one.on))} />)}
               <p className="auto-meta auto-about">
                 {cost(one)}
                 <span>{whenText(t, locale, one.when)}</span>
                 <span>{one.repoId ?? (one.kind === 'disk' ? t('The whole Mac') : t('All the projects'))}</span>
               </p>
               <div className="auto-acts">
-                <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
-                  {t('Run now')}
-                </button>
+                {waits(one) ? (
+                  <button type="button" className="btn p" onClick={() => setForm(one)}>
+                    {t('Read and approve')}
+                  </button>
+                ) : (
+                  <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
+                    {t('Run now')}
+                  </button>
+                )}
                 <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: one.name })} onClick={() => setForm(one)}>
                   {t('Edit@@action')}
                 </button>
@@ -166,7 +173,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
                   <RunRow key={newest.id} run={newest} lit={newest.id === lit} row={row} boxed={boxed} {...actions} />
                 </ul>
               ) : (
-                <div className="empty">{one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
+                <div className="empty">{waits(one) ? t('Waits for your approval: it does not run until you read its script.') : one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
               )}
               {boxed && <CleanBox key={newest!.id} run={newest!} wait={data?.deleting === true} onFail={setFailed} />}
               {older.length > 0 && (
@@ -238,7 +245,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
           )}
         </div>
       </section>
-      {form && <AutomationDialog from={form} repos={repos} onClose={() => setForm(null)} onSaved={(id = form.id) => (setForm(null), load(id))} />}
+      {form && <AutomationDialog key={form.kind} from={form} repos={repos} onAgent={() => setForm(ASK)} onClose={() => setForm(null)} onSaved={(id = form.id) => (setForm(null), load(id))} />}
     </div>
   )
 }

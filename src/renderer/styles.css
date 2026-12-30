@@ -4413,6 +4413,33 @@ div.auto-rows {
   background: var(--card);
   color: var(--text);
 }
+.auto-dlg textarea.auto-script {
+  border-color: transparent;
+  background: var(--con-bg);
+  color: var(--con-text);
+  font: 12.5px/1.6 var(--mono);
+  white-space: pre;
+}
+.auto-try {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+.auto-try > div {
+  min-width: 0;
+  padding-top: 6px;
+  font-size: 13px;
+}
+.auto-try > .wrong {
+  color: var(--bad-text);
+}
+.auto-try ul {
+  max-height: 120px;
+  margin: 4px 0 0;
+  padding-left: 16px;
+  overflow: auto;
+}
 .auto-dlg [aria-invalid] {
   border-color: var(--bad);
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Automation, AutomationRun } from '../../preload/api'
 import { useLocale, useT } from '../ui'
 import { outcome, wrong } from './RunRow'
-import { whenText } from './when'
+import { waits, whenText } from './when'
 
 /** What the right side shows. */
 export type Pick = { id: string } | 'new' | 'runs' | 'line'
@@ -50,7 +50,7 @@ export function AutomationList({ items, runs, on, pick, onPick, sidebar, bots }:
                     <span>
                       <b title={a.name}>{a.name}</b>
                       <small>{whenText(t, locale, a.when)}</small>
-                      <small className={bad ? 'wrong' : undefined}>{!a.on ? t('Off@@switch') : last ? outcome(t, last) : t('Not run yet')}</small>
+                      <small className={bad ? 'wrong' : undefined}>{waits(a) ? t('Waits for your approval') : !a.on ? t('Off@@switch') : last ? outcome(t, last) : t('Not run yet')}</small>
                     </span>
                   </button>
                 </li>

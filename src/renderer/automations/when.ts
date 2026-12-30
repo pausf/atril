@@ -1,4 +1,4 @@
-import type { AutomationDraft, DiskEntry, When } from '../../preload/api'
+import type { Automation, AutomationDraft, DiskEntry, When } from '../../preload/api'
 import type { T } from '../ui'
 
 /** Sunday, 3 January 2027, so that adding a Date's day gives that weekday. */
@@ -6,6 +6,9 @@ const dayName = (locale: string, day: number): string => new Date(2027, 0, 3 + d
 export const hourText = (at: number): string => `${at}:00`
 /** Monday first. */
 export const DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
+
+/** AU44: nobody has said yes to its script. */
+export const waits = (a: Automation): boolean => a.kind === 'script' && !a.approved
 
 export const every = (t: T, locale: string, day: number): string => t('Every {day}', { day: dayName(locale, day) })
 

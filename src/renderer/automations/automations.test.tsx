@@ -81,6 +81,7 @@ it('an automation is made from a template and turned on', async () => {
 
   // From nothing: what main refuses is said there, and the form stays.
   await user.click(area.getByRole('button', { name: 'Escribir la mía' }))
+  await user.click(screen.getByRole('button', { name: 'Mejor pedírselo a un agente' }))
   expect(form().getByRole('button', { name: 'Guardar' })).toHaveProperty('disabled', true)
   await user.type(form().getByLabelText('Nombre'), 'Mía')
   expect(form().getByRole('button', { name: 'Guardar' })).toHaveProperty('disabled', true)
@@ -210,6 +211,7 @@ it('the form says what is wrong and waits for its answer', async () => {
   const save = (): HTMLButtonElement => form().getByRole('button', { name: 'Guardar' })
   const texts = (el: HTMLElement): (string | null)[] => [...(el as HTMLSelectElement).options].map((o) => o.textContent)
   await user.click(area.getByRole('button', { name: 'Escribir la mía' }))
+  await user.click(screen.getByRole('button', { name: 'Mejor pedírselo a un agente' }))
   expect(screen.getByRole('dialog').tabIndex).toBe(-1)
   expect(form().getByText(/Usa tu plan/).textContent).toBe('Usa tu plan de Claude: se abre un agente en un trabajo aparte, lee y te cuenta. Empieza apagada.')
   const days = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map((d) => `Cada ${d}`)
@@ -296,6 +298,7 @@ it('every template can be kept and tried', async () => {
   ])
   // With nothing to do there is nothing to try.
   await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await user.click(screen.getByRole('button', { name: 'Mejor pedírselo a un agente' }))
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar y probar ahora' })).toHaveProperty('disabled', true)
 }, 30_000)
 
