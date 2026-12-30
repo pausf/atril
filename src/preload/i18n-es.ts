@@ -2647,6 +2647,8 @@ export const ES: Record<string, string> = {
   'Until it does, you cannot see your bots here.': 'Hasta que lo haga, no puedes ver tus bots aquí.',
   'Your bots': 'Tus bots',
   'Needs you': 'Te necesita',
+  'See all the bots': 'Ver todos los bots',
+  'Until it does, what is here may be out of date.': 'Hasta que lo haga, lo que ves aquí puede estar atrasado.',
   'Free@@bot': 'Libre',
   'What you say to it from here, and what it answers, stays here.': 'Lo que le digas desde aquí, y lo que te conteste, se queda aquí.',
   'An automation': 'Una automatización',
