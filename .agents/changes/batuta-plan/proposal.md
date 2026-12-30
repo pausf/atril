@@ -95,4 +95,5 @@ None.
 
 ## Checklist
 
-- [ ] a card says what its plan did not name, and why is asked from the box · Closes: W1837, W1838, W1839
+- [x] a card says what its plan did not name, and why is asked from the box · Closes: W1837, W1838, W1839
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: tools.ts 100.0% (0/0), radar.ts 91.3% (137/150), Clash.tsx 97.3% (71/73), radar.ts 100.0% (7/7); survivors justified in the allowlist
