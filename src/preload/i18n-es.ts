@@ -3095,6 +3095,13 @@ export const ES: Record<string, string> = {
   'Not finished: {k}': 'Sin terminar: {k}',
   'The reviewer found {n}, {k} still open': 'El revisor encontró {n}, {k} sin resolver',
   'The reviewer found {n}, all settled': 'El revisor encontró {n}, todo resuelto',
+  // W1835, W1836
+  'Also changes {file}: {work}': 'También cambia {file}: {work}',
+  'this one goes first': 'este va primero',
+  'goes after': 'va después',
+  'Leave it for last': 'Dejarlo para lo último',
+  'Leave it for last: after {work}': 'Dejarlo para lo último: después de {work}',
+  'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para lo último.',
   // W1821: the sections with nothing in them.
   'This is how it will look (example)': 'Así se verá (ejemplo)',
   'Your reviews, without leaving Atril': 'Tus revisiones, sin salir de Atril',

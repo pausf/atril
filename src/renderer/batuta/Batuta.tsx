@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
 import type { ActivityLine, AgentState, Bot, Bots, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
@@ -17,6 +17,7 @@ import { fullName, nameOf, type Project } from '../projects'
 import { useSubagents } from '../subagents'
 import { useT } from '../ui'
 import { Changed } from './Changed'
+import { useClash } from './Clash'
 import { Plan } from './PlanCard'
 import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
@@ -50,6 +51,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
   const flows = useFlows(ids)
+  const clash = useClash(flows, onSaid)
   const subs = useSubagents(ids)
   const latest = useLatestActivity()
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
@@ -87,7 +89,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                   )}
                 </h2>
                 {p.works.map((w) => (
-                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} />
+                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} />
                 ))}
               </section>
             ))}
@@ -119,7 +121,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
           {bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
           {says && (
             <div className="bt-say">
-              <Say projects={shown} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} />
+              <Say projects={shown} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} onWritable={clash.setWritable} />
             </div>
           )}
         </footer>
@@ -165,7 +167,7 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827. */
-function Work({ w, state, stopped, flow, act, subs, onOpen, onChanges }: { w: WorkspaceView; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void }) {
+function Work({ w, state, stopped, flow, act, subs, onOpen, onChanges, clash }: { w: WorkspaceView; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
@@ -215,6 +217,7 @@ function Work({ w, state, stopped, flow, act, subs, onOpen, onChanges }: { w: Wo
           <Crew id={w.id} subs={subs} />
         </>
       )}
+      {clash}
     </article>
   )
 }

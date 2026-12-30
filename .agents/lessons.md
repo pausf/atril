@@ -3831,6 +3831,18 @@ Class: should-fix · always · sticks
 «Two lines at most» was in the CSS and in no test: a promise kept only by the style sheet needs a case that reads it.
 Check: src/renderer/batuta/batuta-proof.test.tsx «before code the card says the plan»
 
+## 2026-12-30 · batuta-clash · 6→7
+Class: should-fix · sometimes · sticks
+
+A button that writes in a box with one target also moves the target: what it had written for the first work would have gone to the second.
+Check: src/renderer/batuta/batuta-clash.test.tsx «its message waits in the box»
+
+## 2026-12-30 · batuta-clash · 6→7
+Class: nit · rare · sticks
+
+An order asked in both directions said «after» twice when each came from the other. What cannot be decided falls to the next rule.
+Check: src/renderer/batuta/order.test.ts «the one further on goes first»
+
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · sometimes · sticks
 
