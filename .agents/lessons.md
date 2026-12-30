@@ -3801,6 +3801,24 @@ Class: should-fix · rare · sticks
 Three tests looked at the window, or went on, before what they waited for was there: green on a fast machine, red on GitHub's. Run on the slow cores (`taskpolicy -b`), three at once, they fail here too, and that is now done before a push.
 Check: none — it needs a slow machine; the run is made by hand before each push
 
+## 2026-12-30 · batuta-qa · 6→7
+Class: should-fix · sometimes · sticks
+
+«Since the window first saw it» stood for «since it began»: what had ended before the window opened was running for ever. The one that starts a thing says when it started.
+Check: src/renderer/batuta/batuta-qa.test.tsx «a QA that ends says how it went»
+
+## 2026-12-30 · batuta-qa · 6→7
+Class: should-fix · sometimes · self-heals
+
+An entry was counted as a result, and `untested` is an entry: a run halfway through read as failed.
+Check: src/renderer/batuta/batuta-qa.test.tsx «a QA that ends says how it went»
+
+## 2026-12-30 · batuta-qa · 6→7
+Class: should-fix · sometimes · sticks
+
+What makes a result old was listened to only while its card was on screen. What has to be seen from any screen is heard where all are.
+Check: src/renderer/batuta/batuta-qa.test.tsx «what it knew is there on coming back»
+
 ## 2026-12-30 · batuta-proof · 6→7
 Class: blocks · always · sticks
 

@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-proof` (W1803, W1819, W1820, W1825–W1827): plan and proof in Batuta
+`batuta-qa` (W1828–W1833): testing in Batuta
 
 ## Next
 

@@ -48,7 +48,7 @@ async function open(id: string, live: QaLive) {
 const says = 'Pulsa en la imagen lo que quieras cambiar'
 
 it('a point of the screen is pressed to be told and not used', async () => {
-  const s = await open('p1', { run: '%1', held: true, screens: [CHROME, { platform: 'ios', device: 'iPhone 17', src: 'data:2' }] })
+  const s = await open('p1', { run: '%1', since: 1, held: true, screens: [CHROME, { platform: 'ios', device: 'iPhone 17', src: 'data:2' }] })
   expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says)]).toEqual(['false', null])
   await s.user.click(s.aim())
   expect([s.aim().getAttribute('aria-pressed'), s.card.queryByText(says) !== null, screen.getByRole('region', { name: 'En directo' }).className]).toEqual(['true', true, 'on-air mine aim'])
@@ -104,23 +104,23 @@ it('a point of the screen is pressed to be told and not used', async () => {
 })
 
 it('one picture is enough to point at', async () => {
-  const s = await open('p5', { run: '%1', held: false, screens: [CHROME, { platform: 'ios', device: 'iPhone 17' }] })
+  const s = await open('p5', { run: '%1', since: 1, held: false, screens: [CHROME, { platform: 'ios', device: 'iPhone 17' }] })
   expect(s.aim()).toBeTruthy()
 })
 
 it('an answer that comes once the work is left is dropped', async () => {
-  const s = await open('p4', { run: '%1', held: false, screens: [CHROME] })
+  const s = await open('p4', { run: '%1', since: 1, held: false, screens: [CHROME] })
   let answer!: (r: QaPointed) => void
   vi.mocked(s.qaApi.point).mockImplementation(() => new Promise((ok) => (answer = ok)))
   await s.user.click(s.aim())
   s.press(s.card.getByRole('img'), 1, 1)
   s.close()
   await act(async () => answer({ picture: '/given/1.png', place: PAY }))
-  expect((await open('p4', { run: '%1', held: false, screens: [CHROME] })).box().value).toBe('')
+  expect((await open('p4', { run: '%1', since: 1, held: false, screens: [CHROME] })).box().value).toBe('')
 })
 
 it('what is pointed at goes to the message box', async () => {
-  const s = await open('p2', { run: '%1', held: false, screens: [CHROME] })
+  const s = await open('p2', { run: '%1', since: 1, held: false, screens: [CHROME] })
   await s.user.type(s.box(), 'Más grande')
   vi.mocked(s.qaApi.point).mockResolvedValue({ picture: '/given/p2/1.png', place: PAY })
   const point = async (): Promise<void> => {
@@ -140,7 +140,7 @@ it('what is pointed at goes to the message box', async () => {
   expect(screen.getByRole('button', { name: 'Quitar 2.png' })).toBeTruthy()
 
   cleanup()
-  const phone = await open('p3', { run: '%1', held: false, screens: [{ platform: 'android', device: 'Pixel 8', src: 'data:1' }] })
+  const phone = await open('p3', { run: '%1', since: 1, held: false, screens: [{ platform: 'android', device: 'Pixel 8', src: 'data:1' }] })
   await phone.user.click(phone.aim())
   phone.press(phone.card.getByRole('img'), 25, 87)
   await vi.waitFor(() => expect(phone.box().value).toBe('En Android · Pixel 8, a un 13 % desde la izquierda y un 87 % desde arriba'))

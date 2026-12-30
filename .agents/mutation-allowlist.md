@@ -492,3 +492,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/Batuta.tsx | ArithmeticOperator | (was?.n ?? 0) - 1 — `n` only tells one message from the next, and counting down does that as well; an equivalent mutant
 - src/renderer/batuta/Say.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener for the window closing is still set once; an equivalent mutant
 - src/renderer/batuta/plan.ts | ArrayDeclaration | ["Stryker was here"] — the line put in the empty section is neither a criterion nor a box, so the count is still zero; an equivalent mutant
+- src/renderer/batuta/Testing.tsx | ArrayDeclaration | ["Stryker was here"] — a pressed work that is not on Batuta is never the one that is seen; an equivalent mutant
+- src/renderer/batuta/Testing.tsx | UpdateOperator | version-- — the version only tells one drawing from the next, and counting down does that as well; an equivalent mutant

@@ -13941,6 +13941,60 @@ p.ch-ev :is(span, code) {
   white-space: nowrap;
   background: var(--win);
 }
+/* W1832: the «+» does not make the heading taller. */
+.bt-col h2 {
+  display: flex;
+  align-items: center;
+}
+.bt-col h2 .proj-new {
+  margin: -6px -4px -6px auto;
+}
+/* W1828: what is under test, inside its card. */
+.bt-qa {
+  --kind: var(--run-text);
+  display: flex;
+  gap: 9px;
+  width: 100%;
+  margin: 8px 0;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--kind) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 7%, var(--card));
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.bt-qa.pass {
+  --kind: var(--ok-text);
+}
+.bt-qa.fail {
+  --kind: var(--bad-text);
+}
+.bt-qa img,
+.bt-qa-wait {
+  flex: none;
+  width: 76px;
+}
+.bt-qa img {
+  align-self: flex-start;
+  max-height: 140px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.bt-qa-side {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bt-qa-words:first-child {
+  color: var(--kind);
+  font-weight: 600;
+}
 .bt-work {
   margin-bottom: 10px;
   padding: 10px 11px;
@@ -14144,7 +14198,8 @@ p.ch-ev :is(span, code) {
   color: var(--sub);
   font-size: 12px;
 }
-.bt-col h2 button {
+.bt-col h2 button:first-child {
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

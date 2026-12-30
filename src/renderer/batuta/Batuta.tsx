@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
 import type { ActivityLine, AgentState, Bot, Bots, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
@@ -20,6 +20,7 @@ import { Changed } from './Changed'
 import { Plan } from './PlanCard'
 import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
+import { QaOnBatuta, Testing } from './Testing'
 import { Threads, type Sent } from './Threads'
 
 interface Props {
@@ -30,7 +31,7 @@ interface Props {
   onOpen: (id: string) => void
   /** W1820: opens the work on its code. */
   onChanges: (id: string) => void
-  onNewTask: () => void
+  onNewTask: (repoId?: string) => void
   onOpenProject: () => void
   openbot: Bots
   /** Kept above, so that what is half written outlives the screen. */
@@ -45,6 +46,7 @@ interface Props {
 /** W1803: every project with work in progress, side by side. */
 export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
   const t = useT()
+  const { seen } = useContext(QaOnBatuta)
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
   const flows = useFlows(ids)
@@ -63,7 +65,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
         {!listed ? null : shown.length === 0 ? (
           <div className="bt-none">
             <p>{t('Nothing in progress')}</p>
-            <button type="button" className="btn p" onClick={onNewTask}>
+            <button type="button" className="btn p" onClick={() => onNewTask()}>
               {t('New task')}
             </button>
             <button type="button" className="btn" onClick={onOpenProject}>
@@ -75,9 +77,14 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
             {shown.map((p) => (
               <section className={p.works.some((w) => stateOf(states, w) === 'needs-you') ? 'bt-col' : 'bt-col calm'} key={p.id} aria-label={p.id} data-col={p.id}>
                 <h2>
-                  <button type="button" onClick={() => setPressed({ id: p.id })}>
+                  <button type="button" onClick={() => (setPressed({ id: p.id }), seen.press(p.works.map((w) => w.id)))}>
                     {p.id}
                   </button>
+                  {p.repo?.health === 'ok' && (
+                    <button type="button" className="proj-new" aria-label={t('New task in {repo}', { repo: p.id })} title={t('New task in {repo}', { repo: p.id })} onClick={() => onNewTask(p.id)}>
+                      <Icon name="plus" size={16} />
+                    </button>
+                  )}
                 </h2>
                 {p.works.map((w) => (
                   <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} />
@@ -188,6 +195,7 @@ function Work({ w, state, stopped, flow, act, subs, onOpen, onChanges }: { w: Wo
           </button>
         </>
       )}
+      <Testing w={w} />
       <Proof id={w.id} when={finished} waiting={state === 'needs-you'} onOpen={onOpen} />
       {stopped ? (
         <>
