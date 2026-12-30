@@ -2312,6 +2312,8 @@ export interface UiState {
   palette?: Palette
   /** W1800: how the agents are seen; missing reads as the usual design. */
   view?: 'batuta'
+  /** W1876: how the whole window looks; missing reads as the usual design. */
+  look?: 'dock'
   /** W1849: how wide the person left a project's column, in px; a project without one shares the room. */
   batutaWidths?: Record<string, number>
   /** M115: the forge the MRs open on; missing reads as all of them. */

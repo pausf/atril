@@ -63,6 +63,10 @@ import { UiProvider, useT, useFolded, useUi, useWide } from './ui'
 import { requestFix } from './mr/FixCi'
 import { askClose } from './components/WorkspaceList'
 import { isStopped, stateOf, useAgentStates } from './agents'
+import { Icon } from './components/Icon'
+import { BotCorner } from './dock/BotCorner'
+import { Status } from './dock/Status'
+import { Works } from './dock/Works'
 
 export function App() {
   return (
@@ -244,10 +248,16 @@ function Shell() {
   // W522: below 1240 px the Libretto panel is a drawer; opening a box's code closes it so the code is not covered.
   const [panelOpen, setPanelOpen] = useState(false)
   const wide = useWide()
-  const [panelFolded, togglePanel] = useFolded('panel', false)
+  const dock = ui?.look === 'dock'
+  // W1882: with the dock the conversation has the whole width until the panel is asked for.
+  const [panelFolded, togglePanel] = useFolded(dock ? 'dock-panel' : 'panel', dock)
   // W1573: hidden by the person; the tutorial, which points at it, and a list that cannot be read, which is told in it, show it meanwhile (W1574).
-  const [sideFolded, toggleSide] = useFolded('sidebar', false)
-  const sideHidden = sideFolded && !tourOpen && wsProblem === null
+  const [barFolded, toggleBar] = useFolded('sidebar', false)
+  // W1880: over the window, so never left open for the next start.
+  const [drawer, setDrawer] = useState(false)
+  const sideFolded = dock ? !drawer : barFolded
+  const toggleSide = dock ? () => setDrawer((o) => !o) : toggleBar
+  const sideHidden = sideFolded && !(tourOpen && !dock) && wsProblem === null
   const showPanel = (): void => {
     if (!wide) setPanelOpen(true)
     else if (panelFolded) togglePanel()
@@ -406,6 +416,7 @@ function Shell() {
   const closeFromOutside = (id: string): void => {
     exitFocus()
     setFolded('sidebar', false)
+    setDrawer(true)
     askClose(id)
   }
   // W186, W187, W194: a Mac notification brings the window to what it was about.
@@ -497,9 +508,9 @@ function Shell() {
     setAll(false)
   }
   // The projects stay beside every other screen while the window has room for both; Automations has a list of its own (AU21).
-  const beside = screen !== 'work' && screen !== 'batuta' && screen !== 'automations' && wide && !sideHidden
+  const beside = !dock && screen !== 'work' && screen !== 'batuta' && screen !== 'automations' && wide && !sideHidden
   /** There is a place for it, and nothing else decides about it. */
-  const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || (wide && screen !== 'batuta'))
+  const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || (!dock && wide && screen !== 'batuta'))
   const flipSide = (): void => {
     if (!sideFits) return
     const inside = document.activeElement?.closest('.col.left')
@@ -512,6 +523,20 @@ function Shell() {
   const overviewAvailable = screen === 'work' && workspaces.length > 0
   const botRows = <BotRows data={openbot} current={screen === 'bots' ? botOn : null} onPick={showBot} onNew={() => setNewBot(true)} onNext={() => (setScreen('bots'), setNewBot(true))} />
   useEffect(() => window.atril.menu.setOverview(overviewAvailable), [overviewAvailable])
+
+  useEffect(() => setDrawer(false), [screen])
+  useEffect(() => {
+    if (!drawer) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return
+      flushSync(() => setDrawer(false))
+      document.querySelector<HTMLElement>('.side-toggle')?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [drawer])
+  const inWork = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)
+  const sideButton = <SideButton open={!focused && !sideHidden && (screen === 'work' || (wide && screen !== 'batuta'))} fits={sideFits} onClick={flipSide} dock={dock} />
 
   const go = (s: Screen): void => {
     setOpenUrl(null)
@@ -741,8 +766,22 @@ function Shell() {
           : undefined
     })
 
+  const rail = <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} batuta={batuta} dock={dock ? { waiting: inWork.filter((w) => stateOf(states, w) === 'needs-you').length, tasks: next.filter((n) => n.kind === 'task').length } : undefined} />
+  const barEnd = (
+    <>
+      <Footer works={workspaces} onOpen={openWorkspace} inBar />
+      <button type="button" className="ibtn" aria-label={t('Search')} title={`${t('Search')} ⌘K`} onClick={() => setPalette('')}>
+        <Icon name="find" size={16} />
+      </button>
+      <button type="button" className="ibtn bell" aria-current={screen === 'notices' ? 'page' : undefined} aria-label={notices.unread ? t('Notices: {n} unread', { n: notices.unread }) : t('Notices')} title={t('Notices')} onClick={() => go('notices')}>
+        <Icon name="notices" size={16} />
+        {notices.unread > 0 && <i />}
+      </button>
+    </>
+  )
+
   return (
-    <div className="win">
+    <div className={dock ? 'win docked' : 'win'}>
       <NavigationContext.Provider
         value={{
           openSettings: () => connect(),
@@ -755,9 +794,11 @@ function Shell() {
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
-        <TopBar start={<SideButton open={!focused && !sideHidden && (screen === 'work' || (wide && screen !== 'batuta'))} fits={sideFits} onClick={flipSide} />} problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
+        <TopBar start={!dock && sideButton} end={dock && barEnd} problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
           {focused ? (
             <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
+          ) : dock ? (
+            <Status works={inWork} states={states} next={next[0]} onNext={() => openNext(next[0])} />
           ) : (
             <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
           )}
@@ -778,16 +819,24 @@ function Shell() {
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} batuta={batuta} />
+          {dock ? (
+            <div className="deck">
+              {rail}
+              <BotCorner data={openbot} onPick={showBot} onNew={() => setNewBot(true)} onAll={() => go('bots')} />
+            </div>
+          ) : (
+            rail
+          )}
+          {dock && !focused && screen === 'work' && inWork.length > 0 && <Works works={inWork} states={states} selected={selected} files={codeFiles} onOpen={openWorkspace} onNew={newWork} projects={sideButton} />}
           {/* Hidden, not unmounted: the terminals must survive a visit to Settings. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
-            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
+            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${dock || focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
               {!focused && !sideHidden && (
                 <Sidebar
                   workspaces={workspaces}
                   problem={wsProblem}
                   selected={selected}
-                  onSelect={openWorkspace}
+                  onSelect={(id) => (setDrawer(false), openWorkspace(id))}
                   onRemove={remove}
                   onForget={(id) => remove(id, true)}
                   repos={repos}
@@ -796,7 +845,7 @@ function Shell() {
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
-                  bots={botRows}
+                  bots={!dock && botRows}
                 />
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
@@ -1000,7 +1049,7 @@ function Shell() {
       {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setBig(null), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
-      <Footer works={workspaces} onOpen={openWorkspace} />
+      {!dock && <Footer works={workspaces} onOpen={openWorkspace} />}
       <Leave />
     </div>
   )

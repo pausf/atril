@@ -20,6 +20,8 @@ interface UiContextValue {
   setPodsCluster(name: string): void
   /** W1801: none is the usual design. */
   setView(view: UiState['view']): void
+  /** W1877: none is the usual design. */
+  setLook(look: UiState['look']): void
   /** M114: none is all of them. */
   setMrForge(forge: UiState['mrForge']): void
   /** W1849: without a width, it shares the room again. */
@@ -44,6 +46,7 @@ export const UiContext = createContext<UiContextValue>({
   setLibrettoRepo: noop,
   setPodsCluster: noop,
   setView: noop,
+  setLook: noop,
   setMrForge: noop,
   setPodsCompare: noop,
   accept: noop,
@@ -128,6 +131,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setLibrettoRepo: (id) => patch({ librettoRepo: id }),
       setPodsCluster: (name) => patch({ podsCluster: name }),
       setView: (view) => patch({ view }),
+      setLook: (look) => patch({ look }),
       setMrForge: (mrForge) => patch({ mrForge }),
       setBatutaWidth: (id, width) => {
         const rest = Object.entries(ui?.batutaWidths ?? {}).filter(([k]) => k !== id)

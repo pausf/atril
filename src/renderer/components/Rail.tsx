@@ -4,8 +4,8 @@ import { Icon, type IconName } from './Icon'
 export const SCREENS = ['work', 'batuta', 'tasks', 'board', 'mr', 'libretto', 'qa', 'notices', 'automations', 'pods', 'bots', 'skills', 'settings'] as const
 export type Screen = (typeof SCREENS)[number]
 
-/** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you; `down`: pods down as last seen (P14). Each shown when not zero. `batuta`: it is chosen (W1802). */
-export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta: boolean }) {
+/** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you; `down`: pods down as last seen (P14). Each shown when not zero. `batuta`: it is chosen (W1802). `dock`: below and with names, notices being in the title bar (W1878). */
+export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta, dock }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta: boolean; dock?: { waiting: number; tasks: number } }) {
   const t = useT()
   const ITEMS: { id: Screen; icon: IconName; label: string }[] = [
     { id: 'work', icon: 'work', label: t('Work') },
@@ -15,7 +15,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down
     { id: 'mr', icon: 'mr', label: t('MR') },
     { id: 'libretto', icon: 'libretto', label: t('Libretto') },
     { id: 'qa', icon: 'qa', label: t('QA') },
-    { id: 'notices', icon: 'notices', label: t('Notices') },
+    ...(dock ? [] : [{ id: 'notices' as const, icon: 'notices' as const, label: t('Notices') }]),
     { id: 'automations', icon: 'automations', label: t('Automations') },
     { id: 'pods', icon: 'pods', label: t('Pods') },
     { id: 'bots', icon: 'bots', label: t('Bots') },
@@ -23,6 +23,10 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down
     { id: 'settings', icon: 'settings', label: t('Settings') }
   ]
   const badge: Partial<Record<Screen, { n: number; name: string }>> = {
+    ...(dock && {
+      work: { n: dock.waiting, name: dock.waiting === 1 ? t('Work: 1 waits for you') : t('Work: {n} wait for you', { n: dock.waiting }) },
+      tasks: { n: dock.tasks, name: dock.tasks === 1 ? t('Tasks: 1 to start') : t('Tasks: {n} to start', { n: dock.tasks }) }
+    }),
     mr: { n: reviews, name: t('MR: {n} to review', { n: reviews }) },
     notices: { n: unread, name: t('Notices: {n} unread', { n: unread }) },
     pods: { n: down, name: down === 1 ? t('Pods: 1 down') : t('Pods: {n} down', { n: down }) },
@@ -43,7 +47,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down
             data-tour={i.id === 'skills' ? 'skills' : undefined}
           >
             <Icon name={i.icon} size={20} />
-            <span className="sr-only">{i.label}</span>
+            <span className={dock ? 'rname' : 'sr-only'}>{i.label}</span>
             {b && b.n > 0 && <span className="rbadge">{b.n}</span>}
           </button>
         )

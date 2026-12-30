@@ -15360,3 +15360,599 @@ p.ch-ev :is(span, code) {
   color: var(--sub);
   text-align: center;
 }
+
+/* The dock (W1878–W1881): no bars at the sides; the sections below, the works above. */
+.docked {
+  background: var(--bg);
+}
+.docked .bar {
+  height: 44px;
+  border-bottom: 0;
+  background: none;
+}
+.docked .bar > .name {
+  display: none;
+}
+.bar-status {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+}
+.bar-status b {
+  color: var(--text);
+}
+.bar-status:enabled:hover {
+  background: var(--hover);
+}
+.foot.in-bar {
+  gap: 10px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-app-region: no-drag;
+}
+.in-bar :is(.quota-bar, .quota small) {
+  display: none;
+}
+.in-bar .spend-card {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+.docked .bar > .ibtn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  -webkit-app-region: no-drag;
+}
+.bell {
+  position: relative;
+}
+.bell i {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--you);
+}
+.docked .shell {
+  position: relative;
+  flex-direction: column;
+}
+.deck {
+  order: 9;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 8px 18px 12px;
+}
+.docked .rail {
+  grid-column: 2;
+  width: auto;
+  flex-direction: row;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 6px 22px var(--shadow-sm);
+}
+.docked .ri {
+  width: auto;
+  min-width: 58px;
+  height: auto;
+  padding: 7px 8px 6px;
+  justify-items: center;
+  gap: 3px;
+  border-radius: 14px;
+}
+.docked .ri.on {
+  background: var(--mode-bg);
+  color: var(--mode-text);
+}
+.docked .ri.last {
+  margin: 0 0 0 8px;
+}
+.docked .ri.last::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px -6px;
+  width: 1px;
+  background: var(--line);
+}
+.rname {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docked .rbadge {
+  top: 0;
+  right: 8px;
+}
+.works {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 4px 18px 10px;
+}
+.works > ul {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  /* Room for the open one's ring inside what scrolls. */
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+.wk {
+  position: relative;
+  flex: 1 0 200px;
+  max-width: 300px;
+  min-width: 0;
+  display: flex;
+  gap: 16px;
+  padding: 10px 14px 9px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.wk:hover {
+  border-color: var(--faint);
+}
+.wk.on {
+  flex: 1.4 0 300px;
+  max-width: 420px;
+  border-color: var(--run);
+  box-shadow: 0 0 0 1px var(--run);
+}
+.wk.on:has(> .wk-trees) {
+  flex: 2 0 470px;
+  max-width: 640px;
+}
+.wk.you:not(.on) {
+  background: var(--ask-bg);
+  border-color: color-mix(in srgb, var(--you) 45%, var(--line));
+}
+.wk-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wk p {
+  margin: 0;
+}
+.wk-branch,
+.wk-says {
+  font-size: 12px;
+  color: var(--sub);
+}
+.wk-open,
+.wk-branch span,
+.wk-says {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+}
+.wk.on .wk-open {
+  font-size: 16px;
+}
+/* The whole card is pressed. */
+.wk-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.wk-open:focus-visible {
+  outline: none;
+}
+.wk:has(> .wk-main > .wk-open:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.wk-branch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wk-branch .wk-of {
+  flex: 0 0 auto;
+  max-width: 55%;
+}
+.wk-branch svg,
+.wk-tree svg {
+  flex: none;
+  color: var(--run-text);
+}
+.wk-branch b {
+  margin-left: auto;
+}
+.wk-says {
+  flex: 1;
+  min-height: 17px;
+  color: var(--text);
+}
+.wk-says .ws-wait,
+.wk-says .ws-says {
+  display: none;
+}
+.wk-says .ws-ask {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+  white-space: normal;
+}
+.wk .seg6 {
+  margin: 0;
+}
+.wk-new {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+.wk.on:not(:has(> .wk-trees)) .wk-open {
+  padding-right: 26px;
+}
+.wk .stp-line {
+  display: none;
+}
+.wk .wk-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.wk-foot b::first-letter {
+  text-transform: uppercase;
+}
+.wk-foot time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.wk.you .wk-foot b {
+  color: var(--you-text);
+}
+.wk.run .wk-foot b {
+  color: var(--run-text);
+}
+.wk.unseen .wk-foot b {
+  color: var(--ok-text);
+}
+.wk-lines {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wk-trees {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.wk-trees > p {
+  margin-bottom: 3px;
+  padding-right: 26px;
+  font-weight: 600;
+}
+.wk-tree {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.wk-tree:hover {
+  background: var(--hover);
+}
+.wk-tree b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-tree small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.wk-trees small {
+  color: var(--sub);
+}
+.works-more {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.works-more button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 1.5px dashed var(--faint);
+  border-radius: 14px;
+  background: none;
+  color: var(--sub);
+}
+.works-more button:enabled:hover {
+  background: var(--card);
+  color: var(--text);
+}
+.docked .body {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 28vw, 480px);
+  gap: 14px;
+  padding: 0 18px;
+}
+.docked .body.no-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.docked .col.right {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+/* What tones itself with the window: here the window is the desk, and each section a sheet. */
+.docked .work {
+  --win: var(--bg);
+}
+/* The card above says its name and how it goes: what is left of the header goes beside the tabs. */
+.docked .center {
+  position: relative;
+}
+.docked .whead {
+  border-bottom: 0;
+}
+.docked:has(.wk.on) .whead {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  min-height: 0;
+  padding: 4px 0;
+}
+.docked:has(.wk.on) .whead > :is(.wname, .state) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+/* W1882: one line, for the conversation to be taller. */
+.works.slim {
+  padding-bottom: 8px;
+}
+.slim .wk,
+.slim .wk.on {
+  flex: 0 1 auto;
+  min-width: 110px;
+  max-width: 320px;
+  padding: 6px 13px;
+  border-radius: 12px;
+}
+.slim .wk-main {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
+}
+.slim .wk .wk-open {
+  font-size: 13px;
+}
+.slim .wk .wk-foot {
+  flex: none;
+  margin: 0;
+}
+.works.slim .works-more {
+  flex-direction: row;
+}
+.works.slim .works-more button {
+  width: 34px;
+  height: auto;
+  border-radius: 12px;
+}
+.slim .works-more .chev {
+  transform: rotate(90deg);
+}
+/* The conversation has all the room there is. */
+.docked .one-work {
+  --talk: none;
+}
+.docked .talk-side > :is(.away, .review, .term-ask, .composer) {
+  width: 100%;
+}
+.docked .talk-side > :is(.panes, .bigcode) {
+  margin: 0;
+}
+/* W1880: the sidebar, over the window. */
+.docked .body > .col.left {
+  position: absolute;
+  inset: 0 18px 0 auto;
+  z-index: 8;
+  width: 320px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 14px 44px var(--shadow-lg);
+}
+/* Each of the other sections is a sheet of its own. */
+.docked .shell > :not(.work, .deck, .works, .batuta) {
+  margin: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  --win: var(--card);
+}
+.corner {
+  position: relative;
+  grid-column: 3;
+  justify-self: end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 118px)) auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.corner-bot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+.corner-bot:hover,
+.corner-more:hover {
+  background: var(--hover);
+}
+.corner-bot > span {
+  min-width: 0;
+}
+.corner-bot :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.corner-bot small {
+  font-size: 11px;
+  color: var(--sub);
+}
+.corner-bot small.waits {
+  color: var(--you-text);
+  font-weight: 600;
+}
+.corner-more {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.corner-says {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: 280px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 10px 30px var(--shadow);
+  font-size: 13px;
+}
+.corner-says p {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.corner-says .btn {
+  order: 2;
+}
+.corner-says .ibtn {
+  margin-left: auto;
+}
+@media (max-width: 1339px) {
+  .corner {
+    grid-template-columns: repeat(2, auto) auto;
+  }
+  .corner-bot > span {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .bar-status span,
+  .in-bar .quota:nth-of-type(n + 2) {
+    display: none;
+  }
+  .docked .ri {
+    min-width: 40px;
+  }
+  .docked .rail .rname {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .docked .rbadge {
+    right: 0;
+  }
+  .wk.on {
+    flex-basis: 300px;
+  }
+  .wk-trees {
+    display: none;
+  }
+}
+@media (max-width: 1239px) {
+  .docked .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* What the person wrote, dark on a light tone: long texts are read better. */
+.docked .ch-me {
+  max-width: min(85%, 760px);
+  padding: 10px 15px;
+  border-radius: 18px 18px 5px;
+  background: color-mix(in srgb, var(--run) 17%, var(--card));
+  color: var(--text);
+}

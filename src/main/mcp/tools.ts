@@ -399,7 +399,7 @@ export const ACTS: Tool[] = [
   act('cancel_dictation_model', 'dictation:cancel', 'Stops the model of dictation that is coming.'),
   act('use_dictation_model', 'dictation:use', 'Chooses the model that turns the voice into words, among those here.', { model: DICTATION }),
   act('delete_dictation_model', 'dictation:remove', 'Deletes a model of dictation; it can be downloaded again.', { model: DICTATION }),
-  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta') }, []) })
+  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta'), look: oneOf('How the window looks: the usual bars at the sides, or the dock below', 'usual', 'dock') }, []) })
 ]
 
 const IN_FRONT = 'it opens a page or a program in front of the person'

@@ -161,6 +161,16 @@ describe('ui store', () => {
     }
   })
 
+  it('the look is kept only when it is the dock', async () => {
+    expect((await patchUi({ look: 'dock' })).look).toBe('dock')
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).look).toBe('dock')
+    for (const other of ['usual', undefined, 7]) {
+      await patchUi({ look: 'dock' })
+      expect(await patchUi({ look: other })).not.toHaveProperty('look')
+    }
+  })
+
   it('the forge the mrs open on is kept', async () => {
     for (const forge of ['github', 'gitlab'] as const) {
       await patchUi({ mrForge: forge })

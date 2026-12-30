@@ -1,0 +1,81 @@
+# The dock
+
+Targets: workspaces
+Durable decisions: the two in Prior decisions below
+
+## The ask
+
+«Adelante con todo el rediseño para la versión 0.3 lo quiero todo» · «cada sección tiene que tener su protagonismo» · «Tiene que tener la misma funcionalidades que tenía»
+
+## Decision log
+
+### Session 2026-12-30
+- Q: which design? → A: «No me gusta ninguno, el que más me convence es el Muelle pero me faltaría información arriba»; then approved whole, sketch `bocetos/muelle-para-tocar.html`
+- Q: and the usual one? → A: «que sea en ajustes si quiere ese diseño o el anterior»
+- Q: from when is it the one worn? → A: chosen in Settings while its sections are built; it becomes the first one when all of them are (assumed). If wrong: one default changes.
+- Q: where does what the sidebar does go? → A: the same sidebar opens over the window from a folder button beside the works, so nothing is lost (assumed)
+- Q: is «Libretto» in the dock? → A: until its ideas are in Tasks and its lessons in Skills, yes (assumed)
+
+- Q: how big is the chat? → A: «el chat es muy estrecho» · «Como podemos hacer que el chat sea más grande»: the whole width, the panel hidden at first, the works in one line when asked
+
+## Outcomes
+
+With the dock chosen there is no bar at the sides: the sections are below, with their names; in Work, the works are above, the open one wide with its worktrees; the bots are beside the dock, each with what it does, and the one that needs the person says so in a bubble.
+
+## Scope boundaries
+
+In: the window's frame. Out: what each section draws inside, the chat, the phone, the tutorial's pointing (each its own change). The number of tests that pass is not in the wide card: Atril does not count them.
+
+## Constraints
+
+Without the choice, nothing changes on screen.
+
+## Prior decisions
+
+- 2026-12-30: the look (`look`) and Batuta (`view`) are two choices: Batuta is a section, the dock is the frame of all of them.
+- 2026-12-30: the sidebar is not drawn again for the dock: it is the same one, opened over the window, so what it can do stays in one place.
+
+## Task breakdown
+
+- the choice, kept
+- the dock, the title bar
+- the works above
+- the bots beside it
+
+## Verification criteria
+
+- **W1876** `ui.json` shall keep `look: 'dock'` and drop any other value; without it the design is the usual one. MCP's `set_atril` shall take `look` as `usual` or `dock`.
+  Proof: src/main/ui.test.ts the look is kept only when it is the dock
+  Proof: src/main/mcp/door.test.ts another ai chooses the dock
+- **W1877** Settings, Appearance shall show a group «How Atril looks» with «The usual» and «Dock», the one worn pressed.
+  Proof: src/renderer/dock/dock.test.tsx the dock is chosen in settings
+- **W1878** While the dock is chosen, the sections shall be in one bar below with their names in sight, the works that wait and the tasks to start counted on theirs; notices, the search and the usage shall be in the title bar with how many works wait, work and are to be reviewed, and pressing it goes to what comes next.
+  Proof: src/renderer/dock/dock.test.tsx the sections are below with their names
+  Proof: src/renderer/dock/dock.test.tsx the title bar says who waits
+- **W1879** While the dock is chosen, Work shall have its works not merged above, in the sidebar's order: each with its project, name, branch, step, state and since when, and what it asks when it needs the person. The open one shall also have its key, the lines it adds and takes, and its worktrees. Pressing one opens it.
+  Proof: src/renderer/dock/works.test.tsx each work says what it is and how it goes
+  Proof: src/renderer/dock/works.test.tsx the open one has its changes and worktrees
+  Proof: src/renderer/dock/dock.test.tsx the works are above only in work
+- **W1880** While the dock is chosen, a button «Projects» beside the works (and ⌘B) shall open the sidebar over the window; Escape or choosing a work closes it.
+  Proof: src/renderer/dock/dock.test.tsx the projects open over the window
+- **W1881** While the dock is chosen, the bots shall be beside it, up to four with their name and what they do, those that wait first, and a button to the rest; the first that waits shall say it in a bubble that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
+  Proof: src/renderer/dock/bots.test.tsx the bots say what they do
+  Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
+- **W1882** While the dock is chosen, the conversation shall take the whole width left, the panel at the right being hidden until it is asked for and then kept as it was left; and a button beside the works shall turn them into one line, each with its name and state, kept too.
+  Proof: src/renderer/dock/dock.test.tsx the conversation has the whole width
+  Proof: src/renderer/dock/works.test.tsx the works fold into one line
+
+## Approach
+
+`look` beside `view` in `ui.json`. `Rail` draws the same sections in both looks; `Works` and `BotCorner` are new under `src/renderer/dock/`; the rest is styles under `.win.docked`.
+
+| Considered | Why it lost |
+|---|---|
+| A second `App` for the dock | every shortcut and notice would be written twice |
+| Moving every section to the new look at once | nothing could be tried until the end |
+
+Risk: a rule of the usual look reaching the dock or the other way round; caught by photos of both looks. Rollback: one revert; a kept `look` is then dropped by `clean`.
+
+## Checklist
+
+- [ ] the frame: choice, dock, title bar, works, projects, bots · Closes: W1876, W1877, W1878, W1879, W1880, W1881, W1882

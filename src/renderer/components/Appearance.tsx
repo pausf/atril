@@ -18,7 +18,7 @@ export const themeName = (t: T): Record<Palette, string> => ({
 })
 
 export function Appearance() {
-  const { ui, chosen, setTheme, setPalette, setView } = useUi()
+  const { ui, chosen, setTheme, setPalette, setView, setLook } = useUi()
   const t = useT()
   const CHOICES: ReadonlyArray<{ value: Theme; label: string }> = [
     { value: 'light', label: t('Light') },
@@ -71,6 +71,19 @@ export function Appearance() {
           <p className="hint2">{t("Auto follows your Mac's appearance and changes as soon as you change it.")}</p>
         </>
       )}
+      <div className="arow">
+        <span className="alabel" aria-hidden>
+          {t('How Atril looks')}
+        </span>
+        <div className="seg" role="group" aria-label={t('How Atril looks')}>
+          {([undefined, 'dock'] as const).map((v) => (
+            <button key={String(v)} type="button" aria-pressed={ui?.look === v} onClick={() => setLook(v)}>
+              {v ? t('Dock') : t('The usual@@design')}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="hint2">{t('With the dock, the sections are below and your works above, without bars at the sides.')}</p>
       <div className="arow">
         <span className="alabel" aria-hidden>
           {t('How you see your agents')}
