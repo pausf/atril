@@ -15741,6 +15741,7 @@ p.ch-ev :is(span, code) {
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--card);
+  --win: var(--card);
 }
 /* What tones itself with the window: here the window is the desk, and each section a sheet. */
 .docked .work {
