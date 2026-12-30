@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { AtrilApi } from './api'
 
-const { exposed, invoke, ...bus } = vi.hoisted(() => ({ exposed: {} as Record<string, unknown>, invoke: vi.fn(async () => undefined), on: vi.fn(), send: vi.fn(), removeListener: vi.fn() }))
+const { exposed, invoke, setZoomFactor, ...bus } = vi.hoisted(() => ({ setZoomFactor: vi.fn(), exposed: {} as Record<string, unknown>, invoke: vi.fn(async () => undefined), on: vi.fn(), send: vi.fn(), removeListener: vi.fn() }))
 vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: (name: string, api: unknown) => void (exposed[name] = api) },
   ipcRenderer: { invoke, ...bus, sendSync: vi.fn() },
+  webFrame: { setZoomFactor },
   webUtils: { getPathForFile: (file: File) => `/disk/${file.name}` }
 }))
 
@@ -39,6 +40,10 @@ it('the conversation crosses with its work, and stops being heard', async () => 
   expect(chat.pathOf(new File([], 'a.txt'))).toBe('/disk/a.txt')
   await chat.names('aaaaaaa1')
   expect(invoke.mock.lastCall).toEqual(['atril:chat:names', 'aaaaaaa1'])
+  await chat.where('aaaaaaa1', ['a.txt'])
+  expect(invoke.mock.lastCall).toEqual(['atril:chat:where', 'aaaaaaa1', ['a.txt']])
+  await chat.file('aaaaaaa1', 'a.txt', 'show')
+  expect(invoke.mock.lastCall).toEqual(['atril:chat:file', 'aaaaaaa1', 'a.txt', 'show'])
   await chat.open('https://e.co')
   expect(invoke.mock.lastCall).toEqual(['atril:chat:open', 'https://e.co'])
   const heard = vi.fn()
@@ -49,6 +54,11 @@ it('the conversation crosses with its work, and stops being heard', async () => 
   expect(heard.mock.calls).toEqual([['aaaaaaa1', { messages: [] }]])
   off()
   expect(bus.removeListener.mock.lastCall).toEqual(['atril:chat:news', listener])
+})
+
+it('the size chosen is asked of the window itself', () => {
+  atril().zoom(1.1)
+  expect(setZoomFactor.mock.lastCall).toEqual([1.1])
 })
 
 it('reading the lines of a service again is a press', async () => {
