@@ -185,7 +185,7 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
     setPodium((was) => (JSON.stringify(was) === JSON.stringify(disc) ? was : disc))
     const told = talks.flatMap((talk) => {
       const at = between(svg.current!.parentElement!, talk)
-      return at ? [{ ...at, key: talk.key, pair: [placeOf(talk.from), placeOf(talk.to)].sort().join(' '), text: talk.text, held: talk.held, to: talk.to.work }] : []
+      return at ? [{ ...at, key: talk.key, pair: [placeOf(talk.from), placeOf(talk.to)].sort().join(), text: talk.text, held: talk.held, to: talk.to.work }] : []
     })
     setLines((was) => {
       const now = stack(was, told)
