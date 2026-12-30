@@ -8,7 +8,7 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pinModels } from './libretto-models.mjs'
-import { OWN } from './libretto-own.mjs'
+import { otherApp, OWN, refuseApp } from './libretto-own.mjs'
 
 const SOURCE = join(homedir(), 'gitrepos/libretto-automata')
 const ITEMS = ['skills', 'agents', 'commands', 'LICENSE', 'THIRD-PARTY.md', 'licenses']
@@ -79,8 +79,11 @@ function main(ref) {
       const p = join(agents, f)
       writeFileSync(p, pinModels(readFileSync(p, 'utf8'), f.slice(0, -3)))
     }
-    // W1405, W1412: Atril's own edits, made on upstream at every resync.
+    // W1405, W1412, W1864: Atril's own edits, made on upstream at every resync.
+    const app = otherApp(readFileSync(join(stage, 'skills/record-work/worktree-cleanup'), 'utf8'))
     for (const [rel, patch] of Object.entries(OWN)) writeFileSync(join(stage, rel), patch(readFileSync(join(stage, rel), 'utf8')))
+    const files = readdirSync(stage, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(stage, join(e.parentPath, e.name)))
+    refuseApp(app, files.map((rel) => [rel, readFileSync(join(stage, rel), 'utf8')]))
     mkdirSync(OUT, { recursive: true })
     clearPayload(OUT)
     mkdirSync(join(OUT, '.claude-plugin'), { recursive: true })

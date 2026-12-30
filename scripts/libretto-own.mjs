@@ -4,6 +4,7 @@
 const TRACKER = 'skills/find-work/tracker.md'
 const REVIEW_WORK = 'skills/review-work/SKILL.md'
 const CLEANUP = 'skills/record-work/worktree-cleanup'
+const FORGE = 'skills/record-work/forge.md'
 const BUILD = 'skills/build-and-check/SKILL.md'
 const THIRD_PARTY = 'THIRD-PARTY.md'
 
@@ -48,13 +49,25 @@ function without(file, text, re) {
   return text.replace(found[0], () => '')
 }
 
+/** W1864: the name of the app that upstream asks for its worktrees, read from the script that asks it. */
+export function otherApp(text) {
+  const app = /^(\w+)_cmd\(\) \{/m.exec(text)?.[1]
+  if (!app) throw new Error(`${CLEANUP}: no other app to take out`)
+  return app
+}
+
+/** W1864: refuses a payload in which any file, given as [path, text], still names it. */
+export function refuseApp(app, files) {
+  const at = files.filter(([, text]) => new RegExp(`\\b${app}`, 'i').test(text)).map(([path]) => path)
+  if (at.length > 0) throw new Error(`the other app is still named in ${at.join(', ')}`)
+}
+
 /**
  * W1864: upstream knows another app that keeps worktrees, and asks it first. Atril keeps its own, and its repository
  * names no other: the name is read from the text, as W1405 does with the key.
  */
 export function patchCleanup(text) {
-  const app = /^(\w+)_cmd\(\) \{/m.exec(text)?.[1]
-  if (!app) throw new Error(`${CLEANUP}: no other app to take out`)
+  const app = otherApp(text)
   const cut = (from, re) => without(CLEANUP, from, re)
   let out = cut(text, `^${app}_cmd\\(\\) \\{[\\s\\S]*?^\\}\\n\\n`)
   out = cut(out, `^${app}_knows\\(\\) \\{[\\s\\S]*?^\\}\\n\\n`)
@@ -74,7 +87,17 @@ export function patchCleanup(text) {
 /** W1864: the section that makes a worktree in that app. */
 export const patchBuild = (text) => without(BUILD, text, "^### Inside [\\s\\S]*?worktree create[\\s\\S]*?(?=^#{2,3} )")
 
+/** W1864: what the cleanup does, told without that app. */
+export function patchForge(text) {
+  let out = without(FORGE, text, " — in \\w+'s sidebar or(?= on disk)")
+  out = without(FORGE, out, '(?<=^It )asks \\w+ about each path[\\s\\S]*?and (?=removes through)')
+  out = without(FORGE, out, '`\\w+ worktree rm` when \\w+ knows it, through (?=`git worktree remove`\\notherwise)')
+  out = out.replace('`git worktree remove`\notherwise, then', '`git worktree remove`, then')
+  out = out.replace(/`, (`left <path>`) and\n`branch-gone <branch>` — [^—]*— and the report$/m, '` and $1, and the report')
+  return without(FORGE, out, ' — `\\w+ worktree rm` stops the session[^.]*(?=\\.)')
+}
+
 /** W1864: what upstream names and does not bring. Nothing of it is in the bundle, so no licence asks for it. */
 export const patchThirdParty = (text) => without(THIRD_PARTY, text, '^## Not vendored\\n[\\s\\S]*?(?=^## )')
 
-export const OWN = { [TRACKER]: patchTracker, [REVIEW_WORK]: patchReviewWork, [CLEANUP]: patchCleanup, [BUILD]: patchBuild, [THIRD_PARTY]: patchThirdParty }
+export const OWN = { [TRACKER]: patchTracker, [REVIEW_WORK]: patchReviewWork, [CLEANUP]: patchCleanup, [FORGE]: patchForge, [BUILD]: patchBuild, [THIRD_PARTY]: patchThirdParty }
