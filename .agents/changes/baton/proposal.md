@@ -62,5 +62,7 @@ The disc is an empty box in the footer, so it has its room; `Threads` measures i
 
 ## Checklist
 
-- [ ] the baton over the box, with dotted threads · Closes: W1874, W1817
-- [ ] what is told stands still · Closes: W1847
+- [x] the baton over the box, with dotted threads · Closes: W1874, W1817
+  Evidence: threads.test.tsx, touch.test.tsx and talks.test.tsx red first, now green; driven in the real app on video · Mutation: Threads.tsx 93.9% (153/163); survivors justified in the allowlist
+- [x] what is told stands still · Closes: W1847
+  Evidence: threads.test.tsx, touch.test.tsx and talks.test.tsx red first, now green; driven in the real app on video · Mutation: Threads.tsx 93.9% (153/163); survivors justified in the allowlist
