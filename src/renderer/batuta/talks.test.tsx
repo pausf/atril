@@ -110,6 +110,17 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
   return lines
 }
 
+it('news is what is a few seconds old, and nothing is heard once Batuta is left', async () => {
+  const api = await open()
+  vi.setSystemTime(Math.ceil(Date.now() / 1000) * 1000)
+  act(() => api.pushActivity('p', [told('Just.', { work: 's' }, { at: Date.now() / 1000 - 4 })]))
+  expect(said()).toEqual([['p', 'a Sales Just.']])
+  act(() => screen.getByRole('button', { name: 'Tareas' }).click())
+  const waits = vi.spyOn(globalThis, 'setTimeout')
+  act(() => api.pushActivity('p', [told('Away.', { work: 's' })]))
+  expect(waits.mock.calls.filter((c) => c[1] === TALK_MS)).toEqual([])
+})
+
 it('what goes along the line is short and whole', async () => {
   expect(gist('I use your format of dates.')).toBe('I use your format of dates.')
   expect(gist('x'.repeat(56))).toBe('x'.repeat(56))
@@ -118,6 +129,11 @@ it('what goes along the line is short and whole', async () => {
   // One that says nothing by itself is not enough, and no word is cut.
   expect(gist('Fine. I use your format of dates, and I change it in the queue also')).toBe('Fine. I use your format of dates, and I change it in the…')
   expect(gist('I have changed the refund and the taxes of the partials, and more')).toBe('I have changed the refund and the taxes of the partials…')
+  // A colon inside what is kept stays, a first line is not left out, and of what is cut nothing hangs.
+  expect(gist('Two things: the taxes go apart. And the dates use your format.')).toBe('Two things: the taxes go apart.')
+  expect(gist('Done\nThe refund gives back the taxes now. And the partial ones too, all')).toMatch(/^Done\n/)
+  expect(gist('I have changed the refund and the taxes of the par  tials, and more')).toBe('I have changed the refund and the taxes of the par…')
+  expect(gist('I have changed the refund and the taxes of the partia., and more')).toBe('I have changed the refund and the taxes of the partia…')
   // Who tells it says it better.
   const api = await open()
   act(() => api.pushActivity('p', [told('Look at refund.ts, it has changed.', { sub: 'p1' }, { brief: 'The refund changed' })]))
@@ -147,6 +163,14 @@ it('a dashed line goes from one to the other', () => {
   expect(draw({ ...at, 'b/1': [230, -20, 140, 60] }, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 30 230 30'])
   for (const [end, box] of [['b/1', [230, 400, 140, 40]], ['b/1', [230, -20, 140, 40]], ['b/1', [700, 300, 140, 40]], ['a/2', [-140, 200, 140, 40]]] as [string, Box][]) expect(draw({ ...at, [end]: box }, [talk(a2, b1)])).toEqual([])
   expect(draw(at, [talk(a, { work: 'b', sub: '9' })])).toEqual([])
+  // Neighbours further on are still neighbours.
+  expect(draw(at, [talk(b1, { work: 'c' })])).toEqual(['M370 320C410 320 410 80 450 80'])
+  // One right under the other, touching, is not side by side.
+  expect(draw({ ...at, 'a/2': [70, 140, 140, 40] }, [talk(a1, a2)])).toEqual(['M150 120H207Q215 120 215 128V152Q215 160 210 160H210'])
+  expect(draw({ ...at, 'a/2': [70, 140, 140, 40] }, [talk(a2, a1)])).toEqual(['M210 160H210Q215 160 215 152V128Q215 120 207 120H150'])
+  // Turns that are tighter where there is no room for them.
+  expect(draw({ ...at, 'a/1': [10, 100, 140, 10], 'a/2': [70, 110, 140, 10] }, [talk(a1, a2)])).toEqual(['M150 105H207Q215 105 215 110V110Q215 115 210 115H210'])
+  expect(draw({ ...at, a: [10, 20, 200, 10] }, [talk(a, { work: 'c' })])).toEqual(['M210 25H210Q215 25 215 19.5V22Q215 14 223 14H437Q445 14 445 22V72Q445 80 450 80H450'])
   const css = readFileSync('src/renderer/styles.css', 'utf8')
   expect(css).toMatch(/\.bt-talk \.bt-dashes \{[^}]*stroke-dasharray: 5 5;/)
   expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk \.bt-dashes,\s*\.bt-talk \.bt-draw,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-flights \{\s*display: none;/)

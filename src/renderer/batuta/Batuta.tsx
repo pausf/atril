@@ -115,7 +115,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                   )}
                 </h2>
                 {p.works.map((w, i) => (
-                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} number={numbers[w.id]} telling={telling} mr={w.mode === 'review' ? undefined : mrOn(mrs ?? [], w.branch, p.repo?.origin)} onMr={onMr} />
+                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} number={numbers[w.id]} telling={telling} mr={w.mode === 'review' ? undefined : mrOn(mrs, w.branch, p.repo?.origin)} onMr={onMr} />
                 ))}
               </Column>
             ))}
@@ -340,10 +340,9 @@ const Shines = ({ talks, place }: Told & { place: string }) => talks.filter((x) 
 
 /** What leaves by itself gives the focus it has to its work. */
 const handOver = (el: HTMLElement | null) => {
-  if (!el) return
-  const work = el.closest('.bt-work')
+  const work = el!.closest('.bt-work')!
   return () => {
-    if (document.activeElement === el) work?.querySelector<HTMLElement>('.bt-name')?.focus()
+    if (document.activeElement === el) work.querySelector<HTMLElement>('.bt-name')!.focus()
   }
 }
 
