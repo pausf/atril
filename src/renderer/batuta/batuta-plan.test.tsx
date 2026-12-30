@@ -60,6 +60,19 @@ it('a card says what its plan did not name', async () => {
   o.outside!['a'] = []
   await act(() => vi.advanceTimersByTimeAsync(10_000))
   await waitFor(() => expect(a.querySelector('.bt-outside')).toBeNull())
+  // Hidden, once a minute; back in sight, at once.
+  const look = (hidden: boolean): void => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  }
+  look(true)
+  asked.mockClear()
+  await act(() => vi.advanceTimersByTimeAsync(50_000))
+  expect(asked).not.toHaveBeenCalled()
+  await act(() => vi.advanceTimersByTimeAsync(10_000))
+  expect(asked).toHaveBeenCalledTimes(1)
+  look(false)
+  expect(asked).toHaveBeenCalledTimes(2)
   // Only while Batuta is on screen.
   go('Ajustes')
   const before = asked.mock.calls.length

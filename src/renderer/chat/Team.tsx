@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { SubagentEntry, TeamMember } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { duration, type SubView } from '../flow/Subagents'
+import { poll } from '../poll'
 import { useLocale, useT } from '../ui'
 import { Markdown } from './Markdown'
 
@@ -18,11 +19,12 @@ export function useTeam(view: Pick<SubView, 'workspaceId' | 'entries' | 'cut'>, 
     if (!on) return
     let live = true
     const read = (): void => void window.atril.subagents.team(id).then((all) => live && setTeam(Object.fromEntries(all.map((m) => [m.id, m]))), () => undefined)
-    read()
-    const timer = running ? setInterval(() => box.current!.checkVisibility?.() !== false && read(), every) : undefined
+    if (!document.hidden) read()
+    // Coming back asks behind the large code too: one that ended meanwhile is asked by nothing else.
+    const stop = poll((back) => (back || box.current!.checkVisibility?.() !== false) && read(), running ? every : undefined)
     return () => {
       live = false
-      clearInterval(timer)
+      stop()
     }
   }, [on, id, list, running, every])
   return team

@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createSubagents } from './subagents'
@@ -162,4 +162,70 @@ it('the branch of the folder made for it', async () => {
   expect((await team())[0]!.branch).toBeUndefined()
   rmSync(tree, { recursive: true })
   expect(await of(at(tree))).toBeUndefined()
+})
+
+it('a subagent with nothing new is not read again', async () => {
+  const subagents = createSubagents({ emit: () => undefined })
+  const tree = join(home, 'trees', 'agent-abcdef01')
+  mkdirSync(tree, { recursive: true })
+  writeFileSync(join(tree, '.git'), `gitdir: ${tree}\n`)
+  writeFileSync(join(tree, 'HEAD'), 'ref: refs/heads/first\n')
+  const put = (file: string, word: string, at = 1000): void => {
+    writeFileSync(join(home, file), [{ ...user('go'), cwd: tree }, agent('m', [text(word)])].map((l) => JSON.stringify(l)).join('\n'))
+    utimesSync(join(home, file), at, at)
+  }
+  const list = (files: Record<string, string>): void =>
+    writeFileSync(join(home, 'subagents', 'atril-aaaaaaa1.json'), JSON.stringify({ entries: Object.entries(files).map(([id, file]) => ({ id, type: 'Explore', startedAt: 1, transcript: join(home, file) })) }))
+  const says = async (): Promise<string[]> => (await subagents.team('aaaaaaa1')).map((m) => [m.id, m.said, m.branch].filter(Boolean).join(' '))
+  const both = { abcdef0123: 'a.jsonl', two: 'b.jsonl' }
+  seed({})
+  // With another work, that is not the one asked.
+  const works = join(home, 'workspaces.json')
+  const [ws] = (JSON.parse(readFileSync(works, 'utf8')) as { workspaces: object[] }).workspaces
+  writeFileSync(works, JSON.stringify({ workspaces: [ws, { ...ws, id: 'aaaaaaa3' }] }))
+  put('a.jsonl', 'one')
+  put('b.jsonl', 'two')
+  list(both)
+  expect(await says()).toEqual(['abcdef0123 one first', 'two two'])
+  // Its branch is asked every time.
+  put('a.jsonl', 'ONE')
+  put('b.jsonl', 'TWO')
+  writeFileSync(join(tree, 'HEAD'), 'ref: refs/heads/second\n')
+  expect(await says()).toEqual(['abcdef0123 one second', 'two two'])
+  // Nor when several ask at once, as the card and the tab do.
+  expect(await Promise.all(Array.from({ length: 20 }, says))).toEqual(Array(20).fill(['abcdef0123 one second', 'two two']))
+  expect('own' in (await subagents.team('aaaaaaa1'))[0]!).toBe(false)
+  // Another date, and another size: only that one is read.
+  put('a.jsonl', 'ONE', 2000)
+  expect(await says()).toEqual(['abcdef0123 ONE second', 'two two'])
+  put('b.jsonl', 'three')
+  expect(await says()).toEqual(['abcdef0123 ONE second', 'two three'])
+  // Another file, with the same size and date.
+  put('c.jsonl', 'THREE')
+  list({ ...both, two: 'c.jsonl' })
+  expect(await says()).toEqual(['abcdef0123 ONE second', 'two THREE'])
+
+  // One no longer listed is forgotten, and only that one.
+  list({ two: 'c.jsonl' })
+  expect(await says()).toEqual(['two THREE'])
+  put('a.jsonl', 'new', 2000)
+  put('c.jsonl', 'other')
+  list({ ...both, two: 'c.jsonl' })
+  expect(await says()).toEqual(['abcdef0123 new second', 'two THREE'])
+  // So are the ones of a work that is gone.
+  const was = readFileSync(works, 'utf8')
+  writeFileSync(works, was.replaceAll('aaaaaaa1', 'aaaaaaa2'))
+  expect(await says()).toEqual([])
+  writeFileSync(works, was)
+  expect(await says()).toEqual(['abcdef0123 new second', 'two other'])
+
+  // One that could not be read is read as soon as it can, with nothing new in it.
+  put('c.jsonl', 'later', 3000)
+  chmodSync(join(home, 'c.jsonl'), 0)
+  expect(await says()).toEqual(['abcdef0123 new second', 'two'])
+  chmodSync(join(home, 'c.jsonl'), 0o644)
+  expect(await says()).toEqual(['abcdef0123 new second', 'two later'])
+  // Gone, it tells nothing.
+  rmSync(join(home, 'c.jsonl'))
+  expect(await says()).toEqual(['abcdef0123 new second', 'two'])
 })

@@ -1057,6 +1057,11 @@ As in `proposal.md`: «Automations» has a list of its own.
 
 - No file of the repository names them, and no later version of Libretto brings them back.
 
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- With nothing new, the poll of the conversations reads none of them.
+- With the window hidden, what only paints asks nothing, and coming back shows what is new at once.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2229,6 +2234,10 @@ In: Batuta on the Mac. Out: writing or answering from this panel (the box and th
 
 In: the three files, on each bundling. Out: Libretto's own repository; the licences of what is bundled, that stay whole.
 
+### Atril at rest costs little (calm, 30 dic 2026)
+
+In: the five polls below. Out: the 2 s check of the agents, the logs of activity, how messages are laid out, the threads of Batuta and the turning signs: each needs its own measure first.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3197,6 +3206,11 @@ None of its own.
 ### The bundled Libretto names no other app (bundle-names, 30 dic 2026)
 
 - The patches do not write the name either: it is read from the text.
+
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- Nothing seen changes with the window in sight. No new dependency, no setting.
+- What is kept in memory goes with what it was read from.
 
 ## Prior decisions
 
@@ -7770,6 +7784,23 @@ None of its own.
 
 - Q: in Libretto itself, or only in Atril's copy? → A: only in Atril's copy (assumed): Libretto runs outside Atril too, where that app may be there. If wrong: the same cut in Libretto's repository, and these patches go
 
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- **A file with the same size and date is the same file**, 2026-12-30. Conversations only grow; the same rule the polls of cost already trust for their offsets.
+- **Hidden is `document.hidden`**, 2026-12-30, as in the pods and the code: a window behind another whole one counts too.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Watch each transcript | dozens of watches for files that change every second while somebody works |
+| Pause everything from main with the window hidden | main's polls feed the notices, that matter most then |
+
+#### Decision log, answers as given (2026-12-30)
+
+- Q: hidden, does Atril stop looking for works that clash? → A: no, it looks once a minute: the notice «clashes» comes from there (assumed). If wrong: one number
+- Q: the check of the agents every 2 seconds, slower on battery? → A: not here: notices and answers hang from it, and what it costs is not measured (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8496,9 +8527,10 @@ None of its own.
 - **W167** While nothing counted (F46) changed in any workspace and there are forty at most (F48), asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
   Proof: src/main/radar.test.ts the radar costs nothing while nothing changes
   Proof: src/main/reads.test.ts thirteen quiet works cost nothing on the second round
-- **W168** The header of a work whose collisions share files shall show, in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; without shared files it shows no such line. The window asks the radar every 10 s.
+- **W168** The header of a work whose collisions share files shall show, in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; without shared files it shows no such line. The window asks the radar every 10 s while it is in sight and, hidden, once a minute, and at once on coming back into sight.
   Proof: src/renderer/radar.test.ts a colliding work says with whom and where
   Proof: src/renderer/radar.test.ts a work without collisions shows nothing new
+  Proof: src/renderer/radar.test.ts hidden, it asks once a minute and at once on coming back
 ### Lessons for every agent (lessons-first, 11 nov 2026)
 
 - **W169** `agentArgv({ lessons: true })` shall add `--append-system-prompt` with «Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.» before the prompt, and nothing without it.
@@ -9136,8 +9168,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/context.test.ts the context is the newest answer's input in the tail
 - **W911** The reading's window shall be 1 000 000 when that line's `message.model` ends in `[1m]`, or when any usage line read from that session's tails since Atril started summed above 200 000; else 200 000. Its percent shall be `floor(100 × tokens / window)`, at most 100. Ceiling: one test holds a case per clause.
   Proof: src/main/context.test.ts the window is 1M only when the model or the usage says so
-- **W912** Every 30 s, with the cost poll (W93), main shall compute each workspace record's reading and push `atril:context:changed` with the workspace id and `{ percent, window }` (or null) only when it differs from the last one pushed for that id, an id never pushed counting as null; `cost.context(workspaceId)` (`atril:cost:context`) answers the same `{ percent, window }` or null on demand, null for an unknown id.
+- **W912** Every 30 s, with the cost poll (W93), main shall compute each workspace record's reading and push `atril:context:changed` with the workspace id and `{ percent, window }` (or null) only when it differs from the last one pushed for that id, an id never pushed counting as null; `cost.context(workspaceId)` (`atril:cost:context`) answers the same `{ percent, window }` or null on demand, null for an unknown id. While the newest transcript of a work has the same path, size and modification time as when it was last read well, neither shall read it again.
   Proof: src/main/context.test.ts the reading is pushed only when it changes
+  Proof: src/main/context.test.ts a conversation with nothing new is not read again
 - **W913** When the person presses «Compactar» (`status.compact(id)`), main shall type `/compact` and Enter into that workspace's own pane (`sendText`) only if the agent state the row reads (`hookState`, where an answered wait (W460) and a turn end behind a running subagent (W199) read `working`) is `done`, `idle` (W1162), or `needs-you` with a turn-end wait; otherwise it shall type nothing and answer «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.» with no `fix`. A damaged or unreadable `workspaces.json` answers its state Problem's sentence with no `fix`, typing nothing, as pausing does; a session or pane that is gone, or keys the pane refuses, answer W660's refusal. Ceiling: one test holds a case per state (working, question, permission, paused, behind a subagent, turn end, done, idle, gone); the answered wait is W460's state and is proved by W460's tests.
   Proof: src/main/compact.test.ts compact types /compact only at the prompt
 - **W914** While a work is not stopped (W700) and its reading is 90 % or more, its row shall have beside the row's button, whatever its fact, a «Compactar» button named «Compactar el contexto de {branch}» with «Contexto {n} %» as its `title`, and that text, in `--you-text`, shall be its fact when nothing before it in W1455 applies; below 90 % or with no reading, neither. Ceiling: one test holds a case per clause.
@@ -9771,8 +9804,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1524** Each row of the card shall show at its left only the state, a sign that turns while it runs, a tick in `--ok` once it ended and a still one in `--sub` when it was cut, without a letter or a face; its description (or its type), its type when the description is shown; at the right its time as F27 writes it («cortado» instead when it was cut) and, under it, its own branch (W1707) with its symbol in `--run-text`, in one line and whole as its title; the state and what the branch is, in words for a screen reader; and one line: while it runs, its last step's name and argument, or «Pensando…» before the first; once it ended, the first non-empty line of what it said without the marks of a heading, a list, a quote, bold or code, or «Ha terminado» when it said nothing; and «cortado» when the work is stopped and it had not ended. The row shall not show its tokens. One test holds a case per line; the colours and what fits are seen in the real app.
   Proof: src/renderer/chat/team.test.ts each row says what it does now, and then what it answered
   Proof: src/renderer/chat/team.test.ts each row has its state, its time and its branch
-- **W1525** While the card or the subagents' tab can be seen (the work's screen in front and, for the tab, the panel neither folded nor a closed drawer), the window shall ask for the team when it appears and each time a subagent starts, ends or leaves the list, so once more after the last one ends, and every 2 s while any runs and the work is not stopped, and an answer for another work shall be ignored; one that cannot be seen shall not ask. One test counts the calls in each case.
+- **W1525** While the card or the subagents' tab can be seen (the work's screen in front and, for the tab, the panel neither folded nor a closed drawer), the window shall ask for the team when it appears and each time a subagent starts, ends or leaves the list, so once more after the last one ends, and every 2 s while any runs and the work is not stopped, and an answer for another work shall be ignored; one that cannot be seen, or with the window hidden, shall not ask, and when the window is seen again it shall ask once at once, whether any still runs or not. One test counts the calls in each case.
   Proof: src/renderer/chat/team.test.ts the team is asked only while somebody looks
+  Proof: src/renderer/chat/team.test.ts nobody asks for the team with the window hidden
 - **W1526** While the selected work has listed subagents, the right panel shall have a fourth tab, «Subagentes», with a button per subagent (the pressed one marked, each with its state as in W1524) and, for the chosen one, «Le ha pedido» with its `ask`, «Lo que hace» or, once ended or cut, «Lo que ha hecho» with its steps, failed ones said as such, «Le ha contestado» with what it said once it ended, and its model, time, tokens and branch, each part left out when empty, and «Aún no ha hecho nada» or, once ended or cut, «Sin registro de este subagente» when its ask, steps and answer all are; with none chosen, the one that was the newest running, or the newest, when the tab opened, kept while it is listed. When the list becomes empty the tab shall go and, if it was the one in sight, the panel shall show «Libretto». One test holds a case per part.
   Proof: src/renderer/chat/team.test.ts the tab tells one subagent whole
 
@@ -10438,7 +10472,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1805** While a work needs the person, its card shall hold `AgentCard` as «Todos» has it (W82, W644) in place of the latest activity, with `data-kind` on its root and, first, an icon and words: `question` «Question», `permission` «Permission», `failed` «It has stopped» for an end of turn that has a `why`, else `done` «Finished». Each kind shall have its tint. Answering shall not leave Batuta. Under it, «See its conversation» («Ver su conversación») shall open the work as its name does: a question of several answers, or with no options, is answered there. No other card shall say its kind.
   Proof: src/renderer/batuta/batuta.test.tsx a question is answered without leaving
   Proof: src/renderer/batuta/batuta.test.tsx each kind of wait has its own mark
-- **W1806** Under a work that is not stopped, each subagent with no end shall have a small card of its own (W1844) with the spark icon, its description (its type without one), how long it has been running, its last step and its own branch when `team` gives them, read at once and every 10 s while one runs. The ones that ended, once W1850 has let them go, shall be one line, «{n} finished» («{n} terminados»).
+- **W1806** Under a work that is not stopped, each subagent with no end shall have a small card of its own (W1844) with the spark icon, its description (its type without one), how long it has been running, its last step and its own branch when `team` gives them, read at once and every 10 s while one runs, and with the window hidden as W1525 says. The ones that ended, once W1850 has let them go, shall be one line, «{n} finished» («{n} terminados»).
   Proof: src/renderer/batuta/batuta.test.tsx a subagent shows while it runs and folds when it ends
   Proof: src/renderer/batuta/batuta.test.tsx a subagent says its own branch
 - **W1807** A stopped work shall have, in the place of its subagents, one small card (W1844) with a dashed border, the branch icon, its branch and «Nobody is working here now» («Ahora no trabaja nadie aquí») in place of its activity, and nothing of its subagents, running or ended.
@@ -10548,7 +10582,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1837** `atril:radar:outside` shall answer, for each work of W166, the paths from the repository's root that the work changes, by the same reading of W167 and with no other git, and that its plan does not cover, sorted. The plan is every line `Touches:` at the start of a line and outside a fence in the `proposal.md` of the folders of `.agents/changes` where that same reading says the work changes something, read as W310 reads those documents, one that cannot be read left aside; all of them together: entries apart by spaces, without the quotes, backticks, commas or stops around them nor a `./` or `/` before them, one that starts with `!` leaving out, that always wins, and one left aside that has over 300 characters, `..`, more than 8 `*` or more than 2 `{`. A path is covered when an entry without `!` takes it and none with `!` does; an entry takes a path that is the same, that is inside it as a folder, with or without its last `/`, or that `path.matchesGlob` says it matches, a name that starts with a dot too, and with brackets and parentheses as plain characters. It shall never name a repository inside the work, what is under `.agents/`, a test (a segment `test`, `tests`, `__tests__` or `e2e`, or a name with `.test.`, `.spec.` or that ends in `_test` before its extension) nor a lock file (`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `composer.lock`, `Cargo.lock`, `go.sum`, `Gemfile.lock`, `poetry.lock`, `uv.lock`, `Podfile.lock`). A work whose lines have no entry without `!`, or with no line, shall have none; one whose reading is too slow, what was known (W1792). Over MCP `list_off_plan` answers the same, and does not ask. Ceiling: one test holds a case per clause.
   Proof: src/main/radar.test.ts what a plan does not name is told
   Proof: src/main/radar.test.ts an entry of a plan is read as it is written
-- **W1838** While W1837 names files of a work on Batuta, its card shall show, at the end of its head (W1844), before the lines of W1835, one line: «It leaves its plan: {file}», the file by its last segment, with «+{n}» for the others, and its `title` with the whole paths; asked at once and every 10 s, only while Batuta is on screen, and with what was known kept when an answer fails. With none, nothing. Ceiling: one test holds a case per clause.
+- **W1838** While W1837 names files of a work on Batuta, its card shall show, at the end of its head (W1844), before the lines of W1835, one line: «It leaves its plan: {file}», the file by its last segment, with «+{n}» for the others, and its `title` with the whole paths; asked at once and every 10 s, as W168 says with the window hidden, only while Batuta is on screen, and with what was known kept when an answer fails. With none, nothing. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-plan.test.tsx a card says what its plan did not name
 - **W1839** Where that work can be written to (W1812), the line shall have the button «Ask it why», named with the work, that does with the box what W1836 does, five paths at most as there, with «You are changing files that your plan did not name: {files}. Tell me why, and add them to the plan if they are needed.» in place of its message. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-plan.test.tsx why is asked from the box
@@ -10620,3 +10654,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1864** The bundling shall take out of `skills/record-work/worktree-cleanup` all that asks another app for a worktree, leaving what git does, out of `skills/build-and-check/SKILL.md` the section that makes one in it, out of `skills/record-work/forge.md` what it says of it, and out of `THIRD-PARTY.md` the section of what is not vendored; if any of those places is absent or repeated, then it shall throw naming the file, and if any file of the payload still names the app after that, it shall throw naming each one and write nothing. Ceiling: one test holds a case per clause; that nothing is written is read in the script.
   Proof: scripts/libretto-own.test.ts the other app that upstream knows is taken out whole or refused
   Proof: scripts/libretto-own.test.ts a bundle that still names the other app is refused
+
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- **W1861** When main asks for a work's team, a subagent whose transcript has the same path, size and modification time as when it was last read well shall be told as it was then without reading it, its branch apart, that is asked as W1707 says, and what is kept of one no longer listed shall be dropped with the next answer. Ceiling: one test holds a case per clause.
+  Proof: src/main/team.test.ts a subagent with nothing new is not read again
+- **W1862** While the base of a work is a whole commit id, the criterion ids that base defines shall be asked of git once for all the works of its project on that base; an answer that failed shall not be kept, and one of a base that no work has any more shall be dropped. Ceiling: one test holds a case per clause.
+  Proof: src/main/radar.test.ts the ids of a base are asked once
+- **W1863** While the window is hidden, the board shall not ask every 5 s for the tests that run, and when the window is seen again it shall ask at once for those; a work whose state changes shall go on being read as it changes. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/board/tests.test.tsx hidden, it does not ask for the tests that run
