@@ -245,3 +245,35 @@ it('a task goes to the project that was cloned for it', async () => {
   await act(async () => end({ id: 'fresh' }))
   expect(vi.mocked(api.jira.place).mock.calls.map(([i, r]) => [i.key, r])).toEqual([['PF-1', 'fresh']])
 })
+
+it('the folder picker comes first', async () => {
+  const { user } = await open()
+  const buttons = within(panel()).getAllByRole('button').map((b) => b.textContent)
+  expect(buttons.slice(0, 2)).toEqual(['Elegir una carpeta…', 'Añadir esta ruta'])
+  expect(screen.queryByRole('button', { name: /Añadir repo/ })).toBeNull()
+  expect([...(await dialog()).querySelectorAll('.btn.p')].map((b) => b.textContent)).toEqual(['Elegir una carpeta…'])
+  const add = vi.spyOn(window.atril.repos, 'add')
+  await user.click(screen.getByRole('button', { name: 'Elegir una carpeta…' }))
+  expect(add).toHaveBeenCalledTimes(1)
+})
+
+it('a project opened from the first steps ticks its step', async () => {
+  const o: Parameters<typeof mockApi>[0] = { doctor: [], repos: [] }
+  const user = userEvent.setup()
+  mockApi(o)
+  window.atril.repos.add = async () => ((o.repos = [repo('shop')]), { repo: repo('shop'), path: '/r/shop' })
+  render(<App />)
+  const step = (): HTMLElement => screen.getByText('Abre un proyecto').closest('li')!
+  await user.click(await waitFor(() => within(step()).getByRole('button', { name: 'Abrir proyecto' })))
+  await user.click(within(await dialog()).getByRole('button', { name: 'Elegir una carpeta…' }))
+  await waitFor(() => expect(within(step()).getByRole('img', { name: 'Hecho' })).toBeTruthy())
+  expect(within(step()).queryByRole('button')).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('nothing chosen and nothing begun say what will be there', async () => {
+  mockApi({ setupDismissed: true } as never)
+  render(<App />)
+  await screen.findByText('Aquí saldrá la conversación con tu agente.')
+  expect(screen.queryByText('terminal')).toBeNull()
+})

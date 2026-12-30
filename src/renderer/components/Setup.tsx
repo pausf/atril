@@ -25,17 +25,19 @@ interface Step {
 }
 
 /** W97: what a new person still has to do, read again each time Trabajo comes back on screen. */
-export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
+export function Setup({ report, active, projects, onTools, onOpenProject, onNewWork, onDismiss }: {
   /** null while the doctor has not answered. */
   report: DoctorReport | null
   active: boolean
+  /** How many there are: one opened from here or from the sidebar ticks its step. */
+  projects: number | undefined
   onTools(): void
+  onOpenProject(): void
   onNewWork(): void
   onDismiss(): void
 }) {
   const t = useT()
-  // The way M35 goes to «Ajustes → Repos».
-  const { openSettings: onSettings, openRepos = onSettings } = useContext(NavigationContext)
+  const { openSettings: onSettings } = useContext(NavigationContext)
   const [live, setLive] = useState<Live | null>(null)
   /** By the name asked to main: 'running' or its error; each new report starts them again. */
   const [asked, setAsked] = useState<Record<string, string>>({})
@@ -57,7 +59,7 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
     return () => {
       on = false
     }
-  }, [active])
+  }, [active, projects])
 
   const unchecked = report?.some((r) => r.tool === 'doctor')
   const missing = (report ?? []).filter((r) => !r.ok && CORE.includes(r.tool)).map((r) => r.tool)
@@ -88,10 +90,10 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
           ? { note: t('I cannot check it') }
           : inTerminal('claude-login', t('Sign in'), t('Continue in Terminal…')))
     },
-    { name: t('Add a repo'), done: live?.repos ?? null, button: toSettings, onClick: openRepos },
+    { name: t('Open a project@@step'), done: live?.repos ?? null, button: t('Open project'), onClick: onOpenProject },
     { name: t('Connect Jira'), done: live?.jira ?? null, optional: true, button: toSettings, onClick: onSettings },
     { name: t('Connect GitHub or GitLab'), done: live?.forge ?? null, optional: true, button: toSettings, onClick: onSettings },
-    { name: t('Open your first workspace'), button: t('New work'), onClick: onNewWork }
+    { name: t('Start your first task'), button: t('New task'), onClick: onNewWork }
   ]
   // An unknown step (null) does not hold the person back; while anything is still being read, nothing stands out.
   const next = report && live ? steps.find((s) => !s.optional && !s.done && s.done !== null) : undefined

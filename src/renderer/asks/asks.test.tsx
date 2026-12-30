@@ -31,7 +31,7 @@ const message = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: '
 const onClose = vi.fn()
 const onStarted = vi.fn(async () => undefined)
 const dialog = (): HTMLTextAreaElement => {
-  render(<OwnTaskDialog onClose={onClose} onStarted={onStarted} />)
+  render(<OwnTaskDialog onOpenProject={() => undefined} onClose={onClose} onStarted={onStarted} />)
   return screen.getByRole('textbox', { name: '¿Qué hay que hacer?' })
 }
 const names = (): (string | null)[] => [...document.querySelectorAll('.asks-use b')].map((b) => b.textContent)

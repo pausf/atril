@@ -202,7 +202,7 @@ describe('start dialog', () => {
     const dialog = createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined })
     const user = userEvent.setup()
     render(dialog)
-    await screen.findByText(/Registra un repo/)
+    await screen.findByText(/Abre su proyecto con «Abrir proyecto»/)
     expect(screen.getByLabelText<HTMLSelectElement>('Repo').disabled).toBe(true)
     cleanup()
 

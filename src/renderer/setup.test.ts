@@ -61,7 +61,7 @@ describe('first-run setup', () => {
     o.doctor = [claude(true)]
     back()
     await waitFor(() => expect(mark(STEP)).toBe('Hecho'))
-    expect(primary()).toEqual(['Ir a Ajustes'])
+    expect(primary()).toEqual(['Abrir proyecto'])
     // Nothing left to wait for: coming back asks nothing again.
     // The tick is on screen before the effect that stops listening has run.
     await act(async () => undefined)
@@ -78,7 +78,7 @@ describe('first-run setup', () => {
     expect(mark(STEP)).toBeUndefined()
     expect(within(step(STEP)).queryByRole('button')).toBeNull()
     // Unknown does not hold the person back: with a repo, what is left is the first work.
-    await waitFor(() => expect(primary()).toEqual(['Nuevo trabajo']))
+    await waitFor(() => expect(primary()).toEqual(['Nueva tarea']))
 
     // The doctor itself failed: nothing to install, its list says so with «Volver a comprobar».
     cleanup()
@@ -100,7 +100,7 @@ describe('first-run setup', () => {
     window.atril.settings.jira.status = () => Promise.reject(new Error('boom'))
     render(createElement(App))
     await waitFor(() => expect(card()).not.toBeNull())
-    for (const n of ['Añade un repo', 'Conecta Jira', 'Conecta GitHub o GitLab']) await waitFor(() => expect(mark(n)).toBe('Pendiente'))
+    for (const n of ['Abre un proyecto', 'Conecta Jira', 'Conecta GitHub o GitLab']) await waitFor(() => expect(mark(n)).toBe('Pendiente'))
 
     // Read once per visit to Trabajo: leaving it reads nothing, and a slow first answer does not undo the second.
     cleanup()
@@ -109,7 +109,7 @@ describe('first-run setup', () => {
     const status = vi.fn(async () => ({ saved: false as const }))
     window.atril.settings.forge.status = status
     render(createElement(App))
-    await waitFor(() => expect(mark('Añade un repo')).toBe('Pendiente'))
+    await waitFor(() => expect(mark('Abre un proyecto')).toBe('Pendiente'))
     await user.click(rail(/Avisos/))
     status.mockClear()
     let slow: (r: []) => void = () => {}
@@ -121,9 +121,9 @@ describe('first-run setup', () => {
     expect(status).toHaveBeenCalledTimes(2)
     window.atril.repos.list = async () => [repo]
     await user.click(rail(/Trabajo/))
-    await waitFor(() => expect(mark('Añade un repo')).toBe('Hecho'))
+    await waitFor(() => expect(mark('Abre un proyecto')).toBe('Hecho'))
     await act(async () => slow([]))
-    expect(mark('Añade un repo')).toBe('Hecho')
+    expect(mark('Abre un proyecto')).toBe('Hecho')
   })
 
   it('a new person sees what is left to start', async () => {
@@ -146,19 +146,19 @@ describe('first-run setup', () => {
 
     // Six steps, in order.
     const names = within(card()!).getAllByRole('listitem').map((li) => li.querySelector('.setup-name')?.textContent)
-    expect(names).toEqual(['Herramientas listas', 'Inicia sesión en Claude Code', 'Añade un repo', 'Conecta Jira', 'Conecta GitHub o GitLab', 'Abre tu primer trabajo'])
+    expect(names).toEqual(['Herramientas listas', 'Inicia sesión en Claude Code', 'Abre un proyecto', 'Conecta Jira', 'Conecta GitHub o GitLab', 'Empieza tu primera tarea'])
 
     // 1–5 marked from the live state; GitLab alone counts as a forge.
     await waitFor(() => expect(mark('Conecta GitHub o GitLab')).toBe('Hecho'))
     expect(mark('Herramientas listas')).toBe('Pendiente')
-    expect(mark('Añade un repo')).toBe('Hecho')
+    expect(mark('Abre un proyecto')).toBe('Hecho')
     expect(mark('Conecta Jira')).toBe('Pendiente')
     // 6 is only its button, never marked.
-    expect(mark('Abre tu primer trabajo')).toBeUndefined()
+    expect(mark('Empieza tu primera tarea')).toBeUndefined()
 
     // Numbered, ticked and dimmed when done.
     expect([...card()!.querySelectorAll('.setup-mark')].map((m) => m.textContent)).toEqual(['1', '', '✓', '4', '✓', '6'])
-    expect(step('Añade un repo').className).toBe('done')
+    expect(step('Abre un proyecto').className).toBe('done')
     expect(step('Conecta Jira').className).toBe('')
     expect(within(step('Conecta Jira')).getByRole('button').className).toBe('btn')
     expect(within(card()!).getByText('Lo que falta para empezar. Cada paso se marca solo.')).toBeTruthy()
@@ -166,10 +166,10 @@ describe('first-run setup', () => {
     // 4 and 5 are optional, the others not.
     expect(within(step('Conecta Jira')).getByText('opcional')).toBeTruthy()
     expect(within(step('Conecta GitHub o GitLab')).getByText('opcional')).toBeTruthy()
-    for (const n of ['Herramientas listas', 'Inicia sesión en Claude Code', 'Añade un repo', 'Abre tu primer trabajo']) expect(within(step(n)).queryByText('opcional')).toBeNull()
+    for (const n of ['Herramientas listas', 'Inicia sesión en Claude Code', 'Abre un proyecto', 'Empieza tu primera tarea']) expect(within(step(n)).queryByText('opcional')).toBeNull()
 
     // A done step has no button.
-    expect(within(step('Añade un repo')).queryByRole('button')).toBeNull()
+    expect(within(step('Abre un proyecto')).queryByRole('button')).toBeNull()
     expect(within(step('Conecta GitHub o GitLab')).queryByRole('button')).toBeNull()
 
     // 1 names what is missing and its button installs it all in one go.
@@ -184,8 +184,8 @@ describe('first-run setup', () => {
     // The primary button is the next required step's: here the tools', being installed, so none.
     expect(card()!.querySelectorAll('.btn.p')).toHaveLength(0)
 
-    // 6's button opens «Nuevo trabajo».
-    await user.click(within(step('Abre tu primer trabajo')).getByRole('button', { name: 'Nuevo trabajo' }))
+    // 6's button opens «Nueva tarea».
+    await user.click(within(step('Empieza tu primera tarea')).getByRole('button', { name: 'Nueva tarea' }))
     expect(await screen.findByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -209,7 +209,7 @@ describe('first-run setup', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(card()).not.toBeNull())
 
-    // «Comprobando…» until the doctor answers; 3's button goes to Settings, where repos are added.
+    // «Comprobando…» until the doctor answers; 3's button opens the dialog a project is opened from.
     cleanup()
     const fresh = mockApi({ repos: [] })
     let answer: (r: DoctorReport) => void = () => {}
@@ -218,15 +218,15 @@ describe('first-run setup', () => {
     await waitFor(() => expect(card()).not.toBeNull())
     expect(within(step('Herramientas listas')).getByText('Comprobando…').className).toBe('setup-opt')
     // Nothing is known about the sign-in yet, and nothing stands out while the report is on its way.
-    await waitFor(() => expect(mark('Añade un repo')).toBe('Pendiente'))
+    await waitFor(() => expect(mark('Abre un proyecto')).toBe('Pendiente'))
     expect(step('Inicia sesión en Claude Code').textContent).toBe('Inicia sesión en Claude Code')
     expect(card()!.querySelectorAll('.btn.p')).toHaveLength(0)
     expect(mark('Herramientas listas')).toBeUndefined()
     act(() => answer([]))
     await waitFor(() => expect(mark('Herramientas listas')).toBe('Hecho'))
-    await waitFor(() => expect(mark('Añade un repo')).toBe('Pendiente'))
-    await user.click(within(step('Añade un repo')).getByRole('button', { name: 'Ir a Ajustes' }))
-    expect(await screen.findByRole('region', { name: 'Repos' })).toBeTruthy()
+    await waitFor(() => expect(mark('Abre un proyecto')).toBe('Pendiente'))
+    await user.click(within(step('Abre un proyecto')).getByRole('button', { name: 'Abrir proyecto' }))
+    expect(await screen.findByRole('dialog', { name: 'Abrir proyecto' })).toBeTruthy()
 
     // «Ya lo tengo» stores setupDismissed and hides it, also after a restart.
     await user.click(rail(/Trabajo/))

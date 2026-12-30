@@ -17,11 +17,13 @@ interface Props {
   onProblem: (p: StateProblem) => void
   /** W1548: folders to add with one press, those that hold what is typed. */
   near?: NearFolder[]
+  /** W1867: the folder picker on top, as what most people want. */
+  first?: boolean
   children?: ReactNode
 }
 
 /** A repo by its path or the folder picker, with its refusals: Settings and «Open project» (W1458). */
-export function AddRepo({ onAdded, onProblem, near = [], children }: Props) {
+export function AddRepo({ onAdded, onProblem, near = [], first, children }: Props) {
   const t = useT()
   const [pending, setPending] = useState<Pending | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -91,6 +93,11 @@ export function AddRepo({ onAdded, onProblem, near = [], children }: Props) {
 
   return (
     <>
+      {first && (
+        <button type="button" className="btn p" onClick={() => void add()}>
+          {t('Choose a folder…')}
+        </button>
+      )}
       {pending && (
         <form
         className="idask"
@@ -162,9 +169,11 @@ export function AddRepo({ onAdded, onProblem, near = [], children }: Props) {
           ))}
         </ul>
       )}
-      <button type="button" className="pill add" onClick={() => void add()}>
-        {t('＋ Add repo…')}
-      </button>
+      {!first && (
+        <button type="button" className="pill add" onClick={() => void add()}>
+          {t('＋ Add repo…')}
+        </button>
+      )}
       {children}
     </>
   )

@@ -362,7 +362,7 @@ it('a folder opens as a project from the sidebar', async () => {
   await user.type(dialog.getByLabelText('Ruta de un repo de git'), '/nope')
   await user.click(dialog.getByRole('button', { name: 'Añadir esta ruta' }))
   expect(await dialog.findByText('Esa carpeta no existe.')).toBeTruthy()
-  expect(dialog.getByRole('button', { name: 'Elegir una carpeta…' })).toBeTruthy()
+  expect(within(dialog.getByRole('alert')).getByRole('button', { name: 'Elegir una carpeta…' })).toBeTruthy()
 
   await user.clear(dialog.getByLabelText('Ruta de un repo de git'))
   await user.type(dialog.getByLabelText('Ruta de un repo de git'), '/r/fresh')
@@ -382,7 +382,7 @@ it('a damaged list of repos says so when opening a project', async () => {
   expect(await screen.findByText('Abre un proyecto y sus tareas colgarán de él aquí.')).toBeTruthy()
   expect(screen.queryByText('Nada con ese nombre')).toBeNull()
 
-  await user.click(await screen.findByRole('button', { name: 'Abrir proyecto' }))
+  await user.click((await screen.findAllByRole('button', { name: 'Abrir proyecto' }))[0]!)
   const box = await screen.findByRole('dialog', { name: 'Abrir proyecto' })
   expect([box.tabIndex, box.className]).toEqual([-1, 'dlg open'])
   expect(within(box).getByText('La carpeta de un repo de git. Sus tareas colgarán de él en la barra.')).toBeTruthy()
