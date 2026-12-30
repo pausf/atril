@@ -61,6 +61,10 @@ export function fakeShell(dir) {
   const claude = join(doubles, 'claude')
   writeFileSync(claude, '#!/bin/sh\necho "fake claude $*"\nexec sleep 86400\n')
   chmodSync(claude, 0o755)
+  // The Pods screen asks as soon as it opens: never the clusters of whoever records.
+  const kubectl = join(doubles, 'kubectl')
+  writeFileSync(kubectl, '#!/bin/sh\necho "fake kubectl: no clusters here" >&2\nexit 1\n')
+  chmodSync(kubectl, 0o755)
   const shell = join(dir, 'shell')
   const q = doubles.replace(/'/g, `'\\''`)
   writeFileSync(shell, `#!/bin/sh\nPATH='${q}':"$PATH"; export PATH\ncase "$1" in -*c) shift; exec /bin/sh -c "$@";; esac\nexec /bin/sh "$@"\n`)

@@ -65,6 +65,18 @@ describe('the new look', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'PF-2' })).toBeTruthy()
   })
 
+  it('what a work had open does not squeeze the other screens', () => {
+    // jsdom has no layout: a row has no columns for the rule of the code panel, or of any other, to widen.
+    expect(css).toMatch(/\n\.work\.beside \.body \{\n {2}display: flex;\n\}/)
+    expect(css).toMatch(/\n\.work\.beside \.col\.left \{\n {2}flex: 1;\n\}/)
+  })
+
+  it('a project without Libretto is read, and «Copiar» can be pressed', () => {
+    expect(css).not.toMatch(/\.lbrepo\.off \{[^}]*opacity/)
+    expect(css).toMatch(/\n\.lbrepo\.off b \{\n {2}color: var\(--sub\);\n\}/)
+    expect(css).toMatch(/\n\.con-run button,\n\.perm-cmd button \{\n {2}min-height: 24px;\n\}/)
+  })
+
   it('the projects beside Ajustes follow what changes there', async () => {
     const user = await boot(true, { repos: ['web', 'cms'].map((id) => ({ id, path: `/${id}`, mode: 'worktree' as const, reason: '', health: 'ok' as const })) })
     const projects = (): (string | null)[] => [...document.querySelectorAll('.col.left .proj')].map((p) => p.getAttribute('data-project'))

@@ -272,7 +272,7 @@ describe('the chat in its work', () => {
   it('with no work there is only where its conversation will be', async () => {
     mockApi({ workspaces: [], chat: {} })
     render(<App />)
-    await waitFor(() => expect(center().querySelector('.term')?.textContent).toBe('Aquí saldrá la conversación con tu agente.'))
+    await waitFor(() => expect(center().querySelector('.blank h2')?.textContent).toBe('Aquí saldrá la conversación con tu agente'))
     expect(center().querySelector('.ph')).toBeNull()
     expect(center().querySelector('.wtools')).toBeNull()
   })
