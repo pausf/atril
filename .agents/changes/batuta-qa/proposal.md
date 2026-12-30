@@ -100,5 +100,7 @@ None.
 
 ## Checklist
 
-- [ ] a task from its project's heading · Closes: W1832
-- [ ] the QA in the card, live and over · Closes: W1828, W1829, W1830, W1831, W1833
+- [x] a task from its project's heading · Closes: W1832
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: qa-live.ts 88.9% (8/9), App.tsx 84.2% (16/19), Batuta.tsx 100.0% (16/16), Testing.tsx 99.2% (261/263), Live.tsx 100.0% (6/6), qa.ts 100.0% (2/2); survivors justified in the allowlist
+- [x] the QA in the card, live and over · Closes: W1828, W1829, W1830, W1831, W1833
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: qa-live.ts 88.9% (8/9), App.tsx 84.2% (16/19), Batuta.tsx 100.0% (16/16), Testing.tsx 99.2% (261/263), Live.tsx 100.0% (6/6), qa.ts 100.0% (2/2); survivors justified in the allowlist
