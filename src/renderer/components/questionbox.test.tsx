@@ -199,6 +199,12 @@ describe('question box', () => {
     await screen.findByRole('button', { name: 'Sigue' })
     expect(document.activeElement).not.toBe(field)
     alone.unmount()
+    // Neither does a permission, that is answered in its card.
+    wait = { kind: 'permission', questions: [], next: 0, idle: false }
+    const allows = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, onAsks }))
+    await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith('instead'))
+    expect(document.activeElement).not.toBe(field)
+    allows.unmount()
     wait = asking(0, ask('¿Cómo?', opts('A', 'B')))
     const over = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, onAsks }))
     await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith(0))
