@@ -13,10 +13,10 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -77,9 +77,9 @@ it('a work being tested shows its device', async () => {
   const [a, b, c] = [await card('Prices'), await card('Rates'), await card('Guide')]
   await until(() => says(a), ['Probando', 'Chrome', 'Android · Pixel 8'])
   expect(waits(a)).toBe('Arrancando…')
-  const order = [...a.children].map((e) => e.className.split(' ')[0])
+  const order = [...a.querySelector('.bt-note')!.children].map((e) => e.className.split(' ')[0])
   expect(order.indexOf('bt-qa')).toBeGreaterThan(order.indexOf('bt-see'))
-  expect(order.indexOf('bt-qa')).toBeLessThan(order.indexOf('bt-act'))
+  expect(a.querySelector('.bt-note')!.nextElementSibling!.className).toBe('bt-crew')
   // The others say how they go, without a picture.
   await until(() => says(b), ['Probando', 'Chrome'])
   expect([picture(b), waits(b)]).toEqual([null, null])

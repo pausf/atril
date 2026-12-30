@@ -107,6 +107,8 @@ interface Options {
   subagents?: Record<string, SubagentEntry[]>
   /** What radar.get answers; tests may mutate it between polls. Missing means no collisions. */
   radar?: Record<string, RadarHit[]>
+  /** What radar.outside answers; tests may mutate it between polls. Missing means every work keeps to its plan. */
+  outside?: Record<string, string[]>
   /** What cost.get answers per workspace id; missing means no transcript. */
   costs?: Record<string, WorkCost | null>
   /** What cost.spend answers; missing means nothing was used. */
@@ -670,7 +672,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       }
     },
     radar: {
-      get: vi.fn(async () => structuredClone(o.radar ?? {}))
+      get: vi.fn(async () => structuredClone(o.radar ?? {})),
+      outside: vi.fn(async () => structuredClone(o.outside ?? {}))
     },
     cost: {
       get: async (id: string) => o.costs?.[id] ?? null,

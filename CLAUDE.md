@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-clash` (W1834–W1836): clashes in Batuta
+`batuta-talk` (W1845–W1850): messages between agents in Batuta
 
 ## Next
 

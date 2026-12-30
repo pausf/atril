@@ -87,10 +87,25 @@ export const guardLine = (stderr) => {
 
 const lastSaid = (tail) => flat(lastText(tail))
 
-/** @returns {{kind: string, text: string} | null} null when the event leaves no line. */
 /** W1684: why Claude ended the turn; an error it adds tomorrow is just a failure. */
 export const whyFailed = (error) => (error === 'rate_limit' ? 'limit' : error === 'authentication_failed' ? 'login' : 'failed')
 
+/** W1845: what one agent has just told another: through Atril's own tool, or to one of the same session with Claude Code's. */
+function tells(p) {
+  const i = p.tool_input
+  const atril = /^mcp__\w*atril\w*__write_to_agent$/.test(flat(p.tool_name))
+  if (!atril && p.tool_name !== 'SendMessage') return null
+  const to = atril ? { work: flat(i?.work), ...(flat(i?.subagent) && { sub: flat(i.subagent) }) } : { sub: flat(i?.to) }
+  const said = flat(atril ? i?.text : i?.message)
+  const brief = clip(flat(i?.summary), PROMPT)
+  // Asked for is not sent: Atril answers ok once it is, and otherwise that it waits for the person's yes.
+  const answer = JSON.stringify(p.tool_response ?? null)
+  if (atril ? !/\bok\\*":\s*true/.test(answer) : /\bsuccess\\*":\s*false/.test(answer)) return null
+  if (!said || !(to.work || (!atril && to.sub))) return null
+  return { ...done('tells', `Le dice a otro agente: ${clip(said, PROMPT)}`), to, ...(flat(p.agent_id) && { by: flat(p.agent_id) }), ...(brief && { brief }) }
+}
+
+/** @returns {{kind: string, text: string} | null} null when the event leaves no line. */
 export function summarise(event, payload, readTranscriptTail) {
   const p = payload && typeof payload === 'object' ? payload : {}
   switch (event) {
@@ -105,6 +120,8 @@ export function summarise(event, payload, readTranscriptTail) {
       return line ? done(line.kind, line.text) : done('tool', name)
     }
     case 'PostToolUse': {
+      const told = tells(p)
+      if (told) return told
       if (p.tool_name !== 'Bash' || !failed(p.tool_response)) return null
       return done('fail', `✗ ${flat(p.tool_input?.command).slice(0, COMMAND)} falló`)
     }

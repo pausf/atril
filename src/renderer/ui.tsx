@@ -22,6 +22,8 @@ interface UiContextValue {
   setView(view: UiState['view']): void
   /** M114: none is all of them. */
   setMrForge(forge: UiState['mrForge']): void
+  /** W1849: without a width, it shares the room again. */
+  setBatutaWidth(id: string, width: number | undefined): void
   setPodsCompare(sides: NonNullable<UiState['podsCompare']>): void
   /** W1447: the commit accepted on «Por revisar»; the sidebar's mark follows (W1454). */
   accept(id: string, commit: string): void
@@ -45,6 +47,7 @@ export const UiContext = createContext<UiContextValue>({
   setMrForge: noop,
   setPodsCompare: noop,
   accept: noop,
+  setBatutaWidth: noop,
   setSeen: noop
 })
 
@@ -126,6 +129,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setPodsCluster: (name) => patch({ podsCluster: name }),
       setView: (view) => patch({ view }),
       setMrForge: (mrForge) => patch({ mrForge }),
+      setBatutaWidth: (id, width) => {
+        const rest = Object.entries(ui?.batutaWidths ?? {}).filter(([k]) => k !== id)
+        patch({ batutaWidths: Object.fromEntries(width === undefined ? rest : [...rest, [id, width]]) })
+      },
       setPodsCompare: (podsCompare) => patch({ podsCompare }),
       accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
       setSeen: (url, files) => patch({ seen: { [url]: files } })

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { run, type Runner } from './run'
@@ -6,6 +6,7 @@ import { cleanTmp, git, tmp, workThatMergedMain } from './test-helpers'
 import { clock, closeQuiet, openWatchers } from './flow/quiet'
 import { createClashWatch, radar, serveRadar } from './radar'
 import type { RadarHit } from '../preload/api'
+import { LOOKS } from './mcp/tools'
 import { until } from '../../test/wait'
 
 let home: string
@@ -186,8 +187,9 @@ describe('the radar', () => {
     put(a, '.agents/changes/a/proposal.md', doc(['W5', 'W10', 'W9', 'F18', 'W99']) + '- **W7** (amended) shall\n')
     const b = worktree(shop.root, 'feat/b')
     put(b, '.agents/changes/b/proposal.md', doc(['W5', 'W9', 'W10', 'F18']) + '- **W7** (amended) shall\n')
-    // A huge document is skipped; a link is not followed.
+    // A huge document is skipped, and what is not one; a link is not followed.
     put(b, '.agents/changes/b/huge.md', doc(['W99']) + 'x'.repeat(1024 * 1024))
+    put(b, '.agents/changes/b/notes.txt', doc(['W99']))
     const c = worktree(shop.root, 'feat/c')
     mkdirSync(join(c, '.agents/changes/c'), { recursive: true })
     symlinkSync(join(a, '.agents/changes/a/proposal.md'), join(c, '.agents/changes/c/proposal.md'))
@@ -221,6 +223,119 @@ describe('the radar', () => {
     t += 2_000
     await radar(s.run)
     expect(s.spawns()).toBeGreaterThan(0)
+  }, 90_000)
+
+  it('what a plan does not name is told', async () => {
+    const shop = repo()
+    // A plan that comes from the base and that the work leaves as it is is not its plan.
+    put(shop.root, '.agents/changes/inherited/proposal.md', 'Touches: **\n')
+    put(shop.root, '.agents/changes/gone/proposal.md', 'Touches: **\n')
+    git(shop.root, 'add', '.')
+    git(shop.root, 'commit', '-q', '-m', 'plans')
+    const base = git(shop.root, 'rev-parse', 'HEAD').trim()
+    const plan = (...lines: string[]): string => `${lines.join('\n')}\n`
+
+    const a = worktree(shop.root, 'feat/a')
+    put(a, '.agents/changes/one/proposal.md', plan('Touches: `src/named.ts`, src/slash/ src/bare, *.json `src/[id]/a.ts` !src/slash/out.ts', '  Touches: indented.ts', '```', 'Touches: fenced.ts', '```'))
+    git(a, 'add', '-A')
+    git(a, 'commit', '-q', '-m', 'one')
+    put(a, '.agents/changes/two/proposal.md', 'Touches: `globbed/**`,\r\n')
+    // Only the proposal holds a plan, and a folder that went has none left.
+    put(a, '.agents/changes/two/spec-x.md', 'Touches: **\n')
+    rmSync(join(a, '.agents/changes/gone'), { recursive: true })
+    const covered = ['src/named.ts', 'src/slash/in.ts', 'src/bare/in.ts', '.eslintrc.json', 'src/[id]/a.ts', 'globbed/.hidden/.env.ts']
+    const never = ['.agents/notes.md', 'test/a.ts', 'tests/a.ts', 'src/__tests__/a.ts', 'e2e/a.ts', 'src/a.test.ts', 'src/a.spec.tsx', 'pkg/a_test.go']
+    const locks = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'composer.lock', 'Cargo.lock', 'go.sum', 'Gemfile.lock', 'poetry.lock', 'uv.lock', 'sub/Podfile.lock']
+    const left = ['fenced.ts', 'indented.ts', 'latest/testing.ts', 'src/.dot/b.ts', 'src/slash/out.ts']
+    for (const file of [...covered, ...never, ...locks, ...[...left].reverse()]) put(a, file, 'x\n')
+
+    // No line, only entries that leave out, and documents that are not read: no plan.
+    const b = worktree(shop.root, 'feat/b')
+    put(b, '.agents/changes/b/proposal.md', 'Nothing about files.\n')
+    put(b, 'b.ts', 'x\n')
+    const c = worktree(shop.root, 'feat/c')
+    put(c, '.agents/changes/c/proposal.md', 'Touches: !src/named.ts `,` !\n')
+    put(c, 'c.ts', 'x\n')
+    const d = worktree(shop.root, 'feat/d')
+    put(d, '.agents/changes/huge/proposal.md', 'Touches: huge.ts\n' + 'x'.repeat(1024 * 1024))
+    mkdirSync(join(d, '.agents/changes/linked'), { recursive: true })
+    symlinkSync(join(a, '.agents/changes/one/proposal.md'), join(d, '.agents/changes/linked/proposal.md'))
+    // Nor a link where a folder was, nor a folder with no proposal.
+    rmSync(join(d, '.agents/changes/gone'), { recursive: true })
+    symlinkSync(join(a, '.agents/changes/one'), join(d, '.agents/changes/gone'))
+    put(d, '.agents/changes/none/notes.md', 'Touches: **\n')
+    put(d, 'd.ts', 'x\n')
+
+    writeFileSync(
+      join(home, 'workspaces.json'),
+      JSON.stringify({
+        workspaces: [
+          rec('aaaa0001', 'shop', 'feat/a', a, base),
+          rec('aaaa0002', 'shop', 'feat/b', b, base),
+          rec('aaaa0003', 'shop', 'feat/c', c, base),
+          rec('aaaa0004', 'shop', 'feat/d', d, base),
+          rec('aaaar001', 'shop', 'main', shop.root, base, 'review')
+        ]
+      })
+    )
+    let t = 1_000_000
+    clock.now = () => t
+    let slow = false
+    let reads = 0
+    const runner: Runner = async (cmd, args, opts) => {
+      if (args.includes('--numstat')) reads++
+      return slow && args.includes(a) && args.includes('--numstat') ? { code: 124, stdout: '', stderr: '' } : run(cmd, args, opts)
+    }
+    const handlers = new Map<string, () => Promise<unknown>>()
+    serveRadar({ handle: (name, fn) => void handlers.set(name, fn as never) }, runner, () => undefined)
+    const ask = (): Promise<unknown> => handlers.get('atril:radar:outside')!()
+
+    // Two questions at once share one round: one read per work.
+    const [first] = await Promise.all([ask(), handlers.get('atril:radar:get')!()])
+    expect(reads).toBe(4)
+    expect(first).toEqual({ aaaa0001: left, aaaa0002: [], aaaa0003: [], aaaa0004: [] })
+
+    slow = true
+    t += 31_000
+    expect(await ask()).toEqual(first)
+
+    // The plan is what its document says now.
+    slow = false
+    put(a, '.agents/changes/two/proposal.md', 'Touches: globbed/** fenced.ts indented.ts latest src/.dot src/slash/out.ts\n')
+    t += 31_000
+    expect(await ask()).toMatchObject({ aaaa0001: ['src/slash/out.ts'] })
+
+    expect(LOOKS.find((x) => x.name === 'list_off_plan')).toMatchObject({ channel: 'atril:radar:outside', args: [] })
+    expect(LOOKS.find((x) => x.name === 'list_off_plan')!.leave).toBeUndefined()
+  }, 90_000)
+
+  it('an entry of a plan is read as it is written', async () => {
+    const shop = repo()
+    const base = git(shop.root, 'rev-parse', 'HEAD').trim()
+    const a = worktree(shop.root, 'feat/a')
+    const stars = 'x' + '*a'.repeat(40)
+    put(
+      a,
+      '.agents/changes/one/proposal.md',
+      ['./dot.ts /root.ts ./under/ !./under/out.ts !other.ts', '"quoted.ts"; ended.ts. "``twice.ts``";; .//deep//', 'kind/[x].ts', 'app/[id]/** app/(shop)/*.tsx pair/{a,b}.ts', `${stars} a{1..3000000} {a,b}{a,b}{a,b} ${'y'.repeat(70_000)} ../up.ts x${'*bb'.repeat(10)}`]
+        .map((l) => `Touches: ${l}`)
+        .concat('  ```', 'Touches: inside.ts', '  ```', 'Not a fence: ```', 'Touches: after.ts')
+        .join('\n')
+    )
+    const covered = ['dot.ts', 'root.ts', 'under/in.ts', 'quoted.ts', 'ended.ts', 'app/[id]/page.tsx', 'app/[id]/deep/page.tsx', 'app/(shop)/page.tsx', 'pair/a.ts', 'pair/b.ts', 'twice.ts', 'deep/in.ts', 'after.ts']
+    // A wild entry is left aside; it neither holds the others up nor covers anything.
+    const left = ['a1', 'app/i/page.tsx', 'aaa', 'inside.ts', 'kind/(x).ts', `x${'bb'.repeat(10)}`, `x${'a'.repeat(60)}`, 'under/out.ts']
+    for (const file of [...covered, ...left]) put(a, file, 'x\n')
+    // A repository inside the work is no file of it.
+    mkdirSync(join(a, 'inner'))
+    git(join(a, 'inner'), 'init', '-q')
+    put(a, 'inner/file.ts', 'x\n')
+    writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [rec('aaaa0001', 'shop', 'feat/a', a, base)] }))
+    const handlers = new Map<string, () => Promise<unknown>>()
+    serveRadar({ handle: (name, fn) => void handlers.set(name, fn as never) }, run, () => undefined)
+    const from = Date.now()
+    expect(await handlers.get('atril:radar:outside')!()).toEqual({ aaaa0001: left.sort((x, y) => x.localeCompare(y)) })
+    expect(Date.now() - from).toBeLessThan(15_000)
   }, 90_000)
 
   it('a new shared file is one notice per pair', () => {

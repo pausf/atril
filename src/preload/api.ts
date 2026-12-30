@@ -1258,13 +1258,19 @@ export interface StatusApi {
   onOpen(cb: (id: string) => void): () => void
 }
 
-export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks' | 'stuck'
+export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks' | 'stuck' | 'tells'
 
 export interface ActivityLine {
   /** Epoch seconds. */
   at: number
   kind: ActivityKind
   text: string
+  /** W1845: whom it tells: the agent of a work, or its own without one, or a subagent by id or name. */
+  to?: { work?: string; sub?: string }
+  /** The subagent that tells it; the work's own agent without it. */
+  by?: string
+  /** The same in a few words, by who tells it. */
+  brief?: string
 }
 
 /** W891: what happened in a work while it was not the selected one. */
@@ -2304,6 +2310,8 @@ export interface UiState {
   palette?: Palette
   /** W1800: how the agents are seen; missing reads as the usual design. */
   view?: 'batuta'
+  /** W1849: how wide the person left a project's column, in px; a project without one shares the room. */
+  batutaWidths?: Record<string, number>
   /** M115: the forge the MRs open on; missing reads as all of them. */
   mrForge?: ForgeId
   /** Section id to folded; a missing id means the section's own default. */
@@ -2376,6 +2384,8 @@ export interface RadarHit {
 export interface RadarApi {
   /** Per work id (reviews left out), its collisions; empty when it shares no file. */
   get(): Promise<Record<string, RadarHit[]>>
+  /** W1837: per work id, the paths it changes that its plan does not cover, sorted. */
+  outside(): Promise<Record<string, string[]>>
 }
 
 /** W208–W209: Haiku's questions about a request, or why there are none. */

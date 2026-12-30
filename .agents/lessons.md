@@ -3843,6 +3843,21 @@ Class: nit · rare · sticks
 An order asked in both directions said «after» twice when each came from the other. What cannot be decided falls to the next rule.
 Check: src/renderer/batuta/order.test.ts «the one further on goes first»
 
+## 2026-12-30 · batuta-plan · 6→7
+Class: should-fix · sometimes · sticks
+An entry `./src/a.ts` or `/src/a.ts` of a plan covered nothing, and `"src/a.ts";` neither: a file that the plan named was told as outside it.
+Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
+## 2026-12-30 · batuta-plan · 6→7
+Class: should-fix · sometimes · sticks
+Git lists a repository inside the work as `folder/`, and its last segment is empty: the card said «It leaves its plan:» and nothing else.
+Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
+## 2026-12-30 · batuta-plan · 6→7
+Class: should-fix · rare · sticks
+A glob from a document went as it came to `path.matchesGlob`: `a{1..3000000}` held main for 27 s, and one over 65,536 characters threw and took the radar with it. What a document says is bounded before it is a pattern.
+Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · sometimes · sticks
 
@@ -3956,3 +3971,123 @@ Class: nit · rare · self-heals
 
 With one forge failed, the empty sections of the healthy one said nothing at all.
 Check: src/renderer/mr/mr-forges.test.tsx «each forge can be seen alone»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+A side given by `:nth-child` starts again in each list: several works of one subagent each had every card on the left.
+Check: src/renderer/batuta/batuta.test.tsx «each one that works stands on its own»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+A style that made the options small hid the descriptions of those not recommended: what is needed to choose is never what is hidden.
+Check: none — jsdom draws nothing; seen in the photo of a question with descriptions
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+The thread took the first wait of the column and the dot the worst one, so they had two colours for one project.
+Check: src/renderer/batuta/threads.test.tsx «a thread goes on to each small card»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+A line cut to one row lost its end, that was where it said who goes first.
+Check: none — jsdom draws nothing; the line wraps
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · self-heals
+
+What is watched for its size was listed once per project, so what a project gained later was not.
+Check: src/renderer/batuta/threads.test.tsx «what a project gains is watched too»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: nit · sometimes · sticks
+
+A row that may not wrap is wider than a column of 150 px.
+Check: none — jsdom draws nothing; the row wraps
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: nit · always · sticks
+
+With the digits hidden, the tick of the answer pressed went too, for it lives in the same element.
+Check: none — jsdom draws nothing; the tick is left out of the rule
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · sticks
+
+A tool that answers without an error may have done nothing yet: a message waiting for the person's yes was drawn as told.
+Check: src/main/activity.test.ts «what one agent tells another leaves a line»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+The gap between two columns was counted from the side of the card, and a card may be well inside its column: the line went over the words.
+Check: src/renderer/batuta/talks.test.tsx «a dashed line goes from one to the other»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+A curve that goes out and back reaches three quarters of its bend, more than the room there was beside the column.
+Check: src/renderer/batuta/talks.test.tsx «a dashed line goes from one to the other»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+The key of what was already seen left out to whom, and the same words to two at once were one.
+Check: src/renderer/batuta/talks.test.tsx «what an agent tells another is seen for a while»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · rare · self-heals
+
+The test pushed the lines oldest first, and main sends them newest first: it kept the wrong four and the test was green.
+Check: src/renderer/batuta/talks.test.tsx «what an agent tells another is seen for a while»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · always · sticks
+
+A rule for less motion with fewer classes than the one it undoes does nothing, and a test that reads its text does not see it.
+Check: src/renderer/batuta/talks.test.tsx «a dashed line goes from one to the other»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+Something hidden with `position: absolute` in a box that is not positioned makes the box outside scroll.
+Check: none — jsdom has no layout; `.bt-col` is positioned and says why
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: nit · always · sticks
+
+Three comments cited the criterion next to theirs.
+Check: none — a reading; the numbers were moved after the code was written
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · sticks
+
+What is dragged was saved from the last render, and the last move and the letting go come before the next one: the width kept was an old one.
+Check: src/renderer/batuta/grip.test.tsx «a project is made wider by dragging and stays so»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+That two cards are in one column was told by whether one is over the other, and a wide column leaves them apart.
+Check: src/renderer/batuta/talks.test.tsx «a dashed line goes from one to the other»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · sometimes · self-heals
+
+Who had just told something and finished was looked for among those that run, and its words went to another card.
+Check: src/renderer/batuta/talks.test.tsx «what an agent tells another is seen for a while»
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: should-fix · always · self-heals
+
+The faintest colour is for lines: a name in it was at 1.5 to 1.
+Check: none — jsdom draws nothing; measured in Chrome
+
+## 2026-12-30 · batuta-talk · 6→7
+Class: nit · sometimes · sticks
+
+The least that a column could be dragged to was more than the least it can have, and narrowing it made it wider.
+Check: src/main/ui.test.ts «keeps how wide each project of Batuta was left»

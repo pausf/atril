@@ -14,6 +14,7 @@ export const ACTIVITY_ICON: Record<ActivityKind, IconName> = {
   agent: 'a-agent',
   tool: 'a-tool',
   says: 'a-says',
+  tells: 'a-says',
   asks: 'needs-you',
   stuck: 'needs-you'
 }

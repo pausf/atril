@@ -1022,6 +1022,24 @@ As in `proposal.md`: «Automations» has a list of its own.
 - I see on the card that a work touches the same file as another, and which of the two to merge first.
 - With one press the message for the one that waits is written, and I send it or change it.
 
+### When a work leaves its plan (batuta-plan, 30 dic 2026)
+
+- I see on the card that a work is changing something that its plan did not name, and what.
+- With one press the question of why is written, and I send it or change it.
+
+### Batuta as its sketch (batuta-sketch, 30 dic 2026)
+
+- I see at a glance who works in each project: one small card for each, loose.
+- What needs me stands out in its colour, and its thread too.
+- No box holds other boxes.
+
+### Agents that tell each other something, and columns that fit (batuta-talk, 30 dic 2026)
+
+- I see who tells what to whom, when it happens, without opening either.
+- With nothing being said, Batuta is as quiet as before.
+- In a column with a lot in it I still see who works there, and I make it wider when I want the detail.
+- Who has finished leaves by itself, and the new ones have the room.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2170,6 +2188,18 @@ In: Batuta on the Mac. Out: a QA only on Safari, which cannot be seen live (W162
 
 In: the cards of Batuta on the Mac. Out: works of different projects, joining the changes, stopping an agent, a list of the whole order, the criterion ids two works share (they stay in the work's own row), the phone.
 
+### When a work leaves its plan (batuta-plan, 30 dic 2026)
+
+In: the cards of Batuta on the Mac. Out: stopping an agent, undoing what it changed, judging whether leaving the plan was right, a notice of the Mac, works without that line, the phone, the text of Libretto (its own change).
+
+### Batuta as its sketch (batuta-sketch, 30 dic 2026)
+
+In: the layout of Batuta on the Mac. Out: what each piece says or does, the bubbles of what a subagent says (its own change, `batuta-heard`), the phone, every other section.
+
+### Agents that tell each other something, and columns that fit (batuta-talk, 30 dic 2026)
+
+In: Batuta on the Mac, and the line that the message leaves in the activity. Out: the phone; answering from the bubble; keeping what was said, which each conversation already has; any new way for agents to write to each other.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3074,7 +3104,7 @@ its ceiling of lines.
 ### Batuta (batuta, 29 dic 2026)
 
 - Questions are answered with `AgentCard`, so they carry its rules (W76, W82, W200–W202, W1712, W1713).
-- Subagents with a bot's face or a letter are forbidden: only the state and the person icon.
+- Subagents with a bot's face or a letter are forbidden: only the state and an icon that is nobody's (in Batuta a spark, W1806).
 - Colours are the tokens there are; minimal, thin lines; light, dark and the ten themes.
 
 ### Write to your agents from Batuta (batuta-say, 30 dic 2026)
@@ -3108,6 +3138,21 @@ None of its own.
 
 - `radar.get` as it is; no new channel in main.
 - Nothing outside the cards; nothing that Claude has to be asked.
+
+### When a work leaves its plan (batuta-plan, 30 dic 2026)
+
+- Nothing outside the cards; nothing that Claude has to be asked.
+- No more git than the radar already runs.
+
+### Batuta as its sketch (batuta-sketch, 30 dic 2026)
+
+- Only tokens for the colours; both themes; from 900 px of width.
+- The cards of a question elsewhere in Atril stay as they are.
+
+### Agents that tell each other something, and columns that fit (batuta-talk, 30 dic 2026)
+
+- A message still goes to one session only, with the permission it already asks for.
+- Only tokens for the colours; both themes; still for who prefers less motion.
 
 ## Prior decisions
 
@@ -7556,6 +7601,70 @@ None of its own.
 - Q: who goes first? → A: the one that the other is built on; otherwise the one that is further on, and then the older (assumed)
 - Q: does Atril stop the second? → A: no: it leaves a message written in the box, that the person sends (assumed)
 
+### When a work leaves its plan (batuta-plan, 30 dic 2026)
+
+- **The plan is what its document says at this moment**, 2026-12-30: an agent that adds a file to the line, saying why, has not left it.
+- **Leaving the plan informs; it stops nobody** (assumed), 2026-12-30.
+- **What Batuta writes for the person goes to the box, and the person sends it** (assumed), 2026-12-30, as W1836.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Asking Claude whether what it does fits its plan | it costs on every look, for an answer that a list of names gives |
+| Reading the files named in the prose of the approach | a file named to say that it will not change would count as planned |
+| Adding it to what `radar.get` answers | its shape is one list per work of other works, and three places read it |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: what is the plan? → A: the line `Touches:` of the change's document, that Libretto writes with the approach (assumed)
+- Q: and with a Libretto that does not write it yet? → A: nothing is said: without a line there is nothing to leave (assumed)
+- Q: does Atril stop the agent? → A: no: it leaves the question written in the box, that the person sends (assumed)
+- Q: whose lines are the plan, when a folder holds documents of other changes? → A: only those of the folders this work changes (assumed)
+- Q: is Claude asked? → A: no: the names of the files are compared (assumed)
+
+### Batuta as its sketch (batuta-sketch, 30 dic 2026)
+
+- **The design of Batuta is the approved sketch: small loose cards, never one that holds them**, 2026-12-30, the user: «más orgánico con recuadros pequeño de subagente y worktree».
+- **On screen a column goes by kind of piece; in the document, by work** (assumed), 2026-12-30.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Three lists in the document, by kind | a work would be read in three places, and its question would lose its state when it moves |
+| Only taking the border off the card | the subagents would still be a list inside a work, not the sketch |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: do the pieces that came after the sketch (plan, proof, QA, shared files) stay? → A: yes, each in the head or with what is asked (assumed)
+- Q: what do several works of one project look like? → A: their heads together, as in the sketch, and what each asks says whose it is (assumed)
+- Q: is the order for a screen reader that of the eye? → A: no: each work whole, one after another, is easier to follow (assumed)
+- Q: the digits and Esc of a question, that the sketch does not draw? → A: they work as before and are not drawn here; the one pressed has its tick (assumed)
+
+### Agents that tell each other something, and columns that fit (batuta-talk, 30 dic 2026)
+
+- **A line between two agents is there only while one tells the other something**, 2026-12-30, the user: «no aparece siempre, sino que aparece orgánicamente».
+- **It comes from a message really sent, never from reading what an agent says** (assumed), 2026-12-30.
+- **A subagent has the spark icon, not a person**, 2026-12-30, the user: «pon un icono más acorde no una persona».
+- **A column is made wider by the person, and one that finished leaves by itself after a while**, 2026-12-30, the user: «redimensionar esa columna» and «al rato que vayan muriendo y se mantenga los nuevos».
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Reading in what an agent says that it names another | it would draw messages that nobody sent |
+| A line always there between those that have spoken | the user asked for the opposite |
+| Container queries for a column that does not fit | they know the size of the column, not that of what it holds |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: what counts as telling? → A: only what is really sent, by Atril's `write_to_agent` or by Claude Code's `SendMessage`; nothing is guessed from the text (assumed)
+- Q: how long is it there? → A: 9 s, four at most (assumed)
+- Q: what goes first when a column does not fit? → A: the small cards go side by side, then lose their detail but the newest, then the two sentences of the plan, then the newest's; a question never (assumed)
+- Q: which icon? → A: a spark (assumed)
+- Q: how long does one that has finished stay? → A: a minute, and then it is only counted (assumed)
+- Q: is the width kept? → A: yes, per project, until a double click (assumed)
+- Q: what goes along the line? → A: «Que aparezca un mensaje de lo que está mandando por la linea»
+- Q: a long message is cut on its way → A: «El mensaje su sea resumido para que se vea bien en el cuadro»; by who tells it, with no call to Claude (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10224,10 +10333,10 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1805** While a work needs the person, its card shall hold `AgentCard` as «Todos» has it (W82, W644) in place of the latest activity, with `data-kind` on its root and, first, an icon and words: `question` «Question», `permission` «Permission», `failed` «It has stopped» for an end of turn that has a `why`, else `done` «Finished». Each kind shall have its tint. Answering shall not leave Batuta. Under it, «See its conversation» («Ver su conversación») shall open the work as its name does: a question of several answers, or with no options, is answered there. No other card shall say its kind.
   Proof: src/renderer/batuta/batuta.test.tsx a question is answered without leaving
   Proof: src/renderer/batuta/batuta.test.tsx each kind of wait has its own mark
-- **W1806** Under a work that is not stopped, each subagent with no end shall have a card with the person icon, its description (its type without one), how long it has been running, its last step and its own branch when `team` gives them, read at once and every 10 s while one runs. The ones that ended shall be one line, «{n} finished» («{n} terminados»).
+- **W1806** Under a work that is not stopped, each subagent with no end shall have a small card of its own (W1844) with the spark icon, its description (its type without one), how long it has been running, its last step and its own branch when `team` gives them, read at once and every 10 s while one runs. The ones that ended, once W1850 has let them go, shall be one line, «{n} finished» («{n} terminados»).
   Proof: src/renderer/batuta/batuta.test.tsx a subagent shows while it runs and folds when it ends
   Proof: src/renderer/batuta/batuta.test.tsx a subagent says its own branch
-- **W1807** A stopped work shall have a dashed border, the branch icon, its branch and «Nobody is working here now» («Ahora no trabaja nadie aquí») in place of its activity, and nothing of its subagents, running or ended.
+- **W1807** A stopped work shall have, in the place of its subagents, one small card (W1844) with a dashed border, the branch icon, its branch and «Nobody is working here now» («Ahora no trabaja nadie aquí») in place of its activity, and nothing of its subagents, running or ended.
   Proof: src/renderer/batuta/batuta.test.tsx a work with nobody in it is told apart
 - **W1808** With no work in progress, Batuta shall say «Nothing in progress» («Nada en marcha») with «New task» and «Open project», which do what the sidebar's do.
   Proof: src/renderer/batuta/batuta.test.tsx with nothing in progress it says how to begin
@@ -10267,10 +10376,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/say.test.tsx what does not arrive is told
   Proof: src/renderer/batuta/say.test.tsx trying again leaves out who got it
   Proof: src/renderer/batuta/say.test.tsx what failed after leaving is there on coming back
-- **W1817** From the box a thread shall go to each project's column that is on screen, brighter to those chosen; when a message leaves, a dot shall run along the thread of each on screen that gets it, once. They shall be hidden from a screen reader, take no press, follow the columns as they scroll or resize, and stand still for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
+- **W1817** From the box a thread shall go to the foot of each project's column that is on screen, brighter to those chosen, and on from there to each small card (W1844) in sight and from each to what is over the first of them; with no card, straight to it; and in a column scrolled past that, to the column's top. Those of a project shall have the colour of a failure if one of its works has stopped so, else of a question, else of a permission; when a message leaves, a dot shall run along the thread of each on screen that gets it, once. They shall be hidden from a screen reader, take no press, follow the columns as they scroll or resize, and stand still for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
   Proof: src/renderer/batuta/threads.test.tsx a thread goes to each project
   Proof: src/renderer/batuta/threads.test.tsx a dot runs once to each that gets it
   Proof: src/renderer/batuta/threads.test.tsx with less motion nothing runs
+  Proof: src/renderer/batuta/threads.test.tsx a thread goes on to each small card
+  Proof: src/renderer/batuta/threads.test.tsx what a project gains is watched too
 - **W1818** Another AI shall be able to write to a subagent: `write_to_agent` shall take an optional `subagent`, its id as `team` gives it, with the same permission as writing to the work.
   Proof: src/main/mcp/tools.test.ts another ai writes to a subagent
 
@@ -10293,7 +10404,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/batuta-proof.test.tsx a work says how much code it has changed
 - **W1820** When that button is pressed, Atril shall open the work in Work as its name does (W1804), with the «Code» tab of its right panel open (W1496), on the file that panel chooses (W1497).
   Proof: src/renderer/batuta/batuta-proof.test.tsx the changes open in the work
-- **W1825** While a work's wait has `stop` (W870), its card shall show, between its step and the question, what the change's documents say: «It will» with the first two items or, without a list, the first paragraph of «Outcomes»; «It will not» with what follows «Out:» in «Scope boundaries», up to the end of its paragraph or of the list item that holds it; and «{n} things to check · {m} parts» with the criteria of `proposal.md` and of every `spec-*.md` beside it, and the boxes of its «Checklist». Each of the first two shall take two lines at most, whole in its `title`; one that the document does not have shall not be there, and with no document, nothing. The marks of the text (`**`, backticks) shall not be seen. Ceiling: one test holds a case per clause.
+- **W1825** While a work's wait has `stop` (W870), its card shall show, between its step and the question, what the change's documents say: «It will» with the first two items or, without a list, the first paragraph of «Outcomes»; «It will not» with what follows «Out:» in «Scope boundaries», up to the end of its paragraph or of the list item that holds it; and «{n} things to check · {m} parts» with the criteria of `proposal.md` and of every `spec-*.md` beside it, and the boxes of its «Checklist». Each of the first two shall take one line at most, whole in its `title`; one that the document does not have shall not be there, and with no document, nothing. The marks of the text (`**`, backticks) shall not be seen. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/plan.test.ts the plan is read from the proposal
   Proof: src/renderer/batuta/batuta-proof.test.tsx before code the card says the plan
 - **W1826** While a work is `done`, or `needs-you` with every point closed, and `flow.review` answers a review whose commit was not accepted (W1447), its card shall show «{n} of {m} parts with proof» as W1444 counts them; «Not finished: {k}» when some is open; when the change is landed and has findings, «The reviewer found {n}, {k} still open», counting as open those of `findingsOf` that say `stopped` or `not-ours`, or «The reviewer found {n}, all settled»; and «Review», that opens the work in Work. With no review, nothing. Ceiling: one test holds a case per clause.
@@ -10303,7 +10414,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 ### Testing inside Batuta's cards (batuta-qa, 30 dic 2026)
 
-- **W1828** While a work on Batuta is being tested, its card shall show, after its step and its question and before what its agent does, «Testing» with the name of each device (W1633) and, once its report is of that run, «{n} of {m}», the criteria of the change that already have `pass` or `fail`; and, for the one work that W1830 says, beside them the last picture of the device it asks for, or «Starting up…» with none yet. A report is of the run when it was written after the run began, which `qa.live` says in `since`, the time of its launch. A run is over when its report is of it and has `pass` or `fail` for every criterion, or when `qa.live` answers none; being tested is that it answers one that is not over. Otherwise there shall be nothing of this. Ceiling: one test holds a case per clause.
+- **W1828** While a work on Batuta is being tested, its card shall show, after its step, what its agent does and its question, and before its subagents, «Testing» with the name of each device (W1633) and, once its report is of that run, «{n} of {m}», the criteria of the change that already have `pass` or `fail`; and, for the one work that W1830 says, beside them the last picture of the device it asks for, or «Starting up…» with none yet. A report is of the run when it was written after the run began, which `qa.live` says in `since`, the time of its launch. A run is over when its report is of it and has `pass` or `fail` for every criterion, or when `qa.live` answers none; being tested is that it answers one that is not over. Otherwise there shall be nothing of this. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-qa.test.tsx a work being tested shows its device
   Proof: src/main/qa-live.test.ts it says since when it is being tested
 - **W1829** When a run with a report of its own is over, also one that ended before Batuta was opened while its pane lives, the card shall say in that place «QA passed · {n} checks» if every criterion is `pass`, and otherwise «QA: {n} do not pass», counting those that fail and those not tried; it shall follow the report while the run's pane lives, as one tested again there (W116) rewrites it, and go when another run begins or when the work's agent has gone back to `working` after that report was written, on any screen. Ceiling: one test holds a case per clause.
@@ -10322,7 +10433,44 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 - **W1834** Of two works that change the same file, the first to merge shall be: the one that the other started from, straight or through others (`on`, W1760), unless each started from the other; otherwise the one further on, by the step of its flow and then by the share of its boxes closed, a flow not known being the least; and on a draw the one made earlier, one with no date (W95) before any other, then the one whose id sorts first. The state of its agent shall not count: it changes with every turn. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/order.test.ts the one further on goes first
-- **W1835** While `radar.get` answers that a work on Batuta changes files that another on Batuta changes too, its card shall show, at its foot, after its subagents or whatever it has in their place, one line per such work, two at most and then «+{n}» for the other works: «Also changes {file}: {work}», the file by its last segment, with «+{n}» for the other files, followed by «this one goes first» or «goes after». The `title` of a line shall have the whole paths of all the shared files; that of the last «+{n}», the names of its works. Those it goes after shall come first, then as the works are ordered in the column. With no file in common, or a work that is not on Batuta, nothing. It shall be asked as W168 asks, only while Batuta is on screen. Ceiling: one test holds a case per clause.
+- **W1835** While `radar.get` answers that a work on Batuta changes files that another on Batuta changes too, its card shall show, at the end of its head (W1844), one line per such work, two at most and then «+{n}» for the other works: «Also changes {file}: {work}», the file by its last segment, with «+{n}» for the other files, followed by «this one goes first» or «goes after». The `title` of a line shall have the whole paths of all the shared files; that of the last «+{n}», the names of its works. Those it goes after shall come first, then as the works are ordered in the column. With no file in common, or a work that is not on Batuta, nothing. It shall be asked as W168 asks, only while Batuta is on screen. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-clash.test.tsx a card says whom it clashes with and who goes first
 - **W1836** Where a work goes after another and can be written to (W1812), its line shall have the button «Leave it for last», named with the work it goes after, that chooses its work in the box (W1813) and writes there «Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.», with the paths from the repository's root, five at most and then «and {n} more»; on a line of its own after what was already written, unless that very text is there already, and without those that the button of another work left there, since a message goes to one work only; with the focus at its end. Nothing shall be sent until the person sends it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-clash.test.tsx its message waits in the box
+
+### When a work leaves its plan (batuta-plan, 30 dic 2026)
+
+- **W1837** `atril:radar:outside` shall answer, for each work of W166, the paths from the repository's root that the work changes, by the same reading of W167 and with no other git, and that its plan does not cover, sorted. The plan is every line `Touches:` at the start of a line and outside a fence in the `proposal.md` of the folders of `.agents/changes` where that same reading says the work changes something, read as W310 reads those documents, one that cannot be read left aside; all of them together: entries apart by spaces, without the quotes, backticks, commas or stops around them nor a `./` or `/` before them, one that starts with `!` leaving out, that always wins, and one left aside that has over 300 characters, `..`, more than 8 `*` or more than 2 `{`. A path is covered when an entry without `!` takes it and none with `!` does; an entry takes a path that is the same, that is inside it as a folder, with or without its last `/`, or that `path.matchesGlob` says it matches, a name that starts with a dot too, and with brackets and parentheses as plain characters. It shall never name a repository inside the work, what is under `.agents/`, a test (a segment `test`, `tests`, `__tests__` or `e2e`, or a name with `.test.`, `.spec.` or that ends in `_test` before its extension) nor a lock file (`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `composer.lock`, `Cargo.lock`, `go.sum`, `Gemfile.lock`, `poetry.lock`, `uv.lock`, `Podfile.lock`). A work whose lines have no entry without `!`, or with no line, shall have none; one whose reading is too slow, what was known (W1792). Over MCP `list_off_plan` answers the same, and does not ask. Ceiling: one test holds a case per clause.
+  Proof: src/main/radar.test.ts what a plan does not name is told
+  Proof: src/main/radar.test.ts an entry of a plan is read as it is written
+- **W1838** While W1837 names files of a work on Batuta, its card shall show, at the end of its head (W1844), before the lines of W1835, one line: «It leaves its plan: {file}», the file by its last segment, with «+{n}» for the others, and its `title` with the whole paths; asked at once and every 10 s, only while Batuta is on screen, and with what was known kept when an answer fails. With none, nothing. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/batuta-plan.test.tsx a card says what its plan did not name
+- **W1839** Where that work can be written to (W1812), the line shall have the button «Ask it why», named with the work, that does with the box what W1836 does, five paths at most as there, with «You are changing files that your plan did not name: {files}. Tell me why, and add them to the plan if they are needed.» in place of its message. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/batuta-plan.test.tsx why is asked from the box
+
+### Batuta as its sketch (batuta-sketch, 30 dic 2026)
+
+- **W1844** A project's column on Batuta shall have, under its name, first the head of each of its works (its name, its state, its step, what its agent does and the lines of W1835 and W1838), then what each one asks or says (its plan, its question, its QA and its proof), headed by the work's name when the project has more than one, and then, loose and alternately to the left and to the right all along the column, narrower than the column, one small card for each subagent and for each work with nobody in it. No box shall hold a work or a project. Before the project's name a dot shall have the colour of what W1817 says, or that of «working» while one of its works is, or grey. A screen reader and the Tab key shall find each work whole, one after another. Ceiling: jsdom draws nothing: the test reads the order and the sides in `styles.css`, and the photos show them.
+  Proof: src/renderer/batuta/batuta.test.tsx each one that works stands on its own
+
+### Agents that tell each other something, and columns that fit (batuta-talk, 30 dic 2026)
+
+- **W1845** When an agent has sent a message with Atril's `write_to_agent` or with Claude Code's `SendMessage`, the hook shall leave in the activity of its work a line of kind `tells`, «Tells another agent: {text}» («Le dice a otro agente: {text}»), in one line and cut as a prompt is, with `to`: the work and the subagent given, or only the name for `SendMessage`; with `by`, the subagent that sends it, when it is one; and with `brief`, its `summary` cut as a prompt is, when it gives one, which `write_to_agent` shall take and say that it is for the person, 8 words at most. Without a text or somebody to tell, with a tool of another server, or while the answer does not say that it was sent (one that waits for the person's yes, or is refused), it shall leave none. Of the activity of a work, a new line shall be told to the window even when the first stays the same and there are as many. Reading the activity shall give `to`, `by` and `brief` back only when they are text that is not empty. Ceiling: one that the person allows more than 50 s after it was asked for leaves no line; the names that Claude Code gives both tools in a hook are taken from its documentation, not tried live; one test holds a case per clause.
+  Proof: src/main/activity.test.ts what one agent tells another leaves a line
+  Proof: src/main/activity.test.ts a stored idle reminder is not the newest line
+  Proof: src/main/activity.test.ts a new line is told though the first stays and there are as many
+- **W1846** When a line of kind `tells` less than 4 s old comes from a work on Batuta to another there, or between two of the same work, the card of who tells it (its small card, or the head of its work) shall say «to {name}» («a {name}») and what is told, in short as W1847 says, for 9 s, and a dashed line shall go from that card to the other's for as long. Who tells it and finishes meanwhile shall still say it, in the card of W1850. The subagent told is found by its id or its name; with none running that is so, it is the work's own agent. A line already seen shall not come back, there shall be four at most, the last ones, and nothing for one that would go to itself or to a work that is not there. Ceiling: a message sent while Batuta is not on screen is not shown later; one test holds a case per clause.
+  Proof: src/renderer/batuta/talks.test.tsx what an agent tells another is seen for a while
+- **W1847** The dashed line shall go between the sides of the two cards that face each other; in one column, over the two when they are side by side, and otherwise out by the right, along the gap and back; and past other columns, by the gaps between them and over their names, so that it crosses no words. Of a card that its column cuts, it shall go to the part in sight; with one of the two out of sight there shall be no line. It shall draw itself from who tells to who is told, and fade when it goes; along it, over the cards, what is told shall go twice, in one column to the left of the gap, short and with no word cut: the `brief` of who tells it, else the text; whole up to 56 characters, else its first sentences that fit and have 15 or more, else its first words and «…». It shall be hidden from a screen reader, which reads the text in the card, and stand still, with nothing going along it, for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
+  Proof: src/renderer/batuta/talks.test.tsx a dashed line goes from one to the other
+  Proof: src/renderer/batuta/talks.test.tsx what goes along the line is short and whole
+  Proof: src/main/mcp/tools.test.ts another ai writes to a subagent
+- **W1848** While a column of Batuta does not fit in its height, it shall take the least of these that makes it fit: its small cards one beside another; then with only their name and time, but for the one that began last; then the plan with only its last line; then that one too; and then, still without room, it shall scroll and fade at its foot. What is taken off shall stay for a screen reader, a question shall never be made smaller, and with room again all shall come back, scrolled to where it was.
+  Proof: src/renderer/batuta/talks.test.tsx a column that does not fit is made to
+  Proof: src/renderer/batuta/batuta.test.tsx the last to begin is the last to lose its detail
+- **W1849** Between a project's column and the next, and after the last, there shall be a separator, «Width of {repo}» («Ancho de {repo}»), that makes that column wider or narrower by dragging, or by 40 px with the left and right arrows, from 150 to 900 px; the others share what is left. It shall be kept per project when it is let go; a double click or Home shall make it share the room again. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/grip.test.tsx a project is made wider by dragging and stays so
+  Proof: src/renderer/batuta/grip.test.tsx and with the keyboard
+  Proof: src/main/ui.test.ts keeps how wide each project of Batuta was left
+- **W1850** When a subagent finishes, its small card shall stay for 60 s with only its name and «finished» («terminado»), how long it took in its `title`, in a quiet colour that is still read; and then go, to be counted in the line of W1806. One that finished before that shall only be counted. No line of W1846 shall go to it.
+  Proof: src/renderer/batuta/batuta.test.tsx a subagent shows while it runs and folds when it ends
