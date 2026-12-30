@@ -16297,7 +16297,7 @@ button.svc-open,
   box-shadow: 0 14px 44px var(--shadow-lg);
 }
 /* Each of the other sections is a sheet of its own. */
-.docked .shell > :not(.work, .deck, .works, .batuta, .qa-desk:not(.tasks-screen)) {
+.docked .shell > :not(.work, .deck, .works, .qa-desk:not(.tasks-screen)) {
   margin: 0 18px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -16346,7 +16346,8 @@ button.svc-open,
   max-width: 84px;
   padding: 1px 8px;
 }
-.corner :is(.corner-bot, .corner-more):hover {
+.corner :is(.corner-bot, .corner-more):hover,
+.corner-bot[aria-pressed='true'] {
   background: var(--hover);
   color: var(--text);
 }
