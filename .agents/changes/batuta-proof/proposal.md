@@ -109,5 +109,7 @@ None.
 
 ## Checklist
 
-- [ ] the changed lines and the columns that give way · Closes: W1803, W1819, W1820
-- [ ] the plan before code and finished with its proof · Closes: W1825, W1826, W1827
+- [x] the changed lines and the columns that give way · Closes: W1803, W1819, W1820
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: App.tsx 88.9% (8/9), Batuta.tsx 96.6% (56/58), Changed.tsx 100.0% (16/16), PlanCard.tsx 100.0% (71/71), Proof.tsx 100.0% (60/60), plan.ts 98.1% (104/106), AgentCard.tsx 93.9% (46/49), ReviewCard.tsx 100.0% (4/4); survivors justified in the allowlist
+- [x] the plan before code and finished with its proof · Closes: W1825, W1826, W1827
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: App.tsx 88.9% (8/9), Batuta.tsx 96.6% (56/58), Changed.tsx 100.0% (16/16), PlanCard.tsx 100.0% (71/71), Proof.tsx 100.0% (60/60), plan.ts 98.1% (104/106), AgentCard.tsx 93.9% (46/49), ReviewCard.tsx 100.0% (4/4); survivors justified in the allowlist
