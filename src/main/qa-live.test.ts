@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { join } from 'node:path'
@@ -291,6 +291,14 @@ describe('a device under test, live', () => {
     // Another launch.
     utimesSync(pane, new Date(SINCE + 5000), new Date(SINCE + 5000))
     expect((await q.live('web', 'none'))!.since).toBe(SINCE + 5000)
+  })
+
+  it('stopped while it is looked at, nothing is being tested', async () => {
+    seed('web')
+    launched('web', 'chrome')
+    const f = mac()
+    const q = create({ run: async (...a) => { const r = await f.run(...a); rmSync(join(home, 'qa', 'web.pane'), { force: true }); return r }, shrink })
+    expect(await q.live('web', 'none')).toBeNull()
   })
 
   it('it can be asked who is being tested without a picture', async () => {

@@ -29,7 +29,7 @@ interface Run {
 const own = (r: Run): boolean => r.at >= r.since
 const over = (r: Run): boolean => r.dead || (own(r) && r.total > 0 && r.done === r.total)
 
-function counted(r: Run, report: QaReport | null): Run {
+function counted(r: Run, report: QaReport | null | undefined): Run {
   if (!report) return r
   const found = report.criteria.map((c) => report.entries.find((e) => e.id === c.id)?.status)
   return { ...r, at: report.at, done: found.filter((s) => s === 'pass' || s === 'fail').length, passed: found.filter((s) => s === 'pass').length, total: found.length }
@@ -74,7 +74,7 @@ export function newQaSeen() {
       say()
     },
     press(ids: string[]): void {
-      pressed = [...ids, ...pressed.filter((id) => !ids.includes(id))]
+      pressed = [...new Set([...ids, ...pressed])]
       say()
     },
     /** W1830: the one work whose device is seen. */
@@ -102,16 +102,16 @@ export function Testing({ w }: { w: WorkspaceView }) {
 
   const ask = useEffectEvent(async (here: () => boolean): Promise<void> => {
     const had = seen.runs.get(id)
-    const device = had && seen.picked(order) === id ? had.screens[had.turn % had.screens.length]?.platform : undefined
+    const device = had && seen.picked(order) === id ? had.screens[had.turn % had.screens.length]!.platform : undefined
     const now: QaLive | null | undefined = await window.atril.qa.live(id, device ?? 'none').catch(() => undefined)
     if (now === undefined || !here()) return
     const run = seen.runs.get(id)
     if (now === null && (!run || run.dead)) return
     // Read once more when its pane goes: it may have been rewritten since.
-    const report = await window.atril.qa.report(id).catch(() => null)
+    const report = await window.atril.qa.report(id).catch(() => undefined)
     if (now === null) return seen.put(id, { ...counted(run!, report), dead: true })
     const same = run?.id === now.run && run.since === now.since
-    const next: Run = same ? run : { id: now.run, since: now.since, screens: [], turn: 0, at: 0, done: 0, passed: 0, total: 0, dead: false }
+    const next = same ? run : { id: now.run, since: now.since, turn: 0, at: 0, done: 0, passed: 0, total: 0 }
     const src = now.screens.find((s) => s.platform === device)?.src
     seen.put(id, counted({ ...next, dead: false, screens: now.screens.map(({ platform, device }) => ({ platform, device })), turn: next.turn + (same && device && !src ? 1 : 0) }, report))
     if (src) setPictures((was) => ({ run: now.run, of: { ...(was?.run === now.run && was.of), [device!]: src } }))
