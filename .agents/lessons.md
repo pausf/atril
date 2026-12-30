@@ -3708,6 +3708,41 @@ Class: nit · always · sticks
 
 A new first screen left ⌘1–9 and ⌘↩ doing nothing there: the shortcuts asked for the screen by name. A screen added is looked for in every condition that names another.
 Check: src/renderer/batuta/batuta.test.tsx «the shortcuts work from it»
+
+## 2026-12-29 · batuta-bots · 6→7
+Class: nit · rare · sticks
+
+What failed with its screen closed was cleared by opening that screen. Something said late is kept with whom it is about, and cleared only by another.
+Check: src/renderer/batuta/bots.test.tsx «a message that does not leave says so»
+## 2026-12-29 · batuta-say · 6→7
+Class: blocks · sometimes · sticks
+
+A message was kept for a subagent that had been cut without an end event, and nobody ever got it. What waits for an event says what happens when the event never comes.
+Check: src/main/tell-hook.test.ts «one cut without a word is known by its own log, or by a session older than this one»
+
+## 2026-12-29 · batuta-say · 6→7
+Class: should-fix · sometimes · sticks
+
+A choice was dropped because what it depends on had not been read yet, and the message would have gone to another. Not read yet is not «no».
+Check: src/renderer/batuta/say.test.tsx «the one pressed is not lost on the way»
+
+## 2026-12-29 · batuta-say · 6→7
+Class: should-fix · sometimes · sticks
+
+The text outlived the screen but not whom it was for. What is kept for later is kept whole.
+Check: src/renderer/batuta/say.test.tsx «the one pressed is not lost on the way»
+
+## 2026-12-29 · batuta-say · 6→7
+Class: should-fix · rare · sticks
+
+A name typed whole chose a longer one that starts like it. An exact match goes before a prefix.
+Check: src/renderer/batuta/say.test.tsx «a project of that very name goes before a longer one»
+
+## 2026-12-29 · batuta-say · 6→7
+Class: nit · rare · self-heals
+
+An animation with nowhere to run waited and ran late. What ends by its own event is not started where that event cannot come.
+Check: src/renderer/batuta/threads.test.tsx «a dot runs once to each that gets it»
 ## 2026-12-29 · lessons-debt · 6→7
 Class: blocker · sometimes · sticks
 

@@ -484,3 +484,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/flow/quiet.ts | BooleanLiteral | true — a new watcher's `ok` is only read after `ready`, and every way out of `arm` has set it by then (its `closed` is told apart by the tests); an equivalent mutant
 - src/main/jira/stack.ts | ArrowFunction | () => undefined — `isOrder` and `merge` are set once at load, where Stryker cannot switch them on: broken by hand, 12 and 14 tests of `src/main/jira` go red; `never` answers undefined for false and only its truth is read, an equivalent mutant
 - src/main/run.ts | ArrowFunction | () => undefined — `reading` is set once at load, where Stryker cannot switch it on; broken by hand, 22 tests of `src/main/reads.test.ts` go red
+- src/renderer/batuta/Batuta.tsx | ConditionalExpression | true — no other state of OpenBot has a detail, and none draws the same as an empty one; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArrayDeclaration | ["Stryker was here"] — the first `kept` is never read: a bot opens only once OpenBot has answered, and that replaces it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArrayDeclaration | ["Stryker was here"] — the constant dependency of `read` never changes, and a first dot with no `to` is dropped before anything is painted; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArrayDeclaration | ["Stryker was here"] — the first `aim` is replaced by the box's own effect before any thread exists; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | (was?.n ?? 0) - 1 — `n` only tells one message from the next, and counting down does that as well; an equivalent mutant
+- src/renderer/batuta/Say.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener for the window closing is still set once; an equivalent mutant

@@ -305,9 +305,8 @@ A cold reader found, before any code: a stage missing from the list (`sin-libret
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- **W729** While no notice is stored, Avisos shall show «Aún no hay nada. Aquí verás los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI y las QA terminadas.» in place of «Ningún aviso.», and neither «Marcar todo leído» nor the kind filters; with at least one notice both shall show as V5 says.
+- **W729** While no notice is stored, Notices shall show W1821's block, «What needs you, in one place», which says that it will tell of agents that need the person, MR reviews and comments, CI failures, finished QA runs and the watched pods that go down, with an example of three notices and no button, and neither «Mark all as read» nor the kind filters; with at least one notice both shall show as V5 says. Ceiling: one test holds a case per clause.
   Proof: src/renderer/notices/notices.test.ts an empty feed says what will arrive and hides its controls
-
 ### Agent going round (agent-going-round, 9 dic 2026)
 
 - **W935** Avisos shall show a `stuck` notice as «{work} está atascado» with its `detail` localised under it as V13 does, label its kind «Atascado» in the filter, (V13, V14), count it as an agent notice (V20) and mark it read when its work is opened (V21); `typeOf('stuck')` shall be `ask`, so the «Te pregunta» setting routes and mutes it (V9, V10).
@@ -352,3 +351,10 @@ A cold reader found, before any code: a stage missing from the list (`sin-libret
   Proof: src/main/renamed.test.ts the notices of before are still there
 - **W1655** The code of `src/`, `resources/` and `scripts/`, tests aside, shall have no name with a Spanish word in it. A name is a file's, a folder's, any identifier, and any quoted text of only letters, digits, `.`, `:`, `_` and `-`; its words are what is left after cutting it at those signs and at each capital. A Spanish word is one of four letters or more that a Spanish text of the catalog has and no English one does, whatever its accents. The guard shall name what it lets by, one by one with its reason: words that are English too, and what reads the names of before.
   Proof: src/main/rules.test.ts names are in english
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+- **V28** When the last notice of the kind being filtered goes, the filter shall go back to «All».
+  Proof: src/renderer/notices/notices.test.ts an empty feed says what will arrive and hides its controls
+- **V29** While the notices have not been read, Notices shall not say that there are none.
+  Proof: src/renderer/notices/notices.test.ts an empty feed is not told before it is read
