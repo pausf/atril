@@ -40,6 +40,8 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const [asked, setAsked] = useState<{ id: string }>()
   const [only, setOnly] = useState('')
   const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
+  /** AU47: what the script in the form failed with, for Claude to mend it. */
+  const [mend, setMend] = useState<string>()
   const row = useRef<HTMLLIElement>(null)
   const pane = useRef<HTMLElement>(null)
   const pressed = useRef(false)
@@ -106,6 +108,11 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
       return next
     })
 
+  const close = (): void => {
+    setForm(null)
+    setMend(undefined)
+  }
+
   const items = data?.items ?? []
   const runs = data?.runs ?? []
   const one = typeof pick === 'object' ? items.find((a) => a.id === pick.id) : undefined
@@ -166,6 +173,11 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
                 <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: one.name })} onClick={() => setForm(one)}>
                   {t('Edit@@action')}
                 </button>
+                {one.kind === 'script' && newest?.state === 'failed' && (
+                  <button type="button" className="btn" onClick={() => (setMend(newest.lines.join('\n')), setForm(one))}>
+                    {t('Fix it with Claude')}
+                  </button>
+                )}
               </div>
               {one.kind === 'ask' && limit}
               {newest ? (
@@ -245,7 +257,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
           )}
         </div>
       </section>
-      {form && <AutomationDialog key={form.kind} from={form} repos={repos} onAgent={() => setForm(ASK)} onClose={() => setForm(null)} onSaved={(id = form.id) => (setForm(null), load(id))} />}
+      {form && <AutomationDialog key={form.kind} from={form} mend={mend} repos={repos} onAgent={() => setForm(ASK)} onClose={close} onSaved={(id = form.id) => (close(), load(id))} />}
     </div>
   )
 }

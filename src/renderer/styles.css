@@ -4429,6 +4429,13 @@ div.auto-rows {
   align-items: flex-start;
   margin-top: 10px;
 }
+.auto-try > button {
+  flex: none;
+}
+.auto-dlg .auto-try > p {
+  margin: 0;
+  align-self: center;
+}
 .auto-try > div {
   min-width: 0;
   padding-top: 6px;

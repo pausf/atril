@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Automation, AutomationDraft, AutomationResult, DiskEntry, RepoView, ScriptTried, When } from '../../preload/api'
+import type { Automation, AutomationDraft, AutomationResult, DiskEntry, RepoView, When } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { useModalKeys } from '../flow/modalKeys'
 import { useLocale, useT } from '../ui'
+import { ScriptFields } from './ScriptFields'
 import { about, DAYS, diskEntries, every, hourText } from './when'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
@@ -21,7 +22,7 @@ function whenOf(kind: string, at: number, days: number, free: number): When {
 }
 
 /** AU8: one form for a new one, a template and an old one. */
-export function AutomationDialog({ from, repos, onClose, onAgent, onSaved }: { from: AutomationDraft | Automation; repos: RepoView[]; onClose: () => void; /** AU45: to the form of a request, from a new script. */ onAgent: () => void; /** With the id of one just made. */ onSaved: (id?: string) => void }) {
+export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved }: { from: AutomationDraft | Automation; /** AU47: what a script to be mended failed with. */ mend?: string | undefined; repos: RepoView[]; onClose: () => void; /** AU45: to the form of a request, from a new script. */ onAgent: () => void; /** With the id of one just made. */ onSaved: (id?: string) => void }) {
   const t = useT()
   const locale = useLocale()
   const dialog = useRef<HTMLDivElement>(null)
@@ -29,8 +30,6 @@ export function AutomationDialog({ from, repos, onClose, onAgent, onSaved }: { f
   const [name, setName] = useState(from.name)
   const [text, setText] = useState(from.text!)
   const [script, setScript] = useState(from.script ?? '')
-  /** What came of trying, and of which text. */
-  const [tried, setTried] = useState<{ of: string; got: Exclude<ScriptTried, { error: string }> }>()
   /** One just made whose yes was refused is not made again. */
   const made = useRef(from.id)
   const [repoId, setRepoId] = useState((repos.find((r) => r.id === from.repoId) ?? repos[0])?.id)
@@ -79,15 +78,6 @@ export function AutomationDialog({ from, repos, onClose, onAgent, onSaved }: { f
       const yes = await window.atril.automations.approve(made.current!, shown)
       return 'error' in yes ? yes : r
     })
-  const attempt = async (): Promise<void> => {
-    setBusy(true)
-    setFailed(null)
-    setTried(undefined)
-    const got = await window.atril.automations.tryScript(repoId!, script).catch((e: unknown) => ({ error: t('I could not try the script.'), detail: rejection(e) }))
-    setBusy(false)
-    if ('error' in got) setFailed(got)
-    else setTried({ of: script, got })
-  }
   const blank = busy || name.trim() === '' || ((from.kind === 'ask' || scripted) && text.trim() === '') || (scripted && script.trim() === '') || (bot !== undefined && ask.trim() === '') || (disk && entries.length === 0)
   const tick = (id: DiskEntry): void => setEntries((now) => diskEntries(t).map((e) => e.id).filter((e) => now.includes(e) !== (e === id)))
   // AU27, AU18: what is turned off for, until the person turns it on.
@@ -115,34 +105,7 @@ export function AutomationDialog({ from, repos, onClose, onAgent, onSaved }: { f
               <textarea rows={4} value={text} maxLength={2000} aria-invalid={bad('text')} onChange={(e) => setText(e.target.value)} />
             </label>
           ) : scripted ? (
-            <>
-              <label>
-                {t('What there is to watch')}
-                <textarea rows={2} value={text} maxLength={2000} aria-invalid={bad('text')} onChange={(e) => setText(e.target.value)} />
-              </label>
-              <label>
-                {t('The script')}
-                <textarea className="auto-script" rows={8} spellCheck={false} value={script} maxLength={20_000} aria-invalid={bad('script')} onChange={(e) => setScript(e.target.value)} />
-              </label>
-              <p>{t('Each line it prints is news; if it prints nothing, all is well. It runs on this Mac with your rights.')}</p>
-              <div className="auto-try">
-                <button type="button" className="btn" disabled={busy || script.trim() === '' || !repoId} onClick={() => void attempt()}>
-                  {t('Try it now')}
-                </button>
-                {tried?.of === script && (
-                  <div role="status" className={tried.got.ok ? undefined : 'wrong'}>
-                    {!tried.got.ok ? t('It failed:') : tried.got.lines.length ? t('It works and would tell you this:') : t('It works and found nothing.')}
-                    {tried.got.lines.length > 0 && (
-                      <ul>
-                        {tried.got.lines.map((l, i) => (
-                          <li key={i}>{l}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
+            <ScriptFields repoId={repoId} text={text} onText={setText} script={script} onScript={setScript} mend={mend} busy={busy} onBusy={setBusy} wrong={failed?.field} onFail={setFailed} />
           ) : (
             !disk && <p>{about(t, from.kind)}.</p>
           )}

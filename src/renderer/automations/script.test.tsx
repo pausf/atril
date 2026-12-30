@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Automation, RepoView } from '../../preload/api'
+import type { Automation, AutomationRun, RepoView, ScriptWritten } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
@@ -17,14 +17,15 @@ afterEach(() => {
 
 const repo = (id: string): RepoView => ({ id, path: `/r/${id}`, mode: 'worktree', reason: '', health: 'ok' })
 const kept: Automation = { id: 's1', name: 'Pagos', kind: 'script', repoId: 'shop', when: { every: 'hour' }, text: 'Avisa si falla', script: 'echo hola', on: false, since: 0 }
-async function open(items: Automation[] = []) {
+async function open(items: Automation[] = [], runs: AutomationRun[] = []) {
   const user = userEvent.setup()
   mockApi({ repos: [repo('shop'), repo('api')] })
   const a = vi.mocked(window.atril.automations)
-  a.get.mockResolvedValue({ items, runs: [], limit: 50, week: 10 })
+  a.get.mockResolvedValue({ items, runs, limit: 50, week: 10 })
   a.save.mockResolvedValue({ ok: true, id: 'new' })
   a.approve.mockResolvedValue({ ok: true })
   a.tryScript.mockResolvedValue({ ok: true, lines: [] })
+  a.writeScript.mockResolvedValue({ script: 'echo de Claude' })
   render(<App />)
   await user.click(await screen.findByRole('button', { name: 'Automatizaciones' }))
   await screen.findByRole('heading', { name: 'Automatizaciones' })
@@ -138,4 +139,58 @@ it('a script is the first choice', async () => {
   const again = await open([kept])
   await again.user.click(screen.getByRole('button', { name: 'Leer y aprobar' }))
   expect(form().queryByRole('button', { name: 'Mejor pedírselo a un agente' })).toBeNull()
+})
+
+it('Claude writes it, and it can be undone', async () => {
+  const { user, a } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  const text = (): string => form().getByLabelText<HTMLTextAreaElement>('El script').value
+  expect(button('Escribirlo con Claude').disabled).toBe(true)
+  await user.type(form().getByLabelText('Qué hay que vigilar'), 'Avisa si falla')
+  let end!: (r: ScriptWritten) => void
+  a.writeScript.mockReturnValueOnce(new Promise((r) => (end = r)))
+  await user.click(button('Escribirlo con Claude'))
+  expect(a.writeScript).toHaveBeenLastCalledWith({ repoId: 'shop', text: 'Avisa si falla' })
+  // While it writes nothing else can be pressed, and what it would replace is not typed in.
+  expect([button('Claude lo está escribiendo…').disabled, form().getByLabelText<HTMLTextAreaElement>('El script').readOnly]).toEqual([true, true])
+  end({ script: 'echo uno' })
+  await waitFor(() => expect(text()).toBe('echo uno'))
+  expect(form().getByText('Lo ha escrito Claude: léelo y pruébalo antes de aprobarlo.')).toBeTruthy()
+  // Nothing of it runs or is approved by itself.
+  expect([a.tryScript.mock.calls, a.save.mock.calls, a.approve.mock.calls]).toEqual([[], [], []])
+  await user.click(button('Deshacer'))
+  expect([text(), form().queryByRole('button', { name: 'Deshacer' })]).toEqual(['', null])
+  // What does not come leaves the text there was.
+  await user.type(form().getByLabelText('El script'), 'echo mio')
+  a.writeScript.mockResolvedValueOnce({ error: 'Claude no ha respondido a tiempo.', detail: 'timeout' })
+  await user.click(button('Escribirlo con Claude'))
+  expect(await form().findByText('Claude no ha respondido a tiempo.')).toBeTruthy()
+  a.writeScript.mockRejectedValueOnce(new Error('roto'))
+  await user.click(button('Escribirlo con Claude'))
+  expect(await form().findByText('No he podido pedírselo a Claude.')).toBeTruthy()
+  expect([text(), form().queryByRole('button', { name: 'Deshacer' })]).toEqual(['echo mio', null])
+})
+
+it('Claude mends one that fails', async () => {
+  const bad = { id: 'r1', automationId: 's1', name: 'Pagos', repoId: 'shop', at: Date.now(), ms: 5, state: 'failed', lines: ['Ha fallado 3 veces seguidas, así que la he apagado.', 'no hay red'] } as AutomationRun
+  const { user, a } = await open([{ ...kept, approved: true }], [bad])
+  const pane = within(document.querySelector<HTMLElement>('.auto-pane')!)
+  await user.click(pane.getByRole('button', { name: 'Arreglarlo con Claude' }))
+  expect(a.writeScript.mock.calls).toEqual([[{ repoId: 'shop', text: 'Avisa si falla', script: 'echo hola', error: bad.lines.join('\n') }]])
+  await waitFor(() => expect(form().getByLabelText<HTMLTextAreaElement>('El script').value).toBe('echo de Claude'))
+  // In the form, one that has just failed when tried.
+  a.tryScript.mockResolvedValue({ ok: false, lines: ['mal', 'peor'] })
+  await user.click(button('Probar ahora'))
+  await user.click(await form().findByRole('button', { name: 'Arreglarlo con Claude' }))
+  expect(a.writeScript).toHaveBeenLastCalledWith({ repoId: 'shop', text: 'Avisa si falla', script: 'echo de Claude', error: 'mal\npeor' })
+  expect(a.writeScript).toHaveBeenCalledTimes(2)
+})
+
+it('only a script that failed is mended', async () => {
+  const run = { id: 'r1', automationId: 's1', name: 'Pagos', at: 1, ms: 5, state: 'found', lines: ['x'] } as AutomationRun
+  await open([{ ...kept, approved: true }], [run])
+  expect(screen.queryByRole('button', { name: 'Arreglarlo con Claude' })).toBeNull()
+  cleanup()
+  await open([{ ...kept, kind: 'repo', on: true }], [{ ...run, state: 'failed' }])
+  expect(screen.queryByRole('button', { name: 'Arreglarlo con Claude' })).toBeNull()
 })

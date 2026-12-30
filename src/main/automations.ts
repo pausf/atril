@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { Automation, AutomationDraft, AutomationResult, AutomationRun, Automations, CleanLine, DiskEntry, ScriptTried, When } from '../preload/api'
+import type { Automation, AutomationDraft, AutomationResult, AutomationRun, Automations, CleanLine, DiskEntry, ScriptTried, ScriptWritten, When } from '../preload/api'
 import { sizeText } from '../preload/size'
 import type { Findings } from './automations-checks'
 import { getLang, t } from './lang'
@@ -10,6 +10,8 @@ import { atrilHome } from './paths'
 
 const KEEP = 200
 const HOUR = 3_600_000
+/** AU47: how many failures in a row turn a script off. */
+const FAILS = 3
 const GB = 1e9
 const TICK_MS = 30_000
 export const LIMITS: readonly number[] = [25, 50, 75, 90]
@@ -37,9 +39,9 @@ function whenOf(raw: unknown): When | null {
   return null
 }
 
-const SCRIPT = 20_000
+export const SCRIPT = 20_000
 const noScript = (): string => t('Write the script, in 20,000 characters at most.')
-const isText = (v: unknown, most: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= most && !v.includes('\0')
+export const isText = (v: unknown, most: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= most && !v.includes('\0')
 
 /** AU39: what the person says yes to: the text, where it runs and what is done with what it finds. */
 function seal(shown: unknown): string {
@@ -295,7 +297,18 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         }
       }
       let news = false
+      let off = false
       await change((s) => {
+        const mineNow = s.items.find((i) => i.id === a.id)
+        // AU47: one approved again meanwhile is another script.
+        if (mineNow?.kind === 'script' && mineNow.approved === a.approved) {
+          mineNow.fails = done.state === 'failed' ? (mineNow.fails ?? 0) + 1 : 0
+          off = mineNow.on && mineNow.fails >= FAILS
+          if (off) {
+            mineNow.on = false
+            done = { ...done, lines: [t('It failed {n} times in a row, so I turned it off.', { n: FAILS }), ...done.lines] }
+          }
+        }
         const before = s.runs.find(ofThe(a.id))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
@@ -304,7 +317,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         news = before?.state !== done.state || same(before.lines) !== same(done.lines)
       }).catch(() => undefined)
       // AU31: one that deleted tells what it freed, in place of what it found.
-      if (erased || (news && (done.state === 'found' || done.state === 'failed'))) tell(done)
+      if (erased || off || (news && (done.state === 'found' || done.state === 'failed'))) tell(done)
     } finally {
       running.delete(a.id)
     }
@@ -370,7 +383,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
           only(id, (a, s) => {
             if (outside && a.erase) return { error: onlyYou() }
             const yes = d.kind === 'script' && a.approved === seal(d)
-            s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && (d.kind !== 'script' || yes) && sameBot(d, a) && sameErase(d, a), since: now(), ...(a.sent && sameBot(d, a) && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }), ...(yes && { approved: a.approved }) } : i))
+            s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && (d.kind !== 'script' || yes) && sameBot(d, a) && sameErase(d, a), since: now(), ...(a.sent && sameBot(d, a) && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }), ...(yes && { approved: a.approved, ...(a.fails && { fails: a.fails }) }) } : i))
           }))
       const r = andRun === true && 'ok' in kept ? await launch(id ?? fresh) : kept
       return id === undefined && 'ok' in r ? { ...r, id: fresh } : r
@@ -380,14 +393,14 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       only(id, (a) => {
         if (outside && on === true && a.erase) return { error: onlyYou() }
         if (on === true && !mayRun(a)) return { error: notYet() }
-        Object.assign(a, { on: on === true, since: now() })
+        Object.assign(a, { on: on === true, since: now(), ...(a.fails && { fails: 0 }) })
       }),
     /** AU39: the yes to what the window shows, that must be what is kept. */
     approve: (id: unknown, shown: unknown): Promise<AutomationResult> =>
       only(id, (a) => {
         const approved = seal(shown)
         if (a.kind !== 'script' || approved !== seal(a)) return { error: t('It has changed since you saw it: read it again.') }
-        Object.assign(a, { approved, on: true, since: now() })
+        Object.assign(a, { approved, on: true, since: now(), ...(a.fails && { fails: 0 }) })
       }),
     /** AU30. */
     clean: async (runId: unknown, ids: unknown): Promise<AutomationResult> => {
@@ -416,8 +429,10 @@ const isOutside = (e: unknown): boolean => ((e as { sender?: { id: number } }).s
 
 /** AU40: runs a text that is not kept. */
 type Try = (repoId: unknown, script: string) => Promise<Findings>
+/** AU43. */
+type Write = (ask: unknown) => Promise<ScriptWritten>
 
-export function serveAutomations(ipc: Pick<IpcMain, 'handle'>, a: ReturnType<typeof createAutomations>, attempt: Try): void {
+export function serveAutomations(ipc: Pick<IpcMain, 'handle'>, a: ReturnType<typeof createAutomations>, attempt: Try, write: Write): void {
   const byWindow = () => ({ error: t('Only you can, and in the window of Atril.') })
   ipc.handle('atril:auto:approve', (e, id: unknown, shown: unknown) => (isOutside(e) ? byWindow() : a.approve(id, shown)))
   ipc.handle('atril:auto:try', async (e, repoId: unknown, script: unknown): Promise<ScriptTried> => {
@@ -426,6 +441,8 @@ export function serveAutomations(ipc: Pick<IpcMain, 'handle'>, a: ReturnType<typ
     const { found, failed } = await attempt(repoId, script)
     return { lines: failed ?? found, ok: !failed }
   })
+  // It spends the person's plan: another AI writes its own.
+  ipc.handle('atril:auto:write', (e, ask: unknown) => (isOutside(e) ? byWindow() : write(ask)))
   ipc.handle('atril:auto:get', () => a.get())
   ipc.handle('atril:auto:save', (e, draft: unknown, andRun: unknown) => (isOutside(e) ? a.save(draft, andRun, true) : a.save(draft, andRun)))
   ipc.handle('atril:auto:turn', (e, id: unknown, on: unknown) => (isOutside(e) ? a.turn(id, on, true) : a.turn(id, on)))

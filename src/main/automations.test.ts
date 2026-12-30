@@ -566,7 +566,7 @@ it('a bot is woken only by news', async () => {
 it('the window reaches each action', async () => {
   const handlers: Record<string, (...a: unknown[]) => unknown> = {}
   const a = { get: vi.fn(), save: vi.fn(), turn: vi.fn(), remove: vi.fn(), run: vi.fn(), limit: vi.fn() }
-  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never, async () => fine)
+  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never, async () => fine, async () => ({ script: '' }))
   for (const [name, args] of [['get', []], ['save', [repo, true]], ['turn', ['x', true]], ['remove', ['x']], ['run', ['x']], ['limit', [25]]] as const) {
     handlers[`atril:auto:${name}`]!({}, ...args)
     expect(a[name]).toHaveBeenCalledWith(...args)
@@ -865,7 +865,8 @@ it('from outside a script is neither approved nor tried', async () => {
   const handlers: Record<string, (e: unknown, ...args: unknown[]) => unknown> = {}
   const { a, one } = set()
   const tried: unknown[] = []
-  serveAutomations({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, a, async (...x) => (tried.push(x), { found: ['hola'], unread: [] }))
+  const wrote: unknown[] = []
+  serveAutomations({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, a, async (...x) => (tried.push(x), { found: ['hola'], unread: [] }), async (x) => (wrote.push(x), { script: 'echo' }))
   const outside = { sender: { id: -1 } }
   const inside = { sender: { id: 3 } }
   const { id } = (await handlers['atril:auto:save']!(outside, script)) as { id: string }
@@ -876,4 +877,61 @@ it('from outside a script is neither approved nor tried', async () => {
   expect(tried).toEqual([['shop', 'echo hola']])
   expect(await handlers['atril:auto:approve']!(inside, id, script)).toEqual({ ok: true })
   expect(await handlers['atril:auto:try']!(inside, 'shop', ' ')).toEqual({ error: 'Escribe el script, de 20.000 caracteres como mucho.' })
+  // Claude's hand is the person's plan.
+  expect([await handlers['atril:auto:write']!(outside, { text: 'x' }), wrote]).toEqual([{ error: only }, []])
+  expect([await handlers['atril:auto:write']!(inside, { text: 'x' }), wrote]).toEqual([{ script: 'echo' }, [{ text: 'x' }]])
+})
+
+it('three failures in a row turn a script off', async () => {
+  const x = set()
+  const { a, s, told, one, last } = x
+  const id = await approved(x)
+  const bad = async (): Promise<Findings> => ({ found: [], unread: [], failed: ['no hay red'] })
+  const go = async (answer = bad): Promise<void> => {
+    s.answer = answer
+    expect(await a.run(id)).toEqual({ ok: true })
+    await settled(a)
+  }
+  await go()
+  await go()
+  // One that ends well begins the count again; a rename does not.
+  await go(async () => fine)
+  await go()
+  await go()
+  await a.save({ ...script, id, name: 'Cobros' })
+  expect([(await one()).on, told.length]).toEqual([true, 2])
+  await go()
+  expect(await one()).toMatchObject({ on: false, approved: true })
+  expect(await last()).toMatchObject({ state: 'failed', lines: ['Ha fallado 3 veces seguidas, así que la he apagado.', 'no hay red'] })
+  // Told, though the failure is the one it already told.
+  expect(told.map((r) => r.lines[0])).toEqual(['no hay red', 'no hay red', 'Ha fallado 3 veces seguidas, así que la he apagado.'])
+  // Off, it says it no more; on, or approved again, it counts from nothing.
+  await go()
+  expect((await last()).lines).toEqual(['no hay red'])
+  await a.turn(id, true)
+  await go()
+  await go()
+  expect((await one()).on).toBe(true)
+  await a.approve(id, script)
+  await go()
+  await go()
+  expect((await one()).on).toBe(true)
+  await go()
+  expect((await one()).on).toBe(false)
+})
+
+it('a run of the script there was counts nothing against the new one', async () => {
+  const x = set()
+  const { a, s, one } = x
+  const id = await approved(x)
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  await a.run(id)
+  await vi.waitFor(() => expect(x.checked).toHaveLength(1))
+  const other = { ...script, script: 'echo otro' }
+  await a.save({ ...other, id })
+  await a.approve(id, other)
+  end({ found: [], unread: [], failed: ['mal'] })
+  await settled(a)
+  expect([(await one()).on, (await one()).fails]).toEqual([true, undefined])
 })

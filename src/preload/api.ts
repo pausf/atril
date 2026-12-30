@@ -193,6 +193,8 @@ export interface Automation extends AutomationDraft {
   sent?: string[]
   /** AU39: of a script, the person approved what is kept. On disk, the hash of what they saw. */
   approved?: string | true
+  /** AU47: failures in a row of a script. */
+  fails?: number
 }
 export interface AutomationRun {
   id: string
@@ -233,6 +235,14 @@ export interface Automations {
 export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' | 'script' }
 /** AU44: what a script tried printed; `ok`, that it ended well. */
 export type ScriptTried = { lines: string[]; ok: boolean } | { error: string }
+/** AU43: what Claude writes a script from; `script` and `error`, of one that failed. */
+export interface ScriptAsk {
+  repoId: string
+  text: string
+  script?: string
+  error?: string
+}
+export type ScriptWritten = { script: string } | { error: string; detail: string }
 
 /** AU11: a task left in line, as «Nueva tarea» would start it. */
 export interface LineDraft {
@@ -277,6 +287,8 @@ export interface AutomationsApi {
   approve(id: string, shown: AutomationDraft): Promise<AutomationResult>
   /** AU44: runs a text once and keeps nothing. */
   tryScript(repoId: string, script: string): Promise<ScriptTried>
+  /** AU43: Claude writes one, or mends the one given. It spends the plan, once. */
+  writeScript(ask: ScriptAsk): Promise<ScriptWritten>
   line: {
     get(): Promise<Line>
     add(task: LineDraft): Promise<LineResult>

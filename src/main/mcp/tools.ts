@@ -417,6 +417,7 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
   'atril:auto:approve': 'a script runs with the rights of the person, so only they say yes to it, reading it in the window',
   'atril:auto:try': 'it runs a text nobody has approved: save_automation keeps it for the person to read',
+  'atril:auto:write': "it spends the person's plan, and another AI can write a script by itself",
   'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
   'atril:bots:guess': "it spends the person's plan on something the other AI already knows: new_bot takes its label",
   'atril:bots:is-new': 'which of the bots is the one that was asked for is known only by the person who made it',

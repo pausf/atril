@@ -5,6 +5,7 @@ import type { Automation, AutomationRun, Notice, ForgeId, MrLists, UsageResult }
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
 import { endScripts, runScript } from './automations-script'
+import { createScriptWriter } from './automations-write'
 import { createDisk } from './automations-disk'
 import { remoteNaming, reposNaming } from './forge/openmr'
 import { t } from './lang'
@@ -106,7 +107,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
     tell,
     changed
   })
-  serveAutomations(ipc, autos, async (repoId, text) => runScript({ cwd: (await repoOf(repoId)).path, text }))
+  serveAutomations(ipc, autos, async (repoId, text) => runScript({ cwd: (await repoOf(repoId)).path, text }), createScriptWriter({ run, root: async (repoId) => (await repoOf(repoId)).path }))
   const line = createLine({
     repos: async () => (await readRepos()).map((r) => r.id),
     badBranch: async (branch) => (await branchProblem(branch, run))?.error,

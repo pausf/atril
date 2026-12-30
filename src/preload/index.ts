@@ -264,6 +264,7 @@ const api: AtrilApi = {
     clean: (run, ids) => ipcRenderer.invoke('atril:auto:clean', run, ids),
     approve: (id, shown) => ipcRenderer.invoke('atril:auto:approve', id, shown),
     tryScript: (repoId, script) => ipcRenderer.invoke('atril:auto:try', repoId, script),
+    writeScript: (ask) => ipcRenderer.invoke('atril:auto:write', ask),
     line: {
       get: () => ipcRenderer.invoke('atril:line:get'),
       add: (task) => ipcRenderer.invoke('atril:line:add', task),

@@ -246,7 +246,7 @@ it('deleting what a clean found asks the person', async () => {
   try {
     const autos = createAutomations({ repos: async () => [], check: async () => ({ found: [], unread: [] }), erase: async () => ({ freed: 0, left: [] }), room: async () => null, wake: async () => ({ ok: true }), open: async () => ({ id: 'w' }), isOpen: async () => false, week: () => 0, tell: () => undefined, changed: () => undefined })
     const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
-    serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, autos, async () => ({ found: [], unread: [] }))
+    serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, autos, async () => ({ found: [], unread: [] }), async () => ({ script: '' }))
     const from = (id: number) => (name: string, ...a: unknown[]) => handlers[`atril:auto:${name}`]!({ sender: { id } }, ...a)
     const outside = from(-1)
     const window = from(1)
@@ -297,8 +297,8 @@ it('a test can be asked for on some devices only', () => {
 })
 
 it('another program cannot approve a script', () => {
-  expect([LEFT_OUT['atril:auto:approve'], LEFT_OUT['atril:auto:try']]).toEqual([expect.stringMatching(/only they say yes/), expect.stringMatching(/nobody has approved/)])
-  expect([...LOOKS, ...ACTS].filter((t) => ['atril:auto:approve', 'atril:auto:try'].includes(t.channel))).toEqual([])
+  expect([LEFT_OUT['atril:auto:approve'], LEFT_OUT['atril:auto:try'], LEFT_OUT['atril:auto:write']]).toEqual([expect.stringMatching(/only they say yes/), expect.stringMatching(/nobody has approved/), expect.stringMatching(/spends the person's plan/)])
+  expect([...LOOKS, ...ACTS].filter((t) => ['atril:auto:approve', 'atril:auto:try', 'atril:auto:write'].includes(t.channel))).toEqual([])
   expect(tool('save_automation').say).toMatch(/waits until the person approves it/)
   // Whoever gives the leave to run it reads it.
   const item = { id: 'a', name: 'Pagos', kind: 'script', script: 'echo hola' }
