@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-heard` (W1840–W1843): what matters in Batuta
+`libretto-sync` (D6–D7): each new Libretto comes in by itself
 
 ## Next
 
