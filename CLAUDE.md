@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`automations-list` (AU21–AU26, V26, W1483): automations list
+`batuta-proof` (W1803, W1819, W1820, W1825–W1827): plan and proof in Batuta
 
 ## Next
 
