@@ -60,6 +60,7 @@ Selectors:
 ## MR (`mr`)
 
 Reach: rail click (badge «MR: n por revisar»), palette «MR» or an MR item.
+- Over the list, group «Ver las MR de» (`getByRole('group', { name: 'Ver las MR de' })`): «Todas», «GitLab», «GitHub» (`aria-pressed`, with how many); the one not connected is «Conectar GitHub» / «Conectar GitLab» and opens Settings on its form. «Abrir siempre en {name}» appears beside it after choosing one that is not the default. With «Todas» and both connected each row's small line begins with the forge.
 - Four groups: «Te toca a ti», «Esperando a otros», «Listas para fusionar», «Sigo», the most critical first; rows say «Crítica» / «Alta» / «Media» / «Baja» / «Sin puntuar», «{n} sin contestar», «En conflicto», CI (Pasa / Falla / En curso / Sin CI), size, score chip with «Puntuar». Above them «Solo altas y críticas» and «Puntuar las {n} que faltan».
 - An MR's page also has «Commits» and «Pruebas» (`getByRole('tab', { name: 'Pruebas' })`), read when opened: rows `.mr-rows li` with «Ver commit» / «Ver registro» (the forge, in the browser) and «Volver a comprobar»; «Pruebas» reads itself again every 15 s while something runs.
 - Tabs «MR» / «Ramas» (`getByRole('tab', { name: 'Ramas' })`). «Ramas»: one card per work with a branch (`.br-card`, `getByRole('listitem', { name: <title>, exact: true })`), by project, hanging from its base branch: a tag (Claude trabaja, Tiene MR, Choca con main, Lista para MR…), commits ahead and behind, its latest commits, and buttons «Poner al día», «Que la IA lo resuelva», «Ver su MR», «Ir al trabajo», «Crear MR». The last opens the page «Crear MR» (`getByRole('region', { name: 'Crear MR' })`): title, description with «Escribir con IA», what is ready, who reviews it, draft; «Crear MR» asks first.
@@ -145,6 +146,8 @@ Selectors:
 
 Reach: only with «Batuta» chosen in Ajustes › Apariencia e idioma, group «Cómo ves a tus agentes»; then rail click after «Trabajo», palette «Batuta», and where Atril opens.
 One region per project with work in progress (`.bt-col`, its name), an `article` per work (`.bt-work.<state>`): its name (`.bt-name`) opens it in Trabajo, its step, what it asks (`.ask[data-kind]`, answered there) with «Ver su conversación», and its subagents (`.bt-sub`, a person icon), «n terminados». A stopped work is dashed: «Ahora no trabaja nadie aquí». With none: «Nada en marcha», «Nueva tarea», «Abrir proyecto». The sidebar is not beside it.
+At the foot the box (`form.say`, `getByLabel('Escribe a tus agentes')`): whom it goes to, a project button (`.bt-project`, opens a menu with «Todos los proyectos») and one button per session (`getByRole('group', { name: 'Va a' })`); a column's name or «@» chooses the project; Enter or ⌘↩ sends, ⇧Enter a new line; «A …» with «Deshacer» for 4.5 s (`.bt-pending`); what did not arrive, «No ha llegado» (`.bt-failed`) with «Volver a intentar», «Dáselo a …», «Descartar». Threads run from the box to each column (`svg.bt-threads`).
+Left of the box, only with bots, their faces (`getByRole('group', { name: 'Tus bots' })`, a button each with what it is doing; «+n» opens Bots): a press opens its conversation at the right (`aside.bt-side`, a region with its name), another press, «Cerrar» or Escape closes it. Under 1240 px it covers the columns.
 
 ## Pods (`pods`)
 

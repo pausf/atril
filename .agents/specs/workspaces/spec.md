@@ -992,6 +992,14 @@ A notice leads where it says, a person reading keeps their place, and no button 
 - A subagent appears while it runs and folds into a count when it ends.
 - With the usual design, nothing in the window differs from today.
 
+### Write to your agents from Batuta (batuta-say, 30 dic 2026)
+
+From Batuta the person writes one line and it goes to the session it is about, in one project or in all of them, and they see it leave along its thread.
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+A section with nothing in it says what it is for, shows what it will look like and has the button that fills it, in place of a grey line.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2116,6 +2124,14 @@ Out, next deliveries: writing from Batuta, threads and pulses, bots and their co
 
 Out: any change to another section; a new reading of the disk or a new IPC channel; Claude calls.
 
+### Write to your agents from Batuta (batuta-say, 30 dic 2026)
+
+In: the box, choosing whom, undo, handing a message to a subagent, the threads and their pulse. Out: answering what an agent asks (its card), files, dictation, `/` and `!`, the replies (they are in the conversation and, next, in «Lo importante»), messages between projects, starting works, the bots (`batuta-bots`), the phone.
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+In: MR with no forge, Tasks with no Jira and with no open task, QA with no work, Notices with none, Libretto with no repo. Out: «loading» lines, a filter that finds nothing, problems (they have `Problem`), the lists inside a screen, Bots, Board, Kubernetes, Automations, Batuta, the phone, and any screen that has something to show.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3022,6 +3038,18 @@ its ceiling of lines.
 - Questions are answered with `AgentCard`, so they carry its rules (W76, W82, W200–W202, W1712, W1713).
 - Subagents with a bot's face or a letter are forbidden: only the state and the person icon.
 - Colours are the tokens there are; minimal, thin lines; light, dark and the ten themes.
+
+### Write to your agents from Batuta (batuta-say, 30 dic 2026)
+
+- One message, one session: never two of a project.
+- Choosing whom spends no tokens and takes no time.
+- The hook adds nothing to a call when there is no message: one `existsSync`.
+- `prefers-reduced-motion`: the threads stand still and nothing flies.
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+- Colours only as tokens; the ten themes, light and dark, and 640 px of window.
+- The examples are words of ours, with example names; never the person's data.
 
 ## Prior decisions
 
@@ -7357,6 +7385,56 @@ After the cold reading, all (assumed):
 - Q: how is a subagent told from a bare worktree? → A: «a los subagentes pues ponles un icono»: a person for a subagent, a branch and a dashed border for a work where nobody is working (assumed)
 - Q: which projects show? → A: the ones with a work not merged; the others are in the sidebar of Work (assumed).
 
+### Write to your agents from Batuta (batuta-say, 30 dic 2026)
+
+- What is written in Batuta goes to one session of each project, chosen by the words it shares, never by asking an AI (2026-12-29).
+- A message to a subagent travels by the hooks, not by the terminal (2026-12-29, assumed).
+- Nothing written in Batuta leaves for 4.5 s, and until then it can be undone (2026-12-29).
+- A work waiting for an answer is not written to from Batuta (2026-12-29, assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| typing in Claude Code's own list of subagents | keys of a screen that changes with each version, blind |
+| telling the main agent to pass it on | a turn of the main agent for each message, and it may word it its own way |
+| a cheap model that chooses whom | tokens and seconds for what words settle, and it can still be changed |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: who gets what is written? → A: one session only, the one it is about; it is seen before sending and changed with a tap (his words, and the sketch)
+- Q: how is it known whom it is about, without spending tokens? → A: by the words it shares with each work and subagent; with none, the one with the latest activity of those that can be written to (assumed); if wrong: the rule is one function
+- Q: to all? → A: «All» sends it to one session of each project, the one it would choose (the sketch)
+- Q: how does it reach a subagent? → A: Claude Code tells its hooks which subagent is running; Atril leaves the message in a file of its own and the hook hands it over after that subagent's next step. Nothing is typed in the terminal and the main agent spends nothing (assumed)
+- Q: and if that subagent ends before its next step? → A: it is given to it as it is about to end, which makes it go on; if it was cut short, the work's agent gets it with the person's next message, told whom it was for (assumed)
+- Q: undo? → A: nothing leaves for 4.5 s, with «Undo» (the sketch)
+- Q: a work that is waiting for an answer? → A: it is not written to from here: its card takes answers, and what is written would be typed over its question; the same for its subagents (assumed)
+- Q: what is «waiting for an answer»? → A: a question or a permission; a work that finished its turn or stopped with a failure can be written to (assumed)
+- Q: another message while one can still be undone? → A: the first leaves at once and «Undo» is then about the second (assumed)
+- Q: ⌘↩ with the focus in the box? → A: it sends, as in the conversation; elsewhere on Batuta it goes to what comes next (W1809)
+- Q: files, dictation, slash commands? → A: not in this delivery; its conversation has them (assumed)
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+- Of the Mac's visual sketch only the empty screens were approved; the usual sections stay as they were (2026-12-29).
+- An example is said to be one, and is out of the keyboard's and the screen reader's way (2026-12-29, assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A picture of each screen | ten themes and two languages to keep true; rows of text wear the theme by themselves |
+| The real row components with made-up data | they bring buttons, readings and states that an example must not have |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: the whole redesign? → A: only the empty screens; the work screen, the rail and the rest stay as they are (his yes, and before it «toda la secciones de antes dejala como estaban original»)
+- Q: which screens? → A: those that today are one grey line when nothing is connected or there is nothing yet: MR, Tasks, QA, Notices and Libretto (assumed); if wrong: one more use of `Blank`
+- Q: and Bots, Board, Kubernetes, Automations? → A: they stay: Bots has its three steps, Board its columns with their own button, Kubernetes a problem with its fix, and Automations its templates (assumed)
+- Q: is the example confused with real data? → A: it is under «This is how it will look (example)», faded, and it is not pressed nor read out row by row (assumed)
+- Q: the buttons? → A: «Connect GitHub» and «Connect GitLab», each on its own row of Settings already open, in place of «Open Settings» (the sketch)
+- Q: «New task» and «Open project» are already in the sidebar: the same thing? → A: yes, one label does one thing (the cold reader's finding, assumed)
+- Q: Tasks without Jira was announced as an alert; still? → A: no, nothing has failed; it is found by its heading (the cold reader's finding, assumed)
+- Q: a filter of Notices whose last notice goes? → A: the filter goes back to «All»; before, a grey line said wrongly that there was nothing yet (the work reviewer's finding, assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10036,3 +10114,54 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/batuta.test.tsx the shortcuts work from it
   Proof: src/renderer/batuta/batuta.test.tsx a project opened from batuta is seen in work
   Proof: src/renderer/batuta/batuta.test.tsx nothing is said until the works are read
+
+### Write to your agents from Batuta (batuta-say, 30 dic 2026)
+
+- **W1810** When the window asks to write to a subagent of a work, main shall keep the text, trimmed and without control characters, in a file of its own under `<home>/tell/<session>/<agent id>/`, and answer `ok`. If it is over 10,000 characters, main shall write nothing and say so. If that subagent is not among those running of that session, or the work is stopped, main shall write nothing and answer that it has already finished.
+  Proof: src/main/tell.test.ts a message waits for its subagent
+  Proof: src/main/tell.test.ts one that has finished is not written to
+  Proof: src/main/tell.test.ts one too long is refused whole
+- **W1811** When Claude Code calls the hook after a step of a subagent (`PostToolUse`, `PostToolUseFailure`) with messages kept for its `agent_id`, the hook shall delete them and answer them, in the order they were written, as `additionalContext`, told to be from the person; a step of any other agent shall leave them there. When that subagent is about to end (`SubagentStop`) with messages kept, the hook shall delete them and block that end with them as the reason, and it shall not count as ended; with none kept it shall let it end. When the person writes to the session (`UserPromptSubmit`) with messages kept for subagents that no longer run, the hook shall delete them and add them to that message as context, told whom each was for. One cut without a word counts as no longer running when its own log ends with the interruption, or when it started before the tmux session it is in. Ceiling: one killed with nothing written keeps its messages until its work is opened again. With none kept, the hook shall answer nothing it did not before.
+  Proof: src/main/tell-hook.test.ts the message is handed over at the next step of its subagent only
+  Proof: src/main/tell-hook.test.ts one about to end goes on with it
+  Proof: src/main/tell-hook.test.ts what a cut subagent never read reaches the agent
+  Proof: src/main/tell-hook.test.ts one cut without a word is known by its own log, or by a session older than this one
+- **W1812** While text is written in Batuta's box to a project, the box shall say whom it goes to, among the works of that project that can be written to and their running subagents: a work can when it is not stopped and does not wait with a question or a permission, and a subagent when its work can. It shall be the one that shares most words with the text, counted once each, of four letters or more, without accents, case or a final «s» or «es», against the subagent's name and branch and the work's name and branch; a Jira key written whole counts as a word, whatever its length. On a draw, or with none, it shall be the work with the latest activity. A subagent shall be named «{subagent} · {work}».
+  Proof: src/renderer/batuta/whom.test.ts it goes to who its words are about
+  Proof: src/renderer/batuta/whom.test.ts with nothing in common it goes to the work with the latest activity
+  Proof: src/renderer/batuta/whom.test.ts who waits for an answer is not written to
+- **W1813** Batuta shall have, at the bottom, a box «Write to your agents» with whom it is for: a button with the project, that opens the list of projects and «All the projects»; and, for one project, one button for each session it can go to (W1812), the one of W1812 pressed. One pressed by the person shall stay chosen whatever is written after, until the message is sent, the project changes or that session can no longer be written to, also while Batuta is left and come back to; while it is not known yet whether it can, nothing is sent to another. Pressing a project's name, or writing «@» and the start of one, shall choose it, the one of that very name first. At the start it is the project with the latest activity. A project none of whose works can be written to shall be off in the list, saying why.
+  Proof: src/renderer/batuta/say.test.tsx the box says whom it goes to
+  Proof: src/renderer/batuta/say.test.tsx a project is chosen by its name
+  Proof: src/renderer/batuta/say.test.tsx the one pressed is not lost on the way
+  Proof: src/renderer/batuta/say.test.tsx a project of that very name goes before a longer one
+- **W1814** When the person sends (Enter, the button, or ⌘↩ with the focus in the box, which elsewhere on Batuta keeps W1809; ⇧Enter is a new line), the box shall empty and say «To {whom}» with «Undo» for 4.5 s, whom fixed at that moment; undoing shall bring the text back before what was written since, and send nothing; after them it shall send it, to a work with `status.compose`, to a subagent by W1810. A second message sent within them shall make the first leave at once. Text that starts with `/` or `!` shall not be sent, saying that those go in its conversation. Leaving Batuta, or closing the window, before then shall send it at once.
+  Proof: src/renderer/batuta/say.test.tsx nothing leaves until it can no longer be undone
+  Proof: src/renderer/batuta/say.test.tsx a second message lets the first go
+  Proof: src/renderer/batuta/say.test.tsx leaving sends it
+  Proof: src/renderer/batuta/batuta.test.tsx the send shortcut is the box's while it has the focus
+- **W1815** When the person sends to «All the projects», each project shall get it in one session, the one W1812 says, and those that cannot take it shall be left out and named.
+  Proof: src/renderer/batuta/say.test.tsx to all is one of each project
+- **W1816** If a message cannot be delivered, or by the time it leaves its work waits with a question or a permission or is stopped, then nothing shall be typed there and the box shall say to whom and why, with the text and «Try again», which sends only to those it did not reach. When it was for a subagent that had finished, it shall offer «Give it to {work}» too. It shall stay until it is sent or discarded, also when the person had left Batuta and comes back.
+  Proof: src/renderer/batuta/say.test.tsx what does not arrive is told
+  Proof: src/renderer/batuta/say.test.tsx trying again leaves out who got it
+  Proof: src/renderer/batuta/say.test.tsx what failed after leaving is there on coming back
+- **W1817** From the box a thread shall go to each project's column that is on screen, brighter to those chosen; when a message leaves, a dot shall run along the thread of each on screen that gets it, once. They shall be hidden from a screen reader, take no press, follow the columns as they scroll or resize, and stand still for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
+  Proof: src/renderer/batuta/threads.test.tsx a thread goes to each project
+  Proof: src/renderer/batuta/threads.test.tsx a dot runs once to each that gets it
+  Proof: src/renderer/batuta/threads.test.tsx with less motion nothing runs
+- **W1818** Another AI shall be able to write to a subagent: `write_to_agent` shall take an optional `subagent`, its id as `team` gives it, with the same permission as writing to the work.
+  Proof: src/main/mcp/tools.test.ts another ai writes to a subagent
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+- **W1821** Where a section has nothing (M7, W726, W729, W1822, W1823), it shall show in place of its list a block with an icon, a level-2 heading that says what the section gives, one or two sentences, its buttons if it has any, the first of them `btn p`, and, where the criterion gives one, an example under «This is how it will look (example)» («Así se verá (ejemplo)»). The example shall take no focus and no press, and a screen reader shall find neither it nor its line. The block is no alert: nothing has failed. Under 760 px of block the example shall go below the words, with no sideways scroll at 640 px of window. Ceiling: jsdom has no layout; the width is read in `styles.css` and the look is in the photos.
+  Proof: src/renderer/components/blank.test.tsx a section with nothing says what it is for
+  Proof: src/renderer/components/blank.test.tsx its example is only to be looked at
+- **W1822** While there is no work to test, QA shall show W1821's block, «Try what each work builds», with a button «New task» that does what the sidebar's does (W1457), and an example of a tested work.
+  Proof: src/renderer/qa-list.test.ts with no work it says what qa is for
+- **W1823** While there is no repo, Libretto shall show W1821's block, «Follow every idea until it lands», with a button «Open project» that does what the sidebar's does, and no example.
+  Proof: src/renderer/libretto.test.ts with no repo it says what libretto is for
+- **W1824** While the works or the repos have not been read, or their file is damaged, neither QA nor Libretto shall say that there are none. Ceiling: Libretto's test covers the damaged file.
+  Proof: src/renderer/qa-list.test.ts qa does not say there is no work before it knows
+  Proof: src/renderer/libretto.test.ts a damaged list of repos is not an empty one

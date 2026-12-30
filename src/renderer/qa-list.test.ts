@@ -66,6 +66,7 @@ describe('every QA run', () => {
   it('a run shows what was tested and how', async () => {
     const { api, user } = await list()
     const run = region('Ficha')
+    expect(document.querySelector('.blank')).toBeNull()
     expect(run.querySelector('.qrun-h')!.textContent).toBe('1 de 4 pasanhace 40 min')
     expect([...run.querySelectorAll('summary')].map((s) => [within(s).getByRole('img').getAttribute('aria-label'), s.children[1]!.textContent, s.children[2]!.textContent])).toEqual([
       ['Pasa', 'La foto se ve', '4 s'],

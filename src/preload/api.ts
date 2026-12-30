@@ -1205,7 +1205,7 @@ export interface ApprovalStop {
   halt: number
 }
 /** W660: `fix: 'reopen'` when the agent was gone; the window offers «Volver a abrir». */
-export type QuickAnswer = { ok: true } | { error: string; fix?: 'reopen' }
+export type QuickAnswer = { ok: true } | { error: string; fix?: 'reopen'; /** W1810: the subagent is no longer there. */ ended?: true }
 
 export interface StatusApi {
   list(): Promise<Record<string, AgentState>>
@@ -1213,6 +1213,8 @@ export interface StatusApi {
   wait(workspaceId: string): Promise<AgentWait | null>
   /** W204: the composer's text, pasted into that workspace's agent pane, then Enter. */
   compose(workspaceId: string, text: string): Promise<QuickAnswer>
+  /** W1810: kept for a subagent that runs; nothing is typed. */
+  tell(workspaceId: string, agentId: string, text: string): Promise<QuickAnswer>
   /** Sends one answer to that workspace's agent (W75). */
   answer(workspaceId: string, choice: QuickChoice): Promise<QuickAnswer>
   /** W1716: the kinds of command that work no longer asks for. */
@@ -2274,6 +2276,8 @@ export interface UiState {
   palette?: Palette
   /** W1800: how the agents are seen; missing reads as the usual design. */
   view?: 'batuta'
+  /** M115: the forge the MRs open on; missing reads as all of them. */
+  mrForge?: ForgeId
   /** Section id to folded; a missing id means the section's own default. */
   folded: Record<string, boolean>
   /** The person's choice (S14); missing reads as Sistema. */
