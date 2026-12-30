@@ -56,4 +56,5 @@ One list, `VERSIONS` in `src/preload/models.ts`, from which come the type, main'
 
 ## Checklist
 
-- [ ] choose a version, everywhere a model is chosen · Closes: W1875, W34, W1528
+- [x] choose a version, everywhere a model is chosen · Closes: W1875, W34, W1528
+  Evidence: effort.test.ts, agent.test.ts, start.test.ts and workheader.test.ts green; driven in the app in light and dark · Mutation: tools.ts 100.0% (0/0), models.ts 100.0% (11/11), models.ts 100.0% (8/8), effort.ts 100.0% (5/5), Effort.tsx 100.0% (18/18), Workspace.tsx 100.0% (29/29), WorkspaceList.tsx 100.0% (9/9), SuggestLine.tsx 100.0% (3/3); survivors justified in the allowlist
