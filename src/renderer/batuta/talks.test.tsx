@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ActivityLine, SubagentEntry } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { TALK_MS, type Talk } from './talks'
+import { Threads } from './Threads'
+
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+const sub = (id: string, description: string, more: Partial<SubagentEntry> = {}): SubagentEntry => ({ id, type: 'general-purpose', description, startedAt: Math.floor(Date.now() / 1000) - 60, ...more })
+const work = (id: string, title: string, repoId: string) => ({ ...workspace(id, `b-${id}`, true), repoId, title })
+const told = (text: string, to: ActivityLine['to'], more: Partial<ActivityLine> = {}): ActivityLine => ({ at: Math.floor(Date.now() / 1000), kind: 'tells', text: `Le dice a otro agente: ${text}`, to, ...more })
+async function open() {
+  const api = mockApi(
+    {
+      repos: ['pay', 'sales'].map((id) => ({ id, path: `/r/${id}`, mode: 'worktree' as const, reason: '', health: 'ok' as const })),
+      workspaces: [work('p', 'Payments', 'pay'), work('s', 'Sales', 'sales')],
+      states: { p: 'working', s: 'working' },
+      subagents: { p: [sub('p1', 'Refunds'), sub('p2', 'Old', { endedAt: Math.floor(Date.now() / 1000) })], s: [sub('s1', 'Prices')] }
+    },
+    { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' }
+  )
+  render(<App />)
+  await waitFor(() => expect(document.querySelectorAll('.bt-sub')).toHaveLength(2))
+  return api
+}
+/** Whose card says what. */
+const said = (): (string | null)[][] => [...document.querySelectorAll('.bt-tells')].map((e) => [e.closest('[data-end]')!.getAttribute('data-end'), e.textContent])
+
+it('what an agent tells another is seen for a while', async () => {
+  const api = await open()
+  const hello = told('The refund has its tax apart.', { work: 's', sub: 's1' }, { by: 'p1' })
+  act(() => api.pushActivity('p', [hello]))
+  expect(said()).toEqual([['p/p1', 'a Prices The refund has its tax apart.']])
+  // The same line read again is not said twice, and another one is.
+  act(() => vi.advanceTimersByTime(1000))
+  act(() => api.pushActivity('p', [told('Done.', { work: 's' }), hello]))
+  expect(said()).toEqual([['p', 'a Sales Done.'], ['p/p1', 'a Prices The refund has its tax apart.']])
+  act(() => vi.advanceTimersByTime(TALK_MS - 900))
+  expect(said()).toEqual([['p', 'a Sales Done.']])
+  act(() => vi.advanceTimersByTime(1000))
+  expect(said()).toEqual([])
+  // Within one work, by its name; to one that has ended or is not known, to the agent itself.
+  act(() => api.pushActivity('p', [told('One.', { sub: 'Refunds' }), told('Two.', { sub: 'Old' }, { by: 'p1' }), told('Three.', { sub: 'main' }, { by: 'p1' })]))
+  expect(said()).toEqual([['p', 'a Refunds One.'], ['p/p1', 'a Payments Two.'], ['p/p1', 'a Payments Three.']])
+  act(() => vi.advanceTimersByTime(TALK_MS + 100))
+  // Old news, another kind of line, itself, a work that is not here, and one with nobody named.
+  act(() => api.pushActivity('p', [told('Old.', { work: 's' }, { at: Math.floor(Date.now() / 1000) - 6 }), told('Kind.', { work: 's' }, { kind: 'says' }), told('Me.', { work: 'p' }), told('Far.', { work: 'z' }), told('None.', undefined)]))
+  act(() => api.pushActivity('z', [told('From far.', { work: 's' })]))
+  expect(said()).toEqual([])
+  // Four at most, the last ones.
+  act(() => api.pushActivity('p', [1, 2, 3, 4, 5].map((n) => told(`n${n}`, { work: 's' }))))
+  expect(said().map(([, t]) => t)).toEqual(['a Sales n2', 'a Sales n3', 'a Sales n4', 'a Sales n5'])
+  const clear = vi.spyOn(globalThis, 'clearTimeout')
+  act(() => screen.getByRole('button', { name: 'Tareas' }).click())
+  expect(clear.mock.calls.length).toBeGreaterThanOrEqual(5)
+  act(() => api.pushActivity('p', [told('Away.', { work: 's' })]))
+  act(() => screen.getByRole('button', { name: 'Batuta' }).click())
+  expect(said()).toEqual([])
+})
+
+type Box = [number, number, number, number]
+const talk = (from: Talk['from'], to: Talk['to']): Talk => ({ key: `${from.work}${from.sub}${to.work}${to.sub}`, from, to, name: '', text: '' })
+function draw(at: Record<string, Box>, talks: Talk[]) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const [x, y, w, h] = at[this.getAttribute('data-end') ?? this.getAttribute('data-col') ?? this.getAttribute('data-thread') ?? ''] ?? [0, 0, 0, 0]
+    return { left: x + 50, top: y + 30, right: x + 50 + w, bottom: y + 30 + h, width: w, height: h } as DOMRect
+  })
+  const ends = (work: string) => [work, `${work}/1`, `${work}/2`].filter((e) => at[e]).map((e) => <div key={e} data-end={e} />)
+  const view = render(
+    <div data-thread="root">
+      {['A', 'B', 'C'].map((c) => (
+        <section key={c} data-col={c}>
+          {ends(c.toLowerCase())}
+        </section>
+      ))}
+      <form data-thread="box" />
+      <Threads chosen={[]} sent={null} talks={talks} />
+    </div>
+  )
+  const lines = [...view.container.querySelectorAll('.bt-talk path')].map((p) => p.getAttribute('d'))
+  view.unmount()
+  return lines
+}
+
+it('a dashed line goes from one to the other', () => {
+  const at: Record<string, Box> = { root: [0, 0, 700, 500], box: [100, 440, 400, 40], A: [10, 20, 200, 380], B: [230, 20, 200, 380], C: [450, 20, 200, 380], a: [10, 40, 200, 40], 'a/1': [10, 100, 140, 40], 'a/2': [70, 200, 140, 40], b: [230, 40, 200, 40], 'b/1': [230, 300, 140, 40], c: [450, 60, 200, 40] }
+  const [a, a1, a2, b1] = [{ work: 'a' }, { work: 'a', sub: '1' }, { work: 'a', sub: '2' }, { work: 'b', sub: '1' }]
+  // To the next column, by the sides that face each other, either way.
+  expect(draw(at, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 320 230 320'])
+  expect(draw(at, [talk(b1, a2)])).toEqual(['M230 320C220 320 220 220 210 220'])
+  // In one column, out by the right and back.
+  expect(draw(at, [talk(a1, a2)])).toEqual(['M150 120C186 120 246 220 210 220'])
+  // Past another column, by the gaps and over the names.
+  expect(draw(at, [talk(a, { work: 'c' })])).toEqual(['M210 60Q219 60 219 46V26Q219 14 231 14H429Q441 14 441 26V66Q441 80 450 80'])
+  expect(draw(at, [talk({ work: 'c' }, a)])).toEqual(['M450 80Q441 80 441 66V26Q441 14 429 14H231Q219 14 219 26V46Q219 60 210 60'])
+  // To what is seen of a card that its column cuts; to one out of sight, or not there, none.
+  expect(draw({ ...at, 'b/1': [230, 380, 140, 60] }, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 390 230 390'])
+  expect(draw({ ...at, 'b/1': [230, -20, 140, 60] }, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 30 230 30'])
+  for (const [end, box] of [['b/1', [230, 400, 140, 40]], ['b/1', [230, -20, 140, 40]], ['b/1', [700, 300, 140, 40]], ['a/2', [-140, 200, 140, 40]]] as [string, Box][]) expect(draw({ ...at, [end]: box }, [talk(a2, b1)])).toEqual([])
+  expect(draw(at, [talk(a, { work: 'b', sub: '9' })])).toEqual([])
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  expect(css).toMatch(/\.bt-talk path \{[^}]*stroke-dasharray: 5 5;/)
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk path,\s*\.bt-tells \{\s*animation: none;\s*\}\s*\.bt-talk circle \{\s*display: none;/)
+})
+
+it('a column that does not fit is made to', () => {
+  const needs: Record<string, number> = { '': 500, cards: 440, 'cards plan': 400, 'cards plan over': 400 }
+  let room = 600
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return needs[this.getAttribute('data-tight') ?? ''] ?? 0 })
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room)
+  const { container, rerender } = render(<div />)
+  const show = (n: number): void => rerender(<div><section data-col="a" /><form data-thread="box" /><Threads chosen={[`${n}`]} sent={null} talks={[]} /></div>)
+  const tight = (at: number): string | null => { room = at; show(at); return container.querySelector('section')!.getAttribute('data-tight') }
+  expect([600, 500, 499, 440, 439, 400, 399].map(tight)).toEqual(['', '', 'cards', 'cards', 'cards plan', 'cards plan', 'cards plan over'])
+  // With room again, all is back; and where it was scrolled to stays.
+  const col = container.querySelector('section')!
+  let top = 30
+  Object.defineProperty(col, 'scrollTop', { get: () => top, set: (v: number) => (top = v), configurable: true })
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => { top = 0; return 100 })
+  expect([tight(600), top]).toEqual(['', 30])
+})

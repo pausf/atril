@@ -136,6 +136,20 @@ describe('activity', () => {
     expect(summarise('PostToolUseFailure', { tool_name: 'Read', tool_input: { file_path: '/a' }, error: 'x' }, NO_TAIL)).toBeNull()
   })
 
+  it('what one agent tells another leaves a line', async () => {
+    const post = (tool_name: string, tool_input: unknown, more: object = {}) => summarise('PostToolUse', { tool_name, tool_input, ...more }, NO_TAIL)
+    const write = 'mcp__atril__write_to_agent'
+    const text = 'Le dice a otro agente: Hola a todos'
+    expect(post(write, { work: 'w2', text: ' Hola\n a todos ' })).toEqual({ kind: 'tells', text, to: { work: 'w2' } })
+    expect(post(write, { work: 'w2', subagent: 's1', text: 'Hola a todos' }, { agent_id: 'a9' })).toEqual({ kind: 'tells', text, to: { work: 'w2', sub: 's1' }, by: 'a9' })
+    // Among those of one session, by Claude Code's own.
+    expect(post('SendMessage', { to: 'Fechas', message: 'Hola a todos' })).toEqual({ kind: 'tells', text, to: { sub: 'Fechas' } })
+    expect(post(write, { work: 'w2', text: 'x'.repeat(500) })!.text.length).toBeLessThan(200)
+    for (const [name, input] of [[write, { text: 'a' }], [write, { work: 'w2' }], [write, undefined], ['SendMessage', { message: 'a' }], ['SendMessage', { to: 'a', message: { type: 'stop' } }], ['mcp__other__write_to_agent', { work: 'w2', text: 'a' }], ['mcp__atril__write_to_agents', { work: 'w2', text: 'a' }]] as const) expect(post(name, input)).toBeNull()
+    // Before it is sent, it is a tool like any other.
+    expect(summarise('PreToolUse', { tool_name: write, tool_input: { work: 'w2', text: 'a' } }, NO_TAIL)).toMatchObject({ kind: 'tool' })
+  })
+
   it('the failure event is registered', () => {
     expect(hookCommand('PostToolUseFailure')).toBe(hookCommand('PostToolUse').replace(/PostToolUse$/, 'PostToolUseFailure'))
     expect(hookCommand('PostToolUseFailure')).toMatch(/claude-hook\.mjs" PostToolUseFailure$/)
@@ -285,6 +299,10 @@ describe('activity', () => {
     writeFileSync(join(home, 'activity', 's.jsonl'), stored.map((l) => JSON.stringify(l)).join('\n') + '\n')
     const { readLines } = await import('./activity')
     expect((await readLines('s')).map((l) => l.text)).toEqual(['Claude dice: listo', 'Leyendo a.php'])
+    // Whom a line tells comes with it, and nothing that is no name.
+    const tells = { at: 1, kind: 'tells', text: 'x' }
+    writeFileSync(join(home, 'activity', 'to.jsonl'), [{ ...tells, to: { work: 'w', sub: 's' }, by: 'a' }, { ...tells, to: { work: 5, sub: '' }, by: {} }, { ...tells, to: { sub: 's' } }, { ...tells, to: { work: 'w' } }].map((l) => JSON.stringify(l)).join('\n'))
+    expect(await readLines('to')).toEqual([{ ...tells, to: { work: 'w' } }, { ...tells, to: { sub: 's' } }, tells, { ...tells, to: { work: 'w', sub: 's' }, by: 'a' }])
   })
 
   it('prompt line is short and tool events mean working', async () => {
