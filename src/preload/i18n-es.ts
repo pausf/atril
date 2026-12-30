@@ -1322,6 +1322,7 @@ export const ES: Record<string, string> = {
   'Design': 'Diseño',
   'Reliability': 'Fiabilidad',
   'Tests': 'Tests',
+  'Tests@@panel': 'Pruebas',
   // M56: Libretto's words are the English labels.
   blocks: 'bloquea',
   'should-fix': 'debería arreglarse',

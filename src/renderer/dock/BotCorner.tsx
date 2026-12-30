@@ -17,9 +17,12 @@ export function BotCorner({ data, onPick, onNew, onAll }: { data: Bots; onPick: 
   /** The waits whose bubble was closed. */
   const [closed, setClosed] = useState<string[]>([])
   if (!canMake(data)) return null
-  const bots: Bot[] = data.state === 'ok' ? [...data.bots].sort((a, b) => Number(b.waits.length > 0) - Number(a.waits.length > 0)) : []
-  const shown = bots.slice(0, FACES)
+  const bots: Bot[] = data.state === 'ok' ? data.bots : []
   const speaks = bots.flatMap((b) => b.waits.filter((w) => !closed.includes(w.id)).map((wait) => ({ b, wait })))[0]
+  const urge = (b: Bot): number => (b === speaks?.b ? 2 : Number(b.waits.length > 0))
+  const near = [...bots].sort((a, b) => urge(b) - urge(a)).slice(0, FACES)
+  // Each keeps its place: only who is there changes, never the order.
+  const shown = bots.filter((b) => near.includes(b))
   return (
     <section className="corner" aria-label={t('Your bots')}>
       {speaks && (
@@ -35,12 +38,10 @@ export function BotCorner({ data, onPick, onNew, onAll }: { data: Bots; onPick: 
         </div>
       )}
       {shown.map((b) => (
-        <button key={b.id} type="button" className="corner-bot" title={b.name} onClick={() => onPick(b.id)}>
-          <BotFace bot={b} size={28} />
-          <span>
-            <b>{b.name}</b>
-            {b.waits.length > 0 ? <small className="waits">{t('Needs you')}</small> : busy(b) ? <small>{t('Working…')}</small> : b.label && <small title={b.label}>{b.label}</small>}
-          </span>
+        <button key={b.id} type="button" className={`corner-bot${b === speaks?.b ? ' says' : ''}`} title={[b.name, b.label, b.waits.length > 0 ? t('Needs you') : busy(b) && t('Working…')].filter(Boolean).join(' · ')} onClick={() => onPick(b.id)}>
+          <BotFace bot={b} size={26} />
+          <b>{b.name}</b>
+          <i className={b.waits.length > 0 ? 'waits' : busy(b) ? 'busy' : undefined} />
         </button>
       ))}
       {bots.length > FACES ? (

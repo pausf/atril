@@ -155,6 +155,11 @@ function readAgent(s: Stored, workspaceId: string): Notice[] {
 }
 
 /** The notices feed: derived from listings and agent states. */
+/** W1889: what the icon in the Mac's Dock counts. */
+export function unread(items: Notice[]): number {
+  return items.filter((n) => !n.read).length
+}
+
 export function createNotices(onChange: (items: Notice[]) => void = () => {}, deps: NoticesDeps = {}) {
   const settings = deps.settings ?? readNotifySettings
   let state: Promise<Stored> | null = null

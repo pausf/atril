@@ -911,6 +911,7 @@ function Shell() {
                   onBig={(index, file) => setBig({ index, file })}
                   reportAsk={reportAsk}
                   subAsk={subAsk}
+                  tests={dock ? { pending: qaPending, setPending: setQaPending, onWork: showQa } : undefined}
                   shown={screen === 'work' && !all && (wide ? !panelFolded : panelOpen)}
                   code={{
                     files: codeFiles,

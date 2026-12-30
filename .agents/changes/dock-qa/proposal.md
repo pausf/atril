@@ -15,6 +15,8 @@ With the dock chosen, QA has the shape of Work: the works in a column of large c
 ### Session 2026-12-30
 - Q: works above or beside? → A: beside, as in Work, for the height
 - Q: how does an AI choose the device? → A: «desde la IA cuando le digo haz la pruebas en iOS» it picks iOS and only iOS is shown, not the three · «Recuerda que atril tiene que estar abierto en mcp»: one launch for both
+- Q: how are the bots seen? → A: of five sketches, «del muelle me gusta» (a bar of their own beside the dock) · «Me gusta la de habla en un bocadillo»
+- Q: notifications? → A: «tenemos que tener notificaciones»: the Mac's are there; the number on the icon was missing
 - Q: QA by worktree? → A: the worktrees are shown, the QA is still of the work: main tests one folder for each work (assumed)
 
 ## Outcomes
@@ -52,6 +54,17 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
 - **W1886** While the dock is chosen, each work of QA shall say where it is tested, Web, Android or iPhone, by its chosen target and the phones tested along with it, and each device seen live shall have its name and its shape.
   Proof: src/renderer/dock/qa.test.tsx each work says where it is tested
 
+- **W1881** (amended) While the dock is chosen, the bots shall be in a bar of their own beside it, up to four in the order they always have, each with its face, its name and a dot that says whether it waits, works or rests, and what it does on pointing at it; those that wait shall never be left out by those that do not, and a button leads to the rest; the first that waits shall say it in a bubble over it that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
+  Proof: src/renderer/dock/bots.test.tsx the bots say what they do
+  Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
+- **W1889** While there are notices not read, the icon of Atril in the Mac's Dock shall carry how many; with none, no number.
+  Proof: src/main/notices.test.ts the icon counts what is not read
+- **W1890** While the dock is chosen, the right panel shall open on the code and have a tab with what QA tested of the work and how it went, from which it is tested again, sent to be fixed and opened in QA; in the usual look the panel stays as it was.
+  Proof: src/renderer/dock/panel.test.tsx the panel opens on the code and has its tests
+  Proof: src/renderer/dock/panel.test.tsx the usual panel is as it was
+- **F18** (amended) The change list shall contain every file that differs from the workspace's base commit — committed, uncommitted, and untracked-but-not-ignored — each with its status (A, M or D; a rename as D of the old path and A of the new) and its added and removed line counts (0 and 0 for a binary file, tracked or untracked), and never another worktree that lives inside it.
+  Proof: src/main/flow/changes.test.ts lists committed, uncommitted and untracked changes
+  Proof: src/main/flow/changes.test.ts another worktree inside is not a changed file
 - **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall end what that work was testing and open just those: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
   Proof: src/main/qa.test.ts a test opens only the places asked for
   Proof: src/main/qa.test.ts a place the project has not is said
@@ -78,3 +91,5 @@ Risk: two requests for a report at once for the open work. Both only read a file
 
 - [ ] QA in three columns with the dock · Closes: W1883, W1884, W1885, W1886
 - [ ] a test only where it is asked for · Closes: W1887, W1888
+- [ ] the bots in the dock and the number on the icon · Closes: W1881, W1889
+- [ ] the panel with its code first and its tests, and no worktree among the files · Closes: W1890, F18

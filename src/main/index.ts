@@ -29,7 +29,7 @@ import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
 import { createQaDone, qaBug } from './qa-report'
 import { runFix } from './qa-fix'
-import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './notices'
+import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, unread, workName } from './notices'
 import { agentState, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
@@ -338,7 +338,8 @@ app.whenReady().then(async () => {
   serveDictation(ipcMain)
   servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage, icon: Buffer.from(icon, 'base64') }, (cb) => powerMonitor.on('resume', cb))
   const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion(), tell: (a) => tell(notices.onLeave(a)), changed: (shown) => (void notices.left(shown), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:leave:changed', shown))) })
-  const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
+  const notices = createNotices((items) => (app.setBadgeCount(unread(items)), wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
+  void notices.list().then((items) => app.setBadgeCount(unread(items)))
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
   const notifier = createNotifier({
     make: (o) => {
