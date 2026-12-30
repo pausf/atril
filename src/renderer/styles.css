@@ -5616,11 +5616,21 @@ button.mr-reaction:hover {
   color: var(--sub);
   font-size: 12.5px;
 }
+/* W1869: always in view, however long what is above. */
 .dlg .btns {
+  position: sticky;
+  bottom: -26px;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 20px;
+  margin: 20px -28px -26px;
+  padding: 12px 28px 26px;
+  background: var(--card);
+}
+.dlg.qa-dlg .btns {
+  bottom: -22px;
+  margin: 20px -24px -22px;
+  padding: 12px 24px 22px;
 }
 
 /* tutorial */

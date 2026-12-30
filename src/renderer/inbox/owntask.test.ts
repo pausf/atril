@@ -79,12 +79,19 @@ describe('own task', () => {
       const again = await screen.findByRole('dialog', { name: 'Nueva tarea' })
       expect(within(again).getByLabelText<HTMLTextAreaElement>(label).value).toBe('')
       await user.type(within(again).getByLabelText(label), 'algo mejor')
+      // From Tareas with what must stay fixed written too, from Trabajo without.
+      const more = from.test('Tareas')
+      if (more) {
+        await user.click(within(again).getByText(/Afinar la petición/))
+        await user.type(within(again).getByLabelText('¿Qué no entra?'), 'la app')
+      }
       await user.click(await within(again).findByRole('button', { name: 'Abrir proyecto' }))
       await user.click(within(await opening()).getByRole('button', { name: 'Elegir una carpeta…' }))
       const back = await screen.findByRole('dialog', { name: 'Nueva tarea' })
       expect(screen.getAllByRole('dialog')).toHaveLength(1)
       await vi.waitFor(() => expect(within(back).getByLabelText<HTMLSelectElement>('Repo').value).toBe('web'))
       expect(within(back).getByLabelText<HTMLTextAreaElement>(label).value).toBe('algo mejor')
+      expect([within(back).getByLabelText<HTMLInputElement>('¿Qué no entra?').value, back.querySelector('details')!.open]).toEqual(more ? ['la app', true] : ['', false])
       expect(within(back).queryByText('Una tarea necesita un proyecto.')).toBeNull()
       expect(within(back).getByRole('button', { name: 'Empezar' }).hasAttribute('disabled')).toBe(false)
       await user.keyboard('{Escape}')

@@ -362,7 +362,7 @@ it('a folder opens as a project from the sidebar', async () => {
   await user.type(dialog.getByLabelText('Ruta de un repo de git'), '/nope')
   await user.click(dialog.getByRole('button', { name: 'Añadir esta ruta' }))
   expect(await dialog.findByText('Esa carpeta no existe.')).toBeTruthy()
-  expect(within(dialog.getByRole('alert')).getByRole('button', { name: 'Elegir una carpeta…' })).toBeTruthy()
+  expect(dialog.getByRole('button', { name: 'Elegir una carpeta…' })).toBeTruthy()
 
   await user.clear(dialog.getByLabelText('Ruta de un repo de git'))
   await user.type(dialog.getByLabelText('Ruta de un repo de git'), '/r/fresh')

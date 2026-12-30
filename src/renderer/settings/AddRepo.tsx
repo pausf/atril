@@ -152,7 +152,8 @@ export function AddRepo({ onAdded, onProblem, near = [], first, children }: Prop
         <Problem
           what={pathProblem.what}
           cant={t('Nothing was added.')}
-          fix={pathProblem.fix === 'pick' ? t('Choose a folder…') : fixLabel(t, 'git')}
+          // With the picker on top, that is the way out.
+          fix={pathProblem.fix === 'pick' ? (first ? undefined : t('Choose a folder…')) : fixLabel(t, 'git')}
           onFix={() => (pathProblem.fix === 'pick' ? void add() : void window.atril.installTool('git'))}
           detail={pathProblem.detail}
         />

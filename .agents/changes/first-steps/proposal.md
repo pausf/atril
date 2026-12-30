@@ -44,6 +44,7 @@ Out: the length of the tour; the words of Settings; a task coming back after a c
 - The folder picker first.
 - A task without projects.
 - The texts.
+- The buttons of a dialog always in view.
 
 ## Verification criteria
 
@@ -53,10 +54,12 @@ Out: the length of the tour; the words of Settings; a task coming back after a c
   Proof: src/renderer/openproject.test.tsx a project opened from the first steps ticks its step
 - **W823** (amended) The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente trabajando → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente trabajando», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
-- **W1867** The «Carpeta» tab of «Abrir proyecto» shall hold first the button «Elegir una carpeta…», the only primary one of the dialog, which opens the folder picker, and under it W1458's path field; it shall show no «＋ Añadir repo…», which stays in Settings. Ceiling: one test holds a case per clause.
+- **W1867** The «Carpeta» tab of «Abrir proyecto» shall hold first the button «Elegir una carpeta…», the only primary one of the dialog, which opens the folder picker, and under it W1458's path field; it shall show no «＋ Añadir repo…», which stays in Settings, and a path refused because of its folder shall say so with no second button for the picker. Ceiling: one test holds a case per clause.
   Proof: src/renderer/openproject.test.tsx the folder picker comes first
 - **W1868** While no work is chosen, the centre shall say «Aquí saldrá la conversación con tu agente.» under no title; while the chosen work's stage is `no-libretto`, the Libretto tab shall say «Libretto aún no ha empezado en este trabajo: aquí saldrán sus pasos.». Ceiling: one test holds both.
   Proof: src/renderer/openproject.test.tsx nothing chosen and nothing begun say what will be there
+- **W1869** The row of buttons at the end of a dialog shall stay in view while what is above it scrolls: `.dlg .btns` shall be `position: sticky` at the dialog's lower edge, over its padding, on its own background. Ceiling: jsdom has no layout; the test reads the rule, and «Empezar» on screen is seen in the drive.
+  Proof: src/renderer/newwork.test.ts the buttons of a dialog stay in view
 
 ## Approach
 
@@ -96,5 +99,5 @@ None.
 ## Checklist
 
 - [ ] the first steps go by project and tick themselves · Closes: W97, W1867
-- [ ] a task without projects opens one and comes back · Closes: I25
+- [ ] a task without projects opens one and comes back, with its buttons in view · Closes: I25, W1869
 - [ ] the texts say what is there · Closes: W823, W1868

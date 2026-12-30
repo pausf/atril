@@ -190,7 +190,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         {repos?.length === 0 && (
           <div className="f-note">
             {t('A task needs a project.')}{' '}
-            <button type="button" className="linklike" onClick={() => onOpenProject({ text, fixed, asked })}>
+            <button type="button" className="linklike" onClick={() => onOpenProject({ text, ...((fixed.some(Boolean) || asked.length > 0) && { fixed, asked }) })}>
               {t('Open project')}
             </button>
           </div>

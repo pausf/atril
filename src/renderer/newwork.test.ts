@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -203,4 +205,9 @@ describe('new work dialog', () => {
       cleanup()
     }
   })
+})
+
+it('the buttons of a dialog stay in view', () => {
+  const rule = readFileSync(join(__dirname, 'styles.css'), 'utf8').match(/^\.dlg \.btns \{([^}]*)\}/m)![1]
+  for (const said of ['position: sticky;', 'bottom: -26px;', 'margin: 20px -28px -26px;', 'padding: 12px 28px 26px;', 'background: var(--card);']) expect(rule).toContain(said)
 })
