@@ -1048,6 +1048,11 @@ As in `proposal.md`: «Automations» has a list of its own.
 - I start a task from Batuta, and see it begin there.
 - From a work I open its MR, with its comments.
 
+### What matters of all the agents (batuta-heard, 30 dic 2026)
+
+- I read in one place what my agents have said, in order, without opening one conversation after another.
+- From any line I go to the conversation it comes from.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2212,6 +2217,10 @@ In: Batuta on the Mac, and the line that the message leaves in the activity. Out
 
 In: Batuta on the Mac. Out: the phone; how Batuta looks with more than five projects, that waits for the person's choice; an answer given by a clock; keeping what agents told each other after Atril closes.
 
+### What matters of all the agents (batuta-heard, 30 dic 2026)
+
+In: Batuta on the Mac. Out: writing or answering from this panel (the box and the cards do it), what a bot says, files and commands, searching, keeping it on disk, works merged, the phone, any change of the columns or of the cards.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3171,6 +3180,11 @@ None of its own.
 - A message still goes to one session only.
 - Only tokens for the colours; both themes; still for who prefers less motion.
 - Starting a task and giving it a project are those of Tasks (I41, I42), and not a second way.
+
+### What matters of all the agents (batuta-heard, 30 dic 2026)
+
+- What Atril keeps already: `activity.get` and `onChange`, `subagents.team`. No new channel in main, no question to Claude.
+- One panel at the right at most: a bot's or this one.
 
 ## Prior decisions
 
@@ -7707,6 +7721,29 @@ None of its own.
 - Q: a task with no project? → A: it takes the one it is left on, and its button chooses one in Tasks (assumed)
 - Q: when does a new MR show? → A: when the agent stops, besides every 5 minutes (assumed)
 
+### What matters of all the agents (batuta-heard, 30 dic 2026)
+
+- **What matters is told by its kind, not by a judge**, 2026-12-30.
+- **It opens beside the bots, and is closed until it is asked for** (assumed), 2026-12-30.
+- **It is for reading: one answers in the card, one writes in the box** (assumed), 2026-12-30.
+- **Each line says its project**, 2026-12-30, the user: «En lo importante puede que sea buena idea marca de qur proyecto viene». And in grey at first: «Dale un color a cada uno». Not with one project alone (assumed).
+- **A command that failed is not news** (assumed), 2026-12-30: agents fail and go on; that they stopped is.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A fixed column at the right, as in the sketch | it takes 340 px from the projects, and the user asked to keep the design there is |
+| Asking a small Claude to choose and shorten | it would spend on every turn of every agent |
+| The list of notices | it joins what is unread of one work into one, and has nothing of the subagents nor of the person |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: always at the right, as in the sketch? → A: no: later the user said «no modifique el diseño que tenemos». It opens where a bot's conversation opens, from a button beside their faces (assumed)
+- Q: who decides what is important? → A: its kind, never Claude: the last words of a turn, a question, a stop, a subagent's answer (assumed)
+- Q: is a question answered here? → A: no: its card is beside it and has the options; here its name takes to it (assumed)
+- Q: is what was said kept when its source drops it? → A: no: it is a view of what there is; keeping it would be a second history beside the conversation's (assumed)
+- Q: what the person wrote? → A: yes, with whom it went to, or the answers make no sense (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10540,3 +10577,14 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/batuta-mr.test.tsx the branch is not enough: the project has to be its own
   Proof: src/renderer/batuta/batuta-mr.test.tsx the lists are read again when an agent stops, and only on Batuta
   Proof: src/main/repos.test.ts each repo says where its origin is, to be compared with an MR
+
+### What matters of all the agents (batuta-heard, 30 dic 2026)
+
+- **W1840** What was said shall be, of the works on Batuta and as its sources have it at that moment (an answer or a push of a work takes the place of what that work had): of `activity.get` and `activity.onChange`, the lines of kind `prompt`, `says`, `asks` and `stuck`, and those of `fail` that say that the agent has stopped (their text begins with «Se ha parado»), never those of a command that failed or was refused; and, of `subagents.team`, the first plain line of the `said` of each subagent that has ended and said something, at the second it ended. They shall go by their second, the oldest first; within one, by the order of the works on Batuta, the work before its subagents, and each as it was written, the oldest first. A line with the same words, the same speaker and the same work as the line right before it shall be left out; of the rest, the newest 80. A work whose reading fails shall leave the others. Ceilings: one test holds a case per clause; a subagent that goes on after its first end keeps the answer of that end; the lines go when their sources drop them, 200 activities of a work and the subagents of its present turn.
+  Proof: src/renderer/batuta/heard.test.ts what was said goes in order
+- **W1841** With a work on Batuta, the foot shall begin with a button «What matters» («Lo importante») with an icon, before the group of the bots' faces and out of it, there or not; pressing it shall open at the right, where a bot's conversation opens (BT28) and in its place, a region with that name, a heading and «Close». Pressing it again, «Close», or Escape as BT28 has it, shall close it, with the focus on the button; opening a bot shall close it, and opening it, the bot. It shall start closed each time Batuta is opened, and `activity.get` and `subagents.team` shall not be asked for it while it is closed. Escape on the button of a panel that is not open shall do nothing. With no work left it shall close, and the focus that it had shall go to «New task». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/batuta-heard.test.tsx what matters opens beside the bots
+- **W1842** Each line of the panel shall begin, while the works on Batuta are of more than one project, with its project's name, whole in its `title` and in the colour of its place among all the projects (violet, teal, pink, blue, brown, orange, red, and again), read at 4.5:1 in every theme, and have who speaks (the work's name, or the subagent's with the spark icon and its work's name), its time as hours and minutes, with its day before when it is not today, and the words in the language worn, in at most four lines and whole in their `title`, without «Claude says:», «You wrote:» nor «Asks you:», any other beginning kept; what the person wrote, at the other side and «to {work}». While a work is `needs-you`, the last line that it said itself, not its subagents nor the person, shall wear a tint of W1805: `failed` if it is a `fail` or a `stuck`, else `question`; no other line shall. The name of a work, also in «to {work}», shall be a button that opens it as its card's name does (W1804). With nothing said, it shall say «Nobody has said anything yet» («Nadie ha dicho nada todavía»). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/batuta-heard.test.tsx each line says who and takes to its conversation
+- **W1843** The lines shall be shown once every work of then has answered or failed the first time, in a `role="log"` that is on screen, empty and with `aria-live="off"`, before them, and `polite` after, and at their end. When the newest line is another, it shall go to its end if it was within 40 px of it, and stay where it was otherwise. Ceilings: one test holds a case per clause; that a screen reader says only what comes later rests on `log`, and no test hears it.
+  Proof: src/renderer/batuta/batuta-heard.test.tsx it follows what is said only from the end
