@@ -10,10 +10,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -42,11 +42,12 @@ it('a card says what its plan did not name', async () => {
   const a = await card('Prices')
   await waitFor(() => expect(line(a)).toEqual(['Se sale del plan: radar.ts +2']))
   expect(a.querySelector('.bt-outside p')!.getAttribute('title')).toBe('src/deep/radar.ts\nsrc/z.ts\nz.md')
-  // At the foot, before what it shares with others.
-  await waitFor(() => expect(a.lastElementChild!.className).toBe('bt-clash'))
-  expect(a.lastElementChild!.previousElementSibling!.className).toBe('bt-outside')
+  // The last of its head, before what it shares with others.
+  const foot = (of: HTMLElement): Element => of.querySelector('.bt-head')!.lastElementChild!
+  await waitFor(() => expect(foot(a).className).toBe('bt-clash'))
+  expect(foot(a).previousElementSibling!.className).toBe('bt-outside')
   const b = await card('Rates')
-  expect([line(b), b.lastElementChild!.className]).toEqual([['Se sale del plan: README.md'], 'bt-outside'])
+  expect([line(b), foot(b).className]).toEqual([['Se sale del plan: README.md'], 'bt-outside'])
   // With none, nothing.
   expect((await card('Guide')).querySelector('.bt-outside')).toBeNull()
 

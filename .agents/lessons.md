@@ -3911,3 +3911,45 @@ Class: nit · rare · self-heals
 
 With one forge failed, the empty sections of the healthy one said nothing at all.
 Check: src/renderer/mr/mr-forges.test.tsx «each forge can be seen alone»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+A side given by `:nth-child` starts again in each list: several works of one subagent each had every card on the left.
+Check: src/renderer/batuta/batuta.test.tsx «each one that works stands on its own»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+A style that made the options small hid the descriptions of those not recommended: what is needed to choose is never what is hidden.
+Check: none — jsdom draws nothing; seen in the photo of a question with descriptions
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+The thread took the first wait of the column and the dot the worst one, so they had two colours for one project.
+Check: src/renderer/batuta/threads.test.tsx «a thread goes on to each small card»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · sticks
+
+A line cut to one row lost its end, that was where it said who goes first.
+Check: none — jsdom draws nothing; the line wraps
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: should-fix · sometimes · self-heals
+
+What is watched for its size was listed once per project, so what a project gained later was not.
+Check: src/renderer/batuta/threads.test.tsx «what a project gains is watched too»
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: nit · sometimes · sticks
+
+A row that may not wrap is wider than a column of 150 px.
+Check: none — jsdom draws nothing; the row wraps
+
+## 2026-12-30 · batuta-sketch · 6→7
+Class: nit · always · sticks
+
+With the digits hidden, the tick of the answer pressed went too, for it lives in the same element.
+Check: none — jsdom draws nothing; the tick is left out of the rule

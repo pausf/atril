@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-plan` (W1837–W1839): leaving the plan in Batuta
+`batuta-sketch` (W1844): small loose cards in Batuta
 
 ## Next
 
