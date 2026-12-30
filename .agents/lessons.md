@@ -3736,19 +3736,19 @@ Check: none — it needs a slow machine; the run is made by hand before each pus
 Class: should-fix · sometimes · sticks
 
 Notices with a filter whose last notice went was a page with nothing: the block asks for an empty feed, and nobody looked after an empty filter. The filter now goes back to «All».
-Check: src/renderer/notices/notices.test.ts an empty feed says what will arrive and hides its controls
+Check: src/renderer/notices/notices.test.ts «an empty feed says what will arrive and hides its controls»
 
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · rare · sticks
 
 QA and Libretto said there was nothing when the list was still unread or its file damaged: `[]` meant both. «Not known» is now apart from «none».
-Check: src/renderer/qa-list.test.ts qa does not say there is no work before it knows
+Check: src/renderer/qa-list.test.ts «qa does not say there is no work before it knows»
 
 ## 2026-12-30 · empty-screens · 6→7
 Class: nit · rare · self-heals
 
 Notices flashed its empty block before the first reading, for the same reason.
-Check: src/renderer/notices/notices.test.ts an empty feed is not told before it is read
+Check: src/renderer/notices/notices.test.ts «an empty feed is not told before it is read»
 
 ## 2026-12-30 · empty-screens · 6→7
 Class: nit · always · sticks
@@ -3760,10 +3760,10 @@ Check: none — a number in prose
 Class: should-fix · rare · sticks
 
 The one just saved was guessed as «the first that was not there before»: with another AI making one meanwhile, the wrong one was chosen. `save` now says which it made.
-Check: src/renderer/automations/automations-list.test.tsx it opens on the one with something to look at
+Check: src/renderer/automations/automations-list.test.tsx «it opens on the one with something to look at»
 
 ## 2026-12-30 · automations-list · 6→7
 Class: nit · sometimes · sticks
 
 In a narrow window what was pressed opened under the list, out of sight, and a long one left the next half read. It is brought in sight and read from its top.
-Check: src/renderer/automations/automations-list.test.tsx without a sidebar the list is over it
+Check: src/renderer/automations/automations-list.test.tsx «without a sidebar the list is over it»

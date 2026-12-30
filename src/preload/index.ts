@@ -257,6 +257,7 @@ const api: AtrilApi = {
     remove: (id) => ipcRenderer.invoke('atril:auto:remove', id),
     run: (id) => ipcRenderer.invoke('atril:auto:run', id),
     limit: (percent) => ipcRenderer.invoke('atril:auto:limit', percent),
+    clean: (run, ids) => ipcRenderer.invoke('atril:auto:clean', run, ids),
     line: {
       get: () => ipcRenderer.invoke('atril:line:get'),
       add: (task) => ipcRenderer.invoke('atril:line:add', task),

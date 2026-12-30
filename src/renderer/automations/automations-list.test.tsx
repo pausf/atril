@@ -232,7 +232,7 @@ it('templates, runs and the line are in the list', async () => {
   await user.click(row(/Nueva automatización$/))
   expect([row(/Nueva automatización$/).getAttribute('aria-current'), heading(), chosen().length]).toEqual(['true', 'Nueva automatización', 1])
   expect(within(pane()).getByText('Lo que Atril hace solo mientras está abierto. Nunca fusiona, sube ni publica.')).toBeTruthy()
-  expect(pane().querySelectorAll('.auto-tpls button')).toHaveLength(14)
+  expect(pane().querySelectorAll('.auto-tpls button')).toHaveLength(15)
   await user.click(within(pane()).getByRole('button', { name: 'Escribir la mía' }))
   expect((within(screen.getByRole('dialog', { name: 'Nueva automatización' })).getByLabelText('Nombre') as HTMLInputElement).value).toBe('')
   await user.keyboard('{Escape}')

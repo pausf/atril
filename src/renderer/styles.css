@@ -4431,6 +4431,76 @@ div.auto-rows {
 .auto-del {
   margin-right: auto;
 }
+/* AU32: what a clean can delete, one box each. */
+.auto-disk {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+.auto-disk legend {
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.auto-dlg .auto-disk label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 13px;
+}
+.auto-dlg .auto-disk input,
+.auto-clean input {
+  width: auto;
+  accent-color: var(--main);
+}
+.auto-disk span {
+  flex: 1;
+  display: grid;
+}
+.auto-disk b {
+  font-weight: 500;
+}
+.auto-disk small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.auto-disk em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* AU33. */
+.auto-clean {
+  margin-top: 14px;
+}
+.auto-clean > p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.auto-clean .auto-list {
+  margin: 8px 0 10px;
+}
+.auto-clean .auto-list > li {
+  display: block;
+}
+.auto-clean label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.auto-clean label span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* Its content is one column under a header that goes from side to side; what floats keeps its own size. */
 .tasks-screen:not(.settings) > :not(.screen-head, .modal, .skd, .skw-back, .sumup, .leave) {
   width: calc(100% - 48px);

@@ -1,4 +1,4 @@
-import type { AutomationDraft, When } from '../../preload/api'
+import type { AutomationDraft, DiskEntry, When } from '../../preload/api'
 import type { T } from '../ui'
 
 /** Sunday, 3 January 2027, so that adding a Date's day gives that weekday. */
@@ -10,8 +10,10 @@ export const DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
 export const every = (t: T, locale: string, day: number): string => t('Every {day}', { day: dayName(locale, day) })
 
 export function whenText(t: T, locale: string, w: When): string {
+  if ('free' in w) return t('When fewer than {n} GB are free', { n: w.free })
   if ('on' in w) return w.on === 'merged' ? t('When an MR is merged') : t('When CI turns red')
   if (w.every === 'hour') return t('Every hour')
+  if (w.every === 'days') return w.days === 1 ? t('Every day at {time}', { time: hourText(w.at) }) : t('Every {n} days at {time}', { n: w.days, time: hourText(w.at) })
   return w.every === 'weekdays' ? t('Monday to Friday at {time}', { time: hourText(w.at) }) : t('{every} at {time}', { every: every(t, locale, w.day), time: hourText(w.at) })
 }
 
@@ -27,12 +29,23 @@ export interface TemplateGroup {
 export const about = (t: T, kind: AutomationDraft['kind']): string =>
   kind === 'repo'
     ? t('npm and Composer dependencies with holes, and MRs of yours that are red, in conflict or stuck')
-    : t('Agents left waiting, commits that are only on this Mac and forgotten folders')
+    : kind === 'disk'
+      ? t('Caches, old builds and snapshots that tools make again by themselves')
+      : t('Agents left waiting, commits that are only on this Mac and forgotten folders')
+
+/** AU32: each thing that can go, with what it costs that it does. */
+export const diskEntries = (t: T): { id: DiskEntry; name: string; cost: string; care?: true }[] => [
+  { id: 'packages', name: t('npm and pnpm caches'), cost: t('They download again by themselves') },
+  { id: 'builds', name: t('Xcode and Gradle builds'), cost: t('The next build will take longer') },
+  { id: 'downloads', name: t('Homebrew downloads'), cost: t('Installers already used') },
+  { id: 'snapshots', name: t('Local Time Machine snapshots'), cost: t('You lose the last hours of versions on this disk; your backup stays') },
+  { id: 'emulators', name: t('Emulators you have not opened in 30 days'), cost: t('You lose what they have inside'), care: true }
+]
 
 /** AU17: by what they are for; the free ones first. */
 export function templates(t: T): TemplateGroup[] {
   const ask = (name: string, about: string, when: When, text: string): Template => ({ name, kind: 'ask', when, text, about })
-  const free = (name: string, kind: 'repo' | 'stuck', when: When): Template => ({ name, kind, when, about: about(t, kind) })
+  const free = (name: string, kind: 'repo' | 'stuck' | 'disk', when: When, more?: Partial<Template>): Template => ({ name, kind, when, about: about(t, kind), ...more })
   const weekdays = (at: number): When => ({ every: 'weekdays', at })
   const week = (day: number, at: number): When => ({ every: 'week', day, at })
   return [
@@ -40,7 +53,8 @@ export function templates(t: T): TemplateGroup[] {
       title: t('Free'),
       items: [
         free(t('Repo health'), 'repo', weekdays(9)),
-        free(t('Stuck works'), 'stuck', { every: 'hour' })
+        free(t('Stuck works'), 'stuck', { every: 'hour' }),
+        free(t('Clean the disk'), 'disk', { every: 'days', days: 7, at: 10 }, { entries: ['packages', 'builds', 'downloads', 'snapshots'], erase: false })
       ]
     },
     {
