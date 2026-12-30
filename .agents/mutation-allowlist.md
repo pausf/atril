@@ -500,3 +500,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/Clash.tsx | StringLiteral | "Stryker was here!" — the first text is no work's id either, and the box's own effect replaces it; an equivalent mutant
 - src/renderer/batuta/Clash.tsx | ArrayDeclaration | ["Stryker was here"] — what is put in the empty list has no id nor is a line of the box, so nothing finds it; an equivalent mutant
 - src/renderer/batuta/Clash.tsx | EqualityOperator | first(w, other, works, flows) >= 0 — the order of two works is never a draw; an equivalent mutant
+- src/main/radar.ts | ArrowFunction | () => undefined — read through `?.`, nothing and null are the same; a read that fails right after `lstat` is a race no test makes; an equivalent mutant
+- src/main/radar.ts | EqualityOperator | st.size < MAX_DOC — one byte of a limit chosen by eye; an equivalent mutant
+- src/main/radar.ts | StringLiteral | "Stryker was here!" — a text with no criterion and no `Touches:` says what the empty one does; an equivalent mutant
+- src/main/radar.ts | EqualityOperator | entry.length >= 300 — one character of a limit chosen by eye; an equivalent mutant
+- src/main/radar.ts | ArithmeticOperator | 2 - '[]()'.indexOf(c) — any four characters that no name holds do; an equivalent mutant
+- src/main/radar.ts | Regex | /\s/ — the empty words that it leaves are no entry; an equivalent mutant

@@ -3102,6 +3102,10 @@ export const ES: Record<string, string> = {
   'Leave it for last': 'Dejarlo para lo último',
   'Leave it for last: after {work}': 'Dejarlo para lo último: después de {work}',
   'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para lo último.',
+  'It leaves its plan: {file}': 'Se sale del plan: {file}',
+  'Ask it why': 'Preguntarle por qué',
+  'Ask it why: {work}': 'Preguntarle por qué: {work}',
+  'You are changing files that your plan did not name: {files}. Tell me why, and add them to the plan if they are needed.': 'Estás cambiando archivos que tu plan no nombraba: {files}. Dime por qué y añádelos al plan si hacen falta.',
   // W1821: the sections with nothing in them.
   'This is how it will look (example)': 'Así se verá (ejemplo)',
   'Your reviews, without leaving Atril': 'Tus revisiones, sin salir de Atril',

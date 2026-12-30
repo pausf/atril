@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-clash` (W1834–W1836): clashes in Batuta
+`batuta-plan` (W1837–W1839): leaving the plan in Batuta
 
 ## Next
 

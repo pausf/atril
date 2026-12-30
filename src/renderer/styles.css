@@ -14098,15 +14098,20 @@ p.ch-ev :is(span, code) {
 .bt-proof .btn {
   margin-top: 6px;
 }
-/* W1835: the files it shares with another, at the foot. */
-.bt-clash {
+/* W1835, W1838: at the foot, the files it shares with another and those its plan did not name. */
+.bt-clash,
+.bt-outside {
   margin-top: 8px;
   color: var(--sub);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.bt-clash .btn {
+.bt-clash .btn,
+.bt-outside .btn {
   margin: 4px 0 2px;
+}
+.bt-outside {
+  color: var(--you-text);
 }
 /* W1805: what it asks, tinted by its kind. */
 .ask-kind {

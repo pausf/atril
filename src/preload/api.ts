@@ -2351,6 +2351,8 @@ export interface RadarHit {
 export interface RadarApi {
   /** Per work id (reviews left out), its collisions; empty when it shares no file. */
   get(): Promise<Record<string, RadarHit[]>>
+  /** W1837: per work id, the paths it changes that its plan does not cover, sorted. */
+  outside(): Promise<Record<string, string[]>>
 }
 
 /** W208–W209: Haiku's questions about a request, or why there are none. */
