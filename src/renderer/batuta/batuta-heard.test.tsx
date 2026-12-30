@@ -246,7 +246,8 @@ it('it follows what is said only from the end', async () => {
   const { user, api } = await open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')] }, false, () => {
     vi.spyOn(window.atril.activity, 'get').mockImplementation((id) => new Promise((ok, no) => (answers[id] = { ok, no })))
   })
-  const live = new MutationObserver(() => undefined)
+  const changed = vi.fn()
+  const live = new MutationObserver(changed)
   live.observe(document.body, { subtree: true, attributeFilter: ['aria-live'] })
   await user.click(button())
   const log = within(panel()!).getByRole('log')
@@ -254,7 +255,8 @@ it('it follows what is said only from the end', async () => {
   // What was there is not told aloud, only what comes later.
   expect(log.getAttribute('aria-live')).toBe('off')
   // It was never otherwise.
-  expect(live.takeRecords()).toEqual([])
+  expect(changed).not.toHaveBeenCalled()
+  live.disconnect()
   let height = 1000
   Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => height })
   Object.defineProperty(log, 'clientHeight', { configurable: true, get: () => 200 })
