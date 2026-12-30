@@ -14307,7 +14307,7 @@ p.ch-ev :is(span, code) {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+  box-shadow: 0 1px 4px var(--shadow-sm);
 }
 .bt-sub.right {
   align-self: flex-end;
