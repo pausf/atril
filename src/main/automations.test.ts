@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isMainThread } from 'node:worker_threads'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Automation, AutomationDraft, AutomationRun, When } from '../preload/api'
 import { createAutomations, due, serveAutomations } from './automations'
@@ -207,8 +208,8 @@ it('each one runs at its time and once', async () => {
   a.stop()
 })
 
+const d = (when: When, since: string, now: string): boolean => due(when, at(since), at(now))
 it('the night the clocks go forward runs nothing twice', () => {
-  const d = (when: When, since: string, now: string): boolean => due(when, at(since), at(now))
   // In Madrid the 28th, a Sunday, goes from 1:59 to 3:00.
   vi.stubEnv('TZ', 'Europe/Madrid')
   expect(new Date('2027-03-28T02:00:00').getHours()).toBe(3)
@@ -221,6 +222,10 @@ it('the night the clocks go forward runs nothing twice', () => {
   expect([d(weekdays, '2027-03-26T02:00:10', '2027-03-28T10:00:00'), d(weekdays, '2027-03-26T02:00:10', '2027-03-29T01:59:00'), d(weekdays, '2027-03-26T02:00:10', '2027-03-29T02:00:00')]).toEqual([false, false, true])
   const daily: When = { every: 'days', days: 1, at: 2 }
   expect([d(daily, '2027-03-27T02:00:10', '2027-03-28T01:59:00'), d(daily, '2027-03-27T02:00:10', '2027-03-28T03:00:00'), d(daily, '2027-03-28T03:00:10', '2027-03-29T01:59:00'), d(daily, '2027-03-28T03:00:10', '2027-03-29T02:00:00')]).toEqual([false, true, false, true])
+})
+
+// A thread, as Stryker's, cannot change its zone; the suite runs in processes, that can.
+it.runIf(isMainThread)('an hour that a day ends without is the first of the next', () => {
   // In Nuuk that hour is the last of the Saturday, and the next there is, the Sunday.
   vi.stubEnv('TZ', 'America/Nuuk')
   expect(new Date('2027-03-27T23:00:00').getDate()).toBe(28)
