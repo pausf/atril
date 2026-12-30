@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-plan` (W1837–W1839): leaving the plan in Batuta
+`batuta-talk` (W1845–W1850): messages between agents in Batuta
 
 ## Next
 

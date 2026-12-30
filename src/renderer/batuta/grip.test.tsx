@@ -4,13 +4,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
+const SAYS = 'Arrastra para ensancharla; doble clic para dejarla como estaba'
+
 let resized: (() => void)[] = []
+/** How many of the columns' observers were let go. */
+let gone = 0
 let wide = 250
 beforeEach(() => {
   resized = []
+  gone = 0
   wide = 250
   mockSystemTheme(false, true)
-  vi.stubGlobal('ResizeObserver', class { constructor(private cb: () => void) {} observe(el: Element): void { if (el.hasAttribute('data-col')) resized.push(this.cb) } disconnect(): void {} })
+  vi.stubGlobal('ResizeObserver', class { els: Element[] = []; constructor(private cb: () => void) {} observe(el: Element): void { this.els.push(el); if (el.hasAttribute('data-col')) resized.push(this.cb) } disconnect(): void { if (this.els.length === 1 && this.els[0]!.hasAttribute('data-col')) gone++ } })
   Element.prototype.setPointerCapture = vi.fn()
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => ({ left: 0, top: 0, right: wide, bottom: 0, width: wide, height: 0 }) as DOMRect)
 })
@@ -75,8 +80,17 @@ it('a project is made wider by dragging and stays so', async () => {
   })
   expect(flex()).toBe('0 0 370px')
   fireEvent.doubleClick(grip)
-  expect(set).toHaveBeenLastCalledWith({ batutaWidths: { api: 300 } })
+  // Forgotten, not kept as nothing.
+  expect(set.mock.lastCall).toStrictEqual([{ batutaWidths: { api: 300 } }])
   expect(flex()).toBe('')
+})
+
+it('it says what it does, and stops watching its column when it leaves', async () => {
+  const { grip } = await open()
+  expect(grip.title).toBe(SAYS)
+  expect(gone).toBe(0)
+  act(() => screen.getByRole('button', { name: 'Tareas' }).click())
+  expect(gone).toBe(2)
 })
 
 it('and with the keyboard', async () => {

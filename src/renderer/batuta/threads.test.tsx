@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Talk } from './talks'
 import { Threads, type Sent } from './Threads'
 
 let resized: () => void = () => undefined
@@ -210,6 +211,33 @@ it('a dot runs once to each that gets it', () => {
   expect(dots()).toEqual(['api', 'shop'])
   circles().forEach(arrive)
   expect(dots()).toEqual([])
+})
+
+it('what is told later is drawn, each line with its own mask', () => {
+  const at: Record<string, [number, number, number, number]> = { a: [10, 40, 100, 40], b: [230, 40, 100, 40] }
+  vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+    const [x, y, w, h] = at[this.getAttribute('data-end') ?? ''] ?? [0, 0, 600, 500]
+    return { left: x, top: y, right: x + w, bottom: y + h, width: w, height: h } as DOMRect
+  })
+  const told = (talks: Talk[]) => (
+    <div data-thread="root">
+      {['a', 'b'].map((c) => (
+        <section key={c} data-col={c}>
+          <div data-end={c} />
+        </section>
+      ))}
+      <form data-thread="box" />
+      <Threads chosen={[]} sent={null} talks={talks} />
+    </div>
+  )
+  const { rerender } = render(told([]))
+  rerender(told([{ key: 'one', from: { work: 'a' }, to: { work: 'b' }, name: '', text: 'Hello' }]))
+  const d = 'M110 60C170 60 170 60 230 60'
+  const dashes = document.querySelector('.bt-dashes')!
+  expect([dashes.getAttribute('d'), dashes.getAttribute('mask'), document.querySelector('mask')!.id]).toEqual([d, 'url("#bt-one")', 'bt-one'])
+  // What is told rides on the same way.
+  const way = document.querySelector<HTMLElement>('.bt-flights span')!.style.offsetPath
+  expect([way.slice(0, 6), way.match(/\d+/g)!.join()]).toEqual(['path("', d.match(/\d+/g)!.join()])
 })
 
 it('with less motion nothing runs', () => {

@@ -57,7 +57,7 @@ function fit(root: Element): void {
       col.dataset['tight'] = tight
       if (col.scrollHeight <= col.clientHeight) break
     }
-    if (col.scrollTop !== at) col.scrollTop = at
+    col.scrollTop = at
   }
 }
 

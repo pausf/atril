@@ -206,6 +206,54 @@ it('the last to begin is the last to lose its detail', async () => {
   expect([...document.querySelectorAll('.newest')].map((e) => e.getAttribute('aria-label'))).toEqual(['Do one'])
 })
 
+it('of two that began together the later one is the newest', async () => {
+  const at = seconds() - 20
+  open({ workspaces: [work('a', 'Prices')], states: { a: 'working' }, subagents: { a: [sub('one', { startedAt: at }), sub('two', { startedAt: at })] } })
+  await waitFor(() => expect([...document.querySelectorAll('.newest')].map((e) => e.getAttribute('aria-label'))).toEqual(['Do two']))
+})
+
+it('who has finished leaves by itself, each at its time', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1_800_000_000_000)
+  const now = seconds()
+  const waits = vi.spyOn(globalThis, 'setTimeout')
+  // Both leave before anything else would draw the screen again.
+  open({ workspaces: [work('a', 'Prices')], states: { a: 'working' }, subagents: { a: [sub('second', { endedAt: now - 57 }), sub('first', { endedAt: now - 58 }), sub('long', { endedAt: now - 600 })] } })
+  const pass = (ms: number): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+  const here = (): (string | null)[] => [...document.querySelectorAll('.bt-sub')].map((e) => e.getAttribute('aria-label'))
+  /** Waits that are no wait: already past, without end, or not a number. */
+  const wild = (): unknown[] => waits.mock.calls.map((c) => c[1]).filter((ms) => ms !== undefined && !(ms >= 0 && ms <= 60_000))
+  await pass(0)
+  expect(here()).toEqual(['Do second', 'Do first'])
+  expect([waits.mock.calls.filter((c) => c[1] === 2000).length, wild()]).toEqual([1, []])
+  await pass(1999)
+  expect(here()).toEqual(['Do second', 'Do first'])
+  await pass(1)
+  expect(here()).toEqual(['Do second'])
+  // A clock set back leaves the same moment still to come, as often as it happens.
+  vi.setSystemTime(Date.now() - 500)
+  await pass(1000)
+  vi.setSystemTime(Date.now() - 200)
+  await pass(500)
+  expect(here()).toEqual(['Do second'])
+  await pass(200)
+  expect(here()).toEqual([])
+  expect(wild()).toEqual([])
+})
+
+it('the wait for one to leave is let go with the screen', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1_800_000_000_000)
+  const waits = vi.spyOn(globalThis, 'setTimeout')
+  const letGo = vi.spyOn(globalThis, 'clearTimeout')
+  open({ workspaces: [work('a', 'Prices')], states: { a: 'working' }, subagents: { a: [sub('first', { endedAt: seconds() - 30 })] } })
+  await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+  const its = waits.mock.results[waits.mock.calls.findIndex((c) => c[1] === 30_000)]!.value
+  expect(letGo).not.toHaveBeenCalledWith(its)
+  act(() => screen.getByRole('button', { name: 'Tareas' }).click())
+  expect(letGo).toHaveBeenCalledWith(its)
+})
+
 it('a subagent says its own branch', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const team = { a: [member('dates')] }

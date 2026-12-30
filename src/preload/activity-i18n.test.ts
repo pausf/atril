@@ -18,6 +18,12 @@ describe('activity lines', () => {
     expect([claudeFailed(undefined), claudeFailed('Claude dice: Se ha parado')]).toEqual([false, false])
   })
 
+  it('what one agent tells another is said in english', () => {
+    const line = 'Le dice a otro agente: Hola'
+    expect(localiseActivity(line, (k, v) => translate('en', k, v))).toBe('Tells another agent: Hola')
+    expect(localiseActivity(line, (k, v) => translate('es', k, v))).toBe(line)
+  })
+
   it('the keeps-going line is said in english', () => {
     const line = 'Sigue: le quedan casillas abiertas'
     expect(localiseActivity(line, (k, v) => translate('en', k, v))).toBe('Keeps going: boxes still open')
