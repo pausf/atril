@@ -13921,6 +13921,17 @@ p.ch-ev :is(span, code) {
   color: var(--sub);
   font-size: 12px;
 }
+.bt-place {
+  flex: none;
+  max-width: 40%;
+  padding: 1px 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--chip);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .bt-heard-line .bt-who {
   flex-wrap: nowrap;
   align-self: center;

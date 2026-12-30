@@ -108,6 +108,7 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
       {nameOf(w)}
     </button>
   )
+  const many = new Set(works.map((w) => w.repoId)).size > 1
   const [before, after] = t('to {work}', { work: '{work}' }).split('{work}')
   return (
     <section className="bot-talk" aria-label={t('What matters')}>
@@ -134,6 +135,11 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
           return (
             <article key={keys[i]} className={mine ? 'bt-heard-line mine' : 'bt-heard-line'} data-kind={waiting.get(l)}>
               <header>
+                {many && (
+                  <span className="bt-place" title={w.repoId}>
+                    {w.repoId}
+                  </span>
+                )}
                 {l.sub && (
                   <span className="bt-who">
                     <Icon name="spark" size={14} />
