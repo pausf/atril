@@ -106,6 +106,15 @@ it('the baton points at whom it is written to', () => {
   expect([baton(), beat()]).toEqual(['rotate(-72deg)', true])
   arrive(circles()[0]!)
   expect([baton(), beat()]).toEqual(['rotate(18deg)', false])
+  expect(document.querySelector('.bt-trace')).toBeNull()
+  // To several it conducts a bar of four, and they leave with its last beat.
+  rerender(stage(['shop', 'api'], { n: 2, to: ['shop', 'api'] }))
+  const four = (): unknown[] => [baton(), document.querySelector('.bt-four') !== null, document.querySelector('.bt-trace') !== null, circles().map((c) => c.getAttribute('class'))]
+  expect(four()).toEqual(['rotate(0deg)', true, true, ['bt-pulse last', 'bt-pulse last']])
+  expect(beat()).toBe(false)
+  for (const c of circles()) arrive(c)
+  expect(four()).toEqual(['rotate(0deg)', false, false, []])
+  rerender(stage(['api'], { n: 2, to: ['shop', 'api'] }))
   // It moves with the window.
   shift = 100
   act(() => resized())

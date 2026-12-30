@@ -14818,6 +14818,54 @@ p.ch-ev :is(span, code) {
 .bt-beat {
   animation: bt-beat 0.7s ease-out;
 }
+/* A bar of four, to several at once: the baton grows out of its disc, held by its end. */
+.bt-pulse.last {
+  animation-delay: 1.4s;
+  animation-fill-mode: both;
+}
+.bt-four {
+  transform-origin: 0 9px;
+  animation: bt-four 1.7s cubic-bezier(0.45, 0, 0.3, 1);
+}
+@keyframes bt-four {
+  12% {
+    transform: translateY(-8px) scale(1.7);
+  }
+  28% {
+    transform: translateY(12px) scale(1.7) rotate(6deg);
+  }
+  46% {
+    transform: translateY(2px) scale(1.7) rotate(-62deg);
+  }
+  66% {
+    transform: translateY(2px) scale(1.7) rotate(62deg);
+  }
+  86% {
+    transform: translateY(-14px) scale(1.7);
+  }
+}
+.bt-baton .bt-trace {
+  stroke: var(--run);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: bt-trace 1.9s ease-in-out;
+}
+@keyframes bt-trace {
+  12% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 0.8;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
 @keyframes bt-beat {
   25% {
     transform: rotate(-24deg);

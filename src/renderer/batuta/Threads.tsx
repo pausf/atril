@@ -128,6 +128,9 @@ interface Side {
 }
 
 /** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
+/** What the tip of the baton draws in a bar of four, as a conductor's: down, to the left, across to the right and up. */
+const FOUR = 'M0 -40C-3 -20 -3 2 0 8C-6 -6 -24 -14 -34 -8C-20 2 20 2 34 -8C28 -20 10 -30 0 -40'
+
 /** From straight up, clockwise, to the foot of the one it points at; to none or to several, up. */
 function towards(from: Podium, threads: Thread[], to: string[]): number {
   const at = threads.filter((t) => to.includes(t.to))
@@ -186,6 +189,8 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
   }, [sent])
 
   // While a message is on its way it points at who gets it, whoever is chosen by then.
+  // It cannot point at several: it conducts them, in four beats, and the messages leave with the last.
+  const all = dots.length > 1
   const aim = podium && towards(podium, threads, dots.length ? dots.map((d) => d.to) : chosen)
   return (
     <>
@@ -216,14 +221,15 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
         {dots.map((dot) => {
           const path = threads.find((t) => t.to === dot.to)?.d
           return (
-            path && <circle key={dot.key} data-to={dot.to} className="bt-pulse" r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
+            path && <circle key={dot.key} data-to={dot.to} className={all ? 'bt-pulse last' : 'bt-pulse'} r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
           )
         })}
         {podium && (
           <g className="bt-baton" transform={`translate(${podium.x} ${podium.y})`}>
             <circle r="22" />
+            {all && <path className="bt-trace" pathLength={1} d={FOUR} />}
             <g className="bt-aims" style={{ transform: `rotate(${aim}deg)` }}>
-              <g key={dots[0]?.key} className={dots.length ? 'bt-beat' : undefined}>
+              <g key={dots[0]?.key} className={all ? 'bt-four' : dots.length ? 'bt-beat' : undefined}>
                 <path d="M0 9V-13" />
                 <circle cy="9" r="3.5" />
               </g>
