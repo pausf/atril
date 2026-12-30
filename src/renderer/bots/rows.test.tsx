@@ -52,10 +52,11 @@ it('the bots are in the sidebar', async () => {
   // From any screen, to that bot.
   await user.click(row('Vera'))
   await screen.findByRole('region', { name: 'Vera' })
-  expect(row('Vera').getAttribute('aria-current')).toBe('true')
+  // The screen says which one it shows once it shows it.
+  await waitFor(() => expect(row('Vera').getAttribute('aria-current')).toBe('true'))
   await user.click(row('Ada'))
   const talk = await screen.findByRole('region', { name: 'Ada' })
-  expect([row('Vera').getAttribute('aria-current'), row('Ada').getAttribute('aria-current')]).toEqual([null, 'true'])
+  await waitFor(() => expect([row('Vera').getAttribute('aria-current'), row('Ada').getAttribute('aria-current')]).toEqual([null, 'true']))
   // The sidebar is beside it: the screen does not say the list again, and says whose the conversation is.
   expect(screen.queryByRole('navigation', { name: 'Tus bots' })).toBeNull()
   expect(document.querySelector('.bots-in')!.className).toBe('bots-in listed')

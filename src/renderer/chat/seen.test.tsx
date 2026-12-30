@@ -5,11 +5,13 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentState, ChatMessage, ChatStep, CodeChange, SubagentEntry } from '../../preload/api'
+import type { AgentState, ChatMessage, ChatStep, CodeChange, MrPageLine, SubagentEntry, WorkFile } from '../../preload/api'
+import { asksOf } from '../code/asks'
 import { CodeLinks } from '../code/useCode'
 import { mockApi, mockSystemTheme } from '../mockApi'
 import { Chat } from './Chat'
 import { daysOf, turnsOf } from './turns'
+import { placesOf } from './Seen'
 
 const NOW = new Date(2026, 11, 26, 12, 0)
 beforeEach(() => {
@@ -37,8 +39,8 @@ interface Props {
   files?: CodeChange[] | null
   sent?: ComponentProps<typeof Chat>['sent']
 }
-async function chat(messages: ChatMessage[], first: Props = {}, more = false) {
-  mockApi({ chat: { w1: { messages, more, cursor: more ? 'c' : '' } } })
+async function chat(messages: ChatMessage[], first: Props = {}, more = false, codeFiles: Record<string, WorkFile> = {}) {
+  mockApi({ codeFiles, chat: { w1: { messages, more, cursor: more ? 'c' : '' } } })
   const open = vi.fn()
   const el = ({ state = 'done', doing = null, stopped = false, files = [], sent = [] }: Props) => (
     <CodeLinks.Provider value={{ files, open }}>
@@ -47,10 +49,11 @@ async function chat(messages: ChatMessage[], first: Props = {}, more = false) {
   )
   const { rerender } = render(el(first))
   await act(async () => undefined)
-  const rows = (sel = '.ch-me, .md, .ch-cut, .ch-who, .ch-day, .ch-files, .team'): (string | null)[] => [...document.querySelectorAll(sel)].map((e) => (e.classList.contains('team') ? 'EQUIPO' : e.classList.contains('ch-files') ? 'ARCHIVOS' : e.textContent))
+  const rows = (sel = '.ch-me, .md, .ch-cut, .ch-who, .ch-day, .ch-changed, .team'): (string | null)[] => [...document.querySelectorAll(sel)].map((e) => (e.classList.contains('team') ? 'EQUIPO' : e.classList.contains('ch-changed') ? 'ARCHIVOS' : e.textContent))
   return { rows, open, user: userEvent.setup(), set: (p: Props) => rerender(el(p)) }
 }
-const cards = (): HTMLElement[] => within(document.querySelector<HTMLElement>('.ch-files')!).getAllByRole('button')
+const head = (): string => document.querySelector('.ch-changed header')!.textContent!
+const cards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.ch-changed summary')]
 
 it('who speaks and when is seen', async () => {
   const { rows } = await chat([says(at(9, 5), 'de antes'), me(at(10, 41)), says(at(10, 42), 'uno'), says(at(10, 50), 'dos'), cut(at(11)), did(at(11, 1), step('Read')), me(at(11, 2), 'esta', '¿Cuál?'), says(at(11, 3), 'tres'), me(at(11, 9))])
@@ -152,7 +155,7 @@ it('each day says where it starts', async () => {
   expect((await chat([me('', 'a'), says('no', 'b'), me(at(9), 'c')])).rows()).toEqual(['a', 'Claude', 'b', 'Hoy', 'c'])
 })
 
-it('the files of a turn are cards that open the code', async () => {
+it('the files of a turn are one card', async () => {
   const W = '/Users/x/w/'
   const files = [file('src/a.ts'), file('a.ts', { status: 'A', added: 18, removed: 0 }), file('old.ts', { status: 'D', added: 0, removed: 9 }), file('nb.ipynb')]
   const messages = [
@@ -165,7 +168,7 @@ it('the files of a turn are cards that open the code', async () => {
     did(at(9, 6), step('NotebookEdit', `${W}nb.ipynb`)),
     says(at(9, 7), 'ya')
   ]
-  const { rows, open, user, set } = await chat(messages, { files, state: 'working', doing: 'Leyendo' })
+  const { rows, set } = await chat(messages, { files, state: 'working', doing: 'Leyendo' })
   const order = ['Hoy', 'haz', 'Claude09:01', '¿Cuál?la primera', 'Claude09:03', 'hecho', 'ARCHIVOS', 'haz', 'Claude09:06', 'ya']
   expect(rows()).toEqual(order)
   expect(cards().map((e) => [e.textContent, e.title])).toEqual([
@@ -174,8 +177,7 @@ it('the files of a turn are cards that open the code', async () => {
   ])
   // The folder is told apart only where there is one, and what is told of a file only when there is something.
   expect(cards().map((e) => e.querySelector('bdi')?.textContent)).toEqual(['src', undefined])
-  await user.click(cards()[1]!)
-  expect(open.mock.calls).toEqual([['a.ts']])
+  expect(head()).toBe('2 archivos cambiados+21−1')
   // The last turn's come when it is over, and not while it waits for the person.
   for (const state of ['needs-you', 'paused'] as const) {
     set({ files, state })
@@ -195,19 +197,21 @@ it('the files of a turn are cards that open the code', async () => {
   const inside = [did(at(9, 1), step('Edit', '/w/.agents/x/a.ts')), says(at(9, 2)), me(at(9, 3)), did(at(9, 4), step('Edit', '/w/a.ts'))]
   mockApi({ chat: { w1: { messages: inside, more: false, cursor: '' } } })
   render(
-    <CodeLinks.Provider value={{ files: [file('a.ts')], open }}>
+    <CodeLinks.Provider value={{ files: [file('a.ts')], open: () => undefined }}>
       <Chat id="w1" folder="/w" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />
     </CodeLinks.Provider>
   )
-  await vi.waitFor(() => expect(document.querySelectorAll('.ch-files')).toHaveLength(1))
-  expect(document.querySelector('.ch-in')!.lastElementChild!.className).toBe('ch-files')
+  await vi.waitFor(() => expect(document.querySelectorAll('.ch-changed')).toHaveLength(1))
+  // One alone is not added up.
+  expect(head()).toBe('1 archivo cambiado')
+  expect(document.querySelector('.ch-in')!.lastElementChild!.className).toBe('ch-changed')
   cleanup()
 
   // Deleted, and more than fit.
   const eight = ['old.ts', ...[1, 2, 3, 4, 5, 6, 7].map((i) => `f${i}.ts`)]
   const many = await chat([me(at(9)), did(at(9, 1), ...eight.map((f) => step('Edit', W + f)))], { files: [...files, ...eight.slice(1).map((f) => file(f))] })
-  expect(cards().map((e) => e.textContent)).toEqual(['old.tsborrado−9', 'f1.ts+3−1', 'f2.ts+3−1', 'f3.ts+3−1', 'f4.ts+3−1', 'f5.ts+3−1', '2 más'])
-  expect(cards().map((e) => e.querySelector('small') !== null)).toEqual([true, false, false, false, false, false, false])
+  expect(cards().map((e) => e.textContent)).toEqual(['old.tsborrado−9', 'f1.ts+3−1', 'f2.ts+3−1', 'f3.ts+3−1', 'f4.ts+3−1', 'f5.ts+3−1'])
+  expect(cards().map((e) => e.querySelector('small') !== null)).toEqual([true, false, false, false, false, false])
   const focus = vi.spyOn(HTMLElement.prototype, 'focus')
   await many.user.click(screen.getByRole('button', { name: '2 más' }))
   expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
@@ -217,6 +221,120 @@ it('the files of a turn are cards that open the code', async () => {
   const six = eight.slice(1, 7)
   await chat([me(at(9)), did(at(9, 1), ...six.map((f) => step('Edit', W + f)))], { files: six.map((f) => file(f)) })
   expect(cards()).toHaveLength(6)
+  expect(screen.queryByRole('button', { name: /más$/ })).toBeNull()
+})
+
+const line = (kind: MrPageLine['kind'], text: string, n: { old?: number; new?: number }): MrPageLine => ({ kind, text, ...n })
+/** Ten lines as they were, the last one changed and one more after it. */
+const TEN: MrPageLine[] = [...Array.from({ length: 9 }, (_, i) => line('context', `l${i + 1}`, { old: i + 1, new: i + 1 })), line('removed', 'vieja', { old: 10 }), line('added', 'nueva', { new: 10 }), line('added', 'otra', { new: 11 })]
+/** A turn that has just changed those files, and what main answers of each. */
+async function changed(files: CodeChange[], codeFiles: Record<string, WorkFile>) {
+  const c = await chat([me(at(9)), did(at(9, 1), ...files.map((f) => step('Edit', `/w/${f.path}`)))], { files }, false, codeFiles)
+  const read = vi.mocked(window.atril.code.file)
+  const row = (name: string): HTMLDetailsElement => cards().find((e) => e.textContent.startsWith(name))!.closest('details')!
+  const unfold = async (name: string): Promise<HTMLDetailsElement> => {
+    await c.user.click(row(name).querySelector('summary')!)
+    return row(name)
+  }
+  return { ...c, read, row, unfold }
+}
+
+it('a file of a turn unfolds its change', async () => {
+  const [a, bin, big, link, none] = [file('src/a.ts', { at: 1 }), file('p.png'), file('big.txt'), file('link'), file('none.py')]
+  const { read, unfold, set } = await changed([a, bin, big, link, none], {
+    'src/a.ts': { path: 'src/a.ts', lines: TEN },
+    'p.png': { path: 'p.png', lines: [], binary: true },
+    'big.txt': { path: 'big.txt', lines: [], cut: true },
+    'none.py': { path: 'none.py', lines: [] }
+  })
+  expect(read).not.toHaveBeenCalled()
+  expect(document.querySelector('.ch-changed s')).toBeNull()
+  expect(within(screen.getByRole('region', { name: 'Archivos cambiados' })).getAllByRole('button').map((b) => b.textContent)).toEqual(Array(5).fill('Abrir archivo'))
+  const open = await unfold('a.ts')
+  expect(read.mock.calls).toEqual([['w1', 'src/a.ts']])
+  const region = within(open).getByRole('region', { name: 'Lo que la rama lleva cambiado en src/a.ts' })
+  expect(region.tabIndex).toBe(0)
+  expect([...region.children].map((e) => [e.className, e.textContent])).toEqual([
+    ['', '6 líneas sin cambios'],
+    ['code-l context', '7l7'],
+    ['code-l context', '8l8'],
+    ['code-l context', '9l9'],
+    ['code-l removed', '10−vieja'],
+    ['code-l added', '10+nueva'],
+    ['code-l added', '11+otra']
+  ])
+  // Where in the file they are: nine of its twelve lines come before.
+  expect([...open.querySelectorAll<HTMLElement>('s i')].map((e) => [e.className, e.style.left, parseFloat(e.style.width).toFixed(2)])).toEqual([
+    ['removed', '75%', '8.33'],
+    ['added', expect.stringMatching(/^83\.33/), '16.67']
+  ])
+  // Written again, it is read again; folded, it is not.
+  set({ files: [{ ...a, at: 2 }, bin, big, link, none] })
+  await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+  // Folded, where the changes are may be old.
+  expect((await unfold('a.ts')).querySelector('s')).toBeNull()
+  set({ files: [{ ...a, at: 3 }, bin, big, link, none] })
+  await act(async () => undefined)
+  expect(read).toHaveBeenCalledTimes(2)
+
+  for (const [name, why] of [['p.png', 'No es texto: no hay nada que leer.'], ['big.txt', 'Pasa de 1 MB: ábrelo en el editor.'], ['link', 'Este archivo no se puede ver aquí: es un enlace o ya no está.'], ['none.py', 'Está vacío.']] as const) {
+    const el = await unfold(name)
+    expect([el.querySelector('.ch-none')?.textContent, el.querySelector('.ch-diff'), el.querySelector('s')]).toEqual([why, null, null])
+  }
+  cleanup()
+
+  const bad = await changed([file('src/a.ts')], { 'src/a.ts': { path: 'src/a.ts', lines: TEN } })
+  bad.read.mockRejectedValueOnce(new Error('EIO')).mockRejectedValueOnce(new Error('EIO'))
+  const el = await bad.unfold('a.ts')
+  await bad.user.click(within(el).getByRole('button', { name: 'Volver a intentar' }))
+  await vi.waitFor(() => expect(bad.read).toHaveBeenCalledTimes(2))
+  expect(within(el).getByRole('alert').textContent).toContain('No he podido leer este fichero.')
+  expect(el.querySelector('.ch-none')).toBeNull()
+  await bad.user.click(within(el).getByRole('button', { name: 'Volver a intentar' }))
+  expect(document.activeElement).toBe(el.querySelector('summary'))
+  await vi.waitFor(() => expect(el.querySelectorAll('.code-l')).toHaveLength(6))
+  expect(within(el).queryByRole('alert')).toBeNull()
+})
+
+it('a late answer about a file does not take the place of the newer one', async () => {
+  const a = file('src/a.ts', { at: 1 })
+  const { read, unfold, set } = await changed([a], {})
+  const go: ((f: WorkFile) => void)[] = []
+  read.mockImplementation(() => new Promise((r) => go.push(r)))
+  const el = await unfold('a.ts')
+  set({ files: [{ ...a, at: 2 }] })
+  await vi.waitFor(() => expect(go).toHaveLength(2))
+  const says = (text: string): WorkFile => ({ path: 'src/a.ts', lines: [line('added', text, { new: 1 })] })
+  await act(async () => go[1]!(says('new')))
+  await act(async () => go[0]!(says('old')))
+  expect(el.querySelector('.code-l')!.textContent).toBe('1+new')
+})
+
+it('the places of the changes in a file', () => {
+  const kinds = (...k: MrPageLine['kind'][]): MrPageLine[] => k.map((kind) => line(kind, '', {}))
+  expect(placesOf([])).toEqual([])
+  // From the very first line, and each run as long as it is.
+  expect(placesOf(kinds('added', 'context', 'removed', 'added', 'added', 'context', 'context', 'context', 'context', 'removed'))).toEqual([
+    { from: 0, long: 10, kind: 'added' },
+    { from: 20, long: 10, kind: 'removed' },
+    { from: 30, long: 20, kind: 'added' },
+    { from: 90, long: 10, kind: 'removed' }
+  ])
+})
+
+it('a file of a turn opens beside the chat', async () => {
+  const { open, unfold, user } = await changed([file('src/a.ts')], { 'src/a.ts': { path: 'src/a.ts', lines: TEN } })
+  await user.click(screen.getByRole('button', { name: 'Abrir archivo src/a.ts' }))
+  expect(open.mock.calls).toEqual([['src/a.ts']])
+  // It is not inside the row: pressing it unfolds nothing.
+  expect(document.querySelector('.ch-changed details[open]')).toBeNull()
+  const el = await unfold('a.ts')
+  const numbers = [...el.querySelectorAll<HTMLElement>('.code-l button')]
+  // The line that is gone has none.
+  expect(numbers.map((b) => [b.textContent, b.tabIndex, b.ariaLabel, b.title])).toEqual(['7', '8', '9', '10', '11'].map((n) => [n, -1, `Pedir algo sobre la línea ${n}`, `Pedir algo sobre la línea ${n}`]))
+  await user.click(numbers[4]!)
+  expect(open.mock.calls.slice(1)).toEqual([['src/a.ts', 11]])
+  expect(asksOf('w1').open).toMatchObject({ path: 'src/a.ts', from: 11, to: 11, code: 'otra', words: '' })
 })
 
 it('a turn is what is said from one request to the next', () => {

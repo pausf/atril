@@ -442,7 +442,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
     const speaks = !byAgent(all[who]) && (card || byAgent(next))
     return (
       <>
-        {turns.cards.has(i) && <Files files={turns.cards.get(i)!} />}
+        {turns.cards.has(i) && <Files work={id} files={turns.cards.get(i)!} />}
         {days.has(i + 1) && !dayAfter(i + 1) && <Day day={days.get(i + 1)!} />}
         {speaks && <Who at={card ? card[1] : Date.parse(next!.at)} />}
       </>
