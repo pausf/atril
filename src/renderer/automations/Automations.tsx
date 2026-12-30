@@ -121,7 +121,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const boxed = one?.kind === 'disk' && newest?.state === 'found' && newest.freed === undefined && newest.clean !== undefined
   const filters = [...new Set(runs.flatMap((r) => r.repoId ?? []))]
   const listed = runs.filter((r) => only === '' || (only === '!' ? wrong(r) : r.repoId === only.slice(1)))
-  const cost = ({ kind, bot, opens }: AutomationDraft) => (opens ? <span className="tag">{t('Uses your plan if it finds something')}</span> : bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
+  const cost = ({ kind, bot, opens }: AutomationDraft) => (opens ? <span className="tag">{t('Uses your plan when it finds something')}</span> : bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
   const head = (title: string, more?: ReactNode): ReactNode => (
     <header className="auto-head">
       <h2 title={title}>{title}</h2>
@@ -179,7 +179,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
                   </button>
                 )}
               </div>
-              {one.kind === 'ask' && limit}
+              {(one.kind === 'ask' || one.opens) && limit}
               {newest ? (
                 <ul className="auto-list runs" aria-label={t('Runs@@list')}>
                   <RunRow key={newest.id} run={newest} lit={newest.id === lit} row={row} boxed={boxed} {...actions} />

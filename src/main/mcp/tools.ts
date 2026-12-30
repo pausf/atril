@@ -164,7 +164,7 @@ const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool
 const byId = (field: string) => (list: unknown, args: Row) => rows(list).find((r) => r['id'] === args[field])
 /** Which work, by the names the person knows it by. */
 const theWork = (t: Tool, when?: Tool['when']): Tool => seeing(t, 'ws:list', [], (list, args) => some(byId('work')(list, args), 'title', 'branch', 'jiraKey', 'path', 'auto'), when)
-const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'script', 'entries', 'erase', 'bot', 'repoId', 'on', 'auto'))
+const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'script', 'opens', 'approved', 'entries', 'erase', 'bot', 'repoId', 'on', 'auto'))
 /** AU34: each line with its size, as its run says it. */
 const theClean = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => {
   const run = rows(obj(a)['runs']).find((r) => r['id'] === args['run'])
@@ -358,7 +358,7 @@ export const ACTS: Tool[] = [
   theBot(theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } }))),
   theBot(theRoutine(ask('Turn a routine on or off', 'turn_routine', 'bots:turn-routine', 'Turns a routine of a bot on or off.', { bot: BOT, routine: text('Its id'), on: bool('Whether it runs') }))),
 
-  ask('Keep an automation', 'save_automation', 'auto:save', 'Creates or changes an automation. One of kind `script` (`text`, what to watch; `script`, for /bin/bash: each line it prints is a finding) waits until the person approves it in Atril.', { automation: { type: 'object', description: 'As list_automations gives it; without `id`, a new one', properties: {}, additionalProperties: true }, run: { ...bool('Also run it now'), or: false } }),
+  ask('Keep an automation', 'save_automation', 'auto:save', 'Creates or changes an automation. One of kind `script` (`text`, what to watch; `script`, for /bin/bash: each line it prints is a finding; `opens`: true, a Claude looks at what it finds) waits until the person approves it in Atril.', { automation: { type: 'object', description: 'As list_automations gives it; without `id`, a new one', properties: {}, additionalProperties: true }, run: { ...bool('Also run it now'), or: false } }),
   theAutomation(ask('Run an automation', 'run_automation', 'auto:run', 'Runs an automation now.', { automation: AUTOMATION })),
   theAutomation(ask('Turn an automation on or off', 'turn_automation', 'auto:turn', 'Turns an automation on or off.', { automation: AUTOMATION, on: bool('Whether it runs') })),
   theAutomation(ask('Delete an automation', 'delete_automation', 'auto:remove', 'Deletes an automation.', { automation: AUTOMATION })),
