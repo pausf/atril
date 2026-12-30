@@ -582,3 +582,14 @@ it('an agent that goes on alone waits for the yes', async () => {
   // The mode is nobody's to choose from outside: the task goes as Atril starts one.
   expect(open.mock.calls[0]!.slice(1)).toEqual(['web', 'b', 'claude', undefined, 'do it', undefined, undefined, undefined])
 })
+
+it('another ai chooses the dock', async () => {
+  const set = vi.fn((_e: unknown, to: unknown) => to)
+  const { d, url, key } = await door({ 'ui:set': set })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  await c.callTool({ name: 'set_atril', arguments: { to: { look: 'dock' } } })
+  expect(set.mock.calls[0]![1]).toEqual({ look: 'dock' })
+  expect(await c.callTool({ name: 'set_atril', arguments: { to: { look: 'other' } } }).catch(() => ({ isError: true }))).toMatchObject({ isError: true })
+})

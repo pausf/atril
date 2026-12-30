@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`model-version` (W1875): the exact version of the model
+`dock` (W1876): a second look, the dock
 
 ## Next
 
