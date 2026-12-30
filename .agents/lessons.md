@@ -3736,19 +3736,19 @@ Check: none — it needs a slow machine; the run is made by hand before each pus
 Class: should-fix · sometimes · sticks
 
 Notices with a filter whose last notice went was a page with nothing: the block asks for an empty feed, and nobody looked after an empty filter. The filter now goes back to «All».
-Check: src/renderer/notices/notices.test.ts an empty feed says what will arrive and hides its controls
+Check: src/renderer/notices/notices.test.ts «an empty feed says what will arrive and hides its controls»
 
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · rare · sticks
 
 QA and Libretto said there was nothing when the list was still unread or its file damaged: `[]` meant both. «Not known» is now apart from «none».
-Check: src/renderer/qa-list.test.ts qa does not say there is no work before it knows
+Check: src/renderer/qa-list.test.ts «qa does not say there is no work before it knows»
 
 ## 2026-12-30 · empty-screens · 6→7
 Class: nit · rare · self-heals
 
 Notices flashed its empty block before the first reading, for the same reason.
-Check: src/renderer/notices/notices.test.ts an empty feed is not told before it is read
+Check: src/renderer/notices/notices.test.ts «an empty feed is not told before it is read»
 
 ## 2026-12-30 · empty-screens · 6→7
 Class: nit · always · sticks
@@ -3760,16 +3760,16 @@ Check: none — a number in prose
 Class: should-fix · sometimes · sticks
 
 A button that goes away when pressed took the keyboard focus with it: the person was back at the top of the window. Whoever removes the pressed control says where the focus goes.
-Check: src/renderer/mr/mr-forges.test.tsx the person says which one it opens on
+Check: src/renderer/mr/mr-forges.test.tsx «the person says which one it opens on»
 
 ## 2026-12-30 · forge-tabs · 6→7
 Class: nit · always · sticks
 
 A button read «GitHub Connect» and was named «Connect GitHub»: a name given apart must hold the words on screen in their order, or voice control does not find it. Without the label it does.
-Check: src/renderer/mr/mr-forges.test.tsx the forge that is missing is connected from here
+Check: src/renderer/mr/mr-forges.test.tsx «the forge that is missing is connected from here»
 
 ## 2026-12-30 · forge-tabs · 6→7
 Class: nit · rare · self-heals
 
 With one forge failed, the empty sections of the healthy one said nothing at all.
-Check: src/renderer/mr/mr-forges.test.tsx each forge can be seen alone
+Check: src/renderer/mr/mr-forges.test.tsx «each forge can be seen alone»
