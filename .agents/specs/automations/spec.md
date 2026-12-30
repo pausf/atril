@@ -37,6 +37,11 @@ A night with the session expired costs one task, not all of them.
 - I see what can go, with its size, and one press frees it.
 - Nothing of mine is lost: neither projects, nor documents, nor the backup.
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- A disk that is full or refuses a write takes no automation away, and does not stop the one that would free it.
+- A change of hour runs nothing twice.
+
 ## Scope boundaries
 
 ### Automations (add-automations, 25 dic 2026)
@@ -67,6 +72,10 @@ In: the screen «Automations» on the Mac. Out: new kinds of automation (cleanin
 ### Clean the disk every so often (clean-disk, 30 dic 2026)
 
 In: this kind of automation, on the Mac and over MCP. Out: Docker, `node_modules`, the Trash, Downloads, logs, any folder the person writes, the phone.
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+In: opening, starting a run, and the times of the week. Out: a damaged file, that goes on being set aside.
 
 ## Constraints
 
@@ -100,6 +109,10 @@ None new.
 - What is deleted comes from a closed list in main; the window and MCP only say which of its entries, never a path.
 - Tests never touch the real home nor run a real `tmutil`, `simctl` or `pnpm`: home and runner come from outside.
 - Nothing with `sudo`.
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- The file of automations keeps its shape.
 
 ## Prior decisions
 
@@ -220,6 +233,10 @@ None new.
 - Q: old versions that Homebrew keeps installed? → A: not touched, only what it downloaded (assumed)
 - Q: anything else that fills a disk (Docker, `node_modules`, Downloads, the Trash)? → A: no: nobody can say they come back by themselves (assumed)
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- **What only reads or frees room goes on without its record; what spends the plan does not**, 2026-12-30 (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -228,8 +245,10 @@ None new.
 
 - **AU1** When an automation is saved, main shall keep it in `automations.json` with an id, a name of 1 to 80 characters, its kind (`repo`, `stuck`, `disk` or `ask`), its project (required but for `stuck` and `disk`, which have none), when it runs, and, for `ask`, a text of 1 to 2000; a new `ask` off and the others on, but as AU27 says; and refuse anything else, saying which field. When it runs is one thing: every hour, Monday to Friday at an hour, one weekday at an hour, one of AU28's, or, but for `stuck` and `disk`, an event: an MR merged or an MR's CI turning red. A file it cannot parse shall be set aside with another name, which the screen says, and never written over. Ceiling: one test holds a case per clause.
   Proof: src/main/automations.test.ts an automation is kept only when it is whole
-- **AU2** While Atril is open, main shall run each automation that is on once its time has passed since its last run or, with none, since it was saved or turned on, in local time, and once only however many were missed; one already running shall not start again. Ceiling: one test holds a case per kind of time.
+- **AU2** While Atril is open, main shall run each automation that is on once its time has passed since its last run or, with none, since it was saved or turned on, in local time, and once only however many were missed; one already running shall not start again. An hour that does not exist one day, because the clocks go forward, counts that day as the next one that does, and no other day moves for it. Ceiling: one test holds a case per kind of time.
   Proof: src/main/automations.test.ts each one runs at its time and once
+  Proof: src/main/automations.test.ts the night the clocks go forward runs nothing twice
+  Proof: src/main/automations.test.ts an hour that a day ends without is the first of the next
 - **AU3** When a listing shows that one of the person's MRs was merged or that its CI turned red, main shall run the automations that are on for that event in the projects with a remote of the MR's repo, one event after another and telling a request which MR it is, whether or not that notice is muted.
   Proof: src/main/automations.test.ts an event runs those of its project
   Proof: src/main/notices.test.ts a muted notice is still an event
@@ -324,3 +343,10 @@ None new.
   Proof: src/renderer/automations/automations-disk.test.tsx one press frees it
 - **AU34** Over MCP it can be made, run and read as the others are, but not with `erase`, which only the window can set, nor changed or turned on when it has it, which is looked at as the change is made; and deleting shall ask the person in Atril first, naming each line with its size as its run says them.
   Proof: src/main/mcp/tools.test.ts deleting what a clean found asks the person
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- **AU36** If what the last Atril left running cannot be written as cut when opening, then main shall go on with the automations and runs it has read, those cut as failed (AU7), shall tell them now even if the next Atril tells them again, and shall leave the file where it is; only a file that is not one of automations shall be set aside.
+  Proof: src/main/automations.test.ts a write that fails on opening loses nothing
+- **AU37** If the beginning of a run cannot be written, then a check, `disk` included, shall go on with it in memory, without waking its bot and, with news for it, saying so in its lines, and a request shall end as failed, saying why, without opening a work; neither shall be left as running, and running one by hand shall answer as always. If only its end cannot be written, its notice (AU7) shall be given all the same. Ceiling: one test holds a case per clause.
+  Proof: src/main/automations.test.ts a run whose beginning cannot be written does not stay running

@@ -17,6 +17,8 @@ export interface Saying {
   picked: string | null
   /** The session pressed. */
   forced: string | null
+  /** W1812: whom the box said for this text with its last letter, by project. */
+  aimed?: Record<string, string>
   /** W1836: what «Leave it for last» wrote, and for which work. */
   left?: { id: string; messages: string[] }
   failed: Failure[]
@@ -32,12 +34,12 @@ interface Message {
   text: string
   to: Session[]
   out: string[]
-  /** What comes back to the box when it is undone. */
-  typed: string
-  forced: string | null
+  /** W1814: what there was before it was sent. */
+  back: (was: Saying) => Saying
 }
 
 interface Props {
+  /** Those with nobody working too: their name may be written. */
   projects: Project[]
   states: Record<string, AgentState>
   subs: Record<string, SubagentEntry[]>
@@ -67,7 +69,9 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const first = [...(open.length ? open : projects)].sort((a, b) => newest(b) - newest(a))[0]
 
   const { picked, forced } = said
-  const project = picked === ALL ? undefined : (projects.find((p) => p.id === picked) ?? first)
+  const chosen = picked === null ? undefined : (projects.find((p) => p.id === picked) ?? { id: picked, works: [] })
+  // With something written, one that nobody works in any more keeps it: it is not for another.
+  const project = picked === ALL ? undefined : chosen?.works.length || said.text ? (chosen ?? first) : first
   const all = picked === ALL
   const sessions = project ? of(project) : []
   const kept = sessions.find((s) => keyOf(s) === forced)
@@ -79,9 +83,9 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   useEffect(() => {
     if (gone) onSaid((was) => ({ ...was, forced: null }))
   }, [gone])
-  const session = unread ? undefined : kept ?? whom(said.text, sessions, latest)
-  const to = all ? open.flatMap((p) => whom(said.text, of(p), latest) ?? []) : session ? [session] : []
-  const out = all ? projects.filter((p) => !open.includes(p)).map((p) => p.id) : []
+  const session = unread ? undefined : kept ?? whom(said.text, sessions, latest, said.aimed?.[project?.id ?? ALL])
+  const to = all ? open.flatMap((p) => whom(said.text, of(p), latest, said.aimed?.[p.id]) ?? []) : session ? [session] : []
+  const out = all ? projects.filter((p) => p.works.length > 0 && !open.includes(p)).map((p) => p.id) : []
   const whomTo = (m: { to: Session[]; out: string[] }): string => [m.to.map(labelOf).join(', '), ...(m.out.length ? [t('Left out: {names}', { names: m.out.join(', ') })] : [])].join('. ')
 
   const aimed = to.map((s) => s.work.repoId).join()
@@ -94,7 +98,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
     box.current!.focus()
   }
   useEffect(() => {
-    if (pressed && open.some((p) => p.id === pressed.id)) choose(pressed.id)
+    if (pressed) choose(pressed.id)
   }, [pressed])
 
   const why = (p: Project): string => (p.works.every((w) => isStopped(states, w)) ? t('Nobody is working here now') : t('It is waiting for your answer'))
@@ -159,8 +163,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
 
   const undo = (): void => {
     const m = take()
-    if (!m) return
-    onSaid((was) => ({ ...was, forced: m.forced, text: was.text ? `${m.typed}\n${was.text}` : m.typed }))
+    if (m) onSaid(m.back)
   }
 
   const [refused, setRefused] = useState(false)
@@ -169,17 +172,20 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
     const text = (project ? said.text.replace(/^\s*@([\w.-]+)/, (all, name: string) => (project.id.toLowerCase().startsWith(name.toLowerCase()) ? '' : all)) : said.text).trim()
     if (!text || !to.length) return
     if (/^[/!]/.test(text)) return setRefused(true)
-    queue({ text, to, out, typed: said.text, forced })
-    onSaid((was) => ({ ...was, text: '', forced: null }))
+    const before = { picked: project?.id ?? ALL, forced, aimed: Object.fromEntries(to.map((s) => [s.work.repoId, keyOf(s)])) }
+    queue({ text, to, out, back: (was) => ({ ...was, ...before, text: was.text ? `${said.text}\n${was.text}` : said.text }) })
+    onSaid((was) => ({ ...was, text: '', forced: null, aimed: undefined }))
   }
 
   const type = (text: string, caret: number): void => {
     setRefused(false)
     const at = /(?:^|\s)@([\w.-]+)$/.exec(text.slice(0, caret))
     const name = at ? at[1]!.toLowerCase() : undefined
-    const named = name ? (open.find((p) => p.id.toLowerCase() === name) ?? open.find((p) => p.id.toLowerCase().startsWith(name))) : undefined
+    const starts = (p: Project): boolean => p.id.toLowerCase().startsWith(name!)
+    const named = name ? (projects.find((p) => p.id.toLowerCase() === name) ?? open.find(starts) ?? projects.find(starts)) : undefined
+    const aimed = Object.fromEntries(open.map((p) => [p.id, keyOf((p === project && kept) || whom(text, of(p), latest, said.aimed?.[p.id])!)]))
     // From the first letter on, the activity of others no longer moves it.
-    onSaid((was) => ({ ...was, text, picked: named?.id ?? picked ?? project?.id ?? null }))
+    onSaid((was) => ({ ...was, text, picked: named?.id ?? picked ?? project?.id ?? null, aimed: text ? aimed : undefined }))
   }
   const onKey = (e: KeyboardEvent): void => {
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
@@ -189,11 +195,12 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
 
   const drop = (id: string, at?: number): void =>
     onSaid((was) => ({ ...was, failed: was.failed.flatMap((f) => (f.id !== id ? [f] : at === undefined || f.missed.length < 2 ? [] : [{ ...f, missed: f.missed.filter((_, i) => i !== at) }])) }))
-  const again = (text: string, to: Session[]): void => queue({ text, to, out: [], typed: text, forced: null })
+  /** `f`, the card it comes from, the `n`th. */
+  const again = (f: Failure, n: number, to: Session[]): void => queue({ text: f.text, to, out: [], back: (was) => ({ ...was, failed: was.failed.filter((x) => x.id !== f.id).toSpliced(n, 0, f) }) })
 
   return (
     <>
-      {said.failed.map((f) => (
+      {said.failed.map((f, n) => (
         <div className="bt-failed" key={f.id} role="group" aria-label={t('Not delivered')}>
           <ul>
             {f.missed.map((m, i) => (
@@ -205,7 +212,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
                     className="btn"
                     onClick={() => {
                       drop(f.id, i)
-                      again(f.text, [{ work: m.session.work }])
+                      again(f, n, [{ work: m.session.work }])
                     }}
                   >
                     {t('Give it to {work}', { work: nameOf(m.session.work) })}
@@ -220,7 +227,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
             className="btn p"
             onClick={() => {
               drop(f.id)
-              again(f.text, f.missed.map((m) => m.session))
+              again(f, n, f.missed.map((m) => m.session))
             }}
           >
             {t('Try again')}

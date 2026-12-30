@@ -88,8 +88,12 @@ export function createSubagents({ emit }: SubagentsOptions) {
     )
   }
 
+  // W1860: one after the other, or the slower of two would tell last what it read first.
+  let queue: Promise<void> = Promise.resolve()
+  const refresh = (): Promise<void> => (queue = queue.catch(() => undefined).then(pass))
+
   // ponytail: rereads every record per watch event; filter by the event's filename if bursts get heavy.
-  async function refresh(): Promise<void> {
+  async function pass(): Promise<void> {
     for (const ws of await readRecordsOrNone()) {
       const stored = await readSubagents(ws.session)
       if (!stored) continue

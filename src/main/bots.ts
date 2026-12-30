@@ -132,6 +132,8 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
   let queue: Promise<unknown> = Promise.resolve()
   let seen: { id: string; name: string; waits: BotWait[] }[] = []
   let why: Exclude<Bots, { state: 'ok' }> | undefined
+  /** BT32: what each one waited for the last time it could be read. */
+  const waited = new Map<string, BotWait[]>()
   let watched = false
   /** BT24: it may come just before the one it is for. */
   let lastGuess: { text: string; guess: BotLabel } | undefined
@@ -223,8 +225,9 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       open.map(async ({ bot, turn }) => {
         const d = await call(at(bot.id, 'deliveries', turn.delivery)).then(obj, (err: unknown): Obj => {
           if (err instanceof Refused && err.status === 404) return { status: 'lost' }
-          if (err instanceof Refused && err.status === 403) return {}
-          throw err
+          if (err instanceof Away) throw err
+          // BT32: the next look asks again.
+          return {}
         })
         const to = d['status'] === 'starting' ? 'running' : d['status']
         return { bot, turn, to: (to === 'queued' || to === 'running' || ENDED.includes(String(to)) ? to : turn.state) as BotTurnState, answer: str(d['answer']), error: str(d['error']) }
@@ -232,7 +235,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     )
     const moved = news.filter((n) => n.to !== n.turn.state)
     if (moved.length === 0) return
-    await change(() => moved.forEach((n) => Object.assign(n.turn, { state: n.to }, n.answer && { answer: n.answer }, n.error && { error: n.error })))
+    await change(() => moved.forEach((n) => Object.assign(n.turn, { state: n.to }, n.answer && { answer: n.answer }, n.error && { error: n.error }))).catch(() => undefined)
     for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell(n.bot, n.answer ?? standing(t, { state: n.to, ...(n.error && { error: n.error }) })!)
   }
 
@@ -283,16 +286,27 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
     const before = JSON.stringify([seen, why])
     try {
       const found = await agents()
-      seen = await Promise.all(found.map(async (b) => ({ ...b, waits: waitsOf(await call(at(b.id, 'pending'))) })))
+      seen = await Promise.all(
+        found.map(async (b) => {
+          try {
+            waited.set(b.id, waitsOf(await call(at(b.id, 'pending'))))
+          } catch (err) {
+            if (err instanceof Away) throw err
+          }
+          return { ...b, waits: waited.get(b.id) ?? [] }
+        })
+      )
       why = seen.length === 0 ? { state: 'off' } : undefined
       const { owed } = await read()
-      for (const { id } of seen) if (owed[id]) await pay(id, owed[id])
-      await meet()
+      // A write that fails here is kept in memory, and hides no bot (BT32).
+      for (const { id } of seen) if (owed[id]) await pay(id, owed[id]).catch(() => undefined)
+      await meet().catch(() => undefined)
       const { told } = await read()
       const waiting = seen.flatMap((b) => b.waits.map((w) => ({ b, w })))
       const fresh = waiting.filter(({ w }) => !told.includes(w.id))
       // On disk before it is told, or the next Atril would tell it again.
-      if (fresh.length > 0) await change((s) => (s.told = waiting.map(({ w }) => w.id)))
+      // With one never read, what it was told of stays: it may still wait.
+      if (fresh.length > 0) await change((s) => (s.told = [...(seen.every((b) => waited.has(b.id)) ? [] : s.told), ...waiting.map(({ w }) => w.id)])).catch(() => undefined)
       for (const { b, w } of fresh) tell(b, w.kind === 'ask' ? w.questions[0]!.question : w.kind === 'allow' ? t('It asks for your permission: {what}', { what: w.command ?? permissionKind(t, w.what) }) : t('It waits for you in OpenBot.'))
       await follow()
     } catch (err) {

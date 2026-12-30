@@ -1,5 +1,6 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isMainThread } from 'node:worker_threads'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Automation, AutomationDraft, AutomationRun, When } from '../preload/api'
 import { createAutomations, due, serveAutomations } from './automations'
@@ -13,6 +14,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   delete process.env['ATRIL_HOME']
+  vi.unstubAllEnvs()
   cleanTmp()
 })
 
@@ -204,6 +206,117 @@ it('each one runs at its time and once', async () => {
   expect(vi.getTimerCount()).toBe(0)
   vi.useRealTimers()
   a.stop()
+})
+
+const d = (when: When, since: string, now: string): boolean => due(when, at(since), at(now))
+it('the night the clocks go forward runs nothing twice', () => {
+  // In Madrid the 28th, a Sunday, goes from 1:59 to 3:00.
+  vi.stubEnv('TZ', 'Europe/Madrid')
+  expect(new Date('2027-03-28T02:00:00').getHours()).toBe(3)
+  const saturday: When = { every: 'week', day: 6, at: 2 }
+  expect([d(saturday, '2027-03-27T02:00:10', '2027-03-28T10:00:00'), d(saturday, '2027-03-27T01:00:00', '2027-03-28T10:00:00')]).toEqual([false, true])
+  // That day it is the next hour there is.
+  const sunday: When = { every: 'week', day: 0, at: 2 }
+  expect([d(sunday, '2027-03-27T12:00:00', '2027-03-28T01:59:00'), d(sunday, '2027-03-27T12:00:00', '2027-03-28T03:00:00'), d(sunday, '2027-03-28T03:00:01', '2027-03-30T10:00:00')]).toEqual([false, true, false])
+  const weekdays: When = { every: 'weekdays', at: 2 }
+  expect([d(weekdays, '2027-03-26T02:00:10', '2027-03-28T10:00:00'), d(weekdays, '2027-03-26T02:00:10', '2027-03-29T01:59:00'), d(weekdays, '2027-03-26T02:00:10', '2027-03-29T02:00:00')]).toEqual([false, false, true])
+  const daily: When = { every: 'days', days: 1, at: 2 }
+  expect([d(daily, '2027-03-27T02:00:10', '2027-03-28T01:59:00'), d(daily, '2027-03-27T02:00:10', '2027-03-28T03:00:00'), d(daily, '2027-03-28T03:00:10', '2027-03-29T01:59:00'), d(daily, '2027-03-28T03:00:10', '2027-03-29T02:00:00')]).toEqual([false, true, false, true])
+})
+
+// A thread, as Stryker's, cannot change its zone; the suite runs in processes, that can.
+it.runIf(isMainThread)('an hour that a day ends without is the first of the next', () => {
+  // In Nuuk that hour is the last of the Saturday, and the next there is, the Sunday.
+  vi.stubEnv('TZ', 'America/Nuuk')
+  expect(new Date('2027-03-27T23:00:00').getDate()).toBe(28)
+  const last: When = { every: 'week', day: 6, at: 23 }
+  expect([d(last, '2027-03-27T12:00:00', '2027-03-27T22:59:00'), d(last, '2027-03-27T12:00:00', '2027-03-28T00:00:00'), d(last, '2027-03-28T00:00:01', '2027-04-02T10:00:00')]).toEqual([false, true, false])
+  // Looked at in that hour of the next day, the Saturday is still the day before.
+  expect(d({ every: 'week', day: 6, at: 10 }, '2027-03-26T12:00:00', '2027-03-28T23:30:00')).toBe(true)
+  expect(d({ every: 'days', days: 1, at: 10 }, '2027-03-26T23:30:00', '2027-03-27T10:00:00')).toBe(true)
+})
+
+/** Nothing can be written meanwhile: where it would be is a folder. */
+const full = (): (() => void) => {
+  const tmp = join(home, 'automations.json.tmp')
+  mkdirSync(tmp)
+  return () => rmdirSync(tmp)
+}
+
+it('a write that fails on opening loses nothing', async () => {
+  const path = join(home, 'automations.json')
+  const item = { ...repo, id: 'i1', on: true, since: NOW }
+  const was = { automationId: 'i1', name: 'Salud', at: NOW, lines: [] }
+  const text = JSON.stringify({ items: [item], runs: [{ ...was, id: 'r1', state: 'running' }, { ...was, id: 'r2', state: 'running', erasing: true }, { ...was, id: 'r3', state: 'fine' }], limit: 75 })
+  writeFileSync(path, text)
+  const empty = full()
+  for (const { a, told } of [set(), set()]) {
+    const { items, runs, limit, aside } = await a.get()
+    expect([items, runs.map((r) => r.state), limit, aside]).toEqual([[item], ['failed', 'failed', 'fine'], 75, undefined])
+    expect(told.map((r) => r.id)).toEqual(['r1', 'r2'])
+    expect([readFileSync(path, 'utf8'), readdirSync(home).sort()]).toEqual([text, ['automations.json', 'automations.json.tmp']])
+  }
+  // The next change writes it all.
+  const { a, told } = set()
+  await a.get()
+  empty()
+  await a.limit(25)
+  const kept = JSON.parse(readFileSync(path, 'utf8'))
+  expect([kept.items, kept.runs.map((r: AutomationRun) => r.state), kept.limit, told.length]).toEqual([[item], ['failed', 'failed', 'fine'], 25, 2])
+})
+
+it('a run whose beginning cannot be written does not stay running', async () => {
+  const why = 'No he podido guardar el cambio. EISDIR'
+  const { a, s, woken, told, opened, checked, changed } = set()
+  await a.save({ ...repo, bot: ADA })
+  await a.save({ ...disk, name: 'Limpia' })
+  await a.save(ask)
+  const [check, clean, request] = (await a.get()).items.map((i) => i.id) as [string, string, string]
+  const go = async (id: string): Promise<AutomationRun> => {
+    expect(await a.run(id)).toEqual({ ok: true })
+    await settled(a)
+    return (await a.get()).runs[0]!
+  }
+  const found: Findings = { found: ['CI'], unread: [] }
+  const line = { id: 'l1', name: 'npm', bytes: 1 } as unknown as NonNullable<Findings['clean']>[number]
+  s.answer = async () => found
+  let empty = full()
+  changed.mockClear()
+  // A check goes on, tells no bot, says so, and is told.
+  const one = await go(check)
+  expect(one).toMatchObject({ state: 'found', lines: ['CI', expect.stringContaining(`No he podido avisar a Ada: ${why}`)] })
+  expect(one).not.toHaveProperty('botId')
+  expect([woken, told.map((r) => r.state)]).toEqual([[], ['found']])
+  // The window hears of it, though nothing is on disk.
+  expect(changed.mock.calls.length).toBeGreaterThanOrEqual(2)
+  // With nothing for the bot, nothing is said of it.
+  s.answer = async () => fine
+  expect(await go(check)).toMatchObject({ state: 'fine', lines: [] })
+  // The one that would make room goes on too.
+  s.answer = async () => ({ ...found, clean: [line] })
+  expect(await go(clean)).toMatchObject({ state: 'found', lines: ['CI'], clean: [line] })
+  // A request does not start.
+  const no = await go(request)
+  expect(no).toMatchObject({ state: 'failed', lines: [expect.stringContaining(why)] })
+  expect(no).not.toHaveProperty('workspaceId')
+  expect([opened, told.map((r) => r.state), checked]).toEqual([[], ['found', 'found', 'failed'], ['Salud', 'Salud', 'Limpia']])
+
+  // Written again, the bot is told what it was not.
+  empty()
+  s.answer = async () => found
+  expect(await go(check)).toMatchObject({ state: 'found', lines: ['CI'], botId: 'ada' })
+  expect(woken).toHaveLength(1)
+  expect((await go(request)).state).toBe('started')
+
+  // Only its end: the notice is given all the same, and only if it is news.
+  told.length = 0
+  s.answer = async () => ((empty = full()), { found: ['Red'], unread: [] })
+  expect(await go(check)).toMatchObject({ state: 'found', lines: ['Red'], botId: 'ada' })
+  expect(told).toMatchObject([{ state: 'found', lines: ['Red'] }])
+  empty()
+  await go(check)
+  empty()
+  expect(told).toHaveLength(1)
 })
 
 it('one can be tried as it is kept', async () => {

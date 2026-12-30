@@ -542,3 +542,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/cost.ts | StringLiteral | "Stryker was here!" — a list of transcripts that cannot be read has no line ending in `.jsonl`, as the empty one; an equivalent mutant
 - src/main/cost.ts | ConditionalExpression | false — line 219, for the types: with no path `stat` refuses and the next line gives the same null; an equivalent mutant
 - src/main/radar.ts | StringLiteral | "" — git then gives every line and `CRITERION` keeps the same ones; it only asks less of git; an equivalent mutant
+- src/main/automations.ts | MethodExpression | next.setMinutes(12) — a thread, as Stryker's, cannot change its zone, so the test that needs it does not run there; without that noon, by hand, automations.test.ts «an hour that a day ends without is the first of the next» or «the night the clocks go forward runs nothing twice» fails
+- src/main/automations.ts | MethodExpression | d.setMinutes(12) — as the one above
+- src/main/trust.ts | OptionalChaining | projects[path].hasTrustDialogAccepted — a folder that is not there throws, and the `catch` answers the same `false`; an equivalent mutant

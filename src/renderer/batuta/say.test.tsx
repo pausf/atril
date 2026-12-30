@@ -87,9 +87,6 @@ it('a project is chosen by its name', async () => {
   expect(items.map((i) => [i.textContent, i.disabled])).toEqual([['shop', false], ['api', false], ['docsEspera tu respuesta', true], ['Todos los proyectos', false]])
   fireEvent.click(items[1]!)
   expect([screen.queryByRole('menu'), project()]).toEqual([null, '@api'])
-  // The one that cannot take it is not chosen by its name either.
-  press('docs')
-  expect(project()).toBe('@api')
   // A project chosen lets go of the session pressed before.
   press('shop')
   pick('Rates')
@@ -142,6 +139,64 @@ it('a project of that very name goes before a longer one', async () => {
   expect(project()).toBe('@shop')
   write('@shop-')
   expect(project()).toBe('@shop-web')
+})
+
+it('a project that cannot be written to is chosen and says why', async () => {
+  const { compose, tell } = await open({ repos: [...repos, { ...repos[0]!, id: 'docs-web' }, { ...repos[0]!, id: 'idle' }], workspaces: [...base.workspaces!, work('w', 'Front', 'docs-web')] })
+  press('docs')
+  expect([project(), aim(), document.activeElement]).toEqual(['@docs', 'Espera tu respuesta', box()])
+  write('hello')
+  expect([project(), send().disabled]).toEqual(['@docs', true])
+  enter()
+  expect([box().value, bar()]).toEqual(['hello', null])
+  // With the same likeness, one that can be written to; its very name goes before.
+  write('@doc')
+  expect(project()).toBe('@docs-web')
+  write('@docs')
+  expect([project(), aim()]).toEqual(['@docs', 'Espera tu respuesta'])
+  // Of one with no column of its own too.
+  write('@idle')
+  expect([project(), send().disabled]).toEqual(['@idle', true])
+  cleanup()
+  // With no other like it, the start of its name is enough.
+  await open()
+  write('@do')
+  expect([project(), aim()]).toEqual(['@docs', 'Espera tu respuesta'])
+  expect([compose.mock.calls, tell.mock.calls]).toEqual([[], []])
+})
+
+it('a project with nobody working takes no message to another', async () => {
+  const all = projectsOf([...repos, { ...repos[0]!, id: 'empty' }], base.workspaces!)
+  const s = await alone({ projects: all })
+  // Of one known with no work, its name chooses it and says why.
+  write('@empty fix it')
+  write('@empty')
+  expect([project(), aim(), send().disabled]).toEqual(['@empty', 'Ahora no trabaja nadie aquí', true])
+  write('@empty fix it')
+  enter()
+  expect([box().value, bar()]).toEqual(['@empty fix it', null])
+  // The last work of the chosen one closes with the message written, its project known or not.
+  write('@api')
+  write('@api go on')
+  expect(pressed()).toBe('Login')
+  for (const left of [all, all.filter((p) => p.id !== 'api')]) {
+    await s.set({ projects: left.map((p) => (p.id === 'api' ? { ...p, works: [] } : p)) })
+    expect([project(), aim(), send().disabled]).toEqual(['@api', 'Ahora no trabaja nadie aquí', true])
+    enter()
+    expect([box().value, bar()]).toEqual(['@api go on', null])
+  }
+  // With nothing written there is nothing to lose: it goes to the one at work.
+  write('')
+  expect(project()).toBe('@shop')
+  // It is off in the list, and out of what is said of all without a work.
+  menu()
+  expect(item(/^empty/)).toHaveProperty('disabled', true)
+  menu()
+  toAll()
+  write('all of you')
+  expect(aim()).toContain('docs')
+  expect(aim()).not.toContain('empty')
+  expect([s.compose.mock.calls, s.tell.mock.calls]).toEqual([[], []])
 })
 
 it('nothing leaves until it can no longer be undone', async () => {
@@ -290,7 +345,7 @@ it('what failed after leaving is there on coming back', async () => {
 
 const nothing = (): void => undefined
 /** The box alone, with whatever the test says there is. */
-type Given = Partial<Omit<ComponentProps<typeof Say>, 'projects' | 'said' | 'onSaid'>> & { works?: WorkspaceView[] }
+type Given = Partial<Omit<ComponentProps<typeof Say>, 'said' | 'onSaid'>> & { works?: WorkspaceView[] }
 async function alone(given: Given = {}, o: Options = {}, start: Partial<Saying> = {}) {
   const api = mockApi({ ...o, waits: { d: question, ...o.waits } })
   const onAim = vi.fn()
@@ -355,6 +410,127 @@ it('a project with nobody to write to says why, and nothing is aimed', async () 
   expect(aim()).toBe('Espera tu respuesta')
   toAll()
   expect([aim(), send().disabled]).toEqual(['', true])
+})
+
+it('what others do does not change whom a draw goes to', async () => {
+  const s = await alone()
+  const busy = (a: number, b: number, c = 10): Promise<void> => s.set({ latest: { a: at(a)[0]!, b: at(b)[0]!, c: at(c)[0]! } })
+  // With nothing written, it is the latest.
+  await busy(30, 40)
+  expect(pressed()).toBe('Rates')
+  await busy(50, 40)
+  write('h')
+  await busy(50, 60)
+  expect(pressed()).toBe('Prices')
+  write('hello')
+  expect(pressed()).toBe('Prices')
+  // Its words still move it, and stay said once they are gone.
+  write('hello rates')
+  expect(pressed()).toBe('Rates')
+  await busy(70, 60)
+  write('hello')
+  expect(pressed()).toBe('Rates')
+  // While it cannot be written to, another; and it again.
+  await s.set({ states: { ...base.states, b: 'stopped' } })
+  expect(pressed()).toBe('Prices')
+  await s.set({ states: base.states })
+  expect(pressed()).toBe('Rates')
+  // Sent, the next one starts anew.
+  enter()
+  expect([bar(), s.said().aimed]).toEqual(['A Rates', undefined])
+  write('hello')
+  expect(pressed()).toBe('Prices')
+  // Emptied, too.
+  await busy(70, 80)
+  write('')
+  expect([pressed(), s.said().aimed]).toEqual(['Rates', undefined])
+  // One pressed is what the box said, though another project was looked at.
+  pick('Prices')
+  write('bye')
+  expect(s.said().aimed).toEqual({ shop: 'a', api: 'c' })
+  await busy(70, 90)
+  menu()
+  fireEvent.click(item('api'))
+  menu()
+  fireEvent.click(item('shop'))
+  expect([pressed(), s.said().forced]).toEqual(['Prices', null])
+  // To all of them, the one of each.
+  write('')
+  toAll()
+  write('hello')
+  await busy(100, 90)
+  expect(aim()).toBe('Va a Rates, Login. Se quedan fuera: docs')
+  await act(turn)
+})
+
+it('undoing brings back whom it was for', async () => {
+  const s = await alone()
+  vi.useFakeTimers()
+  const choose = (name: string): void => {
+    menu()
+    fireEvent.click(item(name))
+  }
+  // Its project.
+  choose('api')
+  write('hello')
+  enter()
+  choose('shop')
+  press('Deshacer')
+  expect([project(), box().value]).toEqual(['@api', 'hello'])
+  // All of them.
+  toAll()
+  enter()
+  choose('api')
+  press('Deshacer')
+  expect([project(), box().value]).toEqual(['Todos los proyectos', 'hello'])
+  // The one the box said, though another has moved since; words written later still move it.
+  write('')
+  choose('shop')
+  write('hello')
+  enter()
+  await s.set({ latest: { a: at(30)[0]!, b: at(99)[0]! } })
+  write('bye')
+  expect(pressed()).toBe('Rates')
+  press('Deshacer')
+  expect([box().value, pressed()]).toEqual(['hello\nbye', 'Prices'])
+  write('hello rates')
+  expect(pressed()).toBe('Rates')
+  // The one pressed comes back pressed.
+  pick('Dates · Prices')
+  enter()
+  press('Deshacer')
+  write('the rates')
+  expect([pressed(), s.said().forced]).toEqual(['Dates · Prices', 'a/s1'])
+  await later(10_000)
+  expect([s.compose.mock.calls, s.tell.mock.calls]).toEqual([[], []])
+})
+
+it('undoing another try brings its card back', async () => {
+  const s = await alone()
+  s.tell.mockResolvedValue({ error: 'ended', ended: true })
+  s.compose.mockResolvedValue({ error: 'no' })
+  vi.useFakeTimers()
+  toAll()
+  for (const text of ['dates', 'dates again']) {
+    write(text)
+    enter()
+    await later(4500)
+  }
+  const cards = (): (string | null | undefined)[][] => screen.queryAllByRole('group', { name: 'No ha llegado' }).map((g) => [g.querySelector('ul')!.textContent, g.querySelector('blockquote')!.textContent])
+  const both = [['Dates · Prices: endedDáselo a PricesLogin: no', 'dates'], ['Dates · Prices: endedDáselo a PricesLogin: no', 'dates again']]
+  expect(cards()).toEqual(both)
+  const sent = [s.compose.mock.calls.length, s.tell.mock.calls.length]
+  menu()
+  fireEvent.click(item('api'))
+  write('mine')
+  for (const [name, left] of [['Volver a intentar', [both[1]]], ['Dáselo a Prices', [['Login: no', 'dates'], both[1]]]] as const) {
+    fireEvent.click(screen.getAllByRole('button', { name })[0]!)
+    expect([cards(), bar() !== null]).toEqual([left, true])
+    press('Deshacer')
+    expect([cards(), bar(), box().value, project()]).toEqual([both, null, 'mine', '@api'])
+  }
+  await later(10_000)
+  expect([s.compose.mock.calls.length, s.tell.mock.calls.length]).toEqual(sent)
 })
 
 it('the threads are told whom it goes to', async () => {

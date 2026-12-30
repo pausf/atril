@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`files-card` (W1865–W1866): a turn's files unfold their change
+`right-place` (W1858–W1860): a message goes to whom the box said
 
 ## Next
 
