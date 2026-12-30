@@ -65,9 +65,6 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
   Proof: src/renderer/dock/panel.test.tsx the panel opens on the code and has its tests
   Proof: src/renderer/dock/panel.test.tsx the usual panel is as it was
   Proof: src/renderer/code/asks.test.tsx a line takes a request
-- **F18** (amended) The change list shall contain every file that differs from the workspace's base commit — committed, uncommitted, and untracked-but-not-ignored — each with its status (A, M or D; a rename as D of the old path and A of the new) and its added and removed line counts (0 and 0 for a binary file, tracked or untracked), and never another worktree that lives inside it.
-  Proof: src/main/flow/changes.test.ts lists committed, uncommitted and untracked changes
-  Proof: src/main/flow/changes.test.ts another worktree inside is not a changed file
 - **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall open just those, ending what that work was testing once nothing refuses them: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
   Proof: src/main/qa.test.ts a test opens only the places asked for
   Proof: src/main/qa.test.ts a place the project has not is said
