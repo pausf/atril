@@ -17,6 +17,8 @@ export interface Saying {
   picked: string | null
   /** The session pressed. */
   forced: string | null
+  /** W1836: what «Leave it for last» wrote, and for which work. */
+  left?: { id: string; messages: string[] }
   failed: Failure[]
 }
 export const SILENT: Saying = { text: '', picked: null, forced: null, failed: [] }

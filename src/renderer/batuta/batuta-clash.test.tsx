@@ -79,12 +79,12 @@ it('its message waits in the box', async () => {
   const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((n) => `src/${n}.ts`)
   const asking: AgentWait = { kind: 'question', questions: [], next: 0, idle: false }
   open({
-    workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide'), work('d', 'Mail'), work('x', 'Login', 'api')],
-    states: { a: 'working', b: 'working', c: 'needs-you', d: 'stopped', x: 'working' },
+    workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide'), work('d', 'Mail'), work('e', 'Late'), work('x', 'Login', 'api')],
+    states: { a: 'working', b: 'working', c: 'needs-you', d: 'stopped', e: 'working', x: 'working' },
     waits: { c: asking },
     flows: { b: at('build') },
     activity: { x: [{ kind: 'edit', text: 'x', at: 9 }] },
-    radar: { a: [hit('b', ...files)], b: [hit('a', ...files)], c: [hit('b', 'src/a.ts')], d: [hit('b', 'src/a.ts')] }
+    radar: { a: [hit('b', ...files)], b: [hit('a', ...files)], c: [hit('b', 'src/a.ts')], d: [hit('b', 'src/a.ts')], e: [hit('a', 'src/a.ts'), hit('b', 'src/a.ts')] }
   })
   const button = { name: 'Dejarlo para el final: después de Rates' }
   const a = await card('Prices')
@@ -109,6 +109,14 @@ it('its message waits in the box', async () => {
   box.setSelectionRange(0, 0)
   fireEvent.click(press)
   expect([box.value, document.activeElement, box.selectionStart]).toEqual([`First this.\n${message}`, box, box.value.length])
+  // To another work, without what was for the first; what the person wrote stays.
+  const late = await card('Late')
+  fireEvent.click(await within(late).findByRole('button', { name: 'Dejarlo para el final: después de Prices' }))
+  const forLate = (of: string): string => `Otro trabajo, «${of}», también cambia estos archivos y se fusionará antes: src/a.ts. Déjalos para el final.`
+  fireEvent.click(within(late).getByRole('button', button))
+  expect(box.value).toBe(`First this.\n${forLate('Prices')}\n${forLate('Rates')}`)
+  fireEvent.click(press)
+  expect(box.value).toBe(`First this.\n${message}`)
   // Nothing leaves by itself.
   expect(document.querySelector('.bt-pending')).toBeNull()
   cleanup()

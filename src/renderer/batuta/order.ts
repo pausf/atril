@@ -19,12 +19,11 @@ function startedFrom(a: WorkspaceView, b: WorkspaceView, works: WorkspaceView[])
 
 /** W1834: below zero while `a` is the first of the two to merge; `works`, those of their project. */
 export function first(a: WorkspaceView, b: WorkspaceView, works: WorkspaceView[], flows: Flows): number {
-  if (startedFrom(a, b, works)) return 1
-  if (startedFrom(b, a, works)) return -1
+  const chain = Number(startedFrom(a, b, works)) - Number(startedFrom(b, a, works))
   const step = (w: WorkspaceView): number => STEPS.indexOf(flows[w.id]?.stage ?? 'no-libretto')
   const share = (w: WorkspaceView): number => {
     const c = flows[w.id]?.checklist
     return c?.total ? c.closed / c.total : 0
   }
-  return step(b) - step(a) || share(b) - share(a) || (a.createdAt ?? 0) - (b.createdAt ?? 0) || (a.id < b.id ? -1 : 1)
+  return chain || step(b) - step(a) || share(b) - share(a) || (a.createdAt ?? 0) - (b.createdAt ?? 0) || (a.id < b.id ? -1 : 1)
 }

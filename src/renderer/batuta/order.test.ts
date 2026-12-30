@@ -21,6 +21,8 @@ it('the one further on goes first', () => {
   expect(goes(work('a', on('m')), work('z'), { a: at('landed') }, [middle])).toBe('z')
   // Branches that sit on each other do not go round for ever.
   expect(goes(work('a', on('m')), work('b'), {}, [work('m', on('a'))])).toBe('a')
+  // Nor say of both that they go after the other.
+  expect(goes(work('a', on('b')), work('b', on('a')))).toBe('a')
   // By the step, in the order of the bar.
   const steps: StageName[] = ['intake', 'spec', 'plan', 'build', 'done', 'landed']
   steps.slice(1).forEach((s, i) => expect(goes(work('a'), work('z'), { a: at(steps[i]!), z: at(s) })).toBe('z'))

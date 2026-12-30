@@ -44,7 +44,16 @@ function Clash({ w, works, hits = [], flows, writable, onSaid }: Props) {
     const listed = files.length > PATHS ? `${paths} ${t('and {n} more', { n: files.length - PATHS })}` : paths
     const message = t('Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.', { work: nameOf(other), files: listed })
     // At once, so that the focus lands after the new text.
-    flushSync(() => onSaid((was) => ({ ...was, picked: w.repoId, forced: w.id, text: was.text.includes(message) ? was.text : was.text ? `${was.text}\n${message}` : message })))
+    flushSync(() =>
+      onSaid((was) => {
+        const mine = was.left?.id === w.id ? was.left.messages : []
+        // A message goes to one work only: what was left for another does not go to this one.
+        const others = mine.length ? [] : (was.left?.messages ?? [])
+        const lines = was.text.split('\n').filter((line) => !others.includes(line))
+        const text = (lines.includes(message) ? lines : [...lines, message]).join('\n').replace(/^\n/, '')
+        return { ...was, picked: w.repoId, forced: w.id, text, left: { id: w.id, messages: [...mine, message] } }
+      })
+    )
     const box = document.querySelector<HTMLTextAreaElement>('.bt-foot .say textarea')!
     box.focus()
     box.setSelectionRange(box.value.length, box.value.length)
