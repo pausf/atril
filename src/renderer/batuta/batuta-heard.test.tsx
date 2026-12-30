@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ActivityKind, ActivityLine, Bot, SubagentEntry, TeamMember, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
-import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { issue, mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -69,6 +69,8 @@ it('what matters opens beside the bots', async () => {
   expect(button().getAttribute('aria-pressed')).toBe('true')
   expect(region.closest('aside.bt-side')!.previousElementSibling!.className).toBe('bt-cols')
   expect(within(region).getByRole('heading', { name: 'Lo importante' })).toBeTruthy()
+  // Reachable by a press, not a stop of Tab.
+  expect(region.closest('aside')!.tabIndex).toBe(-1)
   await waitFor(() => expect(window.atril.subagents.team).toHaveBeenCalled())
   expect(get).toHaveBeenCalled()
   await user.click(button())
@@ -120,10 +122,35 @@ it('what matters opens beside the bots', async () => {
   await waitFor(() => expect(panel()).toBeNull())
   expect(document.activeElement).toBe(document.querySelector('.bt-none button'))
 
+  // With a task held there is a place for it instead of «New task», and nothing to focus.
+  cleanup()
+  const { user: third, api: held } = await open({ issues: [{ ...issue('PF-1', 'todo'), repoId: 'shop' }] })
+  await third.click(button())
+  await third.click(await waitFor(() => document.querySelector<HTMLElement>('.bt-tray-top')!))
+  fireEvent.dragStart(document.querySelector('.bt-tray li')!, { dataTransfer: { setData: () => {}, types: [] } })
+  act(() => (document.activeElement as HTMLElement).blur())
+  const wrong = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  window.atril.workspaces.list = async () => []
+  await act(async () => held.pushHistory([]))
+  await waitFor(() => expect(panel()).toBeNull())
+  expect(document.querySelector('.bt-places')).not.toBeNull()
+  expect(wrong).not.toHaveBeenCalled()
+
   cleanup()
   await open({ workspaces: [] }, true)
   await screen.findByRole('group', { name: 'Tus bots' })
   expect(screen.queryByRole('button', { name: 'Lo importante' })).toBeNull()
+  // Nothing of this panel was open: the focus is not taken, neither at first nor when a bot's goes.
+  await screen.findByText('Nada en marcha')
+  expect(document.activeElement).toBe(document.body)
+  fireEvent.click(await screen.findByRole('button', { name: /^Ada/ }))
+  expect(screen.getByRole('region', { name: 'Ada' })).toBeTruthy()
+  act(() => (document.activeElement as HTMLElement).blur())
+  const bots = vi.mocked(window.atril.bots)
+  bots.get.mockResolvedValue({ state: 'ok', bots: [] })
+  await act(async () => bots.onChange.mock.calls.forEach(([cb]) => cb()))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Ada' })).toBeNull())
+  expect(document.activeElement).toBe(document.body)
 })
 
 it('each line says who and takes to its conversation', async () => {
@@ -145,6 +172,7 @@ it('each line says who and takes to its conversation', async () => {
   })
   await user.click(button())
   await waitFor(() => expect(lines()).toHaveLength(8))
+  expect(within(panel()!).queryByText('Nadie ha dicho nada todavía')).toBeNull()
   expect(said()).toEqual([long, 'go on', 'which one?', 'Se ha parado por un error', 'Decidió: the table', 'Atascado en the tests', 'wait', 'Found it'])
   const all = lines()
   expect(all.map((l) => l.querySelector('.bt-said')!.getAttribute('title'))).toEqual(said())
@@ -182,7 +210,8 @@ it('each line says who and takes to its conversation', async () => {
   await open({
     repos: [...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((id) => ({ ...repos[0]!, id, path: `/r/${id}` })), ...repos, { ...repos[0]!, id: 'pay', path: '/r/pay' }],
     workspaces: [work('a', 'Prices'), { ...work('b', 'Rates'), repoId: 'pay' }],
-    activity: { a: [line(now - 9, 'one')], b: [line(now - 8, 'two'), line(now - 7, 'Le has escrito: go on', 'prompt')] },
+    states: { a: 'needs-you' },
+    activity: { a: [line(now - 9, 'one', 'stuck')], b: [line(now - 8, 'two'), line(now - 7, 'Le has escrito: go on', 'prompt')] },
     subagents: { a: [sub('s', now - 1)] },
     team: { a: [member('s', 'Found it')] }
   })
@@ -190,6 +219,7 @@ it('each line says who and takes to its conversation', async () => {
   await waitFor(() => expect(lines()).toHaveLength(4))
   expect(lines().map((l) => l.querySelector('header')!.firstElementChild!.textContent)).toEqual(['shop', 'pay', 'pay', 'shop'])
   expect(document.querySelector('.bt-place')!.getAttribute('title')).toBe('shop')
+  expect(lines()[0]!.dataset.kind).toBe('failed')
   // Its colour is that of its place among all, the first again after the seventh.
   expect([...document.querySelectorAll('.bt-place')].map((e) => e.className)).toEqual(['bt-place face-red', 'bt-place face-violet', 'bt-place face-violet', 'bt-place face-red'])
 
@@ -216,11 +246,15 @@ it('it follows what is said only from the end', async () => {
   const { user, api } = await open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')] }, false, () => {
     vi.spyOn(window.atril.activity, 'get').mockImplementation((id) => new Promise((ok, no) => (answers[id] = { ok, no })))
   })
+  const live = new MutationObserver(() => undefined)
+  live.observe(document.body, { subtree: true, attributeFilter: ['aria-live'] })
   await user.click(button())
   const log = within(panel()!).getByRole('log')
   expect(log.textContent).toBe('')
   // What was there is not told aloud, only what comes later.
   expect(log.getAttribute('aria-live')).toBe('off')
+  // It was never otherwise.
+  expect(live.takeRecords()).toEqual([])
   let height = 1000
   Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => height })
   Object.defineProperty(log, 'clientHeight', { configurable: true, get: () => 200 })

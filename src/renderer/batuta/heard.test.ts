@@ -27,7 +27,8 @@ it('what was said goes in order', async () => {
       line(6, '✗ pnpm test falló', 'fail'),
       line(7, 'Bloqueado: borraría un cambio sin commit', 'fail'),
       line(8, 'Leyendo a.ts', 'read'),
-      line(9, 'Ejecutando ls', 'run')
+      line(9, 'Ejecutando ls', 'run'),
+      line(10, 'Se ha parado a leer', 'read')
     )
   }, {}, {}, t)
   expect(shown(kinds)).toEqual(['a go', 'a done', 'a which?', 'a Stuck on the tests', 'a It has stopped because of an error'])
@@ -41,7 +42,11 @@ it('what was said goes in order', async () => {
     t
   )
   expect(shown(order)).toEqual(['a a early', 'b/Do s0 zero', 'b b one', 'b/Do s1 First line', 'b/Do s2 two', 'a a one', 'a a two', 'a/Do s3 three'])
-  expect(order.find((l) => l.sub?.id === 's0')!.at).toBe(7)
+  expect(order.find((l) => l.sub?.id === 's0')).toMatchObject({ at: 7, kind: 'answer' })
+
+  // Two subagents with the same words are two speakers; with nothing read of its team, one says nothing yet.
+  expect(heard(['a'], {}, { a: [sub('x', 1), sub('y', 1)] }, { a: { x: 'done', y: 'done' } }, t)).toHaveLength(2)
+  expect(heard(['a'], {}, { a: [sub('s', 1)] }, {}, t)).toEqual([])
 
   // A repeat: the same words, speaker and work, right after.
   const repeats = heard(
@@ -98,4 +103,36 @@ it('what was said goes in order', async () => {
   hook.rerender({ works: ['a', 'b', 'broken', 'late'], subs })
   act(() => api.pushActivity('a', []))
   expect(said()).toEqual(['b from b', 'late pushed'])
+})
+
+it('each source is asked when there is something new to ask', async () => {
+  mockApi()
+  const get = vi.spyOn(window.atril.activity, 'get').mockImplementation(async () => [])
+  const asked: { id: string; answer: (all: TeamMember[]) => void }[] = []
+  const team = vi.mocked(window.atril.subagents.team).mockImplementation((id) => new Promise((answer) => asked.push({ id, answer })))
+  const hook = renderHook(({ works, subs }) => useHeard(works, subs), { initialProps: { works: ['a', 'b'], subs: { a: [sub('x', 2)] } as Record<string, SubagentEntry[]> } })
+  // The lines are there, the team of one that has ended is not.
+  await waitFor(() => expect(Object.keys(hook.result.current.lines)).toEqual(['a', 'b']))
+  expect(hook.result.current.ready).toBe(false)
+  await act(async () => asked[0]!.answer([member('x', 'done')]))
+  expect(hook.result.current.ready).toBe(true)
+
+  // The same id, now ended in another work.
+  hook.rerender({ works: ['a', 'b'], subs: { b: [sub('x', 2)] } })
+  expect(asked.map((q) => q.id)).toEqual(['a', 'b'])
+
+  // An answer to an earlier question comes after the one to the last.
+  hook.rerender({ works: ['a', 'b'], subs: { b: [sub('x', 2), sub('y', 3)] } })
+  hook.rerender({ works: ['a', 'b'], subs: { b: [sub('x', 2), sub('y', 3), sub('z', 4)] } })
+  await act(async () => asked[3]!.answer([member('z', 'new')]))
+  await act(async () => asked[2]!.answer([member('z', 'old')]))
+  expect(hook.result.current.team.b).toEqual({ z: 'new' })
+
+  // With none ended there is no team to ask for.
+  hook.rerender({ works: ['a', 'b'], subs: {} })
+  expect(team).toHaveBeenCalledTimes(4)
+
+  // A work that arrives is read, and those there already are not read again.
+  await act(async () => hook.rerender({ works: ['a', 'b', 'c'], subs: {} }))
+  expect(get.mock.calls.map(([id]) => id)).toEqual(['a', 'b', 'c'])
 })

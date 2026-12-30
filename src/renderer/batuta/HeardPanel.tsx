@@ -115,7 +115,7 @@ export function Heard({ order, works, states, subs, onOpen, onClose }: Props) {
     </button>
   )
   const many = new Set(works.map((w) => w.repoId)).size > 1
-  const [before, after] = t('to {work}', { work: '{work}' }).split('{work}')
+  const [before, after] = t('to {work}').split('{work}')
   return (
     <section className="bot-talk" aria-label={t('What matters')}>
       <header>
