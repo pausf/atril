@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`libretto-sync` (D6–D7): each new Libretto comes in by itself
+`bundle-names` (W1864): the bundled Libretto names no other app
 
 ## Next
 

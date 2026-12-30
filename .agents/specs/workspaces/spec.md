@@ -1053,6 +1053,10 @@ As in `proposal.md`: «Automations» has a list of its own.
 - I read in one place what my agents have said, in order, without opening one conversation after another.
 - From any line I go to the conversation it comes from.
 
+### The bundled Libretto names no other app (bundle-names, 30 dic 2026)
+
+- No file of the repository names them, and no later version of Libretto brings them back.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2221,6 +2225,10 @@ In: Batuta on the Mac. Out: the phone; how Batuta looks with more than five proj
 
 In: Batuta on the Mac. Out: writing or answering from this panel (the box and the cards do it), what a bot says, files and commands, searching, keeping it on disk, works merged, the phone, any change of the columns or of the cards.
 
+### The bundled Libretto names no other app (bundle-names, 30 dic 2026)
+
+In: the three files, on each bundling. Out: Libretto's own repository; the licences of what is bundled, that stay whole.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3185,6 +3193,10 @@ None of its own.
 
 - What Atril keeps already: `activity.get` and `onChange`, `subagents.team`. No new channel in main, no question to Claude.
 - One panel at the right at most: a bot's or this one.
+
+### The bundled Libretto names no other app (bundle-names, 30 dic 2026)
+
+- The patches do not write the name either: it is read from the text.
 
 ## Prior decisions
 
@@ -7744,6 +7756,20 @@ None of its own.
 - Q: is what was said kept when its source drops it? → A: no: it is a view of what there is; keeping it would be a second history beside the conversation's (assumed)
 - Q: what the person wrote? → A: yes, with whom it went to, or the answers make no sense (assumed)
 
+### The bundled Libretto names no other app (bundle-names, 30 dic 2026)
+
+- **Atril's copy of Libretto knows only git's worktrees**, 2026-12-30. Atril makes and removes its own (W1416 stays: a locked one is refused by git).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Edit the three files by hand | the next version brings them back, now by itself |
+
+#### Decision log, answers as given (2026-12-30)
+
+- Q: in Libretto itself, or only in Atril's copy? → A: only in Atril's copy (assumed): Libretto runs outside Atril too, where that app may be there. If wrong: the same cut in Libretto's repository, and these patches go
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9358,7 +9384,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   cambio sin commit» in English as «Blocked: the MR lacks its evidence», «Blocked: the MR has no proof video» and «Blocked: it would delete an uncommitted
   change».
   Proof: src/main/activity.test.ts the block lines are localised
-- **W1404** Where `~/gitrepos/libretto-automata` holds the commit `resources/libretto/.claude-plugin/plugin.json` records as `version`, every file Libretto's `skills`, `agents`, `commands`, `LICENSE`, `THIRD-PARTY.md` and `licenses` hold at that commit (dotfiles included) shall be in the bundle at the same path: `agents/<name>.md` equal to `pinModels(<upstream>, <name>)`, the two files of W1405 and W1412 equal to their patch of upstream, every other one byte-identical; and the bundle shall hold no further file but `.claude-plugin/plugin.json`, `hooks/hooks.json` and what is under `bin/`. Libretto landing commits past the recorded one shall not change this check's result.
+- **W1404** Where `~/gitrepos/libretto-automata` holds the commit `resources/libretto/.claude-plugin/plugin.json` records as `version`, every file Libretto's `skills`, `agents`, `commands`, `LICENSE`, `THIRD-PARTY.md` and `licenses` hold at that commit (dotfiles included) shall be in the bundle at the same path: `agents/<name>.md` equal to `pinModels(<upstream>, <name>)`, the five files of W1405, W1412 and W1864 equal to their patch of upstream, every other one byte-identical; and the bundle shall hold no further file but `.claude-plugin/plugin.json`, `hooks/hooks.json` and what is under `bin/`. Libretto landing commits past the recorded one shall not change this check's result.
   Proof: src/main/libretto-bundle.test.ts the bundle is libretto at its recorded commit plus atril's patches
 - **W1405** The tracker patch shall take the first `[A-Z][A-Z0-9]+-[0-9]+` of `skills/find-work/tracker.md` and replace every whole-word occurrence of that key's prefix with `WEB`, changing nothing else; if the file holds no such key, or the prefix still appears in any case or inside another word after the swap, then it shall throw.
   Proof: scripts/libretto-own.test.ts the tracker patch swaps the upstream prefix for WEB
@@ -10588,3 +10614,8 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/batuta-heard.test.tsx each line says who and takes to its conversation
 - **W1843** The lines shall be shown once every work of then has answered or failed the first time, in a `role="log"` that is on screen, empty and with `aria-live="off"`, before them, and `polite` after, and at their end. When the newest line is another, it shall go to its end if it was within 40 px of it, and stay where it was otherwise. Ceilings: one test holds a case per clause; that a screen reader says only what comes later rests on `log`, and no test hears it.
   Proof: src/renderer/batuta/batuta-heard.test.tsx it follows what is said only from the end
+
+### The bundled Libretto names no other app (bundle-names, 30 dic 2026)
+
+- **W1864** The bundling shall take out of `skills/record-work/worktree-cleanup` all that asks another app for a worktree, leaving what git does, out of `skills/build-and-check/SKILL.md` the section that makes one in it, and out of `THIRD-PARTY.md` the section of what is not vendored; if any of those places is absent or repeated, or the app's name is still in the script, then it shall throw naming the file. Ceiling: one test holds a case per clause.
+  Proof: scripts/libretto-own.test.ts the other app that upstream knows is taken out whole or refused
