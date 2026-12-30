@@ -304,6 +304,32 @@ describe('the radar', () => {
     expect(LOOKS.find((x) => x.name === 'list_off_plan')!.leave).toBeUndefined()
   }, 90_000)
 
+  it('an entry of a plan is read as it is written', async () => {
+    const shop = repo()
+    const base = git(shop.root, 'rev-parse', 'HEAD').trim()
+    const a = worktree(shop.root, 'feat/a')
+    const stars = 'x' + '*a'.repeat(40)
+    put(
+      a,
+      '.agents/changes/one/proposal.md',
+      ['./dot.ts /root.ts ./under/ !./under/out.ts', '"quoted.ts"; ended.ts.', 'app/[id]/** app/(shop)/*.tsx pair/{a,b}.ts', `${stars} a{1..3000000} {a,b}{a,b}{a,b} ${'y'.repeat(70_000)} ../up.ts`].map((l) => `Touches: ${l}`).join('\n')
+    )
+    const covered = ['dot.ts', 'root.ts', 'under/in.ts', 'quoted.ts', 'ended.ts', 'app/[id]/page.tsx', 'app/[id]/deep/page.tsx', 'app/(shop)/page.tsx', 'pair/a.ts', 'pair/b.ts']
+    // A wild entry is left aside; it neither holds the others up nor covers anything.
+    const left = ['a1', 'app/i/page.tsx', 'aaa', `x${'a'.repeat(60)}`, 'under/out.ts']
+    for (const file of [...covered, ...left]) put(a, file, 'x\n')
+    // A repository inside the work is no file of it.
+    mkdirSync(join(a, 'inner'))
+    git(join(a, 'inner'), 'init', '-q')
+    put(a, 'inner/file.ts', 'x\n')
+    writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [rec('aaaa0001', 'shop', 'feat/a', a, base)] }))
+    const handlers = new Map<string, () => Promise<unknown>>()
+    serveRadar({ handle: (name, fn) => void handlers.set(name, fn as never) }, run, () => undefined)
+    const from = Date.now()
+    expect(await handlers.get('atril:radar:outside')!()).toEqual({ aaaa0001: left.sort() })
+    expect(Date.now() - from).toBeLessThan(15_000)
+  }, 90_000)
+
   it('a new shared file is one notice per pair', () => {
     const watch = createClashWatch()
     const hit = (id: string, branch: string, files: string[]): RadarHit => ({ id, branch, files })

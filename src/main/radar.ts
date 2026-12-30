@@ -23,14 +23,16 @@ async function readDoc(file: string): Promise<string> {
   return st?.isFile() && st.size <= MAX_DOC ? readFile(file, 'utf8').catch(() => '') : ''
 }
 
-const bare = (word: string): string => word.replace(/^[`,]+|[`,]+$/g, '')
+const bare = (word: string): string => word.replace(/^[`,;"']+|[`,;"'.]+$/g, '')
 
-// matchesGlob's `*` and `**` pass over names that start with a dot: in both sides, the dot becomes a plain character.
-const undot = (s: string): string => s.replace(/(^|[/{,])\./g, '$1\u0001')
+// The document is an agent's: an entry that would take matchesGlob seconds, or make it throw, is left aside.
+const wild = (entry: string): boolean => entry.length > 300 || /\.\.|(\*[^*]*){9}|(\{[^{]*){3}/.test(entry)
 
-function takes(entry: string, file: string): boolean {
-  const e = entry.replace(/\/+$/, '')
-  return file === e || file.startsWith(`${e}/`) || matchesGlob(undot(file), undot(e))
+// matchesGlob passes over names that start with a dot, and reads `[id]` and `(shop)` as patterns: in both sides they become plain characters.
+const plain = (s: string): string => s.replace(/(^|[/{,])\./g, '$1\u0001').replace(/[[\]()]/g, (c) => String.fromCharCode(2 + '[]()'.indexOf(c)))
+
+function takes(e: string, file: string): boolean {
+  return file === e || file.startsWith(`${e}/`) || matchesGlob(plain(file), plain(e))
 }
 
 /** W1837: what the work changes that the `Touches:` lines of the proposals it changes do not cover. */
@@ -46,13 +48,14 @@ async function offPlan(path: string, changed: string[]): Promise<string[]> {
       else if (!fenced && line.startsWith('Touches:'))
         for (const word of line.slice('Touches:'.length).split(/\s+/).map(bare)) {
           const out = word.startsWith('!')
-          const entry = out ? bare(word.slice(1)) : word
-          if (entry) (out ? leftOut : named).push(entry)
+          const entry = bare(out ? word.slice(1) : word).replace(/^(\.?\/)+|\/+$/g, '')
+          if (entry && !wild(entry)) (out ? leftOut : named).push(entry)
         }
     }
   }
   if (!named.length) return []
-  const exempt = (f: string): boolean => f.startsWith('.agents/') || TEST.test(f) || LOCKS.has(f.slice(f.lastIndexOf('/') + 1))
+  // Git lists a repository inside the work as a folder.
+  const exempt = (f: string): boolean => f.endsWith('/') || f.startsWith('.agents/') || TEST.test(f) || LOCKS.has(f.slice(f.lastIndexOf('/') + 1))
   return changed.filter((f) => !exempt(f) && (leftOut.some((e) => takes(e, f)) || !named.some((e) => takes(e, f)))).sort()
 }
 

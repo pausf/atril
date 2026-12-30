@@ -3842,3 +3842,18 @@ Class: nit · rare · sticks
 
 An order asked in both directions said «after» twice when each came from the other. What cannot be decided falls to the next rule.
 Check: src/renderer/batuta/order.test.ts «the one further on goes first»
+
+## 2026-12-30 · batuta-plan · 6→7
+Class: should-fix · sometimes · sticks
+An entry `./src/a.ts` or `/src/a.ts` of a plan covered nothing, and `"src/a.ts";` neither: a file that the plan named was told as outside it.
+Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
+## 2026-12-30 · batuta-plan · 6→7
+Class: should-fix · sometimes · sticks
+Git lists a repository inside the work as `folder/`, and its last segment is empty: the card said «It leaves its plan:» and nothing else.
+Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
+
+## 2026-12-30 · batuta-plan · 6→7
+Class: should-fix · rare · sticks
+A glob from a document went as it came to `path.matchesGlob`: `a{1..3000000}` held main for 27 s, and one over 65,536 characters threw and took the radar with it. What a document says is bounded before it is a pattern.
+Check: src/main/radar.test.ts «an entry of a plan is read as it is written»
