@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 import { ES } from '../../preload/i18n-es'
+import { createAutomations, serveAutomations } from '../automations'
+import { cleanTmp, tmp } from '../test-helpers'
 import { ACTS, LEFT_OUT, LOOKS, type Tool } from './tools'
 
 it('nothing of Atril is forgotten', () => {
@@ -31,7 +33,7 @@ const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_ta
   new_bot forget_new_bot tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
   add_project add_named_project remove_project set_project_carry set_project_mode clone_project create_repository why_pod sign_in_cluster set_notices disconnect_forge disconnect_jira
-  start_idea line_up`.split(/\s+/)
+  start_idea line_up clean_disk`.split(/\s+/)
 
 it('another AI sees what is watched', () => {
   expect(LOOKS.find((t) => t.name === 'list_watched_pods')).toMatchObject({ channel: 'atril:pods:watched', args: [] })
@@ -147,7 +149,7 @@ it('what is behind each name is shown', () => {
   const ideas = { queued: [{ name: 'other', ask: 'no' }, { name: 'n', date: 'd', ask: 'do it', reading: 'this', started: false }] }
   const threads = { threads: [{ id: 'other', comments: [] }, { id: 't', file: 'a.ts', line: 3, comments: [{ id: 'c1', author: 'eva', body: 'why?', at: 'x' }, { id: 'c2', author: 'jon', body: 'so', at: 'y' }] }] }
   const waits = { ...bots, next: { name: 'Lynx', text: 'look', face: {}, label: 'Payments', icon: 'credit-card' } }
-  const args = { thread: 't', comment: 'c2', work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
+  const args = { thread: 't', comment: 'c2', run: 'run', ids: ['pnpm', 'npm'], work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
   const cases: [string, string, unknown, unknown, unknown][] = [
     ...['write_to_agent', 'answer_question', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task', 'create_mr', 'update_branch', 'add_target', 'report_failure'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
     ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false }, { items: [] }]),
@@ -164,6 +166,7 @@ it('what is behind each name is shown', () => {
     ...['merge_mr', 'approve_mr'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:page', { head: 'a', about: { body: 'why' }, files: [] }, { head: 'a', about: { body: 'why' } }, { error: 'x' }]),
     ['publish_report', 'ws:list', work, theWork, []],
     ['publish_report', 'qa:report', { criteria: [1], entries: [2], head: 'a', at: 5 }, { criteria: [1], entries: [2], head: 'a' }, null],
+    ['clean_disk', 'auto:get', { runs: [{ id: 'run', name: 'Disk', lines: ['npm: 2,1 GB', 'pnpm: ?', 'I could not look'], clean: [{ id: 'npm' }, { id: 'pnpm' }] }] }, { name: 'Disk', delete: ['pnpm: ?', 'npm: 2,1 GB'] }, { runs: [] }],
     ['remove_project', 'repos:list', [{ id: 'p', path: '/p', mode: 'worktree' }], { path: '/p' }, []]
   ]
   for (const [name, channel, answer, seen, nothing] of cases) {
@@ -223,6 +226,44 @@ it('the card of what goes on alone says so', () => {
     'Start an idea that goes on alone',
     'Put in line a task that will go on alone'
   ])
+})
+
+it('deleting what a clean found asks the person', async () => {
+  const t = tool('clean_disk')
+  expect([t.channel, t.leave, t.when, t.args.map(([name]) => name)]).toEqual(['atril:auto:clean', 'Delete what a clean of the disk found', undefined, ['run', 'ids']])
+  const { pick } = t.sees![0]!
+  const answer = { runs: [{ id: 'r', name: 'Disk', lines: ['npm: 2,1 GB'], clean: [{ id: 'npm', text: 'npm', size: 1 }] }] }
+  // Each line as its run says it; one it does not have, or a run already cleaned, is nothing to ask about.
+  expect(pick(answer, { run: 'r', ids: ['npm'] })).toEqual({ name: 'Disk', delete: ['npm: 2,1 GB'] })
+  expect([pick(answer, { run: 'r', ids: ['xcode'] }), pick(answer, { run: 'x', ids: ['npm'] }), pick(answer, { run: 'r', ids: [] }), pick({ runs: [{ ...answer.runs[0], freed: 0 }] }, { run: 'r', ids: ['npm'] })]).toEqual([undefined, undefined, undefined, undefined])
+  const run = answer.runs[0]!
+  const of = (more: object, ids = ['npm']): unknown => pick({ runs: [{ ...run, ...more }] }, { run: 'r', ids })
+  expect([of({ erasing: true }), of({ state: 'failed' }), of({}, ['npm', 'xcode'])]).toEqual([undefined, undefined, undefined])
+  expect(tool('turn_automation').sees![0]!.pick({ items: [{ id: 'a', entries: ['packages'], erase: true }] }, { automation: 'a' })).toEqual({ entries: ['packages'], erase: true })
+
+  // Made, run and read as the others are; `erase`, only from the window.
+  process.env['ATRIL_HOME'] = tmp()
+  try {
+    const autos = createAutomations({ repos: async () => [], check: async () => ({ found: [], unread: [] }), erase: async () => ({ freed: 0, left: [] }), room: async () => null, wake: async () => ({ ok: true }), open: async () => ({ id: 'w' }), isOpen: async () => false, week: () => 0, tell: () => undefined, changed: () => undefined })
+    const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
+    serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, autos)
+    const from = (id: number) => (name: string, ...a: unknown[]) => handlers[`atril:auto:${name}`]!({ sender: { id } }, ...a)
+    const outside = from(-1)
+    const window = from(1)
+    const draft = { name: 'Disco', kind: 'disk', entries: ['packages'], when: { every: 'days', days: 7, at: 10 } }
+    const only = { error: 'Una que borra sola solo la puedes poner o cambiar tú, en Atril.' }
+    expect(await outside('save', { ...draft, erase: true })).toEqual(only)
+    expect(await outside('save', draft)).toMatchObject({ ok: true })
+    const { id } = (await autos.get()).items[0]!
+    expect(await window('save', { ...draft, id, erase: true })).toEqual({ ok: true })
+    expect([await outside('save', { ...draft, id }), await outside('save', { ...draft, id, erase: true }), await outside('turn', id, true)]).toEqual([only, only, only])
+    expect((await autos.get()).items[0]).toMatchObject({ erase: true, on: false })
+    expect([await outside('turn', id, false), await window('turn', id, true), await outside('run', id)]).toEqual([{ ok: true }, { ok: true }, { ok: true }])
+    await vi.waitFor(async () => expect((await autos.get()).runs.map((r) => r.state)).toEqual(['fine']))
+  } finally {
+    delete process.env['ATRIL_HOME']
+    cleanTmp()
+  }
 })
 
 it('another ai writes to a subagent', () => {

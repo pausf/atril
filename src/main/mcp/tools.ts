@@ -163,7 +163,15 @@ const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool
 const byId = (field: string) => (list: unknown, args: Row) => rows(list).find((r) => r['id'] === args[field])
 /** Which work, by the names the person knows it by. */
 const theWork = (t: Tool, when?: Tool['when']): Tool => seeing(t, 'ws:list', [], (list, args) => some(byId('work')(list, args), 'title', 'branch', 'jiraKey', 'path', 'auto'), when)
-const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'bot', 'repoId', 'on', 'auto'))
+const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'entries', 'erase', 'bot', 'repoId', 'on', 'auto'))
+/** AU34: each line with its size, as its run says it. */
+const theClean = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => {
+  const run = rows(obj(a)['runs']).find((r) => r['id'] === args['run'])
+  const at = rows(run?.['clean']).map((l) => l['id'])
+  const ids = Array.isArray(args['ids']) ? (args['ids'] as unknown[]) : []
+  if (!run || run['freed'] !== undefined || run['erasing'] || run['state'] === 'failed' || ids.length === 0 || !ids.every((id) => at.includes(id))) return undefined
+  return { name: run['name'], delete: ids.map((id) => (run['lines'] as string[])[at.indexOf(id)]) }
+})
 const theRoutine = (t: Tool): Tool => seeing(t, 'bots:routines', ['bot'], (list, args) => some(byId('routine')(list, args), 'name', 'instruction', 'schedule', 'active'))
 const theDraft = (t: Tool): Tool => seeing(t, 'mr:draftsOf', ['mr'], (d, args) => {
   return some(byId('draft')(obj(d)['drafts'], args), 'file', 'line', 'text')
@@ -353,6 +361,7 @@ export const ACTS: Tool[] = [
   theAutomation(ask('Run an automation', 'run_automation', 'auto:run', 'Runs an automation now.', { automation: AUTOMATION })),
   theAutomation(ask('Turn an automation on or off', 'turn_automation', 'auto:turn', 'Turns an automation on or off.', { automation: AUTOMATION, on: bool('Whether it runs') })),
   theAutomation(ask('Delete an automation', 'delete_automation', 'auto:remove', 'Deletes an automation.', { automation: AUTOMATION })),
+  theClean(ask('Delete what a clean of the disk found', 'clean_disk', 'auto:clean', 'Deletes some of what the last clean of the disk found; list_automations gives its runs.', { run: text('Id of the run'), ids: { type: 'array', items: { type: 'string' }, description: 'Ids of its `clean` lines' } })),
   ask('Change what automations may spend', 'limit_automations', 'auto:limit', 'Changes how much of the plan automations may spend.', { percent: num('Of the week') }),
 
   ask('Turn a skill on or off', 'set_skill', 'skills:set', 'Changes whether a skill or a plugin is used.', { to: { type: 'object', description: 'A skill with `origin`, `name` and `state` (on, name-only, user-invocable-only, off), or a plugin with `plugin` and `enabled`; with `repoId`, only there', properties: {}, additionalProperties: true } }),
