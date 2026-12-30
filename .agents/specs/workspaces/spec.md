@@ -3083,7 +3083,7 @@ its ceiling of lines.
 ### Batuta (batuta, 29 dic 2026)
 
 - Questions are answered with `AgentCard`, so they carry its rules (W76, W82, W200–W202, W1712, W1713).
-- Subagents with a bot's face or a letter are forbidden: only the state and the person icon.
+- Subagents with a bot's face or a letter are forbidden: only the state and an icon that is nobody's (in Batuta a spark, W1806).
 - Colours are the tokens there are; minimal, thin lines; light, dark and the ten themes.
 
 ### Write to your agents from Batuta (batuta-say, 30 dic 2026)
