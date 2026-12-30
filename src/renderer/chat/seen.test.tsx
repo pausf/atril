@@ -239,11 +239,12 @@ async function changed(files: CodeChange[], codeFiles: Record<string, WorkFile>)
 }
 
 it('a file of a turn unfolds its change', async () => {
-  const [a, bin, big, link] = [file('src/a.ts', { at: 1 }), file('p.png'), file('big.txt'), file('link')]
-  const { read, unfold, set } = await changed([a, bin, big, link], {
+  const [a, bin, big, link, none] = [file('src/a.ts', { at: 1 }), file('p.png'), file('big.txt'), file('link'), file('none.py')]
+  const { read, unfold, set } = await changed([a, bin, big, link, none], {
     'src/a.ts': { path: 'src/a.ts', lines: TEN },
     'p.png': { path: 'p.png', lines: [], binary: true },
-    'big.txt': { path: 'big.txt', lines: [], cut: true }
+    'big.txt': { path: 'big.txt', lines: [], cut: true },
+    'none.py': { path: 'none.py', lines: [] }
   })
   expect(read).not.toHaveBeenCalled()
   expect(document.querySelector('.ch-changed s')).toBeNull()
@@ -266,14 +267,15 @@ it('a file of a turn unfolds its change', async () => {
     ['added', expect.stringMatching(/^83\.33/), '16.67']
   ])
   // Written again, it is read again; folded, it is not.
-  set({ files: [{ ...a, at: 2 }, bin, big, link] })
+  set({ files: [{ ...a, at: 2 }, bin, big, link, none] })
   await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
-  await unfold('a.ts')
-  set({ files: [{ ...a, at: 3 }, bin, big, link] })
+  // Folded, where the changes are may be old.
+  expect((await unfold('a.ts')).querySelector('s')).toBeNull()
+  set({ files: [{ ...a, at: 3 }, bin, big, link, none] })
   await act(async () => undefined)
   expect(read).toHaveBeenCalledTimes(2)
 
-  for (const [name, why] of [['p.png', 'No es texto: no hay nada que leer.'], ['big.txt', 'Pasa de 1 MB: ábrelo en el editor.'], ['link', 'Este archivo no se puede ver aquí: es un enlace o ya no está.']] as const) {
+  for (const [name, why] of [['p.png', 'No es texto: no hay nada que leer.'], ['big.txt', 'Pasa de 1 MB: ábrelo en el editor.'], ['link', 'Este archivo no se puede ver aquí: es un enlace o ya no está.'], ['none.py', 'Está vacío.']] as const) {
     const el = await unfold(name)
     expect([el.querySelector('.ch-none')?.textContent, el.querySelector('.ch-diff'), el.querySelector('s')]).toEqual([why, null, null])
   }
@@ -285,20 +287,21 @@ it('a file of a turn unfolds its change', async () => {
   expect(within(el).getByRole('alert').textContent).toContain('No he podido leer este fichero.')
   expect(el.querySelector('.ch-none')).toBeNull()
   await bad.user.click(within(el).getByRole('button', { name: 'Volver a intentar' }))
+  expect(document.activeElement).toBe(el.querySelector('summary'))
   await vi.waitFor(() => expect(el.querySelectorAll('.code-l')).toHaveLength(6))
   expect(within(el).queryByRole('alert')).toBeNull()
 })
 
 it('a file of a turn opens beside the chat', async () => {
   const { open, unfold, user } = await changed([file('src/a.ts')], { 'src/a.ts': { path: 'src/a.ts', lines: TEN } })
-  await user.click(screen.getByRole('button', { name: 'Abrir src/a.ts' }))
+  await user.click(screen.getByRole('button', { name: 'Abrir archivo src/a.ts' }))
   expect(open.mock.calls).toEqual([['src/a.ts']])
   // It is not inside the row: pressing it unfolds nothing.
   expect(document.querySelector('.ch-changed details[open]')).toBeNull()
   const el = await unfold('a.ts')
   const numbers = [...el.querySelectorAll<HTMLElement>('.code-l button')]
   // The line that is gone has none.
-  expect(numbers.map((b) => [b.textContent, b.tabIndex, b.title])).toEqual(['7', '8', '9', '10', '11'].map((n) => [n, -1, `Pedir algo sobre la línea ${n}`]))
+  expect(numbers.map((b) => [b.textContent, b.tabIndex, b.ariaLabel, b.title])).toEqual(['7', '8', '9', '10', '11'].map((n) => [n, -1, `Pedir algo sobre la línea ${n}`, `Pedir algo sobre la línea ${n}`]))
   await user.click(numbers[4]!)
   expect(open.mock.calls.slice(1)).toEqual([['src/a.ts', 11]])
   expect(asksOf('w1').open).toMatchObject({ path: 'src/a.ts', from: 11, to: 11, code: 'otra', words: '' })

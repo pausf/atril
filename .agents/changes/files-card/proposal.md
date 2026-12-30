@@ -46,8 +46,12 @@ In: the card of the turn, on the Mac. Out: the phone, other apps to open the fil
 
 - **W1600** (amended) A turn runs from a message the person wrote (an answer to a question, `asked`, is not one) to the next, and is over when there is a next, or when the agent's state is neither `working`, `needs-you` nor `paused` and is known, or the work is stopped. When a turn is over, the chat shall show after its last message one card with a row per file that a step of that turn edited (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) without failing and that is among the work's changes (W1493), in the order of the first edit, each with its name, its folder, «new» or «deleted» when it is, its lines added and removed, and a title that says that they are the whole branch's; past six the rest shall wait behind «{n} more». The card's head shall say how many files there are and, when they are more than one, the sum of their lines. While the work's changes are not known there shall be no card. Files that a subagent or a command changed have no row. Ceiling: one test holds a case per clause.
   Proof: src/renderer/chat/seen.test.tsx the files of a turn are one card
-- **W1865** When the person unfolds a row of that card, the chat shall read that file (W1494) and show under the row its changed lines with three around each, their numbers and their sign, the stretches between folded into «{n} lines the same», and in the row a bar with where in the file the changes are; and read it again while unfolded when it is written again. A file with no lines to show shall say why, and one that could not be read shall say so with «Try again». Until it is unfolded, nothing shall be read. Ceiling: one test holds a case per clause.
+- **W1865** When the person unfolds a row of that card, the chat shall read that file (W1494) and show under the row its changed lines with three around each, their numbers and their sign, the stretches between folded into «{n} lines the same», and in the row, where there is room for it, a bar with where in the file the changes are; and read it again while unfolded when it is written again. A file with no lines to show (binary, too large, not there or empty) shall say why, and one that could not be read shall say so with «Try again». Until it is unfolded, nothing shall be read. Ceiling: one test holds a case per clause.
   Proof: src/renderer/chat/seen.test.tsx a file of a turn unfolds its change
+- **W1490** (amended) When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a card with a check that draws itself, «It has finished» and, of the last turn (W1600), how long passed from the person's message to the last one («4 min», «1 h 5 min»), how many files that turn's card has and how many steps were taken, leaving out what is zero, and the time when it is under a minute or that message is not on screen, until the state changes or another work is chosen; a state not told yet shall count as none. Ceiling: one test holds the state, another the figures.
+  Proof: src/renderer/alive.test.ts the end of a turn is seen
+  Proof: src/renderer/chat.test.ts the app tells the conversation how its agent is
+  Proof: src/renderer/chat/seen.test.tsx the end says how long, how many files and steps
 - **W1866** When the person presses «Open file» of a row, the file's tab shall open (W1499); when they press the number of a line that the file has now, it shall open at that line with the box to ask for something about it (W1503) open and the focus in it. Ceiling: one test holds what is pressed.
   Proof: src/renderer/chat/seen.test.tsx a file of a turn opens beside the chat
   Proof: src/renderer/code/asks.test.tsx a line come to with its box open is written at once
@@ -86,4 +90,4 @@ None.
 
 ## Checklist
 
-- [ ] the card of the files, unfolded and opened · Closes: W1600, W1865, W1866
+- [ ] the card of the files, unfolded and opened · Closes: W1600, W1490, W1865, W1866

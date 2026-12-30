@@ -49,6 +49,7 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
   const [shown, setShown] = useState(false)
   const [got, setGot] = useState<{ file: WorkFile | null; failed?: string } | null>(null)
   const [again, setAgain] = useState(0)
+  const row = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     if (!shown) return
     let live = true
@@ -65,13 +66,18 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
   const folder = f.path.slice(0, Math.max(cut, 0))
   const lines = got?.file?.lines ?? []
   const why = got && got.failed === undefined ? unread(t, got.file) : null
+  // «Try again» goes away under whoever pressed it.
+  const retry = (): void => {
+    row.current!.querySelector('summary')!.focus()
+    setAgain((n) => n + 1)
+  }
   const ask = (n: number): void => {
     point(work, f.path, lines, n, n)
     open(f.path, n)
   }
   return (
     <li>
-      <details onToggle={(e) => setShown(e.currentTarget.open)}>
+      <details ref={row} onToggle={(e) => setShown(e.currentTarget.open)}>
         <summary ref={summary} title={t('What the branch has changed in {file}', { file: f.path })}>
           <b>{f.path.slice(cut + 1)}</b>
           {(folder || f.status !== 'M') && (
@@ -81,7 +87,7 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
               {f.status === 'D' && <em>{t('deleted@@file')}</em>}
             </small>
           )}
-          {lines.length > 0 && (
+          {shown && lines.length > 0 && (
             <s aria-hidden="true">
               {placesOf(lines).map((p) => (
                 <i key={p.from} className={p.kind} style={{ left: `${p.from}%`, width: `${p.long}%` }} />
@@ -91,7 +97,7 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
           <Counts added={f.added} removed={f.removed} />
         </summary>
         {why && <p className="ch-none">{why}</p>}
-        {got?.failed !== undefined && <Problem what={t('I could not read this file.')} fix={t('Try again')} onFix={() => setAgain((n) => n + 1)} detail={got.failed} />}
+        {got?.failed !== undefined && <Problem what={t('I could not read this file.')} fix={t('Try again')} onFix={retry} detail={got.failed} />}
         {lines.length > 0 && (
           <div className="ch-diff" role="region" tabIndex={0} aria-label={t('What the branch has changed in {file}', { file: f.path })}>
             {folded(lines).map((p) =>
@@ -103,7 +109,7 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
                     <i>{p.old}</i>
                   ) : (
                     // Not a stop for Tab each: with the keyboard, «Open file» leads to the same lines.
-                    <button type="button" tabIndex={-1} title={t('Ask for something about line {n}', { n: p.new })} onClick={() => ask(p.new!)}>
+                    <button type="button" tabIndex={-1} aria-label={t('Ask for something about line {n}', { n: p.new })} title={t('Ask for something about line {n}', { n: p.new })} onClick={() => ask(p.new!)}>
                       {p.new}
                     </button>
                   )}
@@ -115,7 +121,7 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
           </div>
         )}
       </details>
-      <button type="button" className="btn" aria-label={t('Open {file}', { file: f.path })} onClick={() => open(f.path)}>
+      <button type="button" className="btn" aria-label={t('Open file {file}', { file: f.path })} onClick={() => open(f.path)}>
         {t('Open file')}
       </button>
     </li>

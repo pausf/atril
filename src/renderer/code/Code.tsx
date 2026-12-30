@@ -39,6 +39,7 @@ export const unread = (t: T, file: WorkFile | null): string | null =>
   file === null ? t('This file cannot be shown here: it is a link, or it is no longer there.')
   : file.binary ? t('It is not text: there is nothing to read.')
   : file.cut ? t('It is over 1 MB: open it in the editor.')
+  : file.lines.length === 0 ? t('It is empty.')
   : null
 
 const Row = memo(function Row({ l, here, on, first }: { l: MrPageLine; here: boolean; /** Pointed at. */ on: boolean; first: boolean }) {

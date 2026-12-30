@@ -4132,3 +4132,17 @@ Class: should-fix · sometimes · self-heals
 One flag for «the held one» with several that can be held, and by the pointer and the focus at once. What several can hold is counted for each and by whom.
 
 Check: src/renderer/batuta/touch.test.tsx «each message is held by itself, for as long as anything looks at it»
+
+## 2026-12-30 · files-card · 6→7
+Class: should-fix · always · sticks
+
+A box opened from another screen came without the focus: the tests saw the box, and only typing in the real app showed the words lost. Where a press leads to writing, the test looks at where the focus is.
+
+Check: src/renderer/code/asks.test.tsx «a line come to with its box open is written at once»
+
+## 2026-12-30 · files-card · 6→7
+Class: should-fix · sometimes · sticks
+
+Why there is nothing to show was told for a binary, a large and a lost file, and not for an empty one. A list of reasons ends in the plain «there is nothing in it».
+
+Check: src/renderer/chat/seen.test.tsx «a file of a turn unfolds its change»

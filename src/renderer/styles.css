@@ -10536,7 +10536,7 @@ p.ch-ev :is(span, code) {
   position: relative;
   border-top: 1px solid var(--line);
 }
-.ch-changed summary {
+.ch-changed li > details > summary {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -10546,26 +10546,26 @@ p.ch-ev :is(span, code) {
   list-style: none;
   cursor: pointer;
 }
-.ch-changed summary::-webkit-details-marker {
+.ch-changed li > details > summary::-webkit-details-marker {
   display: none;
 }
-.ch-changed summary::before {
+.ch-changed li > details > summary::before {
   content: '▸';
   flex: none;
   width: 10px;
   color: var(--sub);
 }
-.ch-changed details[open] > summary::before {
+.ch-changed li > details[open] > summary::before {
   content: '▾';
 }
-.ch-changed summary:hover {
+.ch-changed li > details > summary:hover {
   background: var(--hover);
 }
-.ch-changed summary:focus-visible {
+.ch-changed li > details > summary:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.ch-changed summary b {
+.ch-changed li > details > summary b {
   flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -10611,11 +10611,11 @@ p.ch-ev :is(span, code) {
   gap: 6px;
   font-variant-numeric: tabular-nums;
 }
-.ch-changed summary small ~ .ch-n,
-.ch-changed summary b + .ch-n {
+.ch-changed li > details > summary small ~ .ch-n,
+.ch-changed li > details > summary b + .ch-n {
   margin-left: auto;
 }
-.ch-changed summary s ~ .ch-n {
+.ch-changed li > details > summary s ~ .ch-n {
   margin-left: 0;
 }
 .ch-n ins,
@@ -10681,6 +10681,9 @@ p.ch-ev :is(span, code) {
 @container files (max-width: 440px) {
   .ch-changed s {
     display: none;
+  }
+  .ch-changed li > details > summary s ~ .ch-n {
+    margin-left: auto;
   }
 }
 .ch-files {
