@@ -43,10 +43,13 @@ it('the ideas are in tasks and the lessons in skills', async () => {
   expect(document.activeElement).toBe(half('Tareas', 'Ideas en cola'))
   expect(screen.getByText('cart-total')).toBeTruthy()
   expect([half('Tareas', 'Ideas en cola').getAttribute('aria-pressed'), section('Tareas').getAttribute('aria-current'), screen.getByRole('heading', { level: 1 }).textContent, lessons(), checks()]).toEqual(['true', 'page', 'Ideas en cola', null, null])
+  expect(half('Tareas', 'Tus tareas').getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByText('La cola de ideas y lo que está en curso en cada repo, leído de su carpeta .agents.')).toBeTruthy()
   await user.click(section('Skills'))
   await user.click(half('Skills', 'Lecciones'))
   await waitFor(() => expect(lessons()?.textContent).toContain('look at the clock'))
   expect([screen.getByRole('heading', { level: 1 }).textContent, screen.queryByLabelText('Nueva idea'), screen.queryByText('gift-cards'), screen.queryByText('cart-total'), !!checks()]).toEqual(['Lecciones', null, null, null, true])
+  expect(screen.getByText('Lo que ha aprendido cada repo de lo que salió mal, y si sus papeles siguen diciendo la verdad.')).toBeTruthy()
   // It is still where it was left on coming back.
   await user.click(section('Tareas'))
   expect(half('Tareas', 'Tus tareas').getAttribute('aria-pressed')).toBe('true')

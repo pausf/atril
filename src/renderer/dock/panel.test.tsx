@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { QaReport } from '../../preload/api'
 import { mockApi, workspace } from '../mockApi'
 import { FlowPanel, type PanelTests } from '../flow/FlowPanel'
+import { TestsTab } from '../flow/TestsTab'
 import { UiProvider } from '../ui'
 
 afterEach(cleanup)
@@ -46,4 +47,12 @@ it('the panel opens on the code and has its tests', async () => {
 it('the usual panel is as it was', async () => {
   await open(false)
   expect([tabs(), on()]).toEqual([['Libretto', 'Actividad', 'Código'], 'Libretto'])
+})
+
+it('the tab of tests says nothing until the report has been read', async () => {
+  mockApi()
+  vi.spyOn(window.atril.qa, 'report').mockReturnValue(new Promise(() => undefined))
+  const r = render(<TestsTab id="w1" on onWork={() => undefined} pending={{}} setPending={() => undefined} />)
+  await act(async () => undefined)
+  expect(r.container.innerHTML).toBe('')
 })

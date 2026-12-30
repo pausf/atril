@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CodeLinks } from '../code/useCode'
 import { mockApi } from '../mockApi'
-import { FilesOf } from './files'
+import { FilesOf, whereIs } from './files'
 import { Markdown } from './Markdown'
 
 const hide = vi.fn()
@@ -89,4 +89,56 @@ it('more than one go takes are asked in several, and a failure says nothing', as
   again.where.mockReset().mockRejectedValue(new Error('x'))
   await waitFor(() => expect(again.where.mock.calls).toEqual([['w2', ['src/a.ts']]]))
   expect(screen.queryAllByRole('button')).toEqual([])
+})
+
+it('each work is asked for its own, sixty at a go, and a name too long to be a path for none', async () => {
+  const { chat } = mockApi({ found })
+  await Promise.all([whereIs('w1', 'a.ts'), whereIs('w2', 'b.ts'), whereIs('w1', 'x'.repeat(400)), whereIs('w1', 'y'.repeat(401))])
+  expect(vi.mocked(chat.where).mock.calls).toEqual([['w1', ['a.ts', 'x'.repeat(400)]], ['w2', ['b.ts']]])
+  vi.mocked(chat.where).mockClear()
+  await Promise.all([...Array(60).keys()].map((i) => whereIs('w1', `a/${i}`)))
+  expect(vi.mocked(chat.where).mock.calls.map(([, names]) => names.length)).toEqual([60])
+})
+
+const inWork = (text: string) => (
+  <FilesOf.Provider value="w1">
+    <CodeLinks.Provider value={{ files: [] as never, open: vi.fn() }}>
+      <Markdown text={text} />
+    </CodeLinks.Provider>
+  </FilesOf.Provider>
+)
+
+it('words that change ask again, and a late answer for the ones gone is dropped', async () => {
+  const { chat } = mockApi({ found })
+  let late: () => void = () => undefined
+  vi.mocked(chat.where).mockImplementationOnce(() => new Promise((ok) => (late = () => ok([{ opens: true }]))))
+  const r = render(inWork('`gone.md`'))
+  await waitFor(() => expect(chat.where).toHaveBeenCalledTimes(1))
+  r.rerender(inWork('`run.sh`'))
+  await screen.findByRole('button', { name: 'run.sh' })
+  r.rerender(inWork('`nothing.md`'))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'nothing.md' })).toBeNull())
+  r.rerender(inWork('`gone.md`'))
+  await waitFor(() => expect(chat.where).toHaveBeenCalledTimes(4))
+  await act(async () => undefined)
+  await act(async () => late())
+  expect(screen.queryByRole('button', { name: 'gone.md' })).toBeNull()
+})
+
+it('the menu has nothing to say until something is done, and forgets it on closing', async () => {
+  const { chat, user } = draw('`docs/plan.md:3`')
+  await screen.findByRole('button', { name: 'docs/plan.md:3' })
+  const said = (): string | null => within(menu('docs/plan.md:3')).getByRole('status', { hidden: true }).textContent
+  expect(said()).toBe('')
+  await user.click(within(menu('docs/plan.md:3')).getByText('Copiar la ruta'))
+  await waitFor(() => expect(said()).toBe('Copiado'))
+  fireEvent(menu('docs/plan.md:3'), new Event('toggle'))
+  expect(said()).toBe('')
+  // An answer that comes when the message is gone has no menu to close.
+  let answer: () => void = () => undefined
+  chat.file.mockImplementationOnce(() => new Promise((ok) => (answer = () => ok(true))))
+  await user.click(within(menu('docs/plan.md:3')).getByText('Mostrar en Finder'))
+  cleanup()
+  await act(async () => answer())
+  expect(hide).not.toHaveBeenCalled()
 })

@@ -176,3 +176,8 @@ it('the open one is brought into sight', async () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView
   }
 })
+
+it('in one line a work not looked at says it is to be reviewed', async () => {
+  await open(null, [], null, {}, true, { [A]: 'working', [B]: 'done' })
+  expect(card(B).querySelector('.wk-open')!.getAttribute('title')).toMatch(/· Por revisar$/)
+})
