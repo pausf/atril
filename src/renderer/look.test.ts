@@ -76,10 +76,6 @@ describe('the new look', () => {
     expect(css).toMatch(/\n\.con-run button,\n\.perm-cmd button \{\n {2}min-height: 24px;\n\}/)
   })
 
-  it('the project of a work is never down to one letter', () => {
-    expect(css).toMatch(/\n\.whead \.m \{[^}]*\n {2}min-width: 56px;/)
-  })
-
   it('the projects beside Ajustes follow what changes there', async () => {
     const user = await boot(true, { repos: ['web', 'cms'].map((id) => ({ id, path: `/${id}`, mode: 'worktree' as const, reason: '', health: 'ok' as const })) })
     const projects = (): (string | null)[] => [...document.querySelectorAll('.col.left .proj')].map((p) => p.getAttribute('data-project'))

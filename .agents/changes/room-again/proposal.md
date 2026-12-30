@@ -55,8 +55,8 @@ Out: the ten colour themes; the length of the tour.
   Proof: src/renderer/board/board.test.tsx the main step of a card is the one that follows
 - **W1872** The name and the note of a project without Libretto shall be in the secondary text's colour with no opacity over it, and «Copiar» beside a command shall be at least 24 px high. Ceiling: jsdom has no layout; one test reads both rules.
   Proof: src/renderer/look.test.ts a project without Libretto is read, and «Copiar» can be pressed
-- **W1873** The project and model in a work's header shall not be narrower than 56 px. Ceiling: jsdom has no layout; the test reads the rule.
-  Proof: src/renderer/look.test.ts the project of a work is never down to one letter
+- **W524** (amended) The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, keeping at least 120 px, the repo's text giving way before it down to 56 px, enough to tell the project by, and going under it below 1240 px, never away, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
+  Proof: src/renderer/layout.test.ts the work header keeps its tools on one line
 - **W1137** (amended) `fakeShell(dir)` shall write `<dir>/doubles/claude`, `<dir>/doubles/kubectl` and `<dir>/shell`, all executable, the fake `kubectl` saying it has no clusters and exiting 1 whatever it is asked, such that `<dir>/shell -ilc 'command -v claude'` and `<dir>/shell -c 'command -v claude'` print `<dir>/doubles/claude`, and the same for `kubectl`; `checkFake(shell, doubles)` shall throw, naming the path it got, when the shell's `-ilc` answer is not the double. Ceiling: one test holds a case per clause, running the real `/bin/sh`.
   Proof: scripts/cdp-record.test.ts the fake shell puts the fake claude first
 
@@ -97,6 +97,6 @@ None.
 
 ## Checklist
 
-- [ ] every screen has its room, and a work's project its name · Closes: W1870, W1873
+- [ ] every screen has its room, and a work's project its name · Closes: W1870, W524
 - [ ] no black box with no work, and a card that asks has no other main button · Closes: W1868, W1871
 - [ ] what was measured, and no real cluster in a drive · Closes: W1872, W1137
