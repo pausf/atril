@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`calm` (W1861–W1863): at rest, Atril asks for little
+`files-card` (W1865–W1866): a turn's files unfold their change
 
 ## Next
 
