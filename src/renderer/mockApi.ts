@@ -1,7 +1,28 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { vi } from 'vitest'
+import { Icon, type IconName } from './components/Icon'
 import type { Asked, PodCompare, PodLeft, PodLogs, PodsProblem, PodRollout, PodUsage, PodBrief, PodChange, KubeState, PodWatch, PodWhy, DictationAnswer, DictationId, DictationModel, DictationState, Heard, DoorState, Clusters, PhoneDoor, PodDetail, PodList, PodThing, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 import type { DrawnFaces } from '../preload/bot-faces'
 import type { BotLabel } from '../preload/bot-labels'
+
+/** What a `Blank` block says, for its tests (W1821). */
+export function blankSays(block: Element) {
+  const texts = (from: Element, what: string): string[] => [...from.querySelectorAll(what)].map((e) => e.textContent ?? '')
+  return {
+    icon: block.querySelector('.blank-icon svg')?.innerHTML,
+    words: texts(block, 'h2, p'),
+    buttons: [...block.querySelectorAll('button')].map((b) => `${b.textContent} .${b.className}`),
+    rows: [...block.querySelectorAll('li')].map((li) => [...li.querySelectorAll('b, small, .tag')].map((e) => (e.classList.contains('tag') ? `${e.textContent} [${e.className}]` : (e.textContent ?? ''))))
+  }
+}
+
+/** An icon's drawing, to tell which one a block shows. */
+export function drawn(name: IconName): string {
+  const box = document.createElement('div')
+  box.innerHTML = renderToStaticMarkup(createElement(Icon, { name }))
+  return box.firstElementChild!.innerHTML
+}
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,

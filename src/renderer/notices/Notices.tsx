@@ -5,12 +5,15 @@ import { podTarget } from '../../preload/pods-i18n'
 import { ago } from '../flow/ActivityFeed'
 import { useLocale, useT } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
+import { Blank } from '../components/Blank'
 
 /** V14: the filter's order; only the kinds stored show. */
 const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot', 'leave', 'pod']
 
 export interface NoticesState {
   items: Notice[]
+  /** False until the first reading: nothing read is not nothing there. */
+  loaded: boolean
   unread: number
   markRead: (ids: string[] | 'all') => void
 }
@@ -25,7 +28,7 @@ export function badgeCount(items: Notice[]): number {
 
 // One reader for the whole app: the rail counter and the screen share it.
 export function useNotices(): NoticesState {
-  const [items, setItems] = useState<Notice[]>([])
+  const [read, setItems] = useState<Notice[] | null>(null)
   useEffect(() => {
     let live = true
     void window.atril.notices.list().then((l) => live && setItems(l), () => undefined)
@@ -38,7 +41,8 @@ export function useNotices(): NoticesState {
   const markRead = useCallback((ids: string[] | 'all') => {
     void window.atril.notices.markRead(ids).then(setItems, () => undefined)
   }, [])
-  return { items, unread: badgeCount(items), markRead }
+  const items = read ?? []
+  return { items, loaded: read !== null, unread: badgeCount(items), markRead }
 }
 
 /** V6: where a notice leads; `forge` opens the MR in the browser, `close` the work's close confirmation (V15). */
@@ -78,6 +82,8 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
     }
   }, [ends])
   const kinds = KINDS.filter((k) => notices.items.some((n) => n.kind === k))
+  // The last of its kind gone, its filter would leave a page with nothing and no way back in sight.
+  if (filter && !kinds.includes(filter)) setFilter(null)
   const shown = [...notices.items].sort((a, b) => b.at - a.at).filter((n) => !filter || n.kind === filter)
   const pick = (n: Notice): void => {
     if (!n.read) notices.markRead([n.id])
@@ -110,7 +116,19 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           {said}
         </p>
       )}
-      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.')}</div>}
+      {notices.loaded && notices.items.length === 0 && (
+        <Blank
+          icon="notices"
+          title={t('What needs you, in one place')}
+          example={[
+            { title: t('Save the address for next time'), sub: t('The agent asks you a question'), tag: { text: label.agent, tone: 'k-agent' } },
+            { title: t('New filter by brand'), sub: `shop-web · ${t('2 new comments')}`, tag: { text: label.comment, tone: 'k-comment' } },
+            { title: t('Delivery date skips the holidays'), sub: `shop-web · ${t('The tests do not pass')}`, tag: { text: label.ci, tone: 'k-ci' } }
+          ]}
+        >
+          <p>{t('Here you will be told of agents that need you, reviews and comments on your MRs, CI failures, finished QA runs and the pods you watch when they go down.')}</p>
+        </Blank>
+      )}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
           const { tag, words, detail } = noticeWords(t, n, locale)

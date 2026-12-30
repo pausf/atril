@@ -12,7 +12,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `notices` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
-- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the tab «En fila» (`#auto-tab-line`) holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
+- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the row «En fila» of its list holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
 - `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (its face in three ways, «Personajes», «Tu imagen» and «Dibújalo»; name, what it takes care of (`.bot-label`: five labels, «Ver las 67», and its icon, that opens the 67 with a box to search), title, description, instructions). «Nuevo bot», or «+» beside «Bots» of the sidebar, opens a dialog (`.bot-new`): a face, name, what you want it to do, label; «Crear bot» leaves what is left to do in OpenBot (`.bot-left`), «Abrir OpenBot» and «Olvidarlo», and asks «¿Es …?» of one with another name. Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it, each with its label under its name (`.bot-cares`), and the one that waits to be made last.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, phone (its code to scan), other AIs, dictation, diagnostics, failures.
@@ -39,6 +39,10 @@ Reach: rail click, palette «Tablero».
 - Dragging a card to a column is the same as its button; the columns it can go to have a blue edge, any other says so above the columns (`.bd-said`).
 - Projects above (`.task-only`); «Nueva tarea» on top of «Tareas»; «Completado» ends with the ten newest closed works.
 
+## A section with nothing (`Blank`, `.blank`)
+
+MR with no forge («Conectar GitHub», «Conectar GitLab»: Ajustes with that row open), Tareas with no Jira or no open task, QA with no work («Nueva tarea»), Avisos with none, Libretto with no repo («Abrir proyecto»): an `h2`, a line or two, its buttons and, on MR, Tareas, QA and Avisos, a faded example (`.blank-as`, not read out nor pressed). Under 760 px of block the example goes below.
+
 ## Tareas (`tasks`)
 
 Reach: rail click, palette «Tareas», sidebar Jira summary, «Qué me toca» tasks link.
@@ -46,7 +50,7 @@ Reach: rail click, palette «Tareas», sidebar Jira summary, «Qué me toca» ta
 - Jira tasks grouped by status or board column; each row has «Dividir…» (`getByRole('button', { name: 'Dividir KEY' })`: dialog «Dividir KEY», Claude's sub-tasks to edit and create in Jira; not on a sub-task; each piece after the first has the box «Se apoya en la anterior», with a line under the list saying what it does) and, on a split task's sub-tasks, «encima de KEY», «irá encima de KEY» or «siguiente»; under the header of a work, «Esta rama sale de la de KEY» (KEY opens that work) and «Siguiente: KEY título» with «Empezar» (`Empezar KEY`); «Empezar ▸» (Alt-click opens the dialog) or «Ir al trabajo ▸» when it already has a work; «Ver detalle» on errors.
 - Each row without a work asks its project with a select (`getByLabel('Proyecto de KEY')`: the repos and «Abrir otro proyecto…»); «Empezar» waits for it; the first choice places its Jira project and component, said in a `status` line (`.task-told`).
 - Filters by project (`.task-only`): «Todas», one per project with tasks, «Sin proyecto n».
-- Not connected: «Conecta Jira» with «Abrir Ajustes».
+- Not connected: «Conecta Jira» in the empty block (below); with no open task, the block «No tienes tareas abiertas».
 - Snapshot `tasks-board` shows a fake board; `tasks-own` / `tasks-refine` open the new-task dialog.
 Selectors:
 - `[data-tour="tasks"]`, `[data-tour="new-task"]`
@@ -56,6 +60,7 @@ Selectors:
 ## MR (`mr`)
 
 Reach: rail click (badge «MR: n por revisar»), palette «MR» or an MR item.
+- Over the list, group «Ver las MR de» (`getByRole('group', { name: 'Ver las MR de' })`): «Todas», «GitLab», «GitHub» (`aria-pressed`, with how many); the one not connected is «Conectar GitHub» / «Conectar GitLab» and opens Settings on its form. «Abrir siempre en {name}» appears beside it after choosing one that is not the default. With «Todas» and both connected each row's small line begins with the forge.
 - Four groups: «Te toca a ti», «Esperando a otros», «Listas para fusionar», «Sigo», the most critical first; rows say «Crítica» / «Alta» / «Media» / «Baja» / «Sin puntuar», «{n} sin contestar», «En conflicto», CI (Pasa / Falla / En curso / Sin CI), size, score chip with «Puntuar». Above them «Solo altas y críticas» and «Puntuar las {n} que faltan».
 - An MR's page also has «Commits» and «Pruebas» (`getByRole('tab', { name: 'Pruebas' })`), read when opened: rows `.mr-rows li` with «Ver commit» / «Ver registro» (the forge, in the browser) and «Volver a comprobar»; «Pruebas» reads itself again every 15 s while something runs.
 - Tabs «MR» / «Ramas» (`getByRole('tab', { name: 'Ramas' })`). «Ramas»: one card per work with a branch (`.br-card`, `getByRole('listitem', { name: <title>, exact: true })`), by project, hanging from its base branch: a tag (Claude trabaja, Tiene MR, Choca con main, Lista para MR…), commits ahead and behind, its latest commits, and buttons «Poner al día», «Que la IA lo resuelva», «Ver su MR», «Ir al trabajo», «Crear MR». The last opens the page «Crear MR» (`getByRole('region', { name: 'Crear MR' })`): title, description with «Escribir con IA», what is ready, who reviews it, draft; «Crear MR» asks first.
@@ -131,11 +136,11 @@ Selectors:
 
 ## Automations (`automations`)
 
-- Rail → «Automatizaciones». Tabs «Automatizaciones» and «Ejecuciones».
-- «Nueva automatización», the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
-- Each row: its switch, «Ejecutar ahora», and its last result, which opens that run.
-- «Ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
-- `.autos`, `.auto-list`, `.auto-tpls`
+- Rail → «Automatizaciones». In place of the projects, the sidebar is the list `.auto-side` («Tus automatizaciones»): one row each with its mark, when and the state of its last run, the chosen one `aria-current`; under them the rows «Nueva automatización», «Todas las ejecuciones» and «En fila», and the bots at the foot. It opens on the first one on with something to look at. With the sidebar hidden or under 1240 px, the list is over the right side (`.autos.flat`).
+- Right side (`.auto-pane`). An automation: its switch, «Ejecutar ahora», «Editar», the newest run open and the older ones («Antes», `.auto-fold`) that open on press.
+- «Nueva automatización»: «Escribir la mía» and the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan»). They and «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- «Todas las ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
+- `.autos`, `.auto-rows`, `.auto-list`, `.auto-tpls`
 
 ## Batuta (`batuta`)
 
