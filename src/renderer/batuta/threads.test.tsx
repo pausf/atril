@@ -85,6 +85,36 @@ it('a thread goes to each project', () => {
   expect(renderToStaticMarkup(<Threads chosen={[]} sent={null} talks={[]} {...rest} />)).toBe('<svg class="bt-threads" aria-hidden="true"></svg><div class="bt-flights" aria-hidden="true"></div>')
 })
 
+it('the baton points at whom it is written to', () => {
+  // Its disc is 200,440 to 600,480 in the window: the middle, from the drawing's corner, is 300,460.
+  const baton = (): string => document.querySelector<SVGElement>('.bt-aims')!.style.transform
+  const beat = (): boolean => document.querySelector('.bt-beat') !== null
+  const { rerender } = render(stage())
+  expect(document.querySelector('.bt-baton')!.getAttribute('transform')).toBe('translate(300 460)')
+  expect([baton(), beat()]).toEqual(['rotate(0deg)', false])
+  rerender(stage(['shop']))
+  expect(baton()).toBe('rotate(-72deg)')
+  rerender(stage(['api']))
+  expect(baton()).toBe('rotate(18deg)')
+  // To several, and to one off screen, up.
+  rerender(stage(['shop', 'api']))
+  expect(baton()).toBe('rotate(0deg)')
+  rerender(stage(['far']))
+  expect(baton()).toBe('rotate(0deg)')
+  // A message that leaves is conducted to who gets it, and then it goes back to the chosen one.
+  rerender(stage(['api'], { n: 1, to: ['shop'] }))
+  expect([baton(), beat()]).toEqual(['rotate(-72deg)', true])
+  arrive(circles()[0]!)
+  expect([baton(), beat()]).toEqual(['rotate(18deg)', false])
+  // It moves with the window.
+  shift = 100
+  act(() => resized())
+  expect(baton()).toBe('rotate(-53deg)')
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  expect(css).toMatch(/\.bt-threads path \{[^}]*stroke-linecap: round;\n {2}stroke-dasharray: 2 7;/)
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-pulse \{\s*display: none;\s*\}\s*\.bt-aims \{\s*transition: none;/)
+})
+
 it('a thread goes on to each small card', () => {
   const at: Record<string, [number, number, number, number]> = { root: [0, 0, 600, 500], box: [100, 440, 400, 40], col: [10, 0, 200, 400], head: [10, 0, 200, 60], note: [10, 60, 200, 40], one: [10, 130, 140, 70], two: [70, 210, 140, 70], cut: [10, 370, 140, 70], under: [10, 420, 140, 70] }
   vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
@@ -108,7 +138,7 @@ it('a thread goes on to each small card', () => {
       <Threads chosen={[]} sent={null} talks={[]} {...rest} />
     </div>
   )
-  const twigs = (): (string | null)[] => [...document.querySelectorAll('.bt-threads path:not([data-to])')].map((p) => p.getAttribute('d'))
+  const twigs = (): (string | null)[] => [...document.querySelectorAll('.bt-threads g:not(.bt-baton *) > path:not([data-to])')].map((p) => p.getAttribute('d'))
   const nodes = (): string[] => [...document.querySelectorAll('.bt-node')].map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`)
   const { unmount } = render(draw(['one', 'two', 'cut', 'under'], 'question'))
   // Out of what is over them, into each, and from each to the foot; from one cut by the foot, nothing; to one under it, none.

@@ -7,6 +7,12 @@ export interface Sent {
   to: string[]
 }
 
+/** W1874: the middle of the baton's disc. */
+interface Podium {
+  x: number
+  y: number
+}
+
 interface Thread {
   to: string
   /** Its way from the box to the foot of the column. */
@@ -25,7 +31,6 @@ function measure(root: Element): Thread[] {
     const b = el.getBoundingClientRect()
     return { x: Math.round(b.left + b.width / 2 - all.left), top: Math.round(b.top - all.top), bottom: Math.round(b.bottom - all.top) }
   }
-  // Say's form: the two are drawn together.
   const box = at(root.querySelector('[data-thread="box"]')!)
   return [...root.querySelectorAll<HTMLElement>('[data-col]')].flatMap((col) => {
     const c = at(col)
@@ -47,6 +52,12 @@ function measure(root: Element): Thread[] {
     const nodes: [number, number][] = [[c.x, c.bottom], ...(over < c.bottom ? [[c.x, over] as [number, number]] : []), ...cards.filter((s) => s.top > over).map((s): [number, number] => [s.x, s.top])]
     return [{ to: col.dataset['col']!, d: `M${box.x} ${box.top}C${box.x} ${mid} ${c.x} ${mid} ${c.x} ${c.bottom}`, kind, twigs, nodes }]
   })
+}
+
+/** The disc keeps its room over the box; the baton itself is drawn with the threads that leave from it. */
+function place(root: Element): Podium {
+  const [all, b] = [root.getBoundingClientRect(), root.querySelector('[data-thread="box"]')!.getBoundingClientRect()]
+  return { x: Math.round(b.left + b.width / 2 - all.left), y: Math.round(b.top + b.height / 2 - all.top) }
 }
 
 /** W1848: the least that makes each column fit; what still does not, scrolls. */
@@ -117,15 +128,26 @@ interface Side {
 }
 
 /** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
+/** From straight up, clockwise, to the foot of the one it points at; to none or to several, up. */
+function towards(from: Podium, threads: Thread[], to: string[]): number {
+  const at = threads.filter((t) => to.includes(t.to))
+  if (at.length !== 1) return 0
+  const [x, y] = at[0]!.nodes[0]!
+  return Math.round((Math.atan2(x - from.x, from.y - y) * 180) / Math.PI)
+}
+
 export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chosen: string[]; sent: Sent | null; talks: Talk[]; /** W1854: what the one looked at has told, or was told. */ before: Talk[]; onHold: Hold; onOpen: (work: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
+  const [podium, setPodium] = useState<Podium | null>(null)
   const [lines, setLines] = useState<{ key: string; d: string; text: string; edge: boolean; held: boolean; to: string }[]>([])
   const [old, setOld] = useState<string[]>([])
   const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const read = useCallback(() => {
     const next = measure(svg.current!.parentElement!)
     setThreads((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next))
+    const disc = place(svg.current!.parentElement!)
+    setPodium((was) => (JSON.stringify(was) === JSON.stringify(disc) ? was : disc))
     const told = talks.flatMap((talk) => {
       const d = between(svg.current!.parentElement!, talk)
       // Along the last gap there is only room at its left.
@@ -163,6 +185,8 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
     setDots((was) => [...was, ...sent.to.map((to) => ({ key: `${sent.n}:${to}`, to }))])
   }, [sent])
 
+  // While a message is on its way it points at who gets it, whoever is chosen by then.
+  const aim = podium && towards(podium, threads, dots.length ? dots.map((d) => d.to) : chosen)
   return (
     <>
       <svg className="bt-threads" ref={svg} aria-hidden="true">
@@ -195,6 +219,17 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
             path && <circle key={dot.key} data-to={dot.to} className="bt-pulse" r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
           )
         })}
+        {podium && (
+          <g className="bt-baton" transform={`translate(${podium.x} ${podium.y})`}>
+            <circle r="22" />
+            <g className="bt-aims" style={{ transform: `rotate(${aim}deg)` }}>
+              <g key={dots[0]?.key} className={dots.length ? 'bt-beat' : undefined}>
+                <path d="M0 9V-13" />
+                <circle cy="9" r="3.5" />
+              </g>
+            </g>
+          </g>
+        )}
       </svg>
       {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. */}
       <div className="bt-flights" aria-hidden="true">

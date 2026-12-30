@@ -172,7 +172,10 @@ it('a dashed line goes from one to the other', () => {
   expect(draw({ ...at, 'a/1': [10, 100, 140, 10], 'a/2': [70, 110, 140, 10] }, [talk(a1, a2)])).toEqual(['M150 105H207Q215 105 215 110V110Q215 115 210 115H210'])
   expect(draw({ ...at, a: [10, 20, 200, 10] }, [talk(a, { work: 'c' })])).toEqual(['M210 25H210Q215 25 215 19.5V22Q215 14 223 14H437Q445 14 445 22V72Q445 80 450 80H450'])
   const css = readFileSync('src/renderer/styles.css', 'utf8')
-  expect(css).toMatch(/\.bt-talk \.bt-dashes \{[^}]*stroke-dasharray: 5 5;/)
+  expect(css).toMatch(/\.bt-talk \.bt-dashes \{[^}]*stroke-dasharray: 2 7;/)
+  // What is told stands in the middle of the line, still.
+  expect(css).toMatch(/\.bt-flights button \{[^}]*offset-distance: 50%;/)
+  expect(/@keyframes bt-fly \{([\s\S]*?)\n\}/.exec(css)![1]).not.toMatch(/offset|transform/)
   expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk \.bt-dashes,\s*\.bt-talk \.bt-draw,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-flights \{\s*display: none;/)
 })
 
