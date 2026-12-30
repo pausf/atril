@@ -113,4 +113,5 @@ None.
 
 ## Checklist
 
-- [ ] each one that works in its small loose card, with its thread · Closes: W1806, W1807, W1817, W1825, W1828, W1835, W1838, W1844
+- [x] each one that works in its small loose card, with its thread · Closes: W1806, W1807, W1817, W1825, W1828, W1835, W1838, W1844
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: Batuta.tsx 94.0% (47/50), Threads.tsx 100.0% (103/103); survivors justified in the allowlist
