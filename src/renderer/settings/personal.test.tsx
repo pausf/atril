@@ -121,12 +121,18 @@ it('a style is saved, worn, taken away and gone back from', async () => {
   await user.click(screen.getByRole('button', { name: 'Guardar este' }))
   expect(vi.mocked(api.ui.set)).not.toHaveBeenCalled()
   await user.type(screen.getByLabelText('Nombre del estilo'), ' Mío {Enter}')
-  expect(last(api)).toEqual({ styles: { Mío: { theme: 'light', palette: undefined, own: { accent: 'pink', rules: 'mine' } } } })
+  expect(last(api)).toEqual({ styles: { Mío: { theme: 'light', palette: undefined, own: { accent: 'pink' } } } })
   expect([screen.getByRole('status', { name: '' }).textContent, pressed('Los tuyos')]).toEqual(['Guardado como «Mío».', ['Mío']])
   await user.click(within(group('Empieza por uno')).getByRole('button', { name: 'Noche' }))
   expect([mark('accent'), last(api).theme, last(api).own!.accent, pressed('Los tuyos')]).toEqual(['violet', 'dark', 'violet', []])
   await user.click(within(group('Empieza por uno')).getByRole('button', { name: 'Como viene' }))
   expect([mark('accent'), 'accent' in last(api).own!, last(api).own!.accent]).toEqual([null, true, undefined])
+  // What the person wrote is not of the look, and stays.
+  expect(last(api).own!.rules).toBe('mine')
+  expect(pressed('Empieza por uno')).toEqual(['Como viene'])
+  await personal(user, 'Cómo te habla')
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Con tus palabras').value).toBe('mine')
+  await personal(user, 'Tus estilos')
   await user.click(within(group('Los tuyos')).getByRole('button', { name: 'Mío' }))
   expect(mark('accent')).toBe('pink')
   await user.click(screen.getByRole('button', { name: 'Quitar Mío' }))
@@ -145,6 +151,11 @@ it('a style is shared without what is only of its person', async () => {
   await user.click(screen.getByRole('button', { name: 'Traer el que he copiado' }))
   await waitFor(() => expect(mark('accent')).toBe('orange'))
   expect(last(api)).toMatchObject({ theme: 'dark', own: { accent: 'orange', rules: 'mine', you: 'Ana' } })
+  // Only its colours, and a palette nobody knows.
+  copied = JSON.stringify({ theme: 'light', palette: 'x', own: {} })
+  await user.click(screen.getByRole('button', { name: 'Traer el que he copiado' }))
+  await waitFor(() => expect(mark('accent')).toBeNull())
+  expect([last(api).theme, 'palette' in last(api)]).toEqual(['light', false])
   const before = vi.mocked(api.ui.set).mock.calls.length
   for (const bad of ['not json', '{"own":{"accent":"comic"}}', 'null']) {
     copied = bad
@@ -155,4 +166,26 @@ it('a style is shared without what is only of its person', async () => {
   clipboard.writeText.mockRejectedValueOnce(new Error('no'))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copiar mi estilo' })))
   expect(await screen.findByText('No se ha podido copiar.')).toBeTruthy()
+})
+
+it('one more look than there is room for is not saved', async () => {
+  const { user, api } = await open({ accent: 'pink' }, { styles: Object.fromEntries([...Array(40).keys()].map((i) => [`s${i}`, { own: {} }])) })
+  await personal(user, 'Tus estilos')
+  await user.type(screen.getByLabelText('Nombre del estilo'), 'otro{Enter}')
+  expect([screen.getByRole('status', { name: '' }).textContent, vi.mocked(api.ui.set).mock.calls.length]).toEqual(['Caben 40: quita uno antes.', 0])
+  await user.clear(screen.getByLabelText('Nombre del estilo'))
+  await user.type(screen.getByLabelText('Nombre del estilo'), 's3{Enter}')
+  expect(last(api).styles!['s3']).toMatchObject({ own: { accent: 'pink' } })
+})
+
+it('in the usual look what only the dock has says so', async () => {
+  const says = (): number => screen.queryAllByText('Se nota cuando Atril tiene la forma del Muelle (Apariencia).').length
+  const { user } = await open({ hide: ['top-usage'] }, { look: undefined })
+  expect(document.querySelector('.quota-bar')).toBeNull()
+  await personal(user, 'Tarjetas')
+  expect(says()).toBe(2)
+  cleanup()
+  const docked = await open()
+  await personal(docked.user, 'Tarjetas')
+  expect(says()).toBe(0)
 })

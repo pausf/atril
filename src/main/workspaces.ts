@@ -52,7 +52,7 @@ export interface OpenInput {
 }
 
 /** W1898: how the person wants to be spoken to. */
-const toneOf = async (): Promise<string | undefined> => toneNote((await readUi()).own)
+export const toneOf = async (): Promise<string | undefined> => toneNote((await readUi()).own)
 
 const TITLE_MAX = 80
 /** W1450: the first line with text, on one line and cut; nothing for anything that is not text. */

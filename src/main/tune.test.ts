@@ -73,6 +73,7 @@ describe('tune', () => {
     const status = createStatus({ run, onChange: () => undefined, notify: () => undefined })
     const choose = (choice: Tune): Promise<unknown> => tuneWorkspace(a.id, choice, week(10), run)
 
+    writeFileSync(join(home, 'ui.json'), JSON.stringify({ own: { you: 'Ana' } }))
     setHook(a.session, 'done')
     expect(await choose({ model: 'opus', effort: 'high', all: true })).toEqual({ ok: true })
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high', tuning: true })
@@ -82,6 +83,8 @@ describe('tune', () => {
     expect(started[0]![0]).toBe(a.paneId)
     expect(started[0]!.join(' ')).toContain('--resume aaaa-bbbb --model opus --effort high')
     expect(started[0]!.join(' ')).not.toContain('--continue')
+    // W1898: it comes back told how to speak.
+    expect(started[0]!.join(' ')).toContain('Call them "Ana"')
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high' })
     expect((await listWorkspaces(run))[0]).toMatchObject({ alive: true, paneId: a.paneId })
     expect(JSON.parse(readFileSync(join(home, 'ui.json'), 'utf8'))).toMatchObject({ startWith: { model: 'opus', effort: 'high' } })

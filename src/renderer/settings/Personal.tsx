@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { HIDES, OWN, ownOf, WORDS, type Hide, type Own, type OwnChoice, type OwnWord, type Style } from '../../preload/own'
+import { PALETTES } from '../../preload/themes'
+import { HIDES, lookOf, OWN, ownOf, STYLES, WORDS, type Hide, type Own, type OwnChoice, type OwnWord, type Style } from '../../preload/own'
 import { useT, useUi, type T } from '../ui'
 import { Sample } from './Sample'
 
 type Names<K extends OwnChoice> = Record<(typeof OWN)[K][number], string>
-type Group = { title: string; hint?: string } & ({ choice: OwnChoice; names: Record<string, string> } | { hides: Partial<Record<Hide, string>> } | { word: OwnWord; sample: string })
+type Group = { title: string; hint?: string; /** W1895: only seen with the dock. */ docked?: true } & ({ choice: OwnChoice; names: Record<string, string> } | { hides: Partial<Record<Hide, string>> } | { word: OwnWord; sample: string })
 
 /** W1895: every group in its part, in the order it is read. */
 function partsOf(t: T): { id: string; name: string; groups: Group[] }[] {
@@ -30,22 +31,23 @@ function partsOf(t: T): { id: string; name: string; groups: Group[] }[] {
       groups: [
         { title: t('Sections'), hint: t('The ones you take out are still in the search (⌘K).'), hides: { 'sec-batuta': t('Batuta'), 'sec-tasks': t('Tasks'), 'sec-board': t('Board'), 'sec-mr': t('MR'), 'sec-qa': t('QA'), 'sec-automations': t('Automations'), 'sec-pods': t('Pods'), 'sec-bots': t('Bots'), 'sec-skills': t('Skills') } },
         pick(t('When Atril opens'), 'opens', { work: t('Work'), batuta: t('Batuta'), tasks: t('Tasks'), board: t('Board'), notices: t('Notices') }),
-        { title: t('Above, in sight'), hides: { 'top-waits': t('Who waits for you'), 'top-usage': t('What you have used') } }
+        { title: t('Who waits for you'), docked: true, hides: { 'top-waits': t('Above, in sight') } },
+        { title: t('What you have used'), hides: { 'top-usage': t('In sight') } }
       ]
     },
     {
       id: 'cards',
       name: t('Cards'),
       groups: [
-        { title: t('What each work says'), hides: { 'card-project': t('Project'), 'card-branch': t('Branch'), 'card-says': t('What it does'), 'card-step': t('Step'), 'card-changes': t('Changes'), 'card-time': t('Time@@card') } },
-        pick(t('Order@@works'), 'order', { fixed: t('Always the same'), waiting: t('First who waits for you'), project: t('By project') })
+        { title: t('What each work says'), docked: true, hides: { 'card-project': t('Project'), 'card-branch': t('Branch'), 'card-says': t('What it does'), 'card-step': t('Step'), 'card-changes': t('Changes'), 'card-time': t('Time@@card') } },
+        { ...pick(t('Order@@works'), 'order', { fixed: t('Always the same'), waiting: t('First who waits for you'), project: t('By project') }), docked: true }
       ]
     },
     {
       id: 'chat',
       name: t('Chat'),
       groups: [
-        pick(t('Width'), 'width', { wide: t('Wide'), narrow: t('Narrow') }),
+        { ...pick(t('Width'), 'width', { wide: t('Wide'), narrow: t('Narrow') }), docked: true },
         pick(t('Your messages'), 'bubble', { main: t('Of your colour'), green: t('Green'), grey: t('Grey') }),
         pick(t('Commands'), 'commands', { dark: t('Dark'), light: t('Light'), hidden: t('Out of sight') }),
         pick(t('Send with'), 'send', { command: '⌘↩', enter: '↩' }, t('With ↩ alone, ⇧↩ makes a new line.')),
@@ -103,6 +105,8 @@ export function Personal() {
 }
 
 function Choose({ group: g, own, set }: { group: Group; own: Own; set: (to: Own) => void }) {
+  const t = useT()
+  const { ui } = useUi()
   const [typed, setTyped] = useState<string | null>(null)
   if ('word' in g) {
     const props = {
@@ -125,6 +129,7 @@ function Choose({ group: g, own, set }: { group: Group; own: Own; set: (to: Own)
     <div className="own-group">
       <h4>{g.title}</h4>
       {g.hint && <p className="hint2">{g.hint}</p>}
+      {g.docked && ui?.look !== 'dock' && <p className="hint2">{t('Seen when Atril looks like the Dock (Appearance).')}</p>}
       <div className="own-picks" role="group" aria-label={g.title}>
         {'choice' in g
           ? OWN[g.choice].map((v, i) => (
@@ -149,8 +154,8 @@ function Styles() {
   const [name, setName] = useState('')
   const [said, setSaid] = useState('')
   const styles = ui?.styles ?? {}
-  const now: Style = { theme: ui?.theme, palette: ui?.palette, own }
-  const same = (s: Style): boolean => JSON.stringify(ownOf(s.own)) === JSON.stringify(ownOf(own)) && s.theme === now.theme && s.palette === now.palette
+  const now: Style = { theme: ui?.theme, palette: ui?.palette, own: ownOf(lookOf(own)) ?? {} }
+  const same = (s: Style): boolean => JSON.stringify(ownOf(s.own)) === JSON.stringify(ownOf(now.own)) && s.theme === now.theme && s.palette === now.palette
   const row = (label: string, style: Style) => (
     <button key={label} type="button" className="btn" aria-pressed={same(style)} onClick={() => wear(style)}>
       {label}
@@ -160,9 +165,8 @@ function Styles() {
     try {
       const { theme, palette, own: theirs } = JSON.parse(await navigator.clipboard.readText()) as Style
       const clean = ownOf(theirs)
-      if (!clean) throw new Error('none')
-      // What Claude is told is only what this person wrote.
-      wear({ theme, palette, own: { ...clean, tone: own.tone, rules: own.rules, you: own.you } })
+      if (!clean && Object.keys(theirs).length > 0) throw new Error('none')
+      wear({ theme: (['light', 'dark', 'auto'] as const).find((x) => x === theme), palette: PALETTES.find((p) => p === palette), own: clean ?? {} })
       setSaid(t('Here it is. If you like it, save it with a name.'))
     } catch {
       setSaid(t('What you copied is not a style of Atril.'))
@@ -195,6 +199,7 @@ function Styles() {
             e.preventDefault()
             const as = name.trim()
             if (as === '') return
+            if (!(as in styles) && Object.keys(styles).length >= STYLES) return setSaid(t('There is room for {n}: remove one first.', { n: STYLES }))
             setStyles({ ...styles, [as]: now })
             setName('')
             setSaid(t('Saved as “{name}”.', { name: as }))
@@ -210,7 +215,7 @@ function Styles() {
           <button
             type="button"
             className="btn"
-            onClick={() => void navigator.clipboard.writeText(JSON.stringify({ ...now, own: { ...own, rules: undefined, you: undefined } })).then(() => setSaid(t('Copied: paste it to whoever you want.')), () => setSaid(t('It could not be copied.')))}
+            onClick={() => void navigator.clipboard.writeText(JSON.stringify(now)).then(() => setSaid(t('Copied: paste it to whoever you want.')), () => setSaid(t('It could not be copied.')))}
           >
             {t('Copy my style')}
           </button>

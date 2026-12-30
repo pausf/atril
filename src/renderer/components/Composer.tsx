@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { draftOf, messageOf, setDraft, take, useDraft, type Draft } from '../given'
 import { useT, useUi } from '../ui'
 import { SavedAsks } from '../asks/SavedAsks'
@@ -20,7 +21,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
   const { text, files, busy, problem, note, said } = useDraft(workspaceId)
   const box = useRef<HTMLTextAreaElement>(null)
   /** Which of what was said is in the box. */
-  const back = useRef(Infinity)
+  const back = useRef(-1)
   const set = (to: Partial<Draft>): void => setDraft(workspaceId, to)
 
   // A failed answer belongs to its question: nothing offers to send it as the next one's.
@@ -64,13 +65,18 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
     mentions.onKey(e)
     const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]
     if (step && takes && !e.defaultPrevented && !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey && !e.nativeEvent.isComposing) {
-      // W1893: only from an empty box or from one of those, so nothing being written is lost.
-      const at = text === '' ? said.length : said.lastIndexOf(text, back.current)
+      // W1893: only from an empty box or from one of those as it came, so nothing being written is lost; inside one of several lines the arrow is the box's.
+      const at = text === '' ? said.length : text === said[back.current] ? back.current : -1
       const to = at + step
-      if (at < 0 || to < 0 || at === to || (text === '' && step > 0)) return
+      const el = box.current!
+      const between = step < 0 ? text.slice(0, el.selectionStart) : text.slice(el.selectionEnd)
+      if (at < 0 || to < 0 || (text === '' && step > 0) || between.includes('\n')) return
       e.preventDefault()
       back.current = to
-      set({ text: said[to] ?? '' })
+      const now = said[to] ?? ''
+      flushSync(() => set({ text: now }))
+      const caret = step < 0 && now.includes('\n') ? 0 : now.length
+      el.setSelectionRange(caret, caret)
       return
     }
     // W1897: with ↩ alone, the one that chooses in a list or ends an accent is not a sending.
@@ -107,6 +113,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
           disabled={stopped || pick}
           {...mentions.props}
           onChange={(e) => {
+            back.current = -1
             set({ text: e.target.value })
             mentions.onTyped(e)
           }}

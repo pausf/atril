@@ -18,7 +18,7 @@ function disk(): { home: string; root: string; away: string } {
   const [home, away] = [realpathSync(tmp()), realpathSync(tmp())]
   const root = join(home, 'shop')
   mkdirSync(join(root, 'docs'), { recursive: true })
-  for (const f of ['docs/plan.md', 'photo.PNG', 'run.sh', 'odd.md', 'a:7', 'Makefile']) writeFileSync(join(root, f), 'x')
+  for (const f of ['docs/plan.md', 'photo.PNG', 'run.sh', 'odd.md', 'a:7', 'Makefile', 'page.html', 'icon.svg']) writeFileSync(join(root, f), 'x')
   chmodSync(join(root, 'odd.md'), 0o755)
   writeFileSync(join(home, 'notes.md'), 'x')
   writeFileSync(join(away, 'x.md'), 'x')
@@ -39,11 +39,11 @@ it('only what is really there is found and only what is shown opens', async () =
   expect(await at('photo.PNG')).toEqual(open!('photo.PNG'))
   // A name that ends like a line is that file first.
   expect(await at('a:7')).toEqual(shut!('a:7'))
-  for (const no of ['run.sh', 'odd.md', 'Makefile', 'docs']) expect(await at(no)).toEqual(shut!(no))
+  for (const no of ['run.sh', 'odd.md', 'Makefile', 'docs', 'page.html', 'icon.svg']) expect(await at(no)).toEqual(shut!(no))
   // The person's, outside the work: shown, never opened.
   for (const mine of ['~/notes.md', join(home, 'notes.md'), 'mine.md', '../notes.md']) expect(await at(mine)).toEqual(shut!('notes.md', home))
   expect(await at('../shop-two/x.md')).toEqual(shut!('shop-two/x.md', home))
-  for (const none of ['gone.md', 'link.md', join(away, 'x.md'), '/etc/hosts', '../../x', '/', 'docs/plan.md:x']) expect(await at(none)).toBeNull()
+  for (const none of ['gone.md', 'link.md', join(away, 'x.md'), '/etc/hosts', '../../x', join(home, '../../etc/hosts'), '/', 'docs/plan.md:x']) expect(await at(none)).toBeNull()
 })
 
 it('each way does its own and an unknown one nothing', async () => {

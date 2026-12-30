@@ -38,15 +38,20 @@ export const WORDS = { you: 40, claude: 24, rules: 600, working: 32, waits: 32, 
 export type OwnWord = keyof typeof WORDS
 
 export type Own = { [K in OwnChoice]?: (typeof OWN)[K][number] } & { [K in OwnWord]?: string } & { hide?: Hide[] }
-/** W1899: a look with its name. */
+/** W1899: a look: never what the person writes nor how they are spoken to. */
 export interface Style {
   theme?: Theme
   palette?: Palette
   own: Own
 }
 
-/** Everything as Atril comes: said key by key, because what is not named stays. */
-export const AS_IT_COMES: Own = Object.fromEntries([...Object.keys(OWN), ...Object.keys(WORDS), 'hide'].map((k) => [k, undefined]))
+/** How many looks can have a name. */
+export const STYLES = 40
+
+const LOOKS = [...Object.keys(OWN).filter((k) => k !== 'tone'), 'hide'] as (keyof Own)[]
+
+/** The look of it, said key by key: what is not named stays, and what is as Atril comes is named with nothing. */
+export const lookOf = (own: Own): Own => Object.fromEntries(LOOKS.map((k) => [k, own[k]]))
 
 /** W1895: what is known of it and is not how Atril comes; what the person writes, in one line but its rules. */
 export function ownOf(raw: unknown): Own | undefined {
