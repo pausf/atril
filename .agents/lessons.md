@@ -3842,6 +3842,7 @@ Class: nit · rare · sticks
 
 An order asked in both directions said «after» twice when each came from the other. What cannot be decided falls to the next rule.
 Check: src/renderer/batuta/order.test.ts «the one further on goes first»
+
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · sometimes · sticks
 
