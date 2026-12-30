@@ -36,6 +36,7 @@ export function localiseActivity(text: string, t: T): string {
   if ((d = after('Decidió: ')) !== null) return t('Decided: {detail}', { detail: d }) // i18n-ignore: matches main's line, shown through t()
   if ((d = after('Atascado en ')) !== null) return t('Stuck on {detail}', { detail: d })
   if ((d = after('Claude dice: ')) !== null) return t('Claude says: {detail}', { detail: d })
+  if ((d = after('Le dice a otro agente: ')) !== null) return t('Tells another agent: {detail}', { detail: d })
   if ((d = after('Escribiendo ')) !== null) return t('Writing {detail}', { detail: d })
   if ((d = after('Ejecutando ')) !== null) return t('Running {detail}', { detail: d })
   if ((d = after('Editando ')) !== null) return t('Editing {detail}', { detail: d })

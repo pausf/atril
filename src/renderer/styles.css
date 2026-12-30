@@ -14428,6 +14428,99 @@ p.ch-ev :is(span, code) {
     display: none;
   }
 }
+/* W1847: a column that does not fit: first its small cards side by side with their name and time, then the plan in its last line; the rest stays for a screen reader. */
+.bt-col[data-tight~='cards'] {
+  padding-bottom: 20px;
+}
+.bt-col[data-tight~='cards'] .bt-crew {
+  flex-flow: row wrap;
+  gap: 6px;
+}
+.bt-col[data-tight~='cards'] .bt-crew:has(> .bt-sub) {
+  margin-top: 22px;
+}
+.bt-col[data-tight~='cards'] .bt-crew:has(> .bt-sub) ~ .bt-crew:has(> .bt-sub) {
+  margin-top: 6px;
+}
+.bt-col[data-tight~='cards'] .bt-sub {
+  width: auto;
+  max-width: 100%;
+  padding: 4px 9px;
+}
+.bt-col[data-tight~='cards'] .bt-sub.right {
+  align-self: auto;
+}
+.bt-col[data-tight~='cards'] .bt-sub .bt-who {
+  flex-wrap: nowrap;
+}
+.bt-col[data-tight~='cards'] .bt-sub .bt-who time {
+  flex: none;
+}
+.bt-col[data-tight~='cards'] .bt-sub:not(.only) > p:not(.bt-who, .bt-tells),
+.bt-col[data-tight~='plan'] .bt-two {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bt-col[data-tight~='over'] {
+  mask-image: linear-gradient(to bottom, var(--text) calc(100% - 20px), transparent);
+}
+/* W1846: one agent tells another: a dashed line that is there only while it does. */
+.bt-talk path {
+  stroke: var(--run);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  animation: bt-dash 1.2s linear infinite;
+}
+.bt-talk circle {
+  fill: var(--run);
+  offset-rotate: 0deg;
+  animation: bt-run 1.8s ease-in-out infinite;
+}
+.bt-talk {
+  animation: bt-come 0.4s ease-out;
+}
+@keyframes bt-dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@keyframes bt-come {
+  from {
+    opacity: 0;
+  }
+}
+.bt-work .bt-tells {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--run) 34%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--run) 9%, var(--card));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  animation: bt-come 0.4s ease-out;
+}
+.bt-tells small {
+  display: block;
+  color: var(--run-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.bt-sub:has(.bt-tells) {
+  border-color: color-mix(in srgb, var(--run) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-talk,
+  .bt-talk path,
+  .bt-tells {
+    animation: none;
+  }
+  .bt-talk circle {
+    display: none;
+  }
+}
 /* W1813: the box. */
 .bt-foot {
   position: relative;

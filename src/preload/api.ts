@@ -1233,13 +1233,17 @@ export interface StatusApi {
   onOpen(cb: (id: string) => void): () => void
 }
 
-export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks' | 'stuck'
+export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks' | 'stuck' | 'tells'
 
 export interface ActivityLine {
   /** Epoch seconds. */
   at: number
   kind: ActivityKind
   text: string
+  /** W1845: whom it tells: the agent of a work, or its own without one, or a subagent by id or name. */
+  to?: { work?: string; sub?: string }
+  /** The subagent that tells it; the work's own agent without it. */
+  by?: string
 }
 
 /** W891: what happened in a work while it was not the selected one. */

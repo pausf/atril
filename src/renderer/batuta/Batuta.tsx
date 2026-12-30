@@ -22,6 +22,7 @@ import { Plan } from './PlanCard'
 import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
 import { QaOnBatuta, Testing } from './Testing'
+import { placeOf, useTalks, type Talk } from './talks'
 import { Threads, type Sent } from './Threads'
 
 interface Props {
@@ -54,6 +55,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   const clash = useClash(flows, onSaid)
   const subs = useSubagents(ids)
   const latest = useLatestActivity()
+  const talks = useTalks(shown.flatMap((p) => p.works), subs)
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
   const [pressed, setPressed] = useState<{ id: string } | null>(null)
   const [aim, setAim] = useState<string[]>([])
@@ -89,7 +91,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                   )}
                 </h2>
                 {p.works.map((w, i) => (
-                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter((e) => e.endedAt === undefined).length), 0)} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} />
+                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter((e) => e.endedAt === undefined).length), 0)} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} talks={talks.filter((x) => x.from.work === w.id)} />
                 ))}
               </section>
             ))}
@@ -126,7 +128,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
           )}
         </footer>
       )}
-      {says && <Threads chosen={aim} sent={sent} />}
+      {says && <Threads chosen={aim} sent={sent} talks={talks} />}
     </section>
   )
 }
@@ -167,7 +169,7 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827. */
-function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChanges, clash }: { w: WorkspaceView; many: boolean; before: number; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode }) {
+function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChanges, clash, talks }: { w: WorkspaceView; many: boolean; before: number; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; talks: Talk[] }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
@@ -179,7 +181,7 @@ function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChan
   const finished = step === null ? null : state === 'done' ? step : state === 'needs-you' && question !== undefined ? `${step} ${question?.key}` : null
   return (
     <article className={`bt-work ${state}`} aria-label={nameOf(w)}>
-      <div className="bt-head">
+      <div className="bt-head" data-end={w.id}>
         <button type="button" className="bt-name" title={fullName(w)} onClick={onOpen}>
           {nameOf(w)}
         </button>
@@ -195,6 +197,7 @@ function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChan
           </p>
         )}
         {clash}
+        <Tells talks={talks.filter((x) => !x.from.sub)} />
       </div>
       <div className="bt-note">
         {many && <p className="bt-of">{nameOf(w)}</p>}
@@ -221,10 +224,20 @@ function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChan
           </div>
         </div>
       ) : (
-        <Crew id={w.id} subs={subs} before={before} />
+        <Crew id={w.id} subs={subs} before={before} talks={talks} />
       )}
     </article>
   )
+}
+
+/** W1846: what it is telling another, for a moment. */
+function Tells({ talks }: { talks: Talk[] }) {
+  const t = useT()
+  return talks.map((x) => (
+    <p className="bt-tells" key={x.key}>
+      <small>{t('to {name}@@talk', { name: x.name })}</small> {x.text}
+    </p>
+  ))
 }
 
 const READ_MS = 10_000
@@ -233,7 +246,7 @@ const READ_MS = 10_000
 const side = (place: number, name: string): string => (place % 2 ? `${name} right` : name)
 
 /** W1806: who works for the agent now; the ones that ended are only counted. */
-function Crew({ id, subs, before }: { id: string; subs: SubagentEntry[]; before: number }) {
+function Crew({ id, subs, before, talks }: { id: string; subs: SubagentEntry[]; before: number; talks: Talk[] }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const running = subs.filter((e) => e.endedAt === undefined)
@@ -246,9 +259,9 @@ function Crew({ id, subs, before }: { id: string; subs: SubagentEntry[]; before:
         const m = team[e.id]
         const step = m?.steps.at(-1)
         return (
-          <div className={side(before + i, 'bt-sub')} key={e.id} role="group" aria-label={subName(e)}>
+          <div className={side(before + i, 'bt-sub')} key={e.id} data-end={placeOf({ work: id, sub: e.id })} role="group" aria-label={subName(e)}>
             <p className="bt-who">
-              <Icon name="person" size={14} />
+              <Icon name="spark" size={14} />
               <span className="sr-only">{t('Subagent@@icon')} </span>
               <b title={subName(e)}>{subName(e)}</b>
               <time>{duration(t, now / 1000 - e.startedAt)}</time>
@@ -260,6 +273,7 @@ function Crew({ id, subs, before }: { id: string; subs: SubagentEntry[]; before:
                 <span>{m.branch}</span>
               </p>
             )}
+            <Tells talks={talks.filter((x) => x.from.sub === e.id)} />
           </div>
         )
       })}

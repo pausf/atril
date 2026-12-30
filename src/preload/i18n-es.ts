@@ -1056,6 +1056,8 @@ export const ES: Record<string, string> = {
   'You wrote: {detail}': 'Le has escrito: {detail}',
   'Asks you: {detail}': 'Te pregunta: {detail}',
   'Claude says: {detail}': 'Claude dice: {detail}',
+  'Tells another agent: {detail}': 'Le dice a otro agente: {detail}',
+  'to {name}@@talk': 'a {name}',
   'Writing {detail}': 'Escribiendo {detail}',
   'Running {detail}': 'Ejecutando {detail}',
   'Editing {detail}': 'Editando {detail}',

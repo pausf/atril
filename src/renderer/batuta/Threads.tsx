@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { placeOf, type Talk } from './talks'
 
 /** A message that left: which projects got it; `n` tells one from the next. */
 export interface Sent {
@@ -48,22 +49,78 @@ function measure(root: Element): Thread[] {
   })
 }
 
+/** W1847: the least that makes each column fit; what still does not, scrolls. */
+function fit(root: Element): void {
+  for (const col of root.querySelectorAll<HTMLElement>('[data-col]')) {
+    const at = col.scrollTop
+    for (const tight of ['', 'cards', 'cards plan', 'cards plan over']) {
+      col.dataset['tight'] = tight
+      if (col.scrollHeight <= col.clientHeight) break
+    }
+    if (col.scrollTop !== at) col.scrollTop = at
+  }
+}
+
+/** W1846: from one card to the other, by their nearest sides; one out of sight has no line. */
+function between(root: Element, talk: Talk): string | null {
+  const all = root.getBoundingClientRect()
+  const cols = [...root.querySelectorAll('[data-col]')]
+  const [a, b] = [talk.from, talk.to].map((end) => {
+    const el = [...root.querySelectorAll<HTMLElement>('[data-end]')].find((e) => e.dataset['end'] === placeOf(end))
+    const col = el?.closest('[data-col]')?.getBoundingClientRect()
+    const r = el?.getBoundingClientRect()
+    if (!r || !col || r.bottom <= col.top || r.top >= col.bottom || r.right <= all.left || r.left >= all.right) return null
+    // Of a card cut by its column, the part that is seen.
+    const y = (Math.max(r.top, col.top) + Math.min(r.bottom, col.bottom)) / 2
+    return { col: cols.indexOf(el!.closest('[data-col]')!), l: Math.round(r.left - all.left), r: Math.round(r.right - all.left), y: Math.round(y - all.top), top: Math.round(col.top - all.top) }
+  }) as [Side | null, Side | null]
+  if (!a || !b) return null
+  // One over the other, in one column: out by the right side and back.
+  const beside = a.r > b.l && b.r > a.l
+  const [x1, x2] = beside ? [a.r, b.r] : a.l < b.l ? [a.r, b.l] : [a.l, b.r]
+  // With columns between them it goes over the names, by the gaps, so that it crosses no words.
+  if (Math.abs(a.col - b.col) > 1) {
+    const way = x1 < x2 ? 1 : -1
+    const [g1, g2, up] = [x1 + 9 * way, x2 - 9 * way, a.top - 6]
+    return `M${x1} ${a.y}Q${g1} ${a.y} ${g1} ${a.y - 14}V${up + 12}Q${g1} ${up} ${g1 + 12 * way} ${up}H${g2 - 12 * way}Q${g2} ${up} ${g2} ${up + 12}V${b.y - 14}Q${g2} ${b.y} ${x2} ${b.y}`
+  }
+  const bend = beside ? 36 : Math.round((x2 - x1) / 2)
+  return `M${x1} ${a.y}C${x1 + bend} ${a.y} ${beside ? x2 + bend : x2 - bend} ${b.y} ${x2} ${b.y}`
+}
+interface Side {
+  col: number
+  top: number
+  l: number
+  r: number
+  y: number
+}
+
 /** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
-export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null }) {
+export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent | null; talks: Talk[] }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
+  const [lines, setLines] = useState<{ key: string; d: string }[]>([])
   const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const read = useCallback(() => {
     const next = measure(svg.current!.parentElement!)
     setThreads((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next))
+    const told = talks.flatMap((talk) => {
+      const d = between(svg.current!.parentElement!, talk)
+      return d ? [{ key: talk.key, d }] : []
+    })
+    setLines((was) => (JSON.stringify(was) === JSON.stringify(told) ? was : told))
     // One whose column has left the screen would never end, and run when it came back.
     setDots((was) => (was.every((d) => next.some((t) => t.to === d.to)) ? was : was.filter((d) => next.some((t) => t.to === d.to))))
-  }, [])
+  }, [talks])
   // Every render may have moved something, or brought what is to be watched; unchanged threads render nothing more.
-  useLayoutEffect(read)
+  const settle = useCallback(() => {
+    fit(svg.current!.parentElement!)
+    read()
+  }, [read])
+  useLayoutEffect(settle)
   useEffect(() => {
     const root = svg.current!.parentElement!
-    const watch = new ResizeObserver(read)
+    const watch = new ResizeObserver(settle)
     for (const el of [root, ...root.querySelectorAll('[data-col], .bt-head, .bt-note, .bt-crew, [data-thread="box"]')]) watch.observe(el)
     root.addEventListener('scroll', read, true)
     return () => {
@@ -92,6 +149,12 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
           {t.nodes.map(([x, y], i) => (
             <circle key={i} className="bt-node" cx={x} cy={y} r="2.5" />
           ))}
+        </g>
+      ))}
+      {lines.map((l) => (
+        <g key={l.key} className="bt-talk">
+          <path d={l.d} />
+          <circle r="3" style={{ offsetPath: `path('${l.d}')` }} />
         </g>
       ))}
       {dots.map((dot) => {
