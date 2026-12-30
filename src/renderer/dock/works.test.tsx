@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -80,6 +81,15 @@ it('the works fold into one line', async () => {
   expect(card(A).textContent).toBe('El carritotrabajando')
   await user.click(button())
   expect(card(A).querySelector('.wk-trees')).toBeTruthy()
+})
+
+it('in one line the name has the room', async () => {
+  await open(A, [], null, {}, true)
+  expect(card(A).querySelector<HTMLElement>('.wk-open')!.title).toMatch(/ · trabajando$/)
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  const rule = (sel: string): string => css.split(`\n${sel} {`)[1]?.split('}')[0] ?? ''
+  expect(rule('.slim .wk .wk-foot')).toMatch(/position: absolute;\s*clip-path: inset\(50%\)/)
+  expect(css).toContain('.docked:has(.wk.on) .center:not(.overview) .whead {')
 })
 
 it('the open one says how it was started', async () => {

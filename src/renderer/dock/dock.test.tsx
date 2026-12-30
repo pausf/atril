@@ -135,3 +135,34 @@ it('without works the projects are still there', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Proyectos' }))
   expect(document.querySelector('.col.left')).toBeTruthy()
 })
+
+it('a press outside closes the projects', async () => {
+  const { user } = await open()
+  const side = (): HTMLElement | null => document.querySelector<HTMLElement>('.col.left')
+  const button = (): HTMLElement => screen.getByRole('button', { name: 'Proyectos' })
+  await user.click(button())
+  await user.click(side()!)
+  expect(side()).toBeTruthy()
+  // What they opened is theirs.
+  const menu = document.body.appendChild(document.createElement('div'))
+  menu.setAttribute('role', 'menu')
+  await user.click(menu)
+  menu.remove()
+  expect(side()).toBeTruthy()
+  await user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
+  expect([side(), document.querySelector('.work > .body')!.className.includes('no-panel')]).toEqual([null, false])
+  // Its own button closes them once: a press does not close and open again.
+  await user.click(button())
+  await user.click(button())
+  expect(side()).toBeNull()
+})
+
+it('the automations keep their list at the left', async () => {
+  const { user } = await open({ look: 'dock', folded: { sidebar: true } })
+  await user.click(within(rail()).getByRole('button', { name: 'Automatizaciones' }))
+  expect(await waitFor(() => document.querySelector('.autos')!.className)).toBe('autos')
+  expect(document.querySelector('.col.left.auto-side')).toBeTruthy()
+  // Coming back, the projects are not left open.
+  await user.click(within(rail()).getByRole('button', { name: /^Trabajo/ }))
+  expect(document.querySelector('.work .col.left')).toBeNull()
+})

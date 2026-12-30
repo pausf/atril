@@ -42,7 +42,7 @@ Colours only as tokens. A style from outside is untrusted: only known values are
 
 ## Verification criteria
 
-- **W1895** `ui.json` shall keep in `own` only the known choices that are not as Atril comes, and what the person writes in one line and cut at its length; a change shall touch only the keys it names. Settings shall have it as «To your taste», each choice worn at once; one that only the dock has shall say so in the usual look.
+- **W1895** `ui.json` shall keep in `own` only the known choices that are not as Atril comes, and what the person writes in one line and cut at its length; a change shall touch only the keys it names. Settings shall have it as «To your taste», each choice worn at once; one that only the dock has shall say so in the usual look, and the sample shall have the shape Atril has now.
   Proof: src/preload/own.test.ts only what is known and changed is kept
   Proof: src/preload/own.test.ts what is written is short and in one line
   Proof: src/main/ui.test.ts what is to their taste stays key by key
@@ -52,7 +52,8 @@ Colours only as tokens. A style from outside is untrusted: only known values are
   Proof: src/renderer/settings/personal.test.tsx what is above is there only when it is wanted
   Proof: src/renderer/settings/personal.test.tsx atril opens where it was asked to
   Proof: src/renderer/settings/personal.test.tsx the works go in the order asked for
-- **W1897** Where «↩» was chosen to send, ↩ alone shall send and ⇧↩ shall make a line; one that chooses in a list or ends an accent shall not send. The phrases written shall take the place of Atril's on the works' cards.
+- **W1897** Where «↩» was chosen to send, ↩ alone shall send and ⇧↩ shall make a line; one that chooses in a list or ends an accent shall not send. The phrases written shall take the place of Atril's wherever a work of the person says how it goes in Work: on its card, on its row of the sidebar and in its header, in either look.
+  Proof: src/renderer/settings/personal.test.tsx the phrases are said in the usual look too
   Proof: src/renderer/components/composer.test.tsx the return alone sends only when it was chosen
   Proof: src/renderer/settings/personal.test.tsx its phrases and its name are the ones written
 - **W1898** When a work starts or comes back, the system shall tell Claude the tone, the name and the words chosen, in the one note it already gets, saying that they are never for code, commits, documents or messages to others; with nothing chosen, nothing.

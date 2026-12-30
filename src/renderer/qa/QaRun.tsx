@@ -165,7 +165,7 @@ export function QaRun({ id, report, only, onWork, onProblem, pending, setPending
     <div className="qrun">
       <div className="qrun-h">
         <b>{testing ? t('Testing…') : t('{p} of {n} pass', { p: all.filter((x) => x.status === 'pass').length, n: all.length })}</b>
-        <span>{ago(t, report.at / 1000, Date.now())}</span>
+        {report.at > 0 && <span>{ago(t, report.at / 1000, Date.now())}</span>}
       </div>
       <div className="qrun-bar" aria-hidden="true">
         {all.map((x) => (

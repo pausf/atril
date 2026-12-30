@@ -3404,6 +3404,7 @@ svg.ask-look {
   gap: 2px;
 }
 .set-index button {
+  font: inherit;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   /* The line of how it stands has its place before it is read. */
@@ -15817,7 +15818,7 @@ p.ch-ev :is(span, code) {
 .docked .whead {
   border-bottom: 0;
 }
-.docked:has(.wk.on) .whead {
+.docked:has(.wk.on) .center:not(.overview) .whead {
   position: absolute;
   top: 0;
   right: 0;
@@ -15895,22 +15896,41 @@ p.ch-ev :is(span, code) {
 .slim .wk,
 .slim .wk.on {
   flex: 0 1 auto;
-  min-width: 110px;
+  min-width: 150px;
   max-width: 320px;
   padding: 6px 13px;
   border-radius: 12px;
 }
 .slim .wk-main {
   flex-direction: row;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
 }
 .slim .wk .wk-open {
+  min-width: 0;
+  padding: 0;
   font-size: 13px;
 }
-.slim .wk .wk-foot {
+.slim .wk-main::before {
+  content: '';
   flex: none;
-  margin: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.slim .wk.run .wk-main::before {
+  background: var(--run);
+}
+.slim .wk.you .wk-main::before {
+  background: var(--you-text);
+}
+.slim .wk.unseen .wk-main::before {
+  background: var(--ok-text);
+}
+.slim .wk .wk-foot {
+  position: absolute;
+  clip-path: inset(50%);
 }
 .works.slim .works-more {
   flex-direction: row;
@@ -16288,6 +16308,9 @@ p.ch-ev :is(span, code) {
   .qa-desk > .works {
     grid-row: 1 / -1;
   }
+  .qa-rest {
+    min-height: 110px;
+  }
 }
 
 /* W1896: what the person has changed; each choice is a mark on the page (src/preload/own.ts). */
@@ -16323,14 +16346,20 @@ p.ch-ev :is(span, code) {
 :root[data-own-code='courier'] {
   --mono: 'Courier New', Courier, monospace;
 }
-[data-own-corners] :is(.wk, .btn, .scard, .composer-row, .rail, .rail .ri, .corner, .ch-me, .con, .md-code, .docked .shell > *, .docked .col.right) {
+[data-own-corners] :is(.wk, .ws-item.live > .ws-card, .btn, .scard, .composer-row, .rail, .rail .ri, .corner, .ch-me, .con, .md-code, .docked .shell > *, .docked .col.right) {
   border-radius: 22px;
 }
 [data-own-corners] :is(.btn, .rail .ri) {
   border-radius: 14px;
 }
-[data-own-corners='square'] :is(.wk, .btn, .scard, .composer-row, .rail, .rail .ri, .corner, .ch-me, .con, .md-code, .docked .shell > *, .docked .col.right) {
+[data-own-corners='square'] :is(.wk, .ws-item.live > .ws-card, .btn, .scard, .composer-row, .rail, .rail .ri, .corner, .ch-me, .con, .md-code, .docked .shell > *, .docked .col.right) {
   border-radius: 3px;
+}
+[data-own-space='tight'] .ws-item.live .ws-row {
+  padding-block: 2px 3px;
+}
+[data-own-space='airy'] .ws-item.live .ws-row {
+  padding-block: 10px 11px;
 }
 [data-own-space='tight'] .wk {
   padding-block: 6px 5px;

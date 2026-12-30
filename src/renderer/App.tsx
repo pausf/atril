@@ -537,8 +537,15 @@ function Shell() {
       flushSync(() => setDrawer(false))
       document.querySelector<HTMLElement>('.side-toggle')?.focus()
     }
+    const onPress = (e: PointerEvent): void => {
+      if (!(e.target as Element).closest('.col.left, .side-toggle, [role="menu"], [popover], [aria-modal="true"]')) setDrawer(false)
+    }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
   }, [drawer])
   const asListed = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)
   // W1896: only the works' column; the sidebar is by project already.
@@ -742,6 +749,12 @@ function Shell() {
     paletteItems({
       t,
       batuta,
+      lessons: dock
+        ? () => {
+            setLearnt('lessons')
+            go('skills')
+          }
+        : undefined,
       workspaces,
       states,
       mrs: mrs.result,
@@ -986,7 +999,7 @@ function Shell() {
           {screen === 'automations' && (
             <Automations
               bots={botRows}
-              sidebar={wide && !sideHidden}
+              sidebar={wide && (dock || !sideHidden)}
               repos={repos ?? []}
               shown={autoRun}
               works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}
