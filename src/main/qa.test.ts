@@ -6,7 +6,7 @@ import { resourcesDir } from './paths'
 import { detectQa, deviceHolder, launchQa, qaLive, qaStatus, stopQa } from './qa'
 import { readRunning } from './qa-profile'
 import { runFix } from './qa-fix'
-import { setOther } from './qa-targets'
+import { chooseTarget, setOther } from './qa-targets'
 import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 import { turn } from '../../test/wait'
@@ -141,6 +141,43 @@ describe('launchQa', () => {
   const mobile = (id: string) => ({ command: '/bin/sh', args: ['-c', 'cd "$0" && exec npx -y @mobilenext/mobile-mcp@1.0.16', join(home, 'qa', id)] })
   const android = (): string => project({ 'settings.gradle': '', 'app/src/main/AndroidManifest.xml': '<manifest/>' })
   const ios = (): string => project({ 'Shop.xcodeproj/': null })
+
+  it('a test opens only the places asked for', async () => {
+    const web = { 'package.json': pkg({ scripts: ['dev'] }) }
+    seed(rec('webqa001', project(web)), rec('mixqa001', project({ 'web/package.json': web['package.json'], 'phone/Shop.xcodeproj/': null }), 'mix'))
+    const f = fake()
+    const where = (id: string): string[] => (JSON.parse(readFileSync(join(home, 'qa', `${id}.live`), 'utf8')) as { platform: string }[]).map((x) => x.platform)
+    // A page, in the iPhone's own browser and nowhere else.
+    expect(await launchQa('webqa001', f.run, undefined, undefined, null, ['ios'])).toEqual({ ok: true })
+    expect(where('webqa001')).toEqual(['ios'])
+    expect(Object.keys((mcpOf('webqa001') as { mcpServers: object }).mcpServers)).not.toContain('playwright')
+    const prompt = promptOf(f.splits[0]!)
+    for (const part of ['iOS', 'localhost', 'npm run dev']) expect(prompt).toContain(part)
+    expect(prompt).not.toMatch(/Playwright|Chrome/)
+    await stopQa('webqa001', f.run)
+    expect(await launchQa('webqa001', f.run, undefined, undefined, null, ['android', 'ios'])).toEqual({ ok: true })
+    expect(where('webqa001')).toEqual(['android', 'ios'])
+    await stopQa('webqa001', f.run)
+    // One with its own app opens it, though the page is what is chosen.
+    await chooseTarget('mixqa001', 'chrome:web')
+    expect(await launchQa('mixqa001', f.run, undefined, undefined, null, ['ios'])).toEqual({ ok: true })
+    expect(where('mixqa001')).toEqual(['ios'])
+    expect(promptOf(f.splits[2]!)).not.toContain('npm run dev')
+    await stopQa('mixqa001', f.run)
+    expect(await launchQa('mixqa001', f.run, undefined, 'chrome:web', null, ['ios'])).toEqual({ ok: true })
+    expect(promptOf(f.splits[3]!)).toContain('npm run dev')
+    await stopQa('mixqa001', f.run)
+    expect(await launchQa('mixqa001', f.run, undefined, undefined, null, ['chrome'])).toEqual({ ok: true })
+    expect(where('mixqa001')).toEqual(['chrome'])
+  })
+
+  it('a place the project has not is said', async () => {
+    seed(rec('iosqa001', ios()), rec('nonqa001', project({})))
+    const f = fake()
+    expect(await launchQa('iosqa001', f.run, undefined, undefined, null, ['android', 'chrome'])).toEqual({ error: 'Este proyecto no se puede probar en Android, Chrome' })
+    expect(f.splits).toEqual([])
+    expect(await launchQa('nonqa001', f.run, undefined, undefined, null, ['ios'])).toMatchObject({ problem: { fix: 'pick-manual' } })
+  })
 
   it('a chrome qa can be looked at and a safari one cannot', async () => {
     seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('andqa001', android()), rec('iosqa001', ios()))

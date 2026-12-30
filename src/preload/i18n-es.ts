@@ -1481,6 +1481,9 @@ export const ES: Record<string, string> = {
   'Nothing is being tested now': 'Ahora no se está probando nada',
   'What it promises': 'Lo que promete',
   'Web, in Safari': 'Web, en Safari',
+  'This project cannot be tested on {places}': 'Este proyecto no se puede probar en {places}',
+  "You are this workspace's QA on {last}, and only there. Start the app with “{command}” and go through {target}. Save a screenshot of every step, giving its whole path: {shots}/ and a name that starts with the platform, android or ios. Do not change code or commit; when done, sum up what works and what does not.":
+    'Eres el QA de este trabajo en {last}, y solo ahí. Arranca la app con «{command}» y recorre {target}. Guarda una captura de cada paso, dando su ruta entera: {shots}/ y un nombre que empiece por la plataforma, android o ios. No cambies código ni hagas commit; al acabar, resume qué funciona y qué no.',
   'Works in detail': 'Trabajos con detalle',
   'Change: {change}': 'Cambio: {change}',
   'No open change': 'Sin cambio abierto',

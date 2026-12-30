@@ -308,7 +308,7 @@ export const ACTS: Tool[] = [
 
   act('take_tests', 'qa:take', "Takes a work's screen to try it by hand.", { work: WORK }),
   act('give_tests', 'qa:give', "Gives a work's screen back to its agent.", { work: WORK }),
-  act('start_tests', 'qa:launch', 'Starts what a work is tested on.', { work: WORK, target: maybe(text('Its key, as qa_status gives it')) }),
+  act('start_tests', 'qa:launch', 'Tests a work live. With `on`, only on those devices, and only those are seen; what was being tested elsewhere ends.', { work: WORK, target: maybe(text('Its key, as qa_status gives it')), on: maybe({ type: 'array', items: { type: 'string', enum: ['chrome', 'safari', 'android', 'ios'] }, minItems: 1, description: 'Only where the person said: `chrome` is the web, `ios` an iPhone' }) }),
   act('stop_tests', 'qa:stop', 'Stops what a work is tested on.', { work: WORK }),
   act('test_again', 'qa:retest', 'Has a check of a work tested again.', { work: WORK, check: text('The check') }),
   act('choose_target', 'qa:choose', 'Chooses what a work is tested on.', { work: WORK, target: text('Its key, as qa_status gives it') }),

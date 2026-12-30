@@ -14,6 +14,7 @@ With the dock chosen, QA has the shape of Work: the works in a column of large c
 
 ### Session 2026-12-30
 - Q: works above or beside? → A: beside, as in Work, for the height
+- Q: how does an AI choose the device? → A: «desde la IA cuando le digo haz la pruebas en iOS» it picks iOS and only iOS is shown, not the three · «Recuerda que atril tiene que estar abierto en mcp»: one launch for both
 - Q: QA by worktree? → A: the worktrees are shown, the QA is still of the work: main tests one folder for each work (assumed)
 
 ## Outcomes
@@ -34,6 +35,7 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
 
 ## Task breakdown
 
+- a test only where it is asked for, by the agent of the work and by MCP
 - the works with their QA, the middle with the live devices, the right with the promises
 
 ## Verification criteria
@@ -50,6 +52,17 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
 - **W1886** While the dock is chosen, each work of QA shall say where it is tested, Web, Android or iPhone, by its chosen target and the phones tested along with it, and each device seen live shall have its name and its shape.
   Proof: src/renderer/dock/qa.test.tsx each work says where it is tested
 
+- **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall end what that work was testing and open just those: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
+  Proof: src/main/qa.test.ts a test opens only the places asked for
+  Proof: src/main/qa.test.ts a place the project has not is said
+  Proof: src/main/qa-ask.test.ts only places are taken
+  Proof: src/main/qa-ask.test.ts what was tested elsewhere ends first
+  Proof: src/main/mcp/tools.test.ts a test can be asked for on some devices only
+- **W1888** When the agent of a work runs `atril-test` with `web`, `android` or `iphone`, or none, its hook shall ask Atril for that work's test on those, wait at most 40 s and give the agent what Atril says instead of running a command, with no permission asked; and when the person's message names a device, a browser or QA, it shall tell the agent of that order. A review and a talk are not told.
+  Proof: src/main/qa-ask.test.ts the agent is answered
+  Proof: src/main/agent-hook-test.test.ts the agent asks for a test and hears of it
+  Proof: src/main/agent-hook-test.test.ts only a message about devices tells how
+
 ## Approach
 
 `QaScreen` keeps its state and gets `dock`: its pieces are named and placed in three columns, or in today's order without it. The cards are `dock/QaWorks.tsx`, with the reports of `useReports`; the worktrees come out of `Works` as `dock/WorkTrees.tsx` for both. The live devices are the chat's `useLive` and `LiveCard`. The promises are `QaRun`, that already fixes, repeats and compares; it takes the two buttons it lacks.
@@ -64,3 +77,4 @@ Risk: two requests for a report at once for the open work. Both only read a file
 ## Checklist
 
 - [ ] QA in three columns with the dock · Closes: W1883, W1884, W1885, W1886
+- [ ] a test only where it is asked for · Closes: W1887, W1888
