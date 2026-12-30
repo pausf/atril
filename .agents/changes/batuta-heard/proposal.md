@@ -98,4 +98,5 @@ None.
 
 ## Checklist
 
-- [ ] what the agents say is read in one panel, in order, and takes to each conversation · Closes: W1840, W1841, W1842, W1843
+- [x] what the agents say is read in one panel, in order, and takes to each conversation · Closes: W1840, W1841, W1842, W1843
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: Batuta.tsx 97.8% (91/93), HeardPanel.tsx 97.4% (190/195), heard.ts 96.2% (76/79); survivors justified in the allowlist
