@@ -566,7 +566,7 @@ it('a bot is woken only by news', async () => {
 it('the window reaches each action', async () => {
   const handlers: Record<string, (...a: unknown[]) => unknown> = {}
   const a = { get: vi.fn(), save: vi.fn(), turn: vi.fn(), remove: vi.fn(), run: vi.fn(), limit: vi.fn() }
-  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never)
+  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never, async () => fine)
   for (const [name, args] of [['get', []], ['save', [repo, true]], ['turn', ['x', true]], ['remove', ['x']], ['run', ['x']], ['limit', [25]]] as const) {
     handlers[`atril:auto:${name}`]!({}, ...args)
     expect(a[name]).toHaveBeenCalledWith(...args)
@@ -765,4 +765,115 @@ it('the room is asked only for one that waits for it, and counted from its own l
   s.room = 19e9
   await a.tick()
   expect(checked).toEqual(['Semana', 'Poco'])
+})
+
+const script: AutomationDraft = { name: 'Pagos', kind: 'script', repoId: 'shop', when: { every: 'hour' }, text: 'Avisa si falla el pago', script: 'echo hola\n' }
+/** As the window does: kept, and the one in sight approved. */
+const approved = async ({ a }: ReturnType<typeof set>, draft: AutomationDraft = script): Promise<string> => {
+  const { id } = (await a.save(draft)) as { id: string }
+  expect(await a.approve(id, draft)).toEqual({ ok: true })
+  return id
+}
+const NOT_YET = 'Lee su script y apruébalo antes, en Atril.'
+
+it('a script is kept off and not approved', async () => {
+  const { a, one } = set()
+  const field = async (raw: object): Promise<unknown> => {
+    const r = await a.save({ ...script, ...raw })
+    return 'error' in r ? [r.field, r.error] : 'ok'
+  }
+  const text = 'Di qué hay que vigilar, en 2000 caracteres como mucho.'
+  const body = 'Escribe el script, de 20.000 caracteres como mucho.'
+  expect(await Promise.all([undefined, ' ', 'x'.repeat(2001), 'a\0b'].map((x) => field({ text: x })))).toEqual(Array(4).fill(['text', text]))
+  expect(await Promise.all([undefined, ' \n', 'x'.repeat(20_001), 'a\0b', 7].map((x) => field({ script: x })))).toEqual(Array(5).fill(['script', body]))
+  expect(await field({ repoId: 'other' })).toEqual(['repoId', 'Elige uno de tus proyectos.'])
+  expect(await field({ when: { free: 20 } })).toEqual(['when', 'Elige cuándo se ejecuta.'])
+  expect(await a.save({ ...script, script: 'x'.repeat(20_000), when: { on: 'ci' } })).toMatchObject({ ok: true })
+  expect(await one()).toEqual({ ...script, script: 'x'.repeat(20_000), when: { on: 'ci' }, id: expect.any(String), on: false, since: NOW })
+  // Whoever says it is approved is not heard, and another kind has no script.
+  await a.save({ ...script, approved: true })
+  await a.save({ ...repo, script: 'echo' })
+  expect((await a.get()).items.slice(1).map((i) => [i.approved, i.script, i.on])).toEqual([[undefined, 'echo hola\n', false], [undefined, undefined, true]])
+})
+
+it('only the text approved runs', async () => {
+  const x = set()
+  const { a, s, checked, one } = x
+  const { id } = (await a.save(script)) as { id: string }
+  const kept = async (): Promise<unknown> => [(await one()).approved, (await one()).on]
+  expect([await a.turn(id, true), await a.run(id), await kept()]).toEqual([{ error: NOT_YET }, { error: NOT_YET }, [undefined, false]])
+  expect(await a.turn(id, false)).toEqual({ ok: true })
+  // What it approves is what it was shown: the script, its project and who it wakes.
+  const other = 'Ha cambiado desde que lo viste: léelo otra vez.'
+  const bot = { id: 'b1', name: 'Vigía', ask: 'Mira' }
+  for (const shown of [{ ...script, script: 'echo adios' }, { ...script, repoId: 'api' }, { ...script, bot }, null, 7]) expect(await a.approve(id, shown)).toEqual({ error: other })
+  expect(await a.approve('gone', script)).toEqual({ error: 'Esa automatización ya no existe.' })
+  expect(await kept()).toEqual([undefined, false])
+  s.now += HOUR
+  await a.tick()
+  expect(checked).toEqual([])
+  expect(await a.approve(id, script)).toEqual({ ok: true })
+  expect(await kept()).toEqual([true, true])
+  s.now += HOUR
+  await a.tick()
+  expect(checked).toEqual(['Pagos'])
+  expect(await a.run(id)).toEqual({ ok: true })
+  await settled(a)
+  // Another name or time is the same yes; anything it approved is not.
+  await a.save({ ...script, id, name: 'Cobros', when: { every: 'weekdays', at: 9 } })
+  expect(await kept()).toEqual([true, true])
+  for (const change of [{ script: 'echo adios' }, { repoId: 'api' }, { bot }]) {
+    await a.save({ ...script, id })
+    await a.approve(id, script)
+    await a.save({ ...script, id, ...change })
+    expect(await kept()).toEqual([undefined, false])
+  }
+  // Turned off by hand it is still approved.
+  await a.save({ ...script, id })
+  await a.approve(id, script)
+  await a.turn(id, false)
+  expect(await kept()).toEqual([true, false])
+  expect(await a.turn(id, true)).toEqual({ ok: true })
+})
+
+it('a file changed by hand approves nothing', async () => {
+  const x = set()
+  const id = await approved(x)
+  const file = join(home, 'automations.json')
+  const raw = JSON.parse(readFileSync(file, 'utf8')) as { items: Automation[] }
+  expect(raw.items[0]!.approved).toMatch(/^[0-9a-f]{64}$/)
+  raw.items[0]!.script = 'rm -rf x'
+  writeFileSync(file, JSON.stringify(raw))
+  const y = set()
+  y.s.now += HOUR
+  await y.a.tick()
+  await y.a.event('ci', 'shop', 'u')
+  expect([y.checked, (await y.one()).approved, await y.a.run(id)]).toEqual([[], undefined, { error: NOT_YET }])
+})
+
+it('a script that fails says its last words', async () => {
+  const x = set()
+  const id = await approved(x)
+  x.s.answer = async () => ({ found: [], unread: [], failed: ['no hay red'] })
+  await x.a.run(id)
+  await settled(x.a)
+  expect(await x.last()).toMatchObject({ state: 'failed', lines: ['no hay red'] })
+  expect(x.told).toHaveLength(1)
+})
+
+it('from outside a script is neither approved nor tried', async () => {
+  const handlers: Record<string, (e: unknown, ...args: unknown[]) => unknown> = {}
+  const { a, one } = set()
+  const tried: unknown[] = []
+  serveAutomations({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, a, async (...x) => (tried.push(x), { found: ['hola'], unread: [] }))
+  const outside = { sender: { id: -1 } }
+  const inside = { sender: { id: 3 } }
+  const { id } = (await handlers['atril:auto:save']!(outside, script)) as { id: string }
+  const only = 'Solo tú puedes, y en la ventana de Atril.'
+  expect([await handlers['atril:auto:approve']!(outside, id, script), await handlers['atril:auto:try']!(outside, 'shop', 'echo')]).toEqual([{ error: only }, { error: only }])
+  expect([tried, (await one()).approved]).toEqual([[], undefined])
+  expect(await handlers['atril:auto:try']!(inside, 'shop', 'echo hola')).toEqual({ lines: ['hola'], ok: true })
+  expect(tried).toEqual([['shop', 'echo hola']])
+  expect(await handlers['atril:auto:approve']!(inside, id, script)).toEqual({ ok: true })
+  expect(await handlers['atril:auto:try']!(inside, 'shop', ' ')).toEqual({ error: 'Escribe el script, de 20.000 caracteres como mucho.' })
 })

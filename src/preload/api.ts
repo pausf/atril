@@ -169,10 +169,12 @@ export interface AutomationDraft {
   /** Set when editing. */
   id?: string
   name: string
-  kind: 'repo' | 'stuck' | 'disk' | 'ask'
+  kind: 'repo' | 'stuck' | 'disk' | 'ask' | 'script'
   repoId?: string
   when: When
   text?: string
+  /** AU38: of `script`, for `/bin/bash`; `text` is what was asked for. */
+  script?: string
   /** AU27: of `disk`. */
   entries?: DiskEntry[]
   /** AU31: of `disk`, deletes by itself at its time. */
@@ -189,6 +191,8 @@ export interface Automation extends AutomationDraft {
   workspaceId?: string
   /** BT7: what its bot was last sent. */
   sent?: string[]
+  /** AU39: of a script, the person approved what is kept. On disk, the hash of what they saw. */
+  approved?: string | true
 }
 export interface AutomationRun {
   id: string
@@ -226,7 +230,9 @@ export interface Automations {
   deleting?: true
 }
 /** `id`: the one that `save` made. */
-export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' }
+export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' | 'script' }
+/** AU44: what a script tried printed; `ok`, that it ended well. */
+export type ScriptTried = { lines: string[]; ok: boolean } | { error: string }
 
 /** AU11: a task left in line, as «Nueva tarea» would start it. */
 export interface LineDraft {
@@ -267,6 +273,10 @@ export interface AutomationsApi {
   limit(percent: number): Promise<AutomationResult>
   /** AU30: deletes those lines, by their ids, of what that run found. */
   clean(run: string, ids: string[]): Promise<AutomationResult>
+  /** AU39: only what is `shown`, and turns it on. */
+  approve(id: string, shown: AutomationDraft): Promise<AutomationResult>
+  /** AU44: runs a text once and keeps nothing. */
+  tryScript(repoId: string, script: string): Promise<ScriptTried>
   line: {
     get(): Promise<Line>
     add(task: LineDraft): Promise<LineResult>

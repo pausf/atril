@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { Automation, AutomationRun, Notice, ForgeId, MrLists, UsageResult } from '../preload/api'
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
+import { endScripts, runScript } from './automations-script'
 import { createDisk } from './automations-disk'
 import { remoteNaming, reposNaming } from './forge/openmr'
 import { t } from './lang'
@@ -65,11 +66,16 @@ interface Deps {
 export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usage, tell, changed, wake }: Deps) {
   let made: ReturnType<typeof createDisk> | undefined
   const disk = (): ReturnType<typeof createDisk> => (made ??= createDisk({ home: diskHome(), run }))
-  const check = async (a: Automation) => {
+  const repoOf = async (id: unknown) => {
+    const repo = (await readRepos()).find((r) => r.id === id)
+    if (!repo) throw new Error(t('Its project is no longer in Atril.'))
+    return repo
+  }
+  const check = async (a: Automation, url?: string) => {
     if (a.kind === 'disk') return disk().look(a.entries!)
+    if (a.kind === 'script') return runScript({ cwd: (await repoOf(a.repoId)).path, text: a.script!, ...(url && { url }) })
     if (a.kind === 'repo') {
-      const repo = (await readRepos()).find((r) => r.id === a.repoId)
-      if (!repo) throw new Error(t('Its project is no longer in Atril.'))
+      const repo = await repoOf(a.repoId)
       return checkRepo(repo, { run, lists, forge: () => forgeOf(repo.path, run), isOf: async (project, url) => (await remoteNaming(run, repo.path, project, new URL(url).hostname)) !== undefined })
     }
     return checkStuck(await listWorkspaces(run), {
@@ -100,7 +106,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
     tell,
     changed
   })
-  serveAutomations(ipc, autos)
+  serveAutomations(ipc, autos, async (repoId, text) => runScript({ cwd: (await repoOf(repoId)).path, text }))
   const line = createLine({
     repos: async () => (await readRepos()).map((r) => r.id),
     badBranch: async (branch) => (await branchProblem(branch, run))?.error,
@@ -119,7 +125,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
   return {
     ...autos,
     start: (): void => (autos.start(), line.start()),
-    stop: (): void => (autos.stop(), line.stop()),
+    stop: (): void => (autos.stop(), line.stop(), endScripts()),
     /** AU3: what a listing found out, muted or not. */
     found: (items: Pick<Notice, 'kind' | 'project' | 'url'>[]): Promise<void> => {
       // One after the other: two of the same project at once would be the same automation twice.

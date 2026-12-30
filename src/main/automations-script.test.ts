@@ -1,0 +1,71 @@
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { endScripts, runScript } from './automations-script'
+import { cleanTmp, tmp } from './test-helpers'
+
+let cwd: string
+beforeEach(() => {
+  cwd = realpathSync(tmp())
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+  cleanTmp()
+})
+const run = (text: string, more: { url?: string; limitMs?: number } = {}) => runScript({ cwd, text, ...more })
+const alive = (pid: number): boolean => {
+  try {
+    return process.kill(pid, 0)
+  } catch {
+    return false
+  }
+}
+const pidIn = (name: string): number => Number(readFileSync(join(cwd, name), 'utf8'))
+
+it('what it prints is what it found', async () => {
+  expect(await run('echo uno; echo; printf "  \\n"; echo "dos  "; printf tres')).toEqual({ found: ['uno', 'dos', 'tres'], unread: [] })
+  expect(await run('true')).toEqual({ found: [], unread: [] })
+  expect(await run('printf "\\033[31mrojo\\033[0m\\r\\n"')).toEqual({ found: ['rojo'], unread: [] })
+  // Accents cut in two by the pipe, and what goes to the other output of one that went well.
+  expect(await run('printf "\\303"; sleep 0.1; printf "\\261\\n"; echo no >&2')).toEqual({ found: ['ñ'], unread: [] })
+  const many = await run('for i in $(seq 1 53); do echo "l$i"; done; printf "%0400d\\n" 7')
+  expect([many.found.length, many.found[0], many.found[49], many.found[50]]).toEqual([51, 'l1', 'l50', 'y 4 más'])
+  expect((await run('printf "%0400d\\n" 7')).found[0]).toHaveLength(300)
+  expect((await run('seq 1 50')).found).toHaveLength(50)
+  const bad = await run('echo visto; for i in 1 2 3 4 5 6; do echo "e$i" >&2; done; exit 3')
+  expect(bad).toEqual({ found: [], unread: [], failed: ['e2', 'e3', 'e4', 'e5', 'e6'] })
+  expect(await run('exit 4')).toEqual({ found: [], unread: [], failed: ['Terminó con el código 4 y sin decir por qué.'] })
+})
+
+it('a script runs apart and is cut on time', async () => {
+  vi.stubEnv('ATRIL_SECRET_THING', 'x')
+  vi.stubEnv('PATH', `/opt/mine:${process.env['PATH']}`)
+  const env = await run('pwd; env')
+  expect(env.found[0]).toBe(cwd)
+  // What bash itself adds goes apart.
+  expect(env.found.slice(1).map((l) => l.split('=')[0]).filter((k) => !['PWD', 'SHLVL', '_', 'OLDPWD'].includes(k!)).sort()).toEqual(['HOME', 'LANG', 'PATH'])
+  expect(env.found).toContain('LANG=es_ES.UTF-8')
+  expect(env.found.find((l) => l.startsWith('PATH='))).toMatch(/^PATH=\/opt\/mine:/)
+  expect((await run('echo "$ATRIL_MR_URL"', { url: 'https://forge.test/mr/1' })).found).toEqual(['https://forge.test/mr/1'])
+  // One that reads its input does not eat the lines that follow.
+  expect((await run('cat\necho sigue')).found).toEqual(['sigue'])
+  // What it leaves behind ends with it.
+  await run('sleep 60 & echo $! > left')
+  await vi.waitFor(() => expect(alive(pidIn('left'))).toBe(false))
+  const began = Date.now()
+  expect(await run('(trap "" TERM; sleep 60) & echo $! > child; echo algo; wait', { limitMs: 400 })).toEqual({ found: [], unread: [], failed: ['Tardaba más de 5 minutos y lo he parado.'] })
+  expect(Date.now() - began).toBeLessThan(5000)
+  await vi.waitFor(() => expect(alive(pidIn('child'))).toBe(false))
+})
+
+it('a script ends when atril closes', async () => {
+  const going = run('echo $$ > mine; sleep 60')
+  await vi.waitFor(() => expect(existsSync(join(cwd, 'mine')) && pidIn('mine') > 0).toBe(true))
+  endScripts()
+  await going
+  await vi.waitFor(() => expect(alive(pidIn('mine'))).toBe(false))
+})
+
+it('one that cannot begin says why', async () => {
+  expect((await runScript({ cwd: join(cwd, 'gone'), text: 'true' })).failed?.[0]).toMatch(/ENOENT/)
+})
