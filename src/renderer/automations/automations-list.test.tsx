@@ -131,6 +131,7 @@ it('one shows what it found, now and before', async () => {
     ['hace 3 h · no ha podido acabar']
   ])
   expect(main.getByRole('heading', { level: 3, name: 'Antes' })).toBeTruthy()
+  expect([...pane().querySelectorAll('.auto-list.runs')].map((l) => l.getAttribute('aria-label'))).toEqual(['Ejecuciones', 'Antes'])
   const fold = (name: RegExp): HTMLElement => main.getByRole('button', { name })
   expect([fold(/todo bien/).getAttribute('aria-expanded'), fold(/acabar/).querySelector('.wrong')!.textContent, fold(/todo bien/).querySelector('.wrong')]).toEqual(['false', 'no ha podido acabar', null])
   // Each on its own.
