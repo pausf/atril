@@ -1,4 +1,5 @@
 import type { RepoView, WorkspaceView } from '../preload/api'
+import { modelTitle } from '../preload/models'
 import type { T } from './ui'
 
 /** W1451: what the person asked for; works without a title keep their branch. */
@@ -9,7 +10,7 @@ export const fullName = (w: WorkspaceView): string => (w.title ? `${w.title} · 
 
 /** How it was started, when it is not the usual way. */
 export const waysOf = (t: T, w: WorkspaceView): string[] =>
-  [w.mode === 'review' && !w.talk && t('Review@@noun'), w.model && w.model !== 'default' && w.model, w.auto === true && t('Auto@@short')].filter((x) => typeof x === 'string' && x !== '') as string[]
+  [w.mode === 'review' && !w.talk && t('Review@@noun'), w.model && w.model !== 'default' && modelTitle(w.model), w.auto === true && t('Auto@@short')].filter((x) => typeof x === 'string' && x !== '') as string[]
 
 /** A repo Atril knows, or one only a work still names (`repo` unset). */
 export interface Project {

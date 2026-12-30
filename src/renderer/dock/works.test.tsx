@@ -97,7 +97,7 @@ it('the works fold into one line', async () => {
 
 it('the open one says how it was started', async () => {
   await open(A, [], null, { auto: true, model: 'opus', mode: 'review' })
-  expect(text(A, '.wk-ways')).toBe('Revisión · opus · Auto')
+  expect(text(A, '.wk-ways')).toBe('Revisión · Opus · Auto')
   expect(card(B).querySelector('.wk-ways')).toBeNull()
   cleanup()
   await open(A, [], null, { model: 'default', talk: true, mode: 'review' })

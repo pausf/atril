@@ -4216,3 +4216,7 @@ Class: nit · always · sticks
 Hiding a header hid the only place that said auto, model and review. Before hiding a line, each thing it says is given another place.
 
 Check: src/renderer/dock/works.test.tsx «the open one says how it was started»
+## 2026-12-30 · model-version · 6→7
+Class: nit · sometimes · sticks
+The header and the finished row went on printing the value itself, "claude-opus-5-5": giving a value a name reached the places where it is chosen and not the ones where it is only shown. The change looks for every reader of the value, not for its pickers.
+Check: src/renderer/workheader.test.ts «the work header names the repo and model, never claude»

@@ -24,7 +24,7 @@ describe('start dialog', () => {
     const { proposeStart, start } = mount('Bug')
     const user = userEvent.setup()
     const line = await screen.findByText(/Sugerido:/)
-    expect(line.textContent).toContain('Sugerido: Sonnet · Medio')
+    expect(line.textContent).toMatch(/^Sugerido: Sonnet · Medio\. .+\S Usar$/)
     expect(line.textContent).toContain('Un arreglo acotado')
     expect(screen.getByLabelText<HTMLSelectElement>('Modelo').value).toBe('default')
     expect(screen.getByLabelText<HTMLSelectElement>('Esfuerzo').value).toBe('default')

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Model, Tune, WorkspaceView } from '../../preload/api'
+import { familyOf, modelTitle, VERSIONS } from '../../preload/models'
 import { levels, modelName, PERMANENT, runsWords, STOPS, stopOf } from '../effort'
 import { useT } from '../ui'
 import { Problem, rejection } from './Problem'
 
-const MODELS: readonly Model[] = ['default', 'haiku', 'sonnet', 'opus']
+const FAMILIES = ['default', 'haiku', 'sonnet', 'opus'] as const
 const SHARES = [10, 20, 40, 100]
 /** A crescendo: 49 bars, each higher, never quite even. */
 const BARS = Array.from({ length: 49 }, (_, i) => {
@@ -136,10 +137,14 @@ function EffortCard({ names, draft, onDraft }: { names: readonly [string, string
   const stop = draft.stop ?? 1
   const at = stop / PERMANENT
   const [name, what, spends] = own ? names[stop]! : [t('Default@@effort'), t('The one your Claude Code has. Move the bar to choose another.'), '']
+  const family = familyOf(draft.model)
   const to = (n: number): void => onDraft({ ...draft, stop: n })
   return (
     <div className={['eff-card', own && 'set', stop >= 4 && own && 'most', stop === PERMANENT && own && 'forever'].filter(Boolean).join(' ')} role="dialog" tabIndex={-1} aria-label={t('Model and effort')} style={{ '--x': at, '--beat': `${2.6 - stop * 0.36}s` } as CSSProperties}>
-      <Pick label={t('Model')} name="eff-model" value={draft.model} options={MODELS.map((m) => [m, modelName(t, m)])} onPick={(model) => onDraft({ ...draft, model })} />
+      <Pick label={t('Model')} name="eff-model" value={family} options={FAMILIES.map((m) => [m, modelName(t, m)])} onPick={(model) => onDraft({ ...draft, model })} />
+      {family !== 'default' && (
+        <Pick<Model> label={t('Version')} name="eff-version" value={draft.model} options={[[family, t('The latest')], ...VERSIONS[family].map((m) => [m, modelTitle(m)] as const)]} onPick={(model) => onDraft({ ...draft, model })} />
+      )}
       <div className="eff-head">
         <b>{name}</b>
         <span>{spends}</span>
