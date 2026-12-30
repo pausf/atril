@@ -32,7 +32,7 @@ const wild = (entry: string): boolean => entry.length > 300 || /\.\.|(\*[^*]*){9
 const plain = (s: string): string => s.replace(/(^|[/{,])\./g, '$1\u0001').replace(/[[\]()]/g, (c) => String.fromCharCode(2 + '[]()'.indexOf(c)))
 
 function takes(e: string, file: string): boolean {
-  return file === e || file.startsWith(`${e}/`) || matchesGlob(plain(file), plain(e))
+  return file.startsWith(`${e}/`) || matchesGlob(plain(file), plain(e))
 }
 
 /** W1837: what the work changes that the `Touches:` lines of the proposals it changes do not cover. */
@@ -56,7 +56,7 @@ async function offPlan(path: string, changed: string[]): Promise<string[]> {
   if (!named.length) return []
   // Git lists a repository inside the work as a folder.
   const exempt = (f: string): boolean => f.endsWith('/') || f.startsWith('.agents/') || TEST.test(f) || LOCKS.has(f.slice(f.lastIndexOf('/') + 1))
-  return changed.filter((f) => !exempt(f) && (leftOut.some((e) => takes(e, f)) || !named.some((e) => takes(e, f)))).sort()
+  return changed.filter((f) => !exempt(f) && (leftOut.some((e) => takes(e, f)) || !named.some((e) => takes(e, f))))
 }
 
 /** W310: ids a `- **X123**` line defines in the work's change documents, `(amended …)` lines aside; no link is followed. */
