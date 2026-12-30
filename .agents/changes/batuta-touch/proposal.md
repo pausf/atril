@@ -120,4 +120,5 @@ The digit listener goes on capture, before the cards' own, because there a digit
 
 ## Checklist
 
-- [ ] Batuta answers to the hand: messages, numbers, tasks to start and MRs · Closes: W1851, W1852, W1853, W1854, W1855, W1856, W1857
+- [x] Batuta answers to the hand: messages, numbers, tasks to start and MRs · Closes: W1851, W1852, W1853, W1854, W1855, W1856, W1857
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: out.ts 100.0% (4/4), repos.ts 100.0% (5/5), mr-place.ts 100.0% (14/14), App.tsx 91.3% (42/46), Batuta.tsx 96.3% (231/240), Grip.tsx 100.0% (12/12), Threads.tsx 97.5% (39/40), Tray.tsx 99.5% (193/194), numbers.ts 98.7% (75/76), talks.ts 96.9% (93/96), AgentCard.tsx 100.0% (26/26), Branches.tsx 100.0% (2/2); survivors justified in the allowlist
