@@ -42,7 +42,7 @@ function measure(root: Element): Thread[] {
       ]
     })
     if (cards.length === 0 && over < c.bottom) twigs.push(`M${c.x} ${over}V${c.bottom}`)
-    const kind = col.querySelector<HTMLElement>('.ask[data-kind]')?.dataset['kind']
+    const kind = ['failed', 'question', 'permission'].find((k) => col.querySelector(`.ask[data-kind='${k}']`))
     const nodes: [number, number][] = [[c.x, c.bottom], ...(over < c.bottom ? [[c.x, over] as [number, number]] : []), ...cards.filter((s) => s.top > over).map((s): [number, number] => [s.x, s.top])]
     return [{ to: col.dataset['col']!, d: `M${box.x} ${box.top}C${box.x} ${mid} ${c.x} ${mid} ${c.x} ${c.bottom}`, kind, twigs, nodes }]
   })
@@ -59,9 +59,8 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
     // One whose column has left the screen would never end, and run when it came back.
     setDots((was) => (was.every((d) => next.some((t) => t.to === d.to)) ? was : was.filter((d) => next.some((t) => t.to === d.to))))
   }, [])
-  // Every render may have moved something; unchanged threads render nothing more.
+  // Every render may have moved something, or brought what is to be watched; unchanged threads render nothing more.
   useLayoutEffect(read)
-  const ids = threads.map((t) => t.to).join()
   useEffect(() => {
     const root = svg.current!.parentElement!
     const watch = new ResizeObserver(read)
@@ -71,7 +70,7 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
       watch.disconnect()
       root.removeEventListener('scroll', read, true)
     }
-  }, [read, ids])
+  })
 
   const seen = useRef(sent?.n)
   useEffect(() => {

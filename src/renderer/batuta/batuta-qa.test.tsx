@@ -12,10 +12,10 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>

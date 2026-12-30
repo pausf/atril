@@ -12,10 +12,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -237,9 +237,11 @@ it('the clocks tick, the second one only while a subagent runs', async () => {
 })
 
 it('each one that works stands on its own', async () => {
-  open({ workspaces: [work('a', 'Prices'), work('b', 'Rates')], states: { a: 'needs-you', b: 'working' }, subagents: { b: [sub('dates'), sub('texts')] } })
+  open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide', { alive: false }), work('d', 'Mail')], states: { a: 'needs-you', b: 'working', c: 'stopped', d: 'working' }, subagents: { a: [sub('one'), sub('old', { endedAt: seconds() })], b: [sub('dates'), sub('texts')], d: [sub('last')] } })
   const [a, b] = [await card('Prices'), await card('Rates')]
   await waitFor(() => expect(b.querySelectorAll('.bt-sub')).toHaveLength(2))
+  // To one side and to the other all along the column, whatever work each is of; one that ended has no place.
+  expect([...document.querySelectorAll('.bt-sub')].map((e) => e.className)).toEqual(['bt-sub', 'bt-sub right', 'bt-sub', 'bt-sub only right', 'bt-sub'])
   // What each asks says whose it is, for the heads of all go before.
   expect([a, b].map((w) => w.querySelector('.bt-note > .bt-of')!.textContent)).toEqual(['Prices', 'Rates'])
   expect([...b.children].map((e) => e.className)).toEqual(['bt-head', 'bt-note', 'bt-crew'])
@@ -248,7 +250,7 @@ it('each one that works stands on its own', async () => {
   expect(css).toMatch(/\.bt-head \{\s*order: 1;/)
   expect(css).toMatch(/\.bt-note \{\s*order: 2;/)
   expect(css).toMatch(/\.bt-crew \{\s*order: 3;/)
-  expect(css).toMatch(/\.bt-sub:nth-child\(even\) \{\s*align-self: flex-end;/)
+  expect(css).toMatch(/\.bt-sub\.right \{\s*align-self: flex-end;/)
   cleanup()
   open({ workspaces: [work('a', 'Prices')], states: { a: 'needs-you' } })
   expect((await card('Prices')).querySelector('.bt-of')).toBeNull()

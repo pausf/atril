@@ -14182,8 +14182,7 @@ p.ch-ev :is(span, code) {
 }
 /* What it asks, small: the one it recommends with its why, and the others beside each other. */
 .bt-note .ask-ready,
-.bt-note .ask-opt kbd,
-.bt-note .ask-opt:not(.rec) .ask-desc {
+.bt-note .ask-opt:not(.picked) kbd {
   display: none;
 }
 .bt-note .ask-q {
@@ -14202,6 +14201,9 @@ p.ch-ev :is(span, code) {
   padding: 4px 10px;
   border-radius: 8px;
   font-size: 12px;
+}
+.bt-note .ask-opt:has(.ask-desc) {
+  flex: 1 0 100%;
 }
 .bt-note .ask-opt.rec {
   flex: 1 0 100%;
@@ -14235,7 +14237,6 @@ p.ch-ev :is(span, code) {
 }
 /* The head, in as few lines as it takes: the bar and its step share one. */
 .bt-head .bt-meta {
-  flex-wrap: nowrap;
   margin: 1px 0 4px;
 }
 .bt-head .seg6 {
@@ -14276,11 +14277,6 @@ p.ch-ev :is(span, code) {
 .bt-head .bt-outside {
   margin-top: 4px;
 }
-.bt-head .bt-clash p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .bt-note .ask-stop .btn {
   border-color: var(--line);
   background: var(--card);
@@ -14313,7 +14309,7 @@ p.ch-ev :is(span, code) {
   background: var(--card);
   box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
 }
-.bt-sub:nth-child(even) {
+.bt-sub.right {
   align-self: flex-end;
 }
 .bt-sub.only {

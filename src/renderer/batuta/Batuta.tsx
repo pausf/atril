@@ -88,8 +88,8 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                     </button>
                   )}
                 </h2>
-                {p.works.map((w) => (
-                  <Work key={w.id} w={w} many={p.works.length > 1} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} />
+                {p.works.map((w, i) => (
+                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter((e) => e.endedAt === undefined).length), 0)} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} />
                 ))}
               </section>
             ))}
@@ -167,7 +167,7 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827. */
-function Work({ w, many, state, stopped, flow, act, subs, onOpen, onChanges, clash }: { w: WorkspaceView; many: boolean; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode }) {
+function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChanges, clash }: { w: WorkspaceView; many: boolean; before: number; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
@@ -212,7 +212,7 @@ function Work({ w, many, state, stopped, flow, act, subs, onOpen, onChanges, cla
       </div>
       {stopped ? (
         <div className="bt-crew">
-          <div className="bt-sub only">
+          <div className={side(before, 'bt-sub only')}>
             <p className="tm-branch">
               <Icon name="worktree" size={13} />
               <span>{w.branch}</span>
@@ -221,7 +221,7 @@ function Work({ w, many, state, stopped, flow, act, subs, onOpen, onChanges, cla
           </div>
         </div>
       ) : (
-        <Crew id={w.id} subs={subs} />
+        <Crew id={w.id} subs={subs} before={before} />
       )}
     </article>
   )
@@ -229,8 +229,11 @@ function Work({ w, many, state, stopped, flow, act, subs, onOpen, onChanges, cla
 
 const READ_MS = 10_000
 
+/** W1844: one to the left and the next to the right, all along the column. */
+const side = (place: number, name: string): string => (place % 2 ? `${name} right` : name)
+
 /** W1806: who works for the agent now; the ones that ended are only counted. */
-function Crew({ id, subs }: { id: string; subs: SubagentEntry[] }) {
+function Crew({ id, subs, before }: { id: string; subs: SubagentEntry[]; before: number }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const running = subs.filter((e) => e.endedAt === undefined)
@@ -239,11 +242,11 @@ function Crew({ id, subs }: { id: string; subs: SubagentEntry[] }) {
   const team = useTeam({ workspaceId: id, entries: subs, cut: false }, running.length > 0, box, READ_MS)
   return (
     <div className="bt-crew" ref={box}>
-      {running.map((e) => {
+      {running.map((e, i) => {
         const m = team[e.id]
         const step = m?.steps.at(-1)
         return (
-          <div className="bt-sub" key={e.id} role="group" aria-label={subName(e)}>
+          <div className={side(before + i, 'bt-sub')} key={e.id} role="group" aria-label={subName(e)}>
             <p className="bt-who">
               <Icon name="person" size={14} />
               <span className="sr-only">{t('Subagent@@icon')} </span>

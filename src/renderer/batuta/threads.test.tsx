@@ -30,9 +30,9 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 const ids = ['shop', 'api', 'far']
@@ -94,7 +94,7 @@ it('a thread goes on to each small card', () => {
         <section id="col" data-col="shop">
           <div id="head" className="bt-head" />
           <div id="note" className="bt-note">
-            {kind && <div className="ask" data-kind={kind} />}
+            {kind && kind.split(' ').map((k) => <div key={k} className="ask" data-kind={k} />)}
           </div>
           {cards.map((c) => (
             <div key={c} id={c} className="bt-sub" />
@@ -128,6 +128,12 @@ it('a thread goes on to each small card', () => {
   expect(twigs()).toEqual(['M110 100V400'])
   expect(document.querySelector('.bt-threads g')!.hasAttribute('data-kind')).toBe(false)
   straight.unmount()
+  // A failure first, whatever comes before it; the end of a turn has no colour.
+  for (const [asks, kind] of [['done question', 'question'], ['permission failed', 'failed'], ['done', null], ['permission', 'permission']] as const) {
+    const { unmount: away } = render(draw([], asks))
+    expect(document.querySelector('.bt-threads g')!.getAttribute('data-kind')).toBe(kind)
+    away()
+  }
   // Nothing under a column already full.
   at['note'] = [10, 60, 200, 340]
   render(draw([]))
@@ -148,6 +154,23 @@ it('it watches what is there, and lets go when it leaves', () => {
   fireEvent.scroll(document.querySelector('.bt-cols')!)
   window.removeEventListener('error', caught)
   expect([watched, errors]).toEqual([null, []])
+})
+
+it('what a project gains is watched too', () => {
+  const crew = (more: boolean) => (
+    <div data-thread="root">
+      <section data-col="shop">
+        <div className="bt-head" />
+        {more && <div className="bt-crew" />}
+      </section>
+      <form data-thread="box" />
+      <Threads chosen={[]} sent={null} />
+    </div>
+  )
+  const { rerender } = render(crew(false))
+  expect(watched!.some((e) => e.className === 'bt-crew')).toBe(false)
+  rerender(crew(true))
+  expect(watched!.some((e) => e.className === 'bt-crew')).toBe(true)
 })
 
 it('a dot runs once to each that gets it', () => {
