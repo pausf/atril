@@ -2,12 +2,12 @@ import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import type { CodeChange, MrPageLine, WorkFile } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { Problem, rejection } from '../components/Problem'
-import { useT, useWide } from '../ui'
+import { useT, useWide, type T } from '../ui'
 import { AskBar, AskBox, Kept, unsent } from './AskBox'
 import { change, follow, point, useAsks } from './asks'
 
 const NEAR = 3
-const SIGN = { added: '+', removed: '−', context: '' } as const
+export const SIGN = { added: '+', removed: '−', context: '' } as const
 
 /** What the person, or a name in the conversation, chose to see. `n` tells apart two asks for the same line. */
 export interface Pick {
@@ -33,6 +33,14 @@ export function folded(lines: MrPageLine[]): Part[] {
   }
   return out
 }
+
+/** Why there is no code to show of a file that was read. */
+export const unread = (t: T, file: WorkFile | null): string | null =>
+  file === null ? t('This file cannot be shown here: it is a link, or it is no longer there.')
+  : file.binary ? t('It is not text: there is nothing to read.')
+  : file.cut ? t('It is over 1 MB: open it in the editor.')
+  : file.lines.length === 0 ? t('It is empty.')
+  : null
 
 const Row = memo(function Row({ l, here, on, first }: { l: MrPageLine; here: boolean; /** Pointed at. */ on: boolean; first: boolean }) {
   const t = useT()
@@ -101,7 +109,10 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
   useEffect(() => {
     if (!whole || !shown?.file || target?.line === undefined || seen.current === target.n) return
     seen.current = target.n
-    box.current?.querySelector(`[data-line="${target.line}"]`)?.scrollIntoView({ block: 'center' })
+    const row = box.current?.querySelector(`[data-line="${target.line}"]`)
+    row?.scrollIntoView({ block: 'center' })
+    // W1866: come to with its box open, it is to be written.
+    if (row?.nextElementSibling?.matches('.ask-box')) row.nextElementSibling.querySelector('textarea')!.focus({ preventScroll: true })
   }, [whole, shown, target])
 
   // The button that unfolds goes away under whoever pressed it: they go on at the first line it hid.
@@ -240,13 +251,7 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
     )
   }
   const count = (f: CodeChange): number => kept.filter((a) => a.path === f.path).length
-  const note =
-    shown === null ? null
-    : shown.failed !== undefined ? null
-    : shown.file === null ? t('This file cannot be shown here: it is a link, or it is no longer there.')
-    : shown.file.binary ? t('It is not text: there is nothing to read.')
-    : shown.file.cut ? t('It is over 1 MB: open it in the editor.')
-    : null
+  const note = shown === null || shown.failed !== undefined ? null : unread(t, shown.file)
   const size = large ? t('Back to the chat') : t('See it large')
   return (
     <div className={large && wide ? 'code large' : 'code'} ref={root}>

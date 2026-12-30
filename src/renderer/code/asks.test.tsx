@@ -8,7 +8,8 @@ import type { AgentWait, CodeChange, MrPageLine, QuickAnswer, WorkFile } from '.
 import { App } from '../App'
 import { Chat } from '../chat/Chat'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
-import { change } from './asks'
+import { change, point } from './asks'
+import { Code } from './Code'
 
 const same = (n: number, from = 1): MrPageLine[] => Array.from({ length: n }, (_, i) => ({ kind: 'context', old: from + i, new: from + i, text: `igual ${from + i}` }))
 const file = (path: string): CodeChange => ({ path, status: 'M', added: 1, removed: 1, at: path === 'src/a.ts' ? 20 : 10 })
@@ -199,6 +200,26 @@ it('the code written again leaves the person writing', async () => {
   await later()
   expect(await screen.findByRole('group', { name: 'a.ts, líneas 5-6' })).toBeTruthy()
   expect(document.activeElement === document.body).toBe(true)
+})
+
+it('a line come to with its box open is written at once', async () => {
+  id = 'aaaaaaa0'
+  mockSystemTheme(false, true)
+  mockApi({ codeFiles: { 'src/a.ts': { path: 'src/a.ts', lines: A } } })
+  const come = async (line: number): Promise<void> => {
+    render(<Code workspaceId={id} files={FILES} working={false} pick={{ n: line, file: 'src/a.ts', line }} onPick={() => undefined} inTab />)
+    await screen.findByText('viejo')
+  }
+  point(id, 'src/a.ts', A, 14, 14)
+  const focus = vi.spyOn(HTMLTextAreaElement.prototype, 'focus')
+  await come(14)
+  expect(document.activeElement).toBe(words())
+  // Its line is already in the middle.
+  expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+  cleanup()
+  // Come to another line, the box that was open does not take whoever comes.
+  await come(16)
+  expect([open(), document.activeElement]).toEqual([true, document.body])
 })
 
 it('escape in the box is not the drawer’s', async () => {

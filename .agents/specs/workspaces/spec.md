@@ -1062,6 +1062,11 @@ As in `proposal.md`: «Automations» has a list of its own.
 - With nothing new, the poll of the conversations reads none of them.
 - With the window hidden, what only paints asks nothing, and coming back shows what is new at once.
 
+### The files a turn changed, with their code (files-card, 30 dic 2026)
+
+- Under what the agent said, one card lists the files of the turn; pressing one unfolds its change there.
+- «Open file» takes the file to its tab beside the chat.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2238,6 +2243,10 @@ In: the three files, on each bundling. Out: Libretto's own repository; the licen
 
 In: the five polls below. Out: the 2 s check of the agents, the logs of activity, how messages are laid out, the threads of Batuta and the turning signs: each needs its own measure first.
 
+### The files a turn changed, with their code (files-card, 30 dic 2026)
+
+In: the card of the turn, on the Mac. Out: the phone, other apps to open the file with, colouring the code by language.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3211,6 +3220,10 @@ None of its own.
 
 - Nothing seen changes with the window in sight. No new dependency, no setting.
 - What is kept in memory goes with what it was read from.
+
+### The files a turn changed, with their code (files-card, 30 dic 2026)
+
+- A file is asked for only when somebody unfolds it. The figures are the whole branch's, as today, and the card says so.
 
 ## Prior decisions
 
@@ -7801,6 +7814,24 @@ None of its own.
 - Q: hidden, does Atril stop looking for works that clash? → A: no, it looks once a minute: the notice «clashes» comes from there (assumed). If wrong: one number
 - Q: the check of the agents every 2 seconds, slower on battery? → A: not here: notices and answers hang from it, and what it costs is not measured (assumed)
 
+### The files a turn changed, with their code (files-card, 30 dic 2026)
+
+- **One card with rows, not a card per file**, 2026-12-30: an unfolded change needs the whole width.
+- **A note is written in the file's tab**, 2026-12-30: one box, one place for the ones that wait.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Drawing the whole `Code` component in the card | it brings its file tabs, its bar of requests and its focus rules into a conversation |
+| The diff of that turn only, from the steps | the steps do not say the lines of a `Write`, and the tab would tell another story |
+
+#### Decision log, answers as given (2026-12-30)
+
+- Q: beside the cards of today, or in their place? → A: in their place: two lists of the same files is noise (assumed)
+- Q: the box of a note inside the card too? → A: no: pressing a line's number opens the file at that line with the box ready, the one there is (assumed). If wrong: the box is drawn under the line
+- Q: and on the phone? → A: its «Changes» tab already unfolds each file and takes notes (PH40); nothing here (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9704,7 +9735,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/alive.test.ts a screen reader gets each message once and whole
 - **W1489** While the agent works, the working line shall show three dots, with class `talks` while a message is arriving. While the last message is a `did` that came or grew as news and the agent works, it shall be open, each new step coming in on its own; when another message follows it or the agent stops working, it shall fold into its line, at once if the end is on screen and otherwise when it is again. A long one shall keep its newest step in sight. What the person opened or closed shall stay so. Ceiling: one test holds a case per clause.
   Proof: src/renderer/alive.test.ts the steps come in one by one and fold
-- **W1490** When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a card with a check that draws itself, «It has finished» and, of the last turn (W1600), how long passed from the person's message to the last one («4 min», «1 h 5 min»), how many files have a card and how many steps were taken, leaving out what is zero, and the time when it is under a minute or that message is not on screen, until the state changes or another work is chosen; a state not told yet shall count as none. Ceiling: one test holds the state, another the figures.
+- **W1490** When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a card with a check that draws itself, «It has finished» and, of the last turn (W1600), how long passed from the person's message to the last one («4 min», «1 h 5 min»), how many files that turn's card has and how many steps were taken, leaving out what is zero, and the time when it is under a minute or that message is not on screen, until the state changes or another work is chosen; a state not told yet shall count as none. Ceiling: one test holds the state, another the figures.
   Proof: src/renderer/alive.test.ts the end of a turn is seen
   Proof: src/renderer/chat.test.ts the app tells the conversation how its agent is
   Proof: src/renderer/chat/seen.test.tsx the end says how long, how many files and steps
@@ -9948,8 +9979,8 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/seen.test.tsx who speaks and when is seen
 - **W1599** Where two messages that follow each other are of different days, and before the first message once there is no earlier page, the chat shall show the day of the one that comes: «Today», «Yesterday», or the weekday with day and month, with the year when it is not this one. A time that cannot be read shall give neither a day nor an hour. Ceiling: one test holds a case per clause.
   Proof: src/renderer/chat/seen.test.tsx each day says where it starts
-- **W1600** A turn runs from a message the person wrote (an answer to a question, `asked`, is not one) to the next, and is over when there is a next, or when the agent's state is neither `working`, `needs-you` nor `paused` and is known, or the work is stopped. When a turn is over, the chat shall show after its last message one card per file that a step of that turn edited (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) without failing and that is among the work's changes (W1493), in the order of the first edit, each with its name, its folder, «new» or «deleted» when it is, its lines added and removed, and a title that says that they are the whole branch's; past six the rest shall wait behind «{n} more». Pressing a card shall open that file's code (W1499). While the work's changes are not known there shall be no card. Files that a subagent or a command changed have none. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/chat/seen.test.tsx the files of a turn are cards that open the code
+- **W1600** A turn runs from a message the person wrote (an answer to a question, `asked`, is not one) to the next, and is over when there is a next, or when the agent's state is neither `working`, `needs-you` nor `paused` and is known, or the work is stopped. When a turn is over, the chat shall show after its last message one card with a row per file that a step of that turn edited (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) without failing and that is among the work's changes (W1493), in the order of the first edit, each with its name, its folder, «new» or «deleted» when it is, its lines added and removed, and a title that says that they are the whole branch's; past six the rest shall wait behind «{n} more». The card's head shall say how many files there are and, when they are more than one, the sum of their lines. While the work's changes are not known there shall be no card. Files that a subagent or a command changed have no row. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/seen.test.tsx the files of a turn are one card
 - **W1604** When the window or the column changes size, a chat that was at its end shall stay at it, and one being read further up where it was. Ceiling: jsdom has no layout; the test gives the sizes, and the look is seen in the real app.
   Proof: src/renderer/chat/seen.test.tsx a narrower window keeps the end in sight
 
@@ -10663,3 +10694,11 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/radar.test.ts the ids of a base are asked once
 - **W1863** While the window is hidden, the board shall not ask every 5 s for the tests that run, and when the window is seen again it shall ask at once for those; a work whose state changes shall go on being read as it changes. Ceiling: one test holds a case per clause.
   Proof: src/renderer/board/tests.test.tsx hidden, it does not ask for the tests that run
+
+### The files a turn changed, with their code (files-card, 30 dic 2026)
+
+- **W1865** When the person unfolds a row of that card, the chat shall read that file (W1494) and show under the row its changed lines with three around each, their numbers and their sign, the stretches between folded into «{n} lines the same», and in the row, where there is room for it, a bar with where in the file the changes are; and read it again while unfolded when it is written again. A file with no lines to show (binary, too large, not there or empty) shall say why, and one that could not be read shall say so with «Try again». Until it is unfolded, nothing shall be read. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/seen.test.tsx a file of a turn unfolds its change
+- **W1866** When the person presses «Open file» of a row, the file's tab shall open (W1499); when they press the number of a line that the file has now, it shall open at that line with the box to ask for something about it (W1503) open and the focus in it. Ceiling: one test holds what is pressed.
+  Proof: src/renderer/chat/seen.test.tsx a file of a turn opens beside the chat
+  Proof: src/renderer/code/asks.test.tsx a line come to with its box open is written at once
