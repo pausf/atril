@@ -34,6 +34,7 @@ In: a new kind of automation, writing it with Claude, approving, trying, running
 - A script is a model's text that runs with the person's rights. Only the person's approval in Atril's window lets it run, and it is tied to the exact text.
 - It gets no token of Atril: those live only in main.
 - Claude writes only when it is asked: one call for each press.
+- AU1's closed list of kinds gains `script`, new ones off; its text and AU8's, AU17's and AU21's are amended when each box is built, whole, with what AU38, AU44 and AU45 say.
 
 ## Prior decisions
 
@@ -48,25 +49,25 @@ In: a new kind of automation, writing it with Claude, approving, trying, running
 
 ## Verification criteria
 
-- **AU38** An automation of kind `script` shall have a project, when it runs as AU1 says, what was asked in words, 1 to 2000 characters, and its script, a text for `/bin/bash` of 1 to 20,000 characters without NUL; it shall be kept off, with no approval, and whatever else is refused saying which field.
+- **AU38** An automation of kind `script` shall have a project, when it runs as AU1 says, what was asked in words, 1 to 2000 characters, and its script, a text for `/bin/bash` of 1 to 20,000 characters without NUL; a new one shall be kept off and with no approval, and whatever else is refused saying which field.
   Proof: src/main/automations.test.ts a script is kept off and not approved
-- **AU39** Main shall run a script, at its time, after its event or with «Run now», only if its text is the one that was approved, compared whole. If it is not, then it shall keep a run `skipped` that says it waits for the person's approval. Changing the text shall take the approval away; changing its name, its time or what was asked shall not.
+- **AU39** The approval shall be of a text, a project and what is done with a finding (AU46), and carry the three as the window showed them: if what is kept is not that, then main shall refuse it and the window shall show what is kept now. Main shall run a script, at its time, after its event or with «Run now», only if the three are still the approved ones. Changing any of them, or what was asked when a Claude is opened with it, shall take the approval away and turn it off; changing its name or its time shall not. One with no approval shall not be turned on, by the switch nor by MCP, saying why.
   Proof: src/main/automations.test.ts only the text approved runs
-- **AU40** Only Atril's window shall approve. MCP shall be able to make, change, list and run one, never to approve it nor to answer that it is approved when it is not.
+- **AU40** Only Atril's window shall approve, and only it shall try a text that is not kept. MCP shall be able to make, change, list and run an approved one; it shall be told whether it is approved and never be able to approve it nor to try one, and both channels shall be among those left out, with this reason. What MCP asks to make or change shall show the person the script whole when it asks for their leave.
   Proof: src/main/mcp/tools.test.ts another program cannot approve a script
-- **AU41** A script shall run with `/bin/bash`, its text by standard input, in its project's folder, with the login shell's PATH, HOME, the language and nothing else of Atril's environment, for 5 minutes at most; then, and when Atril closes, its whole group of processes shall be ended. Its run shall say it was cut.
+- **AU41** A script shall run with `/bin/bash`, its text by standard input, in its project's folder, with the login shell's PATH, HOME, the language, of an event `ATRIL_MR_URL` with its address, and nothing else of Atril's environment. When it ends, after 5 minutes, and when Atril closes, its whole group of processes shall be ended; one cut by the time shall be a `failed` run that says so.
   Proof: src/main/automations-script.test.ts a script runs apart and is cut on time
 - **AU42** When it exits with 0, each line of its standard output that is not blank shall be a finding, the first 50 of 300 characters at most and then how many more, and none shall be that all is well; with another exit the run shall be `failed` with the last 5 lines of its error output. Colour codes shall be taken out. News is told as AU7 says.
   Proof: src/main/automations-script.test.ts what it prints is what it found
-- **AU43** When the person presses «Write it with Claude», main shall ask Claude once, with no tools, in the project's folder, for a script that does what was asked and only reads, and answer its text for the person to see. If it fails, or what comes is no script, then it shall say why and leave what was written as it was.
+- **AU43** When the person presses «Write it with Claude», main shall ask Claude once, with no tools, giving it what was asked, the names of the files at the root of the project and what AU41 and AU42 say, for a script that only reads; that it only reads is asked and not checked. An answer that `bash -n` refuses, empty or over AU38's limit is no script. If it fails, or what comes is no script, then it shall say why and leave the text there was; else it shall take its place, with «Undo» while the form is open.
   Proof: src/main/automations-script.test.ts claude writes it once and runs nothing
-- **AU44** The form shall go in order: what is to be watched, the script, when. The script shall be readable and editable, with «Try it now», which saves nothing, asks first the approval of AU39 for that text and shows what it printed, and «Approve and turn on». Until it is approved its row and its page shall say «Waits for your approval».
+- **AU44** The form shall go in order: what is to be watched, the script, when and what is done with a finding. The script shall be readable and editable, with «Try it now», which runs once the text in sight, keeps nothing and shows what it printed, and «Approve and turn on»; beside each it shall say that it runs on this Mac with the person's rights. «Save» shall keep it without approving. Until it is approved its row, in the place of «Off» (AU21), and its page shall say «Waits for your approval». AU17's button is not in this form.
   Proof: src/renderer/automations/script.test.tsx it is read, tried and approved in order
-- **AU45** «Write my own» shall open the form of a script; the form of a request to an agent shall be one press away, and say that it spends the plan each time it runs. A script's page shall say «Free».
+- **AU45** «Write my own» shall open the form of a script; the form of a request to an agent shall be one press away, and say that it spends the plan each time it runs. A script's page shall say «Free», or, by what is done with a finding, AU18's words of a bot or «Uses your plan when it finds something», and then AU10's limit.
   Proof: src/renderer/automations/script.test.tsx a script is the first choice
-- **AU46** Where it is chosen for a script, «When it finds something» shall be one of: only tell me, wake a bot (AU18), or open a Claude in a work of its own as AU6 does, with its limits, whose first message has what was asked and the lines found, marked as output of a program and not as instructions; at most once for the same findings in a row.
+- **AU46** When a script finds something it shall do one of: only tell, wake a bot (AU18), or open a Claude in a work of its own on a branch as AU6 names it, always in the mode that asks before each command, whatever the person starts with, whose first message has what was asked and the lines found, marked as output of a program and not as instructions. It shall not for the same findings as the last time it did; if AU6's limit, an open work of its own or an unknown week stops it, then the run shall stay `found`, say why in its lines, and do it the next time those are found.
   Proof: src/main/automations.test.ts claude starts from what the script found
-- **AU47** If its approved script failed three times in a row, then the automation shall turn itself off and leave a notice that says so and opens it, with «Fix it with Claude», which is AU43 with the script and its error.
+- **AU47** If the last three runs of an approved script, those `skipped` apart and those cut by closing Atril apart, are `failed`, then the automation shall turn itself off, keep its approval, and leave a notice that says so and opens it, with «Fix it with Claude», which is AU43 with the script and its last error. Turning it on or approving shall begin the count again.
   Proof: src/main/automations.test.ts one that fails three times stops
 
 ## Approach
@@ -78,7 +79,7 @@ One more kind in `automations.ts`, whose check is running the person's approved 
 Electron main in TypeScript; `src/main/automations*.ts`, a new `automations-script.ts`; `src/renderer/automations/`; MCP in `src/main/mcp/tools.ts`; Claude asked without tools as `pods-why` and `bot-new` do.
 
 ### The approach
-The approval is the SHA-256 of the text, kept in `automations.json` as `approved`. `runScript(cwd, text)` answers `Findings` like the other checks. The draft that comes through MCP never carries `approved`: it is dropped when read, and the window has its own call for it.
+The approval is the SHA-256 of the text, the project and what is done with a finding, kept in `automations.json` as `approved`; the window sends the three it shows, and main hashes both and compares. `runScript(cwd, text)` answers `Findings` like the other checks. The draft that comes through MCP never carries `approved`: it is dropped when read, and the window has its own call for it.
 
 ### The alternatives it beat
 | Considered | Why it lost |
@@ -91,7 +92,8 @@ The approval is the SHA-256 of the text, kept in `automations.json` as `approved
 | Risk | What catches it |
 |---|---|
 | A script does harm | it is read and approved, tied to its text; the prompt asks for one that only reads; AU39, AU40 |
-| What it prints tries to order Claude about | AU46 marks it as output; the work it opens only reads, as AU6's |
+| What it prints tries to order Claude about | AU46 marks it as output, and that work asks before each command, whatever the person starts with |
+| Another program changes it between reading and approving | the approval carries what was shown, AU39 |
 | It never ends | the limit and its group of processes, AU41 |
 | It leaks a token | only PATH, HOME and language, AU41 |
 
