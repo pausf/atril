@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../../preload/api'
 import { App } from '../App'
-import { mockApi, mockSystemTheme } from '../mockApi'
+import { blankSays, drawn, mockApi, mockSystemTheme } from '../mockApi'
 
 const HOUR = 3_600_000
 // One clock for every row: made a millisecond apart, their order would change.
@@ -61,14 +61,14 @@ describe('mr screen', () => {
     // The first ones also hold Puntuar (M12): the rows are the other buttons.
     const rows = within(you).getAllByRole('button').slice(1).filter((b) => b.textContent !== 'Puntuar')
     expect(rows.map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/^Arreglar el envíoTuya · acme\/web · fix\/envio.*Sin puntuar.*Falla.*\+12 −3 · 4 archivos.*hace 3 h$/),
-      expect.stringMatching(/^Nuevo filtroeva te pide revisión · grp\/shop.*Sin puntuar.*Pasa.*7 archivos.*hace 2 d$/)
+      expect.stringMatching(/^Arreglar el envíoGitHub · Tuya · acme\/web · fix\/envio.*Sin puntuar.*Falla.*\+12 −3 · 4 archivos.*hace 3 h$/),
+      expect.stringMatching(/^Nuevo filtroGitLab · eva te pide revisión · grp\/shop.*Sin puntuar.*Pasa.*7 archivos.*hace 2 d$/)
     ])
     expect(rows[1]!.textContent).not.toMatch(/[+−]/)
     // Once per forge, under them all.
     expect(screen.getAllByText(/^Hay más/).map((e) => [e.textContent, e.closest('section')?.className])).toEqual([['Hay más: ábrelas en GitHub', expect.stringContaining('mr-screen')]])
     expect(within(following).getAllByRole('button').slice(1).map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/^En marchaDe ana · acme\/web(?!.*Sin puntuar).*En curso/),
+      expect.stringMatching(/^En marchaGitHub · De ana · acme\/web(?!.*Sin puntuar).*En curso/),
       expect.stringMatching(/Sin pipeline.*Sin CI/),
       expect.stringMatching(/Sin detalles.*—.*—/)
     ])
@@ -93,14 +93,30 @@ describe('mr screen', () => {
     await user.click(await screen.findByRole('button', { name: /^MR/ }))
     expect(await screen.findByRole('button', { name: /^(Actualizar|Actualizando…)$/ })).toBeTruthy()
     await act(async () => answer())
-    const empty = (await screen.findByText('Conecta GitHub o GitLab en Ajustes')).closest('.empty') as HTMLElement
-    expect(empty).toBeTruthy()
+    const block = (await screen.findByRole('heading', { level: 2, name: 'Tus revisiones, sin salir de Atril' })).closest('.blank')!
     expect(screen.queryByRole('button', { name: /^Te toca a ti/ })).toBeNull()
-    // Like Tasks unconnected: nothing to refresh, one primary button.
+    // Like Tasks unconnected: nothing to refresh.
     expect(screen.queryByRole('button', { name: 'Actualizar' })).toBeNull()
-    expect(within(empty).getByRole('button', { name: 'Abrir Ajustes' }).className).toBe('btn p')
-    await user.click(screen.getByRole('button', { name: 'Abrir Ajustes' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
+    expect(blankSays(block)).toEqual({
+      icon: drawn('mr'),
+      words: ['Tus revisiones, sin salir de Atril', 'Verás qué te toca a ti, lo arriesgada que es cada MR y los comentarios que esperan respuesta.', 'Así se verá (ejemplo)'],
+      buttons: ['Conectar GitHub .btn p', 'Conectar GitLab .btn'],
+      rows: [
+        ['La fecha de entrega se salta los festivos', 'shop-web · 3 hilos te esperan', 'Alta [tag crit high]'],
+        ['Nuevo filtro por marca', 'shop-web · La CI falla', 'Media [tag crit medium]'],
+        ['Reintentar el cobro si el banco no contesta', 'shop-web · Lista para aprobar', 'Baja [tag crit low]']
+      ]
+    })
+    // Each button opens Settings on its own connection, with the form open.
+    for (const [name, other] of [['GitHub', 'GitLab'], ['GitLab', 'GitHub']] as const) {
+      await user.click(screen.getByRole('button', { name: `Conectar ${name}` }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
+      const opener = async (row: string) => within(await screen.findByRole('region', { name: row })).findByRole('button', { name: 'Conectar' })
+      await waitFor(async () => expect((await opener(name)).getAttribute('aria-expanded')).toBe('true'))
+      expect((await opener(other)).getAttribute('aria-expanded')).toBe('false')
+      await user.click(screen.getByRole('button', { name: /^MR/ }))
+      await screen.findByRole('button', { name: 'Conectar GitHub' })
+    }
   })
 
   it('the lists refresh and the rail counts reviews', async () => {

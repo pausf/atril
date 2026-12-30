@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { Inbox, JiraSummary, type InboxState } from './Inbox'
 import { NavigationContext } from '../settings/navigation'
 import { App } from '../App'
-import { issue as mockIssue, mockApi, mockSystemTheme } from '../mockApi'
+import { blankSays, drawn, issue as mockIssue, mockApi, mockSystemTheme } from '../mockApi'
 
 const rail = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name })
 
@@ -45,14 +45,33 @@ describe('jira summary', () => {
       )
     )
     // W726: what connecting gives, that «Nueva tarea» works without it, and one button.
-    expect(screen.getByRole('alert').textContent).toContain('Conecta Jira para ver aquí tus tareas abiertas')
-    expect(screen.getByRole('alert').textContent).toContain('«Nueva tarea» funciona igual sin Jira')
+    const block = screen.getByRole('heading', { level: 2, name: 'Tus tareas de Jira, a un clic de empezar' }).closest('.blank')!
+    expect(blankSays(block)).toEqual({
+      icon: drawn('tasks'),
+      words: ['Tus tareas de Jira, a un clic de empezar', 'Cada una empieza con su propia rama y Libretto. «Nueva tarea» funciona igual sin Jira.', 'Así se verá (ejemplo)'],
+      buttons: ['Conecta Jira .btn p'],
+      rows: [
+        ['Enseñar la fecha de entrega en el carrito', 'WEB-12 · shop-web'],
+        ['Guardar la dirección para la próxima vez', 'WEB-15 · shop-web'],
+        ['Arreglar el descuento que redondea mal', 'WEB-18 · shop-web']
+      ]
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('button', { name: 'Nueva tarea' })).toBeTruthy()
     // Not connected is not a failure: no problem, no retry.
     expect(screen.queryByText('No puedo enseñarte tus tareas.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Volver a comprobar' })).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Conecta Jira' }))
     expect(openJiraSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('with no open task it says so in its block', () => {
+    mockApi()
+    const inbox: InboxState = { result: { issues: [], groups: [] }, issues: [], loading: false, show: () => {}, refresh: async () => {} }
+    render(createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW }))
+    const block = screen.getByRole('heading', { level: 2, name: 'No tienes tareas abiertas' }).closest('.blank')!
+    expect(blankSays(block)).toEqual({ icon: drawn('tasks'), words: ['No tienes tareas abiertas', 'Aquí estarán las que tengas asignadas en Jira.'], buttons: [], rows: [] })
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('a context without openJiraSettings falls back to ajustes', async () => {

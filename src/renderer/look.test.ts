@@ -54,6 +54,10 @@ describe('the new look', () => {
       expect(document.querySelector<HTMLElement>('.one-work')!.hidden).toBe(true)
       expect(document.querySelector('.tasks-screen')).not.toBeNull()
     }
+    // Automatizaciones has a list of its own (AU21).
+    await user.click(within(rail()).getByRole('button', { name: 'Automatizaciones' }))
+    expect(work().hidden).toBe(true)
+    await user.click(within(rail()).getByRole('button', { name: 'Ajustes' }))
     // Choosing a work there opens it.
     await user.click(screen.getByRole('button', { name: /^PF-2/ }))
     expect(document.querySelector('.tasks-screen')).toBeNull()

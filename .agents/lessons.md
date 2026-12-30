@@ -1206,6 +1206,7 @@ Check: none — recording-setup tips, only a real run shows them
 ## 2026-12-17 · proof-video · 6→7
 work-reviewer: nothing against the contract; it noted `CLAUDE.md` condensed beyond the recipe (the 7000-byte cap of `harness.test.ts`), the video living outside the checkout, and untested `index.ts` wiring (the real-app video drives it).
 Check: none — clean review, noted wiring untested by design
+
 ## 2026-12-17 · corrections-as-checks · 4→5
 The cold spec review found every scan would have caught its own test file (it names the strings it hunts), `index.ts`'s ceiling depending on how lines are counted, and colours inside `@media` left undefined. Settled in the decision log before code: the scans skip `rules.test.ts`, lines are newlines, at-rules are descended into.
 Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/renderer/theme.test.ts «colour literals live only in the token blocks»
@@ -1681,6 +1682,7 @@ Check: src/renderer/effort.test.ts «every way out asks once, and looking asks n
 Class: should-fix · always · sticks
 The notice of a spent share, the head of a stuck stop and the reopening at the top level had no test: the code was right and nothing would have said otherwise.
 Check: src/main/notify.test.ts «every type is titled by what it is about»
+
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
@@ -1730,6 +1732,7 @@ Check: src/main/skills/trash.test.ts «a skill goes to the trash and comes back�
 Class: nit · always · sticks
 A tab needs its panel, a clause its line in the cited test, and what runs on launch a test of the launch.
 Check: src/renderer/skills/room.test.tsx «two views share one search»
+
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · rare · sticks
 A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
@@ -1806,6 +1809,7 @@ Check: src/renderer/asks/asks.test.tsx «a saved request fills the box»
 Class: nit · always · sticks
 The change made false a sentence of the capability («`ui.json` is out: nothing is lost») and its contract did not say so. Search the capability for the file a change touches before writing its contract.
 Check: none — a sentence of a spec has no test; the landing corrects it
+
 ## 2026-12-24 · add-automations · 6→7
 Class: blocks · sometimes · sticks
 Two requests due at the same time each read the works, added their own and wrote: one agent ran in a work Atril did not list. A list in a file is changed by one function that takes turns, never read and written by each caller.
@@ -1850,6 +1854,7 @@ Check: src/main/automations-start.test.ts «each automation reaches its check or
 Class: nit · rare · sticks
 The form kept a project that no longer exists while its select showed another: what is shown and what is sent came from two places.
 Check: src/renderer/automations/automations.test.tsx «an automation is made from a template and turned on»
+
 ## 2026-12-24 · open-anywhere · 6→7
 Class: blocks · sometimes · sticks
 Two requests were joined by where they would end, not by what they asked for, and a fork was given its upstream. Join by the thing asked; what only shares a place waits its turn.
@@ -1944,6 +1949,7 @@ Check: src/main/talk.test.ts «a talk opens once and can only read»
 Class: should-fix · sometimes · self-heals
 The fix for the stopped talk was green in main and still failed in the app: the window called it stopped for two seconds more and the box took no focus. Drive the fix, not only its test.
 Check: src/renderer/talk.test.tsx «a talk that was stopped opens ready to write in»
+
 ## 2026-12-25 · steady-tests · 6→7
 Class: should-fix · always · sticks
 A clock moved before the real event arrived passed for a folder gone quiet, so the limit of a second was no longer proved. With real events and a held clock, each step waits for its own event before the clock moves, and the limit is seen red at three times its value.
@@ -1963,6 +1969,7 @@ Check: test/wait.test.ts «until says what it last saw»
 Class: should-fix · rare · self-heals
 A test waited for a state file to be there, and it is there from birth as idle: under load it read that one. A wait names the value it wants, not that there is one.
 Check: src/main/activity.test.ts «stop quotes the last thing claude said»
+
 ## 2026-12-25 · chat-media · 6→7
 Class: should-fix · always · self-heals
 A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
@@ -1992,6 +1999,7 @@ Check: src/renderer/notices/back.test.tsx «a long absence is summed up on comin
 Class: blocks · rare · sticks
 A recording that passed through Skills showed the real skills of the person recording, and one such video was already public. What gets published starts from empty folders by default, not from the ones of the computer that records.
 Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
+
 ## 2026-12-25 · skills-room · 6→7
 Class: should-fix · rare · sticks
 A copy lost the line that closes its header when that line was indented: it read as one more line of the name above it. What a pattern rewrites ends before the mark that closes it, and the test writes the mark in every shape the reader takes.
@@ -2006,6 +2014,7 @@ Check: src/renderer/skills/room.test.tsx «a copy answered after its detail clos
 Class: should-fix · rare · sticks
 An address was checked for its host and its path, not for its user, and all three end in a command the person pastes in a shell. What goes into a command is checked as it is written there, whole.
 Check: src/main/open-project.test.ts «only the address of a repo is cloned»
+
 ## 2026-12-25 · undo-to-here · 6→7
 Class: should-fix · always · sticks
 The file that moves the person's files was outside the mutation gate, which only looks at `src`, and what it promised about hooks, leftovers and undoing had no test. A script in `resources` that writes is mutated by hand before it lands.
@@ -2085,6 +2094,7 @@ Check: src/renderer/components/questionbox.test.tsx «what is written answers th
 Class: should-fix · always · sticks
 The example of an option was dark on dark in the light theme: a text put on the terminal's background with the page's ink. Found only in the photo of the light theme.
 Check: src/renderer/quickreplies.test.ts «the question card reads in every theme»
+
 ## 2026-12-25 · scroll-crash · 6→7
 Class: blocks · always · sticks
 An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
@@ -2104,6 +2114,7 @@ Check: src/renderer/tutorial.test.ts «the first step has none before it, and on
 Class: should-fix · rare · sticks
 A dialog drawn outside the provider of the navigation got its default, which does nothing: its button to open Settings was dead, and its test gave it a provider of its own. A button that crosses screens is tested from the whole window.
 Check: src/renderer/settings/menu.test.tsx «what is asked for from outside opens its section»
+
 ## 2026-12-25 · fold-sidebar · 6→7
 Class: should-fix · rare · sticks
 Hiding a place also hides the only spot where an error was told: the damaged list of works lived in the sidebar. Before hiding something, list what is only said there.
@@ -2118,6 +2129,7 @@ Check: src/renderer/foldside.test.ts «what needs the sidebar brings it back»
 Class: nit · always · sticks
 A simulated event told its listeners over the live list, and a listener that takes itself off and on again made the test run for ever. A simulated event tells a copy, as the browser does; and a DOM element never goes in `toEqual`, whose failure prints it whole.
 Check: src/renderer/foldside.test.ts «the sidebar hides and stays hidden»
+
 ## 2026-12-25 · question-box · 6→7
 Class: should-fix · always · sticks
 The drawing of an option was read out as part of its button's name, box lines and all. What illustrates a button describes it, with `aria-describedby`, and never names it.
@@ -2172,6 +2184,7 @@ Check: src/renderer/board/board.test.tsx «a merge asks the forge again and keep
 Class: nit · rare · self-heals
 A start that broke lost its «Try again» on the card. Two shapes for the same failure lose a field at the border: map it by hand.
 Check: src/renderer/board/board.test.tsx «a start that breaks can be tried again from its card»
+
 ## 2026-12-25 · add-automations · 6→7
 Class: should-fix · always · self-heals
 The first mutation run came after everything else and left 380 survivors in one go, most of them on guards nobody needed. Run it as each box closes: a survivor on fresh code is a line to delete, on old code it is an afternoon.
@@ -2231,6 +2244,7 @@ Check: src/renderer/mr/manager.test.ts «the ones with no score are scored at on
 Class: nit · always · sticks
 Changing a text on screen, look for it in every criterion of the spec, not only in the ones the change names.
 Check: none — the specs quote texts of earlier dates on purpose
+
 ## 2026-12-25 · themes · 6→7
 Class: should-fix · sometimes · sticks
 An element that redefines a token for itself also changes what is drawn outside it: its focus ring took the card's colour on the window's ground.
@@ -2260,6 +2274,7 @@ Check: src/renderer/bots/edit.test.tsx «a bot gets its face»
 Class: nit · always · sticks
 A screen that changes takes its line of the user map with it.
 Check: none — no test reads what a screen offers against the map
+
 ## 2026-12-26 · themes · gates
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
@@ -2279,6 +2294,7 @@ Check: none — a reading; the cold review asks it
 Class: nit · rare · sticks
 A list filtered in one place and whole in another gives two answers to «which one is first»: one function filters for both.
 Check: src/main/qa.test.ts «every launch problem comes with its fix»
+
 ## 2026-12-26 · chat-seen · 6→7
 Class: should-fix · sometimes · sticks
 A new background under what was already there: its focus ring and its grey texts were measured on the old one, and the ring was the colour of the bubble. Changing a background is changing the contrast of everything inside.
@@ -2358,10 +2374,12 @@ Check: src/renderer/chat/again.test.tsx «an answer is quoted in the message box
 Class: nit · rare · sticks
 A second writer of the draft trimmed what the first compares by its exact start.
 Check: src/renderer/chat/again.test.tsx «an answer is quoted in the message box»
+
 ## 2026-12-26 · get-openbot · 6→7
 Class: should-fix · sometimes · sticks
 One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
 Check: src/main/bots.test.ts «openbot is opened, or its download»
+
 ## 2026-12-26 · mr-lines · 6→7
 Class: blocks · rare · sticks
 A place kept as an index outlives the list it was taken from: read again, it points at something else or at nothing. Keep the thing itself, and it is gone when its list is.
@@ -2456,6 +2474,7 @@ Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed
 Class: nit · rare · sticks
 What is read again «while it waits» needs to know who it waits for: what waits for a person never ends by itself.
 Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
+
 ## 2026-12-26 · mr-apply · 6→7
 Class: should-fix · sometimes · sticks
 Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
@@ -2512,6 +2531,7 @@ Check: src/renderer/chat/live.test.tsx «the three devices are seen side by side
 Class: should-fix · rare · sticks
 Several lists were joined into one to look for a culprit, and one that was not in the way came out. What was decided list by list is explained list by list.
 Check: src/main/qa.test.ts «a qa that lacks one of its devices starts nothing and keeps none»
+
 ## 2026-12-26 · mr-events · 6→7
 Class: nit · rare · sticks
 A parameter that defaults to «no» is lost in silence when its one caller stops passing it: the call that turns a feature on goes where a test can see its arguments, not in the wiring of `index.ts`.
@@ -2833,6 +2853,7 @@ Class: should-fix · always · sticks
 
 A description offered «how many places» and the handler only knew one up or one down. What a tool offers is read off its handler.
 Check: none — the enum of `move_in_line` is one line beside its description
+
 ## 2026-12-26 · search-everything · 6→7
 Class: should-fix · sometimes · sticks
 
@@ -2850,6 +2871,7 @@ Class: nit · always · sticks
 
 The user map went on naming the works of the palette by their branch, one line under the paragraph that was edited.
 Check: none — the map's prose is read, not run
+
 ## 2026-12-26 · row-cards · 6→7
 Class: blocks · sometimes · sticks
 
@@ -2965,6 +2987,7 @@ Class: should-fix · sometimes · sticks
 A row that says «it comes back by itself» kept on saying so after what was going to bring it back had stopped. A promise on screen ends where the code behind it does.
 
 Check: src/renderer/settings/kube.test.tsx «it notices the sign-in by itself»
+
 ## 2026-12-27 · terminal-helper · 6→7
 Class: blocks · always · sticks
 
@@ -3145,6 +3168,7 @@ Class: nit · rare · sticks
 
 «None» was said for «none or several». A sentence for an answer that covers two cases is true in both.
 Check: src/renderer/pods/compare.test.tsx «what is left to go up»
+
 ## 2026-12-27 · worktree-rows · 6→7
 Class: should-fix · rare · sticks
 
@@ -3156,6 +3180,7 @@ Class: should-fix · sometimes · sticks
 
 «Its own» was told by comparing with a folder that also moves, so the answer changed when the other caught up. Compare with the point it left from, that does not move.
 Check: src/main/worktrees.test.ts «how far each one is»
+
 ## 2026-12-27 · phone · 6→7
 Class: should-fix · rare · sticks
 
@@ -3288,6 +3313,7 @@ Class: nit · always · sticks
 The button that was pressed went with its press and the focus fell to the page. Where a question takes the place of its button, the focus goes to it, and back.
 
 Check: src/renderer/phone/mrs.test.tsx «approving takes two presses»
+
 ## 2026-12-27 · phone-install · 6→7
 Class: should-fix · always · sticks
 
@@ -3421,6 +3447,7 @@ Class: nit · always · sticks
 
 Moving something on screen left two sentences of the spec saying where it was before: only the criteria with its name had been looked for, not those that name its neighbours.
 Check: none — it is prose about a place; before moving a thing, search the spec for each word that stands beside it
+
 ## 2026-12-27 · phone-mrs · 6
 Class: should-fix · sometimes · sticks
 
@@ -3474,6 +3501,7 @@ Class: should-fix · rare · sticks
 
 A screen that is kept to come back to was only tried by going to it: opened first, without the list that is read on the way, it broke whole. Each screen that is kept is tried also as the first one.
 Check: src/renderer/phone/mrs.test.tsx «an MR is still there after the page is read again»
+
 ## 2026-12-27 · delivery · 6→7
 Class: blocks · always · sticks
 
@@ -3641,6 +3669,7 @@ Class: should-fix · rare · self-heals
 
 An empty string for «git failed» reads on screen as «nothing changed»: a reader that fails throws, and empty means empty.
 Check: src/main/flow/changes.test.ts «a diff that git could not give is an error, not a file with no changes»
+
 ## 2026-12-29 · stack-sub-tasks · 6→7
 Class: should-fix · sometimes · sticks
 
@@ -3652,11 +3681,13 @@ Class: should-fix · sometimes · sticks
 
 A dependency that every test injects is proved by none: one test builds it as `index.ts` does, with the real names and answers.
 Check: src/main/jira/stack.test.ts «what the Board looks at is asked by the names main answers to»
+
 ## 2026-12-29 · lessons-debt · 6→7
 Class: should-fix · rare · sticks
 
 A second reader of a format (the panel, beside Libretto's own command) took the first `Resolved:` to the end of the text, and the first reader takes the last one and its wrapped lines. Read the other one's code before writing yours, and try each rule of it.
 Check: src/main/libretto.test.ts «entries with one heading are told apart by the reason»
+
 ## 2026-12-29 · small-things · 6→7
 Class: should-fix · rare · self-heals
 
@@ -3673,6 +3704,7 @@ Check: src/renderer/components/agentcard.test.tsx «a limit offers to go on only
 Class: nit · rare · sticks
 Earlier messages pressed from under 80 px of the end sent the view to the end: the distance was rounded to zero for another purpose.
 Check: src/renderer/phone/phone.test.tsx «what is seen of a conversation is what it says»
+
 ## 2026-12-29 · attacca-default · 6→7
 Class: blocker · sometimes · sticks
 
@@ -3714,6 +3746,7 @@ Class: nit · rare · sticks
 
 What failed with its screen closed was cleared by opening that screen. Something said late is kept with whom it is about, and cleared only by another.
 Check: src/renderer/batuta/bots.test.tsx «a message that does not leave says so»
+
 ## 2026-12-29 · batuta-say · 6→7
 Class: blocks · sometimes · sticks
 
@@ -3743,6 +3776,7 @@ Class: nit · rare · self-heals
 
 An animation with nowhere to run waited and ran late. What ends by its own event is not started where that event cannot come.
 Check: src/renderer/batuta/threads.test.tsx «a dot runs once to each that gets it»
+
 ## 2026-12-29 · lessons-debt · 6→7
 Class: blocker · sometimes · sticks
 
@@ -3778,3 +3812,57 @@ Class: should-fix · always · sticks
 
 «Two lines at most» was in the CSS and in no test: a promise kept only by the style sheet needs a case that reads it.
 Check: src/renderer/batuta/batuta-proof.test.tsx «before code the card says the plan»
+
+## 2026-12-30 · empty-screens · 6→7
+Class: should-fix · sometimes · sticks
+
+Notices with a filter whose last notice went was a page with nothing: the block asks for an empty feed, and nobody looked after an empty filter. The filter now goes back to «All».
+Check: src/renderer/notices/notices.test.ts «an empty feed says what will arrive and hides its controls»
+
+## 2026-12-30 · empty-screens · 6→7
+Class: should-fix · rare · sticks
+
+QA and Libretto said there was nothing when the list was still unread or its file damaged: `[]` meant both. «Not known» is now apart from «none».
+Check: src/renderer/qa-list.test.ts «qa does not say there is no work before it knows»
+
+## 2026-12-30 · empty-screens · 6→7
+Class: nit · rare · self-heals
+
+Notices flashed its empty block before the first reading, for the same reason.
+Check: src/renderer/notices/notices.test.ts «an empty feed is not told before it is read»
+
+## 2026-12-30 · empty-screens · 6→7
+Class: nit · always · sticks
+
+The user map kept the old width after the breakpoint moved. Corrected.
+Check: none — a number in prose
+
+## 2026-12-30 · automations-list · 6→7
+Class: should-fix · rare · sticks
+
+The one just saved was guessed as «the first that was not there before»: with another AI making one meanwhile, the wrong one was chosen. `save` now says which it made.
+Check: src/renderer/automations/automations-list.test.tsx «it opens on the one with something to look at»
+
+## 2026-12-30 · automations-list · 6→7
+Class: nit · sometimes · sticks
+
+In a narrow window what was pressed opened under the list, out of sight, and a long one left the next half read. It is brought in sight and read from its top.
+Check: src/renderer/automations/automations-list.test.tsx «without a sidebar the list is over it»
+
+## 2026-12-30 · forge-tabs · 6→7
+Class: should-fix · sometimes · sticks
+
+A button that goes away when pressed took the keyboard focus with it: the person was back at the top of the window. Whoever removes the pressed control says where the focus goes.
+Check: src/renderer/mr/mr-forges.test.tsx «the person says which one it opens on»
+
+## 2026-12-30 · forge-tabs · 6→7
+Class: nit · always · sticks
+
+A button read «GitHub Connect» and was named «Connect GitHub»: a name given apart must hold the words on screen in their order, or voice control does not find it. Without the label it does.
+Check: src/renderer/mr/mr-forges.test.tsx «the forge that is missing is connected from here»
+
+## 2026-12-30 · forge-tabs · 6→7
+Class: nit · rare · self-heals
+
+With one forge failed, the empty sections of the healthy one said nothing at all.
+Check: src/renderer/mr/mr-forges.test.tsx «each forge can be seen alone»

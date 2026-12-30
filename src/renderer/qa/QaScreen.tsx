@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaPlatform, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
+import { Blank } from '../components/Blank'
 import { fixLabel as netFixLabel, Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
@@ -16,7 +17,7 @@ import { settled, TESTING_MS, type QaPending } from './pending'
 const POLL_MS = 3000
 
 /** W113: the QA screen; it asks main only while it is shown. «Probando…» lives in the App (`pending`), so it survives a visit elsewhere. */
-export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void }) {
+export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings, onNewTask, known }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void; /** W1822: what the sidebar's «New task» does. */ onNewTask: () => void; /** False while the works are not listed, or their file is damaged. */ known: boolean }) {
   const t = useT()
   const list = workspaces.filter((w) => w.mode !== 'review')
   const [picked, setPicked] = useState<string | null>(start.id)
@@ -228,7 +229,22 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   return (
     <section className="tasks-screen qa-screen" data-tour="qa">
       <ScreenHeader title={t('QA')} lead={t('Test live what each work builds, in a browser or an emulator.')} />
-      {list.length === 0 && <div className="empty">{t('Open a work to test it.')}</div>}
+      {known && list.length === 0 && (
+        <Blank
+          icon="qa"
+          title={t('Try what each work builds')}
+          example={[
+            { title: t('The photo can be seen enlarged'), sub: 'WEB-12 · shop-web', tag: { text: t('Passing'), tone: 'ci-pass' } },
+            { title: t('You can buy from the phone'), sub: 'WEB-12 · shop-web', tag: { text: t('Failing'), tone: 'ci-fail' } },
+            { title: t('A sold-out size cannot be pressed'), sub: 'WEB-12 · shop-web', tag: { text: t('Untested') } }
+          ]}
+        >
+          <p>{t('Atril opens a browser or an emulator and tells you, point by point, what works and what does not.')}</p>
+          <button type="button" className="btn p" onClick={onNewTask}>
+            {t('New task')}
+          </button>
+        </Blank>
+      )}
       {id !== null && (
         <div className="qa-cards" role="group" aria-label={t('Works')}>
           <button type="button" className="qa-card" aria-pressed={false} onClick={() => setPicked(null)}>

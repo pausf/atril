@@ -199,7 +199,8 @@ export interface Automations {
   /** The file was damaged and set aside with this name. */
   aside?: string
 }
-export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' }
+/** `id`: the one that `save` made. */
+export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' }
 
 /** AU11: a task left in line, as «Nueva tarea» would start it. */
 export interface LineDraft {
@@ -2275,6 +2276,8 @@ export interface UiState {
   palette?: Palette
   /** W1800: how the agents are seen; missing reads as the usual design. */
   view?: 'batuta'
+  /** M115: the forge the MRs open on; missing reads as all of them. */
+  mrForge?: ForgeId
   /** Section id to folded; a missing id means the section's own default. */
   folded: Record<string, boolean>
   /** The person's choice (S14); missing reads as Sistema. */

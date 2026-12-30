@@ -17,7 +17,7 @@ function whenOf(kind: string, at: number): When {
 }
 
 /** AU8: one form for a new one, a template and an old one. */
-export function AutomationDialog({ from, repos, onClose, onSaved }: { from: AutomationDraft | Automation; repos: RepoView[]; onClose: () => void; onSaved: () => void }) {
+export function AutomationDialog({ from, repos, onClose, onSaved }: { from: AutomationDraft | Automation; repos: RepoView[]; onClose: () => void; /** With the id of one just made. */ onSaved: (id?: string) => void }) {
   const t = useT()
   const locale = useLocale()
   const dialog = useRef<HTMLDivElement>(null)
@@ -46,7 +46,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
     const r = await call().catch((e: unknown) => ({ error: t('I could not save the automation.'), detail: rejection(e) }))
     setBusy(false)
     if ('error' in r) return setFailed(r)
-    onSaved()
+    onSaved(r.id)
   }
   const save = (andRun = false): Promise<void> => {
     const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && repoId && { repoId }), ...(from.kind === 'ask' && { text }), ...(bot && { bot: { id: bot.id, name: bot.name, ask } }) }

@@ -1243,8 +1243,12 @@ describe('carried files', () => {
     const r = await openWorktree({ repoId: 'demo', branch: 'feat/close', agent: 'claude', argv: SLEEP })
     if (!('workspace' in r)) throw new Error(r.error)
     expect(existsSync(join(r.workspace.path, '.env'))).toBe(true)
+    // W1810: what waits for its subagents goes with it.
+    const told = join(home, 'tell', r.workspace.session, 'a1')
+    mkdirSync(told, { recursive: true })
     expect(await removeWorkspace(r.workspace.id)).toEqual({ ok: true })
     expect(existsSync(r.workspace.path)).toBe(false)
+    expect(existsSync(told)).toBe(false)
   })
 })
 
