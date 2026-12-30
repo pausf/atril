@@ -63,6 +63,7 @@ function clean(raw: unknown): UiState {
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const asks = orNone(entries(r['asks'], isAsk))
+  const widths = orNone(entries(r['batutaWidths'], (v): v is number => Number.isInteger(v) && (v as number) >= 180 && (v as number) <= 900))
   const dictation = dictationOf(r['dictation'])
   const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
@@ -76,6 +77,7 @@ function clean(raw: unknown): UiState {
     // W1653: its name before.
     palette: r['palette'] === 'grafito' ? 'graphite' : PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
     ...(r['view'] === 'batuta' && { view: 'batuta' as const }),
+    ...(widths && { batutaWidths: widths }),
     ...((r['mrForge'] === 'github' || r['mrForge'] === 'gitlab') && { mrForge: r['mrForge'] }),
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),

@@ -18,6 +18,7 @@ import { useSubagents } from '../subagents'
 import { useT } from '../ui'
 import { Changed } from './Changed'
 import { useClash } from './Clash'
+import { Column } from './Grip'
 import { Plan } from './PlanCard'
 import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
@@ -54,6 +55,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   const flows = useFlows(ids)
   const clash = useClash(flows, onSaid)
   const subs = useSubagents(ids)
+  const stay = useStay(subs)
   const latest = useLatestActivity()
   const talks = useTalks(shown.flatMap((p) => p.works), subs)
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
@@ -79,7 +81,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
         ) : (
           <div className="bt-cols">
             {shown.map((p) => (
-              <section className={p.works.some((w) => stateOf(states, w) === 'needs-you') ? 'bt-col' : 'bt-col calm'} key={p.id} aria-label={p.id} data-col={p.id}>
+              <Column key={p.id} id={p.id} calm={p.works.every((w) => stateOf(states, w) !== 'needs-you')}>
                 <h2>
                   <button type="button" onClick={() => (setPressed({ id: p.id }), seen.press(p.works.map((w) => w.id)))}>
                     {p.id}
@@ -91,9 +93,9 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                   )}
                 </h2>
                 {p.works.map((w, i) => (
-                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter((e) => e.endedAt === undefined).length), 0)} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} talks={talks.filter((x) => x.from.work === w.id)} />
+                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} talks={talks.filter((x) => x.from.work === w.id)} />
                 ))}
-              </section>
+              </Column>
             ))}
           </div>
         )}
@@ -169,7 +171,7 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827. */
-function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChanges, clash, talks }: { w: WorkspaceView; many: boolean; before: number; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; talks: Talk[] }) {
+function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, onOpen, onChanges, clash, talks }: { w: WorkspaceView; many: boolean; before: number; newest: string | undefined; stay: Stay; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; talks: Talk[] }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
@@ -224,7 +226,7 @@ function Work({ w, many, before, state, stopped, flow, act, subs, onOpen, onChan
           </div>
         </div>
       ) : (
-        <Crew id={w.id} subs={subs} before={before} talks={talks} />
+        <Crew id={w.id} subs={subs} newest={newest} stay={stay} before={before} talks={talks} />
       )}
     </article>
   )
@@ -246,20 +248,31 @@ const READ_MS = 10_000
 const side = (place: number, name: string): string => (place % 2 ? `${name} right` : name)
 
 /** W1806: who works for the agent now; the ones that ended are only counted. */
-function Crew({ id, subs, before, talks }: { id: string; subs: SubagentEntry[]; before: number; talks: Talk[] }) {
+function Crew({ id, subs, newest, stay, before, talks }: { id: string; subs: SubagentEntry[]; newest: string | undefined; stay: Stay; before: number; talks: Talk[] }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const running = subs.filter((e) => e.endedAt === undefined)
-  const ended = subs.length - running.length
+  const here = subs.filter(stay)
+  const gone = subs.length - here.length
   const now = useNow(1000, running.length > 0)
   const team = useTeam({ workspaceId: id, entries: subs, cut: false }, running.length > 0, box, READ_MS)
   return (
     <div className="bt-crew" ref={box}>
-      {running.map((e, i) => {
+      {here.map((e, i) => {
+        if (e.endedAt !== undefined)
+          return (
+            <div className={side(before + i, 'bt-sub over')} key={e.id} role="group" aria-label={subName(e)}>
+              <p className="bt-who">
+                <Icon name="done" size={14} />
+                <b title={subName(e)}>{subName(e)}</b>
+                <time title={t('finished in {time}@@subagent', { time: duration(t, e.endedAt - e.startedAt) })}>{t('finished@@subagent')}</time>
+              </p>
+            </div>
+          )
         const m = team[e.id]
         const step = m?.steps.at(-1)
         return (
-          <div className={side(before + i, 'bt-sub')} key={e.id} data-end={placeOf({ work: id, sub: e.id })} role="group" aria-label={subName(e)}>
+          <div className={side(before + i, e.id === newest ? 'bt-sub newest' : 'bt-sub')} key={e.id} data-end={placeOf({ work: id, sub: e.id })} role="group" aria-label={subName(e)}>
             <p className="bt-who">
               <Icon name="spark" size={14} />
               <span className="sr-only">{t('Subagent@@icon')} </span>
@@ -277,10 +290,31 @@ function Crew({ id, subs, before, talks }: { id: string; subs: SubagentEntry[]; 
           </div>
         )
       })}
-      {ended > 0 && <p className="bt-ended">{ended === 1 ? t('1 finished@@subagents') : t('{n} finished@@subagents', { n: ended })}</p>}
+      {gone > 0 && <p className="bt-ended">{gone === 1 ? t('1 finished@@subagents') : t('{n} finished@@subagents', { n: gone })}</p>}
     </div>
   )
 }
+
+/** W1850: how long the card of one that has finished is still there. */
+const STAY_S = 60
+type Stay = (e: SubagentEntry) => boolean
+
+/** Which subagents have a card: those that run, and for a while those that have finished. */
+function useStay(subs: Record<string, SubagentEntry[]>): Stay {
+  const [, look] = useState(0)
+  const stay: Stay = (e) => e.endedAt === undefined || Date.now() / 1000 - e.endedAt < STAY_S
+  const next = Math.min(...Object.values(subs).flatMap((l) => l.flatMap((e) => (e.endedAt !== undefined && stay(e) ? [e.endedAt + STAY_S] : []))))
+  useEffect(() => {
+    if (next === Infinity) return
+    const timer = setTimeout(() => look((n) => n + 1), next * 1000 - Date.now())
+    return () => clearTimeout(timer)
+  }, [next])
+  return stay
+}
+
+/** The last one to begin, whose detail is the last to be taken off. */
+const newestOf = (subs: SubagentEntry[]): string | undefined =>
+  subs.filter((e) => e.endedAt === undefined).reduce<SubagentEntry | undefined>((a, b) => (a && a.startedAt > b.startedAt ? a : b), undefined)?.id
 
 /** The clock, in ms, while it is `on`. */
 function useNow(every: number, on = true): number {

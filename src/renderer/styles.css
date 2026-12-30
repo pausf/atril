@@ -14303,6 +14303,7 @@ p.ch-ev :is(span, code) {
 /* W1806: a small loose card for each one that works, to one side and to the other. */
 .bt-sub {
   width: 72%;
+  max-width: 320px;
   padding: 7px 9px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -14428,26 +14429,27 @@ p.ch-ev :is(span, code) {
     display: none;
   }
 }
-/* W1847: a column that does not fit: first its small cards side by side with their name and time, then the plan in its last line; the rest stays for a screen reader. */
-.bt-col[data-tight~='cards'] {
+/* W1848: a column that does not fit: its small cards side by side, then with only their name and time, the plan in its last line, and last the newest too; the rest stays for a screen reader. */
+.bt-col[data-tight~='rows'] {
   padding-bottom: 20px;
 }
-.bt-col[data-tight~='cards'] .bt-crew {
+.bt-col[data-tight~='rows'] .bt-crew {
   flex-flow: row wrap;
+  align-items: flex-start;
   gap: 6px;
 }
-.bt-col[data-tight~='cards'] .bt-crew:has(> .bt-sub) {
+.bt-col[data-tight~='rows'] .bt-crew:has(> .bt-sub) {
   margin-top: 22px;
 }
-.bt-col[data-tight~='cards'] .bt-crew:has(> .bt-sub) ~ .bt-crew:has(> .bt-sub) {
+.bt-col[data-tight~='rows'] .bt-crew:has(> .bt-sub) ~ .bt-crew:has(> .bt-sub) {
   margin-top: 6px;
 }
-.bt-col[data-tight~='cards'] .bt-sub {
+.bt-col[data-tight~='rows'] .bt-sub {
   width: auto;
   max-width: 100%;
   padding: 4px 9px;
 }
-.bt-col[data-tight~='cards'] .bt-sub.right {
+.bt-col[data-tight~='rows'] .bt-sub.right {
   align-self: auto;
 }
 .bt-col[data-tight~='cards'] .bt-sub .bt-who {
@@ -14456,7 +14458,8 @@ p.ch-ev :is(span, code) {
 .bt-col[data-tight~='cards'] .bt-sub .bt-who time {
   flex: none;
 }
-.bt-col[data-tight~='cards'] .bt-sub:not(.only) > p:not(.bt-who, .bt-tells),
+.bt-col[data-tight~='cards'] .bt-sub:not(.only, .newest) > p:not(.bt-who, .bt-tells),
+.bt-col[data-tight~='last'] .bt-sub.newest > p:not(.bt-who, .bt-tells),
 .bt-col[data-tight~='plan'] .bt-two {
   position: absolute;
   width: 1px;
@@ -14466,6 +14469,43 @@ p.ch-ev :is(span, code) {
 }
 .bt-col[data-tight~='over'] {
   mask-image: linear-gradient(to bottom, var(--text) calc(100% - 20px), transparent);
+}
+/* W1849: between two columns, over the gap. */
+.bt-grip {
+  flex: none;
+  width: 10px;
+  margin: 0 -10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.bt-grip::before {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: 1px;
+}
+.bt-grip:hover::before,
+.bt-grip.on::before {
+  background: var(--line);
+}
+.bt-grip:focus-visible::before {
+  background: var(--run);
+}
+/* W1850: one that has finished, for a while. */
+.bt-sub.over,
+.bt-sub.over b {
+  color: var(--faint);
+}
+.bt-sub.over .bt-who {
+  flex-wrap: nowrap;
+}
+.bt-sub.over time {
+  flex: none;
+}
+.bt-sub.over time::before {
+  content: none;
 }
 /* W1846: one agent tells another: a dashed line that is there only while it does. */
 .bt-talk path {

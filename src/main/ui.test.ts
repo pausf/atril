@@ -133,6 +133,16 @@ describe('ui store', () => {
     writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ librettoRepo: '', folded: null, bigDismissed: { a: 0, b: 1.5 }, crashLast: { at: 2, error: 'e' } }))
     expect(await readUi()).toEqual({ ...fallback, crashLast: { at: 2, error: 'e' } })
   })
+  it('keeps how wide each project of Batuta was left', async () => {
+    await patchUi({ batutaWidths: { shop: 180, api: 900 } })
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).batutaWidths).toEqual({ shop: 180, api: 900 })
+    // One without it shares the room again; what is no width is dropped.
+    await patchUi({ batutaWidths: { shop: 300, api: 179, a: 901, b: 300.5, c: '300' } })
+    expect((await readUi()).batutaWidths).toEqual({ shop: 300 })
+    await patchUi({ batutaWidths: {} })
+    expect('batutaWidths' in (await readUi())).toBe(false)
+  })
   it('keeps the chosen cluster and drops what is not a name', async () => {
     await patchUi({ podsCluster: 'shop' })
     await patchUi({ theme: 'dark' })

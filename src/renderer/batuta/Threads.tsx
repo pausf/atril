@@ -53,7 +53,7 @@ function measure(root: Element): Thread[] {
 function fit(root: Element): void {
   for (const col of root.querySelectorAll<HTMLElement>('[data-col]')) {
     const at = col.scrollTop
-    for (const tight of ['', 'cards', 'cards plan', 'cards plan over']) {
+    for (const tight of ['', 'rows', 'rows cards', 'rows cards plan', 'rows cards plan last', 'rows cards plan last over']) {
       col.dataset['tight'] = tight
       if (col.scrollHeight <= col.clientHeight) break
     }

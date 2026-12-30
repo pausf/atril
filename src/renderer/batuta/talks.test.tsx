@@ -29,7 +29,7 @@ async function open() {
       repos: ['pay', 'sales'].map((id) => ({ id, path: `/r/${id}`, mode: 'worktree' as const, reason: '', health: 'ok' as const })),
       workspaces: [work('p', 'Payments', 'pay'), work('s', 'Sales', 'sales')],
       states: { p: 'working', s: 'working' },
-      subagents: { p: [sub('p1', 'Refunds'), sub('p2', 'Old', { endedAt: Math.floor(Date.now() / 1000) })], s: [sub('s1', 'Prices')] }
+      subagents: { p: [sub('p1', 'Refunds'), sub('p2', 'Old', { endedAt: Math.floor(Date.now() / 1000) - 60 })], s: [sub('s1', 'Prices')] }
     },
     { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' }
   )
@@ -118,14 +118,14 @@ it('a dashed line goes from one to the other', () => {
 })
 
 it('a column that does not fit is made to', () => {
-  const needs: Record<string, number> = { '': 500, cards: 440, 'cards plan': 400, 'cards plan over': 400 }
+  const needs: Record<string, number> = { '': 500, rows: 470, 'rows cards': 440, 'rows cards plan': 400, 'rows cards plan last': 380, 'rows cards plan last over': 380 }
   let room = 600
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return needs[this.getAttribute('data-tight') ?? ''] ?? 0 })
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room)
   const { container, rerender } = render(<div />)
   const show = (n: number): void => rerender(<div><section data-col="a" /><form data-thread="box" /><Threads chosen={[`${n}`]} sent={null} talks={[]} /></div>)
   const tight = (at: number): string | null => { room = at; show(at); return container.querySelector('section')!.getAttribute('data-tight') }
-  expect([600, 500, 499, 440, 439, 400, 399].map(tight)).toEqual(['', '', 'cards', 'cards', 'cards plan', 'cards plan', 'cards plan over'])
+  expect([600, 500, 499, 470, 469, 440, 439, 400, 399, 380, 379].map(tight)).toEqual(['', '', 'rows', 'rows', 'rows cards', 'rows cards', 'rows cards plan', 'rows cards plan', 'rows cards plan last', 'rows cards plan last', 'rows cards plan last over'])
   // With room again, all is back; and where it was scrolled to stays.
   const col = container.querySelector('section')!
   let top = 30
