@@ -132,7 +132,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
         )}
         {listening && (
           <aside className="bt-side" tabIndex={-1} onKeyDown={onEscape}>
-            <Heard works={shown.flatMap((p) => p.works)} states={states} subs={subs} onOpen={onOpen} onClose={close} />
+            <Heard order={projects.map((p) => p.id)} works={shown.flatMap((p) => p.works)} states={states} subs={subs} onOpen={onOpen} onClose={close} />
           </aside>
         )}
         {bot && (

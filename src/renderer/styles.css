@@ -13927,8 +13927,10 @@ p.ch-ev :is(span, code) {
   padding: 1px 7px;
   overflow: hidden;
   border-radius: 6px;
-  background: var(--chip);
+  background: color-mix(in srgb, var(--face) 16%, var(--card));
+  color: color-mix(in srgb, var(--face) 60%, var(--text));
   font-size: 11.5px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { fullName, nameOf } from '../projects'
 import { useLocale, useT } from '../ui'
 import { heard, type Told } from './heard'
+import type { FaceColour } from '../../preload/bot-faces'
 
 const NEAR = 40
 
@@ -58,7 +59,12 @@ export function useHeard(works: string[], subs: Record<string, SubagentEntry[]>)
   return { lines, team, ready }
 }
 
+// Without the green, too close to the teal; the ones nearest to what asks and what fails go last.
+const COLOURS: FaceColour[] = ['violet', 'teal', 'pink', 'blue', 'brown', 'orange', 'red']
+
 interface Props {
+  /** Every project of Atril, in its order: a colour goes with a project whatever is on screen. */
+  order: string[]
   works: WorkspaceView[]
   states: Record<string, AgentState>
   subs: Record<string, SubagentEntry[]>
@@ -70,7 +76,7 @@ interface Props {
 const keyOf = (l: Told): string => `${l.work} ${l.sub?.id} ${l.kind} ${l.at} ${l.text}`
 
 /** W1841–W1843: one conversation with what matters of all the works. */
-export function Heard({ works, states, subs, onOpen, onClose }: Props) {
+export function Heard({ order, works, states, subs, onOpen, onClose }: Props) {
   const t = useT()
   const locale = useLocale()
   const ids = works.map((w) => w.id)
@@ -136,7 +142,7 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
             <article key={keys[i]} className={mine ? 'bt-heard-line mine' : 'bt-heard-line'} data-kind={waiting.get(l)}>
               <header>
                 {many && (
-                  <span className="bt-place" title={w.repoId}>
+                  <span className={`bt-place face-${COLOURS[order.indexOf(w.repoId) % COLOURS.length]}`} title={w.repoId}>
                     {w.repoId}
                   </span>
                 )}

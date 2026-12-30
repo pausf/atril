@@ -180,7 +180,7 @@ it('each line says who and takes to its conversation', async () => {
   expect(document.querySelector('.bt-place')).toBeNull()
   cleanup()
   await open({
-    repos: [...repos, { ...repos[0]!, id: 'pay', path: '/r/pay' }],
+    repos: [...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((id) => ({ ...repos[0]!, id, path: `/r/${id}` })), ...repos, { ...repos[0]!, id: 'pay', path: '/r/pay' }],
     workspaces: [work('a', 'Prices'), { ...work('b', 'Rates'), repoId: 'pay' }],
     activity: { a: [line(now - 9, 'one')], b: [line(now - 8, 'two'), line(now - 7, 'Le has escrito: go on', 'prompt')] },
     subagents: { a: [sub('s', now - 1)] },
@@ -190,6 +190,8 @@ it('each line says who and takes to its conversation', async () => {
   await waitFor(() => expect(lines()).toHaveLength(4))
   expect(lines().map((l) => l.querySelector('header')!.firstElementChild!.textContent)).toEqual(['shop', 'pay', 'pay', 'shop'])
   expect(document.querySelector('.bt-place')!.getAttribute('title')).toBe('shop')
+  // Its colour is that of its place among all, the first again after the seventh.
+  expect([...document.querySelectorAll('.bt-place')].map((e) => e.className)).toEqual(['bt-place face-red', 'bt-place face-violet', 'bt-place face-violet', 'bt-place face-red'])
 
   // Past midnight, with nothing new said, today's are yesterday's.
   cleanup()
