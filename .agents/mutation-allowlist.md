@@ -512,6 +512,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/Grip.tsx | OptionalChaining | ui.batutaWidths — a column is only drawn on Batuta, which is there only once `ui` has been read; an equivalent mutant
 - src/renderer/batuta/Grip.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the column is still watched once; an equivalent mutant
 - src/renderer/ui.tsx | OptionalChaining | ui.batutaWidths — a width is only set from a column, which is there only once `ui` has been read; an equivalent mutant
+- src/renderer/batuta/talks.ts | CallExpression | ; — the timer of a message that has gone is only dropped from memory: nothing on screen asks for it again; an equivalent mutant
+- src/renderer/batuta/numbers.ts | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener is still set once; an equivalent mutant
+- src/renderer/batuta/Tray.tsx | ArrayDeclaration | ["Stryker was here"] — a list with no groups has no issues either, so whatever is looked for in them is not found; an equivalent mutant
 - src/renderer/batuta/talks.ts | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener is still set once; an equivalent mutant
 - src/renderer/batuta/Threads.tsx | EqualityOperator | a.l <= b.l — by then the two cards are in different columns, so their left sides are never equal; an equivalent mutant
 - src/renderer/batuta/Threads.tsx | EqualityOperator | way >= 0 — `way` is 1 or -1, never 0; an equivalent mutant

@@ -280,7 +280,7 @@ function Shell() {
   const mrs = useMrs()
   // W1857: an agent that stops may have just opened one.
   const working = useRef<string[]>([])
-  const stopped = useRef(false)
+  const stopped = useRef<boolean>(undefined)
   useEffect(() => {
     const now = Object.keys(states).filter((id) => states[id] === 'working')
     if (screen === 'batuta' && working.current.some((id) => !now.includes(id))) stopped.current = true

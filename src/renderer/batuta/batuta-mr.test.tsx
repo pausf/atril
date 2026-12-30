@@ -52,7 +52,8 @@ const settled = async (): Promise<void> => {
 }
 
 it('a work with an MR has a card that says so under its head', async () => {
-  await open([mr(214, 'Acme/Pay', 'b-p', { notes: 2, lineNotes: 1, waiting: 2 })])
+  // The number is the one its address ends with.
+  await open([mr(214, 'Acme2/Pay', 'b-p', { notes: 2, lineNotes: 1, waiting: 2 })], { repos: [repo('pay', 'gitlab.com/acme2/pay'), repo('web'), repo('local')] })
   const it = await shown('Payments')
   expect(it.textContent).toBe('MR !214 creada3 comentarios2 sin contestar')
   expect([it.tagName, it.title, it.querySelector('svg') !== null]).toEqual(['BUTTON', 'Title 214', true])
@@ -64,6 +65,12 @@ it('a GitHub one is a PR, with one comment or none said', async () => {
   await open([gh(7, 'b-s', { notes: 1, waiting: 0 }), mr(8, 'acme/pay', 'b-p', { notes: 0 })])
   expect((await shown('Shop')).textContent).toBe('PR #7 creada1 comentario')
   expect(card('Payments')!.textContent).toBe('MR !8 creada')
+})
+
+it('Batuta is there while the lists have not come', async () => {
+  await open([], { mrs: new Promise<MrLists>(() => {}) as never })
+  await act(turn)
+  expect(card('Payments')).toBeNull()
 })
 
 it('pressing it opens that MR inside Atril', async () => {
@@ -107,6 +114,8 @@ it('the lists are read again when an agent stops, and only on Batuta', async () 
   const api = await open([])
   await settled()
   const list = vi.mocked(window.atril.mr.list)
+  // Nobody has stopped yet: they are read once, on arriving.
+  expect(list).toHaveBeenCalledTimes(1)
   const reads = async (what: () => void): Promise<number> => {
     const before = list.mock.calls.length
     act(what)

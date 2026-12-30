@@ -65,13 +65,13 @@ export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEn
       ends: Date.now() + ms,
       timer: setTimeout(() => {
         timers.delete(key)
-        looked()
         setHeard((was) => was.filter((x) => x.key !== key))
       }, ms)
     })
   }
   const hold: Hold = (key, by, on) => {
     const now = timers.get(key)
+    // Its time ended, and the screen has not been drawn yet.
     if (!now) return
     const was = now.by.size > 0
     if (on) now.by.add(by)

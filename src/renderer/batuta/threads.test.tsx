@@ -227,16 +227,16 @@ it('what is told later is drawn, each line with its own mask', () => {
         </section>
       ))}
       <form data-thread="box" />
-      <Threads chosen={[]} sent={null} talks={talks} />
+      <Threads chosen={[]} sent={null} talks={talks} before={[]} onHold={() => {}} onOpen={() => {}} />
     </div>
   )
   const { rerender } = render(told([]))
-  rerender(told([{ key: 'one', from: { work: 'a' }, to: { work: 'b' }, name: '', text: 'Hello' }]))
+  rerender(told([{ key: 'one', from: { work: 'a' }, to: { work: 'b' }, by: '', name: '', text: 'Hello', held: false }]))
   const d = 'M110 60C170 60 170 60 230 60'
   const dashes = document.querySelector('.bt-dashes')!
   expect([dashes.getAttribute('d'), dashes.getAttribute('mask'), document.querySelector('mask')!.id]).toEqual([d, 'url("#bt-one")', 'bt-one'])
   // What is told rides on the same way.
-  const way = document.querySelector<HTMLElement>('.bt-flights span')!.style.offsetPath
+  const way = document.querySelector<HTMLElement>('.bt-flights button')!.style.offsetPath
   expect([way.slice(0, 6), way.match(/\d+/g)!.join()]).toEqual(['path("', d.match(/\d+/g)!.join()])
 })
 

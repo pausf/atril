@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ActivityLine, AgentWait, JiraIssue, SubagentEntry } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { useNumbers } from './numbers'
 import { TALK_MS } from './talks'
 
 beforeEach(() => {
@@ -77,6 +78,8 @@ it('a message waits while it is looked at and opens who has it', async () => {
   const bubble = (): HTMLElement | null => document.querySelector('.bt-flights button')
   act(() => api.pushActivity('p', [told('The tax goes apart.', { work: 's' })]))
   act(() => vi.advanceTimersByTime(TALK_MS - 2000))
+  expect([bubble()!.tabIndex, document.querySelector('.bt-talk')!.getAttribute('class')]).toEqual([-1, 'bt-talk'])
+  expect(bubble()!.style.offsetPath).toMatch(/^path\(.M/)
   fireEvent.pointerEnter(bubble()!)
   expect([bubble()!.className, document.querySelector('.bt-talk')!.getAttribute('class'), document.querySelector('.bt-shine')!.className]).toEqual(['held', 'bt-talk held', 'bt-shine held'])
   act(() => vi.advanceTimersByTime(TALK_MS))
@@ -134,8 +137,39 @@ it('each message is held by itself, for as long as anything looks at it', async 
   act(() => words('F')!.focus())
   act(() => vi.advanceTimersByTime(60_100))
   expect([words('F'), document.activeElement!.className]).toEqual([null, 'bt-name'])
+  // A fifth arrives as the first leaves, before anything is drawn again.
+  tell('G', 'H', 'I', 'J')
+  act(() => vi.advanceTimersByTime(TALK_MS - 100))
+  act(() => (api.pushActivity('p', [told('K', { work: 's' })]), void vi.advanceTimersByTime(200)))
+  expect(all('.bt-flights button').map((e) => e.textContent)).toEqual(['K'])
+  // Within one work its line goes by the edge, held or not.
+  act(() => api.pushActivity('p', [told('Mine.', { work: 'p' }, { by: 'p1' })]))
+  const mine = all('.bt-flights button').at(-1)!
+  fireEvent.pointerEnter(mine)
+  expect(mine.className).toBe('edge held')
+  // The words on the card open who has it too.
+  fireEvent.click(words('K')!)
+  expect(await screen.findByRole('heading', { name: /Sales/ })).toBeTruthy()
   // It takes the pointer only while it is seen.
   expect(css).toMatch(/88% \{\s*opacity: 1;\s*pointer-events: auto;/)
+})
+
+it('a pointer that leaves just as its message ends breaks nothing', async () => {
+  const api = await open()
+  await waitFor(() => expect(at('s/s1')).toBeTruthy())
+  vi.useFakeTimers()
+  const broke = vi.fn((e: ErrorEvent) => e.preventDefault())
+  window.addEventListener('error', broke)
+  act(() => api.pushActivity('p', [told('Late.', { work: 's' })]))
+  const button = all('.bt-flights button')[0]!
+  // The time ends and nothing is drawn yet: out of `act`.
+  vi.advanceTimersByTime(TALK_MS)
+  expect(button.isConnected).toBe(true)
+  fireEvent.pointerLeave(button)
+  expect(broke).not.toHaveBeenCalled()
+  window.removeEventListener('error', broke)
+  await act(async () => void (await vi.advanceTimersByTimeAsync(1)))
+  expect(all('.bt-flights button')).toEqual([])
 })
 
 it('a card says whom it has talked with', async () => {
@@ -152,6 +186,7 @@ it('a card says whom it has talked with', async () => {
   // Looked at, only its lines; and gone with the pointer, or the focus.
   fireEvent.pointerOver(name)
   expect([lines(), says('p/p1')]).toEqual([2, []])
+  expect(all('.bt-was').every((e) => e.getAttribute('d')?.startsWith('M'))).toBe(true)
   fireEvent.pointerOver(at('s/s1'))
   expect(lines()).toBe(1)
   fireEvent.pointerOver(document.querySelector('.bt-cols')!)
@@ -181,8 +216,15 @@ it('a card says whom it has talked with', async () => {
   act(() => name.focus())
   act(() => api.pushSubagents('p', [sub('p1', 'Refunds', { endedAt: now() })]))
   expect([says('p/p1').length, document.activeElement === name]).toEqual([2, true])
+  // By its id again, that is the newest.
+  act(() => api.pushActivity('p', [told('Apart, at last.', { work: 's', sub: 's1' }, { by: 'p1', at: now() - 200 })]))
+  expect(says('p/p1')).toEqual(['de Sales Thanks.', 'a Prices Apart, at last.'])
   fireEvent.click(name)
   expect(says('p/p1')).toEqual([])
+  // As old as news can be, it is still shown going.
+  vi.setSystemTime(2_000_000_000_000)
+  act(() => api.pushActivity('p', [told('Just in time.', { work: 's' }, { at: now() - 4 })]))
+  expect(all('.bt-tells').length).toBe(1)
 })
 
 it('a number goes to what each one asks', async () => {
@@ -201,8 +243,17 @@ it('a number goes to what each one asks', async () => {
   press('1', { ctrlKey: true })
   press('1', { altKey: true })
   expect(where()).toBeUndefined()
-  press('1')
+  // One of nobody is left to whoever wants it.
+  expect(fireEvent.keyDown(document.body, { key: '3' })).toBe(true)
+  // Sent to no element, it goes all the same, and nothing else gets it.
+  expect(fireEvent.keyDown(document, { key: '1' })).toBe(false)
   expect([where(), document.activeElement!.closest('.ask') !== null]).toEqual(['Sales', true])
+  // What only has a digit in its name is no digit.
+  for (const key of ['F1', '1\uFE0F\u20E3']) {
+    expect(fireEvent.keyDown(document.activeElement!, { key })).toBe(true)
+    act(() => (document.activeElement as HTMLElement).blur())
+    press('1')
+  }
   expect(document.activeElement!.getAttribute('aria-label')).toBe('Yes')
   // Still down, or pressed again, it answers nothing; the next number goes on, and one of nobody does nothing.
   press('1', { repeat: true })
@@ -230,6 +281,23 @@ it('a number goes to what each one asks', async () => {
   expect(document.activeElement).toBe(box)
 })
 
+it('the numbers are of those who wait, nine at most, for as long as Batuta is there', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
+  const { result, unmount } = renderHook(() => useNumbers(ids, ['gone', 'c']))
+  expect(result.current).toEqual({ c: 1, a: 2, b: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: 9 })
+  // With no question to answer, it goes to See its conversation.
+  const card = document.body.appendChild(document.createElement('div'))
+  card.innerHTML = '<div class="bt-work" data-work="c"><button class="bt-see">See</button></div>'
+  const see = card.querySelector('button')!
+  expect(fireEvent.keyDown(document.body, { key: '1' })).toBe(false)
+  expect(document.activeElement).toBe(see)
+  see.blur()
+  unmount()
+  expect(fireEvent.keyDown(document.body, { key: '1' })).toBe(true)
+  expect(document.activeElement).toBe(document.body)
+  card.remove()
+})
+
 it('a question says what happens without an answer', async () => {
   const waits: Record<string, AgentWait> = { p: asks('Which tax?', 9), s: { kind: 'done', since: 5, next: 0, idle: false, questions: [] } as unknown as AgentWait }
   const api = await open({ states: { p: 'needs-you', s: 'needs-you' }, waits } as Options)
@@ -241,6 +309,10 @@ it('a question says what happens without an answer', async () => {
   expect(says()).toEqual(['Si no contestas, se queda esperando; sus 2 subagentes siguen.'])
   act(() => api.pushSubagents('p', []))
   expect(says()).toEqual(['Si no contestas, se queda esperando y no hace nada más.'])
+  // A permission waits as a question does.
+  cleanup()
+  await open({ states: { p: 'needs-you' }, subagents: {}, waits: { p: { kind: 'permission', since: 6, next: 0, idle: false, questions: [], permission: { tool: 'Bash', summary: 'ls' } } } } as unknown as Options)
+  await waitFor(() => expect(says()).toEqual(['Si no contestas, se queda esperando y no hace nada más.']))
 })
 
 const issue = (key: string, more: Partial<JiraIssue> = {}): JiraIssue => ({ key, summary: `Do ${key}`, type: 'Task', status: 'To do', statusId: '1', project: key.split('-')[0]!, components: [], group: 'todo', ...more })
@@ -258,8 +330,12 @@ it('a task is started by leaving it on its project', async () => {
   const [one, two, three] = within(tray).getAllByRole('listitem') as [HTMLElement, HTMLElement, HTMLElement]
   expect([one, two, three].map((e) => e.querySelector('.bt-key')!.textContent)).toEqual(['PF-1 · pay', 'PF-2 · empty', 'PF-3'])
   expect(can()).toEqual([])
+  expect([one.getAttribute('draggable'), all('.bt-places').length]).toEqual(['true', 0])
+  // What goes with it is its title.
+  const setData = vi.fn()
+  fireEvent.dragStart(one, { dataTransfer: { setData, types: [] } })
+  expect(setData).toHaveBeenCalledWith('text/plain', 'Do PF-1')
   // Only its project takes it.
-  fireEvent.dragStart(one, hold)
   expect(can()).toEqual(['pay'])
   expect([fireEvent.dragOver(col('sales')), fireEvent.dragOver(col('pay')), fireEvent.dragOver(document.querySelector('.bt-cols')!)]).toEqual([true, false, true])
   fireEvent.drop(col('sales'))
@@ -270,8 +346,13 @@ it('a task is started by leaving it on its project', async () => {
   expect([can(), col('empty').textContent]).toEqual([['empty'], 'Suéltala aquí para empezarla en empty'])
   fireEvent.dragEnd(two)
   expect(can()).toEqual([])
+  // Outside every column, one with no project is not taken.
+  fireEvent.dragStart(three, hold)
+  const outside = document.querySelector('.bt-cols')!
+  expect([fireEvent.dragOver(outside), fireEvent.drop(outside)]).toEqual([true, true])
+  expect(api.jira.place).not.toHaveBeenCalled()
   fireEvent.dragStart(one, hold)
-  fireEvent.drop(within(col('pay')).getByRole('article'))
+  expect(fireEvent.drop(within(col('pay')).getByRole('article'))).toBe(false)
   await waitFor(() => expect(api.jira.start).toHaveBeenCalledWith(expect.objectContaining({ key: 'PF-1', repoId: 'pay' })))
   // It stays on Batuta.
   expect(document.querySelector('.rail [aria-current]')!.textContent).toBe('Batuta')
@@ -282,6 +363,8 @@ it('a task is started by leaving it on its project', async () => {
   const list = { issues: [issue('PF-3', { repoId: 'sales' })], groups: [{ id: 'todo' as const, title: '', folded: false, keys: ['PF-3'] }] }
   vi.mocked(api.jira.place).mockResolvedValueOnce({ list } as never)
   await waitFor(() => expect(within(tray).queryByText('Empezando…')).toBeNull())
+  // No button was pressed, so the focus is not moved.
+  expect(document.activeElement).toBe(document.body)
   fireEvent.drop(col('sales'))
   // Meanwhile no other can begin.
   expect(three.getAttribute('draggable')).toBe('false')
@@ -302,6 +385,8 @@ it('a task is started with its button, and says what went wrong', async () => {
   await act(async () => go({ error: 'The branch exists.' }))
   const problem = await within(button.closest('li')!).findByRole('alert')
   expect(problem.textContent).toContain('The branch exists.')
+  // Said once, under its task, with nothing to unfold.
+  expect([screen.getAllByRole('alert').length, problem.querySelector('details')]).toEqual([1, null])
   expect(button.textContent).toBe('Empezar')
   vi.mocked(api.jira.start).mockRejectedValueOnce(new Error('gone'))
   fireEvent.click(button)
@@ -345,6 +430,101 @@ it('with nothing going on a task has where to be left, and what fails once it ru
   const tray = screen.getByRole('complementary', { name: 'Por empezar' })
   expect((await within(tray).findByRole('alert')).textContent).toContain('PF-1: El trabajo está en marcha, pero jira did not move it.')
   expect(within(tray).queryByText('Do PF-1')).toBeNull()
+  expect(within(tray).getByRole('alert').querySelector('details')).toBeNull()
+  expect(within(tray).getByText('Arrastra una a su proyecto, o pulsa Empezar.')).toBeTruthy()
   // The button went, and the focus is not lost.
   await waitFor(() => expect(document.activeElement!.className).toBe('bt-tray-top'))
+})
+
+const none = { issues: [], groups: [] }
+/** Tasks reads its list again, and finds nothing left to do. */
+const emptied = async (): Promise<void> => {
+  vi.spyOn(window.atril.jira, 'inbox').mockResolvedValue(none as never)
+  await act(async () => void (await vi.advanceTimersByTimeAsync(5 * 60_000)))
+}
+
+it('nothing is started twice, and what was said goes when another begins', async () => {
+  const api = await open({ issues: [issue('PF-1', { repoId: 'pay' }), issue('PF-3')], proposal: { command: 'claude', repoId: 'pay', branch: 'PF-1' } } as Options)
+  const top = await screen.findByRole('button', { name: 'Por empezar 2' })
+  expect(screen.getByRole('complementary', { name: 'Por empezar' }).className).toBe('bt-tray')
+  fireEvent.click(top)
+  const button = screen.getByRole('button', { name: 'Empezar PF-1' })
+  const loose = screen.getByText('Do PF-3').closest('li')!
+  vi.mocked(api.jira.start).mockResolvedValueOnce({ error: 'The branch exists.' })
+  fireEvent.click(button)
+  await within(button.closest('li')!).findByRole('alert')
+  const list = { issues: [issue('PF-1', { repoId: 'pay' }), issue('PF-3', { repoId: 'sales' })], groups: [{ id: 'todo' as const, title: '', folded: false, keys: ['PF-1', 'PF-3'] }] }
+  vi.mocked(api.jira.place).mockResolvedValueOnce({ list } as never)
+  vi.mocked(api.jira.start).mockResolvedValueOnce({ error: 'Not now.' })
+  fireEvent.dragStart(loose, hold)
+  fireEvent.drop(col('sales'))
+  await within(loose).findByRole('alert')
+  // The list is the one that came with its project.
+  expect(loose.querySelector('.bt-key')!.textContent).toBe('PF-3 · sales')
+  expect(screen.getByRole('status').textContent).toBe('Las tareas de PF irán a sales.')
+  let go: (v: unknown) => void = () => {}
+  vi.mocked(api.jira.start).mockImplementationOnce(() => new Promise((r) => (go = r as never)))
+  act(() => button.focus())
+  fireEvent.click(button)
+  await waitFor(() => expect(button.textContent).toBe('Empezando…'))
+  expect([screen.queryByRole('alert'), screen.queryByRole('status')]).toEqual([null, null])
+  // One dragged meanwhile is not begun, nor given a project.
+  fireEvent.dragStart(loose, hold)
+  await act(async () => void fireEvent.drop(col('sales')))
+  expect([button.textContent, vi.mocked(api.jira.place).mock.calls.length]).toEqual(['Empezando…', 1])
+  // Who has gone to write stays there.
+  const box = document.querySelector<HTMLElement>('.bt-foot textarea')!
+  act(() => box.focus())
+  await act(async () => go({ error: 'No.' }))
+  await waitFor(() => expect(button.textContent).toBe('Empezar'))
+  expect(document.activeElement).toBe(box)
+})
+
+it('with no task left there is no tray, unless something has to be said', async () => {
+  const api = await open({ issues: [issue('PF-1', { repoId: 'pay' })], proposal: { command: 'claude', repoId: 'pay', branch: 'PF-1' } } as Options)
+  fireEvent.click(await screen.findByRole('button', { name: 'Por empezar 1' }))
+  let fail: (e: Error) => void = () => {}
+  vi.mocked(api.jira.start).mockImplementationOnce(() => new Promise((_, no) => (fail = no)))
+  fireEvent.click(screen.getByRole('button', { name: 'Empezar PF-1' }))
+  await emptied()
+  await act(async () => fail(new Error('gone')))
+  const said = await screen.findByRole('alert')
+  expect(said.querySelector('code')!.textContent).toBe('gone')
+  expect(screen.queryByText('Arrastra una a su proyecto, o pulsa Empezar.')).toBeNull()
+  fireEvent.click(within(said).getByRole('button', { name: /Cerrar/ }))
+  expect(screen.queryByRole('complementary', { name: 'Por empezar' })).toBeNull()
+})
+
+it('a task that leaves with nowhere to put the focus breaks nothing', async () => {
+  const api = await open({ workspaces: [], states: {}, subagents: {}, issues: [issue('PF-1', { repoId: 'pay' })], proposal: { command: 'claude', repoId: 'pay', branch: 'PF-1' } } as Options, '')
+  fireEvent.click(await screen.findByRole('button', { name: 'Por empezar 1' }))
+  let go: (v: unknown) => void = () => {}
+  vi.mocked(api.jira.start).mockImplementationOnce(() => new Promise((r) => (go = r as never)))
+  fireEvent.click(screen.getByRole('button', { name: 'Empezar PF-1' }))
+  await emptied()
+  vi.spyOn(window.atril.workspaces, 'list').mockResolvedValue([])
+  await act(async () => go({ workspace: work('n', 'New', 'pay') }))
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Por empezar' })).toBeNull())
+  expect(screen.getByText('Nada en marcha')).toBeTruthy()
+})
+
+it('a project that is not at hand, or has no column, is counted as it is', async () => {
+  await open({ workspaces: [work('g', 'Ghost', 'ghost')], states: { g: 'working' }, subagents: {}, issues: [issue('PF-2', { repoId: 'empty' }), issue('PF-3')] } as Options, 'Ghost')
+  fireEvent.click(await screen.findByRole('button', { name: 'Por empezar 2' }))
+  const [two, loose] = screen.getAllByRole('listitem').filter((e) => e.closest('.bt-tray')) as [HTMLElement, HTMLElement]
+  // One column, and one place beside it.
+  fireEvent.dragStart(two, hold)
+  expect([screen.queryByText('Nada en marcha'), can()]).toEqual([null, ['empty']])
+  fireEvent.dragEnd(two)
+  fireEvent.dragStart(loose, hold)
+  expect(can()).toEqual(['ghost', 'pay', 'sales', 'empty'])
+})
+
+it('with no Jira, or nothing to do, Batuta has no tray', async () => {
+  for (const o of [{ noJira: true }, { issues: [] }]) {
+    await open(o)
+    await act(async () => void (await vi.advanceTimersByTimeAsync(100)))
+    expect(screen.queryByRole('complementary', { name: 'Por empezar' })).toBeNull()
+    cleanup()
+  }
 })
