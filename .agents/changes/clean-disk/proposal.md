@@ -120,5 +120,7 @@ Looking again before deleting: between the notice and the press there can be day
 
 ## Checklist
 
-- [ ] what can go, with its size, at its time · Closes: AU1, AU27, AU28, AU29, AU32, AU35
-- [ ] deleting it, by hand, by itself and over MCP · waits on box 1 · Closes: AU7, AU9, AU30, AU31, AU33, AU34
+- [x] what can go, with its size, at its time · Closes: AU1, AU27, AU28, AU29, AU32, AU35
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-disk.ts 98.4% (666/677), automations-start.ts 100.0% (9/9), automations.ts 98.8% (492/498), tools.ts 98.1% (53/54), size.ts 100.0% (10/10), AutomationDialog.tsx 99.1% (225/227), Automations.tsx 91.9% (34/37), RunRow.tsx 100.0% (32/32), when.ts 100.0% (61/61), paths.ts 100.0% (2/2), CleanBox.tsx 98.6% (69/70), Leave.tsx 100.0% (2/2); survivors justified in the allowlist
+- [x] deleting it, by hand, by itself and over MCP · waits on box 1 · Closes: AU7, AU9, AU30, AU31, AU33, AU34
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: automations-disk.ts 98.4% (666/677), automations-start.ts 100.0% (9/9), automations.ts 98.8% (492/498), tools.ts 98.1% (53/54), size.ts 100.0% (10/10), AutomationDialog.tsx 99.1% (225/227), Automations.tsx 91.9% (34/37), RunRow.tsx 100.0% (32/32), when.ts 100.0% (61/61), paths.ts 100.0% (2/2), CleanBox.tsx 98.6% (69/70), Leave.tsx 100.0% (2/2); survivors justified in the allowlist
