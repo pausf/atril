@@ -5,12 +5,14 @@ import { nameOf, podState } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { Changed } from './Changed'
 import { Compare, type Sides } from './Compare'
 import { Logs } from './Logs'
 import { Looker } from './Looker'
 import { Rollouts } from './Rollouts'
+import { leadOf, servicesOf } from './group'
+import { Services } from './Services'
 import { Usage } from './Usage'
 import { Trouble } from './Trouble'
 import { Why } from './Why'
@@ -100,6 +102,7 @@ function Detail({ pod, got, changed, why, task, usage, search, hidden }: { pod: 
 /** The pods of a cluster, only read (P1): what is down on top and already open, what is well folded. */
 export function Pods({ asked, notices, kept, compared, onCompared, onCluster, onDown, onTask }: { asked?: PodsAsked | undefined; /** P40: where why something fell comes. */ notices: Notice[]; /** P13. */ kept?: string | undefined; /** P103. */ compared?: Sides | undefined; onCompared: (sides: Sides) => void; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void; /** P60. */ onTask: (repoId: string | undefined, text: string) => void }) {
   const t = useT()
+  const { ui } = useUi()
   const [all, setAll] = useState<Clusters | null>(null)
   const [round, setRound] = useState(0)
   const [seen, setSeen] = useState<{ of: string; at: number; pods: Pod[]; only: boolean } | null>(null)
@@ -121,6 +124,8 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   const toSearch = useRef<HTMLButtonElement>(null)
   /** P99. */
   const [comparing, setComparing] = useState(false)
+  /** P107: the list of every service is open. */
+  const [listing, setListing] = useState(false)
   const toCompare = useRef<HTMLButtonElement>(null)
   const pick = (id: string): void => {
     setPicked(id)
@@ -135,6 +140,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
     if (!asked) return
     setAbout(asked)
     setComparing(false)
+    setListing(false)
     pick('')
   }, [asked])
   useEffect(() => {
@@ -147,6 +153,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   const choose = (name: string): void => {
     setSeen(null)
     setSearching(null)
+    setListing(false)
     setWrong(null)
     onDown(0)
     onCluster(name)
@@ -237,8 +244,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   const deploying = mine && wrong?.of !== cluster && rolling?.of === cluster ? rolling.list : []
   /** P78. */
   const opener = (r: PodRollout): (() => void) | undefined => {
-    const its = pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`).sort((a, b) => b.born.localeCompare(a.born))
-    const p = its.find((p) => p.state === 'down') ?? its[0]
+    const p = leadOf(pods.filter((p) => p.ns === r.ns && p.of === `Deployment/${r.name}`))
     return p && (() => pick(idOf(p)))
   }
 
@@ -307,6 +313,13 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
       <Looker name={nameOf(p.of)} on={isOn(thing(p))} onTurn={() => turn(thing(p))} />
     </li>
   )
+  const under = (
+    <>
+      {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} usage={<Usage cluster={cluster} ns={pod.ns} name={pod.name} state={pod.state} tick={mine!.at} />} hidden={searching !== null} search={<button ref={toSearch} type="button" className="btn" onClick={() => setSearching(thing(pod))}>{t('Search in all of {name}', { name: nameOf(pod.of) })}</button>} />}
+      {searching && <Logs {...searching} onBack={back} />}
+    </>
+  )
+  const dock = ui?.look === 'dock'
   if (comparing) {
     const leave = (): void => {
       flushSync(() => setComparing(false))
@@ -351,7 +364,12 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
       {!trouble && !mine && <p className="m" role="status">{!all || cluster ? t('Reading…') : t('Choose above which cluster to look at.')}</p>}
       {mine?.only && <p className="m">{t('Your user only sees its own namespace.')}</p>}
       {mine && pods.length === 0 && <p className="m">{t('There are no pods here.')}</p>}
-      {(spaces.length > 0 || gone.length > 0 || searching) && (
+      {dock && (spaces.length > 0 || gone.length > 0) && (
+        <Services services={servicesOf(cluster, pods, bare, deploying, isOn)} gone={gone} unseen={!mine || mine.only} open={pod} isOn={isOn} onTurn={turn} onPod={(p) => pick(idOf(p))} listing={listing} onListing={setListing}>
+          {under}
+        </Services>
+      )}
+      {!dock && (spaces.length > 0 || gone.length > 0 || searching) && (
         <div className="pods-in">
           <div>
             {spaces.map(({ ns, pods: here, down, bare, deploying }) => {
@@ -397,8 +415,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
               </section>
             )}
           </div>
-          {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} usage={<Usage cluster={cluster} ns={pod.ns} name={pod.name} state={pod.state} tick={mine!.at} />} hidden={searching !== null} search={<button ref={toSearch} type="button" className="btn" onClick={() => setSearching(thing(pod))}>{t('Search in all of {name}', { name: nameOf(pod.of) })}</button>} />}
-          {searching && <Logs {...searching} onBack={back} />}
+          {under}
         </div>
       )}
     </section>

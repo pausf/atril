@@ -65,7 +65,7 @@ None that lasts.
 `Pods` keeps reading, choosing and showing the detail. What it lists goes to a component each: today's `<section>` per namespace, and `Services` for the dock, both given the same pods.
 
 ### Technical context
-React 19, `src/renderer/pods/`. Pure grouping in `services.ts`, drawn in `Services.tsx`. Files touched: those two, `Pods.tsx`, `styles.css`, the Spanish texts. The look comes from `useUi().ui.look`.
+React 19, `src/renderer/pods/`. Pure grouping in `group.ts`, drawn in `Services.tsx`. Files touched: those two, `Pods.tsx`, `styles.css`, the Spanish texts. The look comes from `useUi().ui.look`.
 
 ### The approach
 `servicesOf(pods, bare, deploying, watched)` answers `{ ns, of, pods, state, deploying, watched }[]` in the order of P104. `Services` holds only whether the list is open, its filter and its text; which pod is open stays in `Pods` (`pick`). The large card is the group of the open pod.
