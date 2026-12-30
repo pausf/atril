@@ -179,6 +179,10 @@ it('a subagent with nothing new is not read again', async () => {
   const says = async (): Promise<string[]> => (await subagents.team('aaaaaaa1')).map((m) => [m.id, m.said, m.branch].filter(Boolean).join(' '))
   const both = { abcdef0123: 'a.jsonl', two: 'b.jsonl' }
   seed({})
+  // With another work, that is not the one asked.
+  const works = join(home, 'workspaces.json')
+  const [ws] = (JSON.parse(readFileSync(works, 'utf8')) as { workspaces: object[] }).workspaces
+  writeFileSync(works, JSON.stringify({ workspaces: [ws, { ...ws, id: 'aaaaaaa3' }] }))
   put('a.jsonl', 'one')
   put('b.jsonl', 'two')
   list(both)
@@ -209,7 +213,6 @@ it('a subagent with nothing new is not read again', async () => {
   list({ ...both, two: 'c.jsonl' })
   expect(await says()).toEqual(['abcdef0123 new second', 'two THREE'])
   // So are the ones of a work that is gone.
-  const works = join(home, 'workspaces.json')
   const was = readFileSync(works, 'utf8')
   writeFileSync(works, was.replaceAll('aaaaaaa1', 'aaaaaaa2'))
   expect(await says()).toEqual([])

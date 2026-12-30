@@ -142,7 +142,7 @@ describe('context', () => {
     }
     put(a, 100_000)
     listed('s1', a)
-    records({ id: 'aaaaaaa1', session: 's1' })
+    records({ id: 'aaaaaaa1', session: 's1' }, { id: 'aaaaaaa2', session: 's9' })
     const pushed: unknown[] = []
     const c = createCost({ emit: () => {}, emitContext: (_id, r) => pushed.push(r?.percent) })
     await c.refresh()
@@ -187,7 +187,7 @@ describe('context', () => {
     // A work that is closed leaves nothing kept: another with its session is read.
     listed('s1', a)
     put(a, 100_000)
-    records({ id: 'aaaaaaa1', session: 's1' })
+    records({ id: 'aaaaaaa1', session: 's1' }, { id: 'aaaaaaa2', session: 's9' })
     await c.refresh()
     records({ id: 'aaaaaaa2', session: 's2' })
     await c.refresh()
