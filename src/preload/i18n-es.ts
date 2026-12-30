@@ -3098,5 +3098,9 @@ export const ES: Record<string, string> = {
   'goes after': 'va después',
   'Leave it for last': 'Dejarlo para lo último',
   'Leave it for last: after {work}': 'Dejarlo para lo último: después de {work}',
-  'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para lo último.'
+  'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para lo último.',
+  'It leaves its plan: {file}': 'Se sale del plan: {file}',
+  'Ask it why': 'Preguntarle por qué',
+  'Ask it why: {work}': 'Preguntarle por qué: {work}',
+  'You are changing files that your plan did not name: {files}. Tell me why, and add them to the plan if they are needed.': 'Estás cambiando archivos que tu plan no nombraba: {files}. Dime por qué y añádelos al plan si hacen falta.'
 }

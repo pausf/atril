@@ -199,7 +199,8 @@ const api: AtrilApi = {
     }
   },
   radar: {
-    get: () => ipcRenderer.invoke('atril:radar:get')
+    get: () => ipcRenderer.invoke('atril:radar:get'),
+    outside: () => ipcRenderer.invoke('atril:radar:outside')
   },
   cost: {
     get: (id) => ipcRenderer.invoke('atril:cost:get', id),

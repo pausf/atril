@@ -1,6 +1,6 @@
 import type { IpcMain } from 'electron'
 import { lstat, readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, matchesGlob } from 'node:path'
 import type { RadarHit, WorkspaceRecord } from '../preload/api'
 import { listChanges } from './flow/changes'
 import { quietly } from './flow/quiet'
@@ -8,11 +8,53 @@ import { pool } from './forge/mrs'
 import { AT_ONCE, oneRound, reading, TooSlow, type Runner } from './run'
 import { readRecordsOrNone, workBase } from './workspaces'
 
-type Footprint = { files: Set<string>; ids: Set<string> }
+type Footprint = { files: Set<string>; ids: Set<string>; off: string[] }
 
 const CRITERION = /^- \*\*([A-Z]+\d+)\*\*/
 const MAX_DOC = 1024 * 1024
+const CHANGE_FOLDER = /^(\.agents\/changes\/[^/]+)\//
+const TEST = /(^|\/)(test|tests|__tests__|e2e)(\/|$)|\.(test|spec)\.[^/]*$|_test\.[^./]*$/
+const LOCKS = new Set('package-lock.json npm-shrinkwrap.json yarn.lock pnpm-lock.yaml bun.lock bun.lockb composer.lock Cargo.lock go.sum Gemfile.lock poetry.lock uv.lock Podfile.lock'.split(' '))
 const byId = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true })
+
+/** As W310 reads a change document: '' for a link, one over 1 MB or one that cannot be read. */
+async function readDoc(file: string): Promise<string> {
+  const st = await lstat(file).catch(() => null)
+  return st?.isFile() && st.size <= MAX_DOC ? readFile(file, 'utf8').catch(() => '') : ''
+}
+
+const bare = (word: string): string => word.replace(/^[`,]+|[`,]+$/g, '')
+
+// matchesGlob's `*` and `**` pass over names that start with a dot: in both sides, the dot becomes a plain character.
+const undot = (s: string): string => s.replace(/(^|[/{,])\./g, '$1\u0001')
+
+function takes(entry: string, file: string): boolean {
+  const e = entry.replace(/\/+$/, '')
+  return file === e || file.startsWith(`${e}/`) || matchesGlob(undot(file), undot(e))
+}
+
+/** W1837: what the work changes that the `Touches:` lines of the proposals it changes do not cover. */
+async function offPlan(path: string, changed: string[]): Promise<string[]> {
+  const named: string[] = []
+  const leftOut: string[] = []
+  for (const folder of new Set(changed.flatMap((f) => CHANGE_FOLDER.exec(f)?.[1] ?? []))) {
+    // A link in the folder's place would be followed by the read.
+    if (!(await lstat(join(path, folder)).catch(() => null))?.isDirectory()) continue
+    let fenced = false
+    for (const line of (await readDoc(join(path, folder, 'proposal.md'))).split('\n')) {
+      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced
+      else if (!fenced && line.startsWith('Touches:'))
+        for (const word of line.slice('Touches:'.length).split(/\s+/).map(bare)) {
+          const out = word.startsWith('!')
+          const entry = out ? bare(word.slice(1)) : word
+          if (entry) (out ? leftOut : named).push(entry)
+        }
+    }
+  }
+  if (!named.length) return []
+  const exempt = (f: string): boolean => f.startsWith('.agents/') || TEST.test(f) || LOCKS.has(f.slice(f.lastIndexOf('/') + 1))
+  return changed.filter((f) => !exempt(f) && (leftOut.some((e) => takes(e, f)) || !named.some((e) => takes(e, f)))).sort()
+}
 
 /** W310: ids a `- **X123**` line defines in the work's change documents, `(amended …)` lines aside; no link is followed. */
 async function changeIds(path: string): Promise<Set<string>> {
@@ -22,9 +64,8 @@ async function changeIds(path: string): Promise<Set<string>> {
     if (!d.isDirectory()) continue
     for (const f of await readdir(join(root, d.name), { withFileTypes: true }).catch(() => [])) {
       const file = join(root, d.name, f.name)
-      const st = f.name.endsWith('.md') ? await lstat(file).catch(() => null) : null
-      if (!st?.isFile() || st.size > MAX_DOC) continue
-      for (const line of (await readFile(file, 'utf8').catch(() => '')).split('\n')) {
+      if (!f.name.endsWith('.md')) continue
+      for (const line of (await readDoc(file)).split('\n')) {
         const m = CRITERION.exec(line)
         if (m && !line.includes('(amended')) ids.add(m[1]!)
       }
@@ -39,11 +80,12 @@ async function idsAt(path: string, base: string, run: Runner): Promise<Set<strin
   return new Set(r.stdout.split('\n').flatMap((l) => CRITERION.exec(l)?.[1] ?? []))
 }
 
-/** What a work changes and the criterion ids it owns, against W303's base. */
+/** What a work changes, the criterion ids it owns and what left its plan, against W303's base. */
 async function footprint(r: { path: string; baseCommit: string; baseRef?: string }, run: Runner): Promise<Footprint> {
   const base = await workBase(r, run)
   const [changes, mine, old] = await Promise.all([listChanges(r.path, base, run), changeIds(r.path), idsAt(r.path, base, run)])
-  return { files: new Set(changes.map((f) => f.path)), ids: new Set([...mine].filter((i) => !old.has(i))) }
+  const files = changes.map((f) => f.path)
+  return { files: new Set(files), ids: new Set([...mine].filter((i) => !old.has(i))), off: await offPlan(r.path, files) }
 }
 
 /** W166: per non-review work, the other works of its repo that change a file it changes too. */
@@ -61,7 +103,7 @@ export async function radar(run: Runner, last = new Map<string, Footprint>()): P
       if (!(err instanceof TooSlow)) throw err
     }
   })
-  const prints = recs.map((r) => last.get(r.id) ?? { files: new Set<string>(), ids: new Set<string>() })
+  const prints = recs.map((r) => last.get(r.id) ?? { files: new Set<string>(), ids: new Set<string>(), off: [] })
   const out: Record<string, RadarHit[]> = {}
   recs.forEach((r, i) => {
     out[r.id] = recs.flatMap((o, j) => {
@@ -98,9 +140,14 @@ export function createClashWatch(): (answer: Record<string, RadarHit[]>) => Clas
 export function serveRadar(ipc: Pick<IpcMain, 'handle'>, run: Runner, clash: (a: WorkspaceRecord, b: WorkspaceRecord, c: Clash) => void): void {
   const clashes = createClashWatch()
   const last = new Map<string, Footprint>()
-  const look = oneRound(() => radar(run, last))
+  // Both channels answer from one round.
+  const look = oneRound(async () => {
+    const hits = await radar(run, last)
+    return { hits, outside: Object.fromEntries(Object.keys(hits).map((id) => [id, last.get(id)?.off ?? []])) }
+  })
+  ipc.handle('atril:radar:outside', async () => (await look()).outside)
   ipc.handle('atril:radar:get', async () => {
-    const answer = await look()
+    const answer = (await look()).hits
     const news = clashes(answer)
     const recs = news.length ? await readRecordsOrNone() : []
     for (const c of news) {

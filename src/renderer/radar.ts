@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { RadarHit } from '../preload/api'
 
-/** W168: the radar, asked now and every 10 s. */
-export function useRadar(): Record<string, RadarHit[]> {
-  const [hits, setHits] = useState<Record<string, RadarHit[]>>({})
+/** Asked now and every 10 s; an answer that fails leaves what was known. */
+function usePolled<T>(read: () => Promise<Record<string, T>>): Record<string, T> {
+  const [known, setKnown] = useState<Record<string, T>>({})
   useEffect(() => {
     let live = true
-    const ask = (): void => void window.atril.radar.get().then((h) => live && setHits(h))
+    const ask = (): void => void read().then((answer) => live && setKnown(answer), () => undefined)
     ask()
     const timer = setInterval(ask, 10_000)
     return () => {
@@ -14,5 +14,11 @@ export function useRadar(): Record<string, RadarHit[]> {
       clearInterval(timer)
     }
   }, [])
-  return hits
+  return known
 }
+
+/** W168: the radar. */
+export const useRadar = (): Record<string, RadarHit[]> => usePolled(() => window.atril.radar.get())
+
+/** W1838: what each work changes outside its plan. */
+export const useOutside = (): Record<string, string[]> => usePolled(() => window.atril.radar.outside())
