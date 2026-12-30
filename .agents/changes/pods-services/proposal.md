@@ -55,6 +55,7 @@ None that lasts.
   Proof: src/renderer/pods/services.test.tsx any service is found in the list
 - **P108** A service that is being deployed shall have P77's line, whole, in the large card, and in the small ones and in its row its words with no bar; one watched with no pods shall say «Sin pods», or that it is not seen from here. What is watched of clusters that are gone shall be at the end of the list, under its own title, and in the card that opens it when it is all there is.
   Proof: src/renderer/pods/services.test.tsx what is deployed or has no pods is a service too
+  Proof: src/renderer/pods/services.test.tsx only a namespace that is not seen is said so
 - **P9** (amended) In the usual look the screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched or was until this visit, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all. In the dock look P104–P108 shall hold in the place of this, and of where P23, P24 and P77 put the bot, what has no pods and the deployments.
   Proof: src/renderer/pods/pods.test.tsx what is watched is always in sight
   Proof: src/renderer/pods/services.test.tsx the usual look keeps its list by namespaces

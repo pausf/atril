@@ -133,7 +133,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   }
   const back = (): void => {
     flushSync(() => setSearching(null))
-    const to = toSearch.current ?? document.querySelector<HTMLElement>('.pods-in button')
+    const to = toSearch.current ?? document.querySelector<HTMLElement>('.pods-in button, .svc.on')
     to?.focus()
   }
   useEffect(() => {
@@ -364,8 +364,8 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
       {!trouble && !mine && <p className="m" role="status">{!all || cluster ? t('Reading…') : t('Choose above which cluster to look at.')}</p>}
       {mine?.only && <p className="m">{t('Your user only sees its own namespace.')}</p>}
       {mine && pods.length === 0 && <p className="m">{t('There are no pods here.')}</p>}
-      {dock && (spaces.length > 0 || gone.length > 0) && (
-        <Services services={servicesOf(cluster, pods, bare, deploying, isOn)} gone={gone} unseen={!mine || mine.only} open={pod} isOn={isOn} onTurn={turn} onPod={(p) => pick(idOf(p))} listing={listing} onListing={setListing}>
+      {dock && (spaces.length > 0 || gone.length > 0 || searching) && (
+        <Services services={servicesOf(cluster, pods, bare, deploying, isOn)} gone={gone} unseen={(ns) => !mine || (mine.only && !pods.some((p) => p.ns === ns))} open={pod} isOn={isOn} onTurn={turn} onPod={(p) => pick(idOf(p))} listing={listing} onListing={setListing}>
           {under}
         </Services>
       )}

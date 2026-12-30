@@ -25,11 +25,11 @@ const thing = (name: string, ns = 'pay', cluster = 'shop'): PodThing => ({ clust
 const rollout = (name: string, over: Partial<PodRollout> = {}): PodRollout => ({ ns: 'pay', name, state: 'going', total: 4, updated: 1, silent: 0, since: ago(3), ...over })
 
 let notice: Parameters<typeof window.atril.notify.onOpen>[0] = () => undefined
-async function boot(pods: Pod[], { watched = [] as PodThing[], rollouts = [] as PodRollout[], dock = true } = {}) {
+async function boot(pods: Pod[], { watched = [] as PodThing[], rollouts = [] as PodRollout[], dock = true, only = false } = {}) {
   mockApi({}, { tutorialSeen: true, theme: 'light', folded: {}, ...(dock && { look: 'dock' as const }) })
   const api = window.atril.pods
   vi.mocked(api.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
-  vi.mocked(api.list).mockResolvedValue({ pods, only: false } satisfies PodList)
+  vi.mocked(api.list).mockResolvedValue({ pods, only } satisfies PodList)
   vi.mocked(api.rollouts).mockResolvedValue(rollouts)
   vi.mocked(api.watched).mockResolvedValue({ things: watched, why: false })
   vi.mocked(api.watch).mockImplementation(async (x, on) => ({ things: on ? [...watched, x] : watched.filter((w) => w.of !== x.of), why: false }))
@@ -157,4 +157,29 @@ it('the usual look keeps its list by namespaces', async () => {
   await boot([down('api', 'x'), pod('web', 1)], { dock: false })
   expect(await screen.findByRole('region', { name: 'pay' })).toBeTruthy()
   expect(document.querySelector('.svc-in')).toBeNull()
+})
+
+it('the lines being searched stay when their pod goes', async () => {
+  const reread = async (pods: Pod[]): Promise<void> => {
+    vi.mocked(window.atril.pods.list).mockResolvedValue({ pods, only: false })
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+  }
+  const user = await boot([down('api', 'x')])
+  await user.click(await screen.findByRole('button', { name: 'Buscar en todo api' }))
+  await reread([pod('web', 1)])
+  await waitFor(() => expect(cards()).toEqual(['web']))
+  await user.click(screen.getByRole('button', { name: /Volver$/ }))
+  expect(document.activeElement).toBe(card('web'))
+  cleanup()
+  const again = await boot([down('api', 'x')])
+  await again.click(await screen.findByRole('button', { name: 'Buscar en todo api' }))
+  await reread([])
+  await waitFor(() => expect(cards()).toEqual([]))
+  expect([screen.queryByRole('button', { name: /Volver$/ }) !== null, document.querySelector('.svc-all')]).toEqual([true, null])
+})
+
+it('only a namespace that is not seen is said so', async () => {
+  await boot([pod('api', 1)], { watched: [thing('empty'), thing('far', 'other')], only: true })
+  await waitFor(() => expect(cards()).toEqual(['api', 'empty', 'far']))
+  expect([card('empty'), card('far')].map((c) => c.querySelector('.svc-says')!.textContent)).toEqual(['Sin pods', 'No se ve desde aquí'])
 })

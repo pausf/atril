@@ -16,8 +16,8 @@ interface Props {
   services: Service[]
   /** P24: of clusters that kubectl no longer has. */
   gone: PodThing[]
-  /** The cluster cannot be read now. */
-  unseen: boolean
+  /** What there is in this namespace cannot be known. */
+  unseen: (ns: string) => boolean
   open: Pod | undefined
   isOn: (x: PodThing) => boolean
   onTurn: (x: PodThing) => void
@@ -51,7 +51,7 @@ export function Services({ services, gone, unseen, open, isOn, onTurn, onPod, li
   const small = services.filter((s) => s !== mine).slice(0, SMALL)
   const rest = services.filter((s) => s !== mine && !small.includes(s))
   const well = rest.flatMap((s) => s.pods).filter((p) => p.state === 'well').length
-  const says = (s: Service): string => (s.pods[0] ? podState(t, s.pods[0]) : unseen ? t('It cannot be seen from here') : t('No pods'))
+  const says = (s: Service): string => (s.pods[0] ? podState(t, s.pods[0]) : unseen(s.ns) ? t('It cannot be seen from here') : t('No pods'))
   const bot = ({ cluster, ns, of }: PodThing): ReactNode => <Looker name={nameOf(of)} on={isOn({ cluster, ns, of })} onTurn={() => onTurn({ cluster, ns, of })} />
   /** The card pressed becomes the large one, and the keyboard goes with it. */
   const press = (s: Service): void => {
@@ -84,7 +84,7 @@ export function Services({ services, gone, unseen, open, isOn, onTurn, onPod, li
             </Press>
           </div>
         ))}
-        <button type="button" className="svc svc-all" aria-expanded={listing} onClick={() => onListing(!listing)}>
+        {(services.length > 0 || gone.length > 0) && <button type="button" className="svc svc-all" aria-expanded={listing} onClick={() => onListing(!listing)}>
           {rest.length > 0 ? (
             <>
               <b>+{rest.length}</b>
@@ -94,7 +94,7 @@ export function Services({ services, gone, unseen, open, isOn, onTurn, onPod, li
           ) : (
             <b>{services.length > 0 ? t('See them all') : t('Clusters that are gone')}</b>
           )}
-        </button>
+        </button>}
       </div>
       {listing && <List services={services} gone={gone} says={says} bot={bot} now={now} onPress={press} onLeave={leave} />}
       <div className="svc-under" hidden={listing}>
