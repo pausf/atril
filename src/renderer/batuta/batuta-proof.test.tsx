@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, CodeChange, FlowDocs, FlowStage, ReviewPoint, WorkReview, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
+import { AgentCard } from '../components/AgentCard'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { Plan, useRead } from './PlanCard'
+import { Proof } from './Proof'
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -178,4 +181,70 @@ it('it is read when it matters and not again', async () => {
   await waitFor(() => expect(counts()).toEqual([asked! + 1, reviewed! + 1, 0]))
   await act(() => vi.advanceTimersByTimeAsync(100))
   expect([a.querySelector('.bt-plan'), a.querySelector('.bt-proof')]).toEqual([null, null])
+})
+
+it('a plan with parts missing says the ones it has', async () => {
+  mockApi()
+  const drawn = async (text: string): Promise<string[] | null> => {
+    vi.mocked(window.atril.flow.docs).mockResolvedValue({ change: 'x', files: [{ name: 'proposal.md', mtimeMs: 1, text }] })
+    const { container, unmount } = render(<Plan id="a" when="now" />)
+    await act(async () => undefined)
+    const box = container.querySelector('.bt-plan')
+    unmount()
+    return box && [...box.children].map((p) => p.textContent!)
+  }
+  expect(await drawn('## Outcomes\nA mail.\n')).toEqual(['Hará A mail.'])
+  expect(await drawn('## Scope boundaries\nOut: the phone.\n')).toEqual(['No hará the phone.'])
+  expect(await drawn('## Verification criteria\n- **W1** a\n')).toEqual(['1 cosa que comprobar'])
+  expect(await drawn('# only a title\n')).toBeNull()
+})
+
+it('a reading that comes late or fails does not stay', async () => {
+  const gives: { yes: (v: string) => void; no: (e: Error) => void }[] = []
+  const read = (): Promise<string> => new Promise((yes, no) => gives.push({ yes, no }))
+  const { result, rerender } = renderHook(({ when }: { when: string | null }) => useRead(when, read), { initialProps: { when: 'one' } as { when: string | null } })
+  for (const when of ['two', 'three']) rerender({ when })
+  await act(async () => gives[2]!.yes('third'))
+  await act(async () => gives[0]!.yes('first'))
+  await act(async () => gives[1]!.no(new Error('no')))
+  expect(result.current).toBe('third')
+  rerender({ when: 'four' })
+  await act(async () => gives[3]!.no(new Error('no')))
+  expect(result.current).toBeNull()
+  rerender({ when: 'five' })
+  await act(async () => gives[4]!.yes('fifth'))
+  rerender({ when: null })
+  expect([result.current, gives.length]).toEqual([null, 5])
+})
+
+it('nothing accepted yet and a review without findings still have their proof', async () => {
+  mockApi()
+  window.atril.ui.get = async () => ({}) as Awaited<ReturnType<typeof window.atril.ui.get>>
+  vi.mocked(window.atril.flow.review).mockResolvedValue(review({ landed: true, points: [point(true)] }))
+  const { container } = render(<Proof id="a" when="now" waiting={false} onOpen={() => undefined} />)
+  await screen.findByRole('button', { name: 'Revisar' })
+  expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['1 de 1 partes con prueba'])
+})
+
+it('nothing is read before the step is known', async () => {
+  const api = mockApi({ repos, workspaces: [work('a', 'Prices'), work('b', 'Rates')], states: { a: 'needs-you', b: 'done' }, waits: { a: question('Build it?', true) }, docs: docs(), reviews: { a: review({ points: [point(true)] }), b: review() } } as Options, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
+  window.atril.flow.get = () => new Promise(() => undefined)
+  render(<App />)
+  const a = await card('Prices')
+  await within(a).findByText('Build it?')
+  await act(async () => undefined)
+  const counts = (): number[] => [reads(window.atril.flow.docs, 'a'), reads(window.atril.flow.review, 'a'), reads(window.atril.flow.review, 'b')]
+  expect(counts()).toEqual([0, 0, 0])
+  // A step with no checklist yet is a step.
+  act(() => ['a', 'b'].forEach((id) => api.pushFlow(id, { stage: 'spec', change: 'mail', others: [] })))
+  await waitFor(() => expect(counts()).toEqual([1, 1, 1]))
+})
+
+it('a question the card leaves to the terminal is told as none', async () => {
+  const many = question('Which ones?', true)
+  mockApi({ waits: { a: { ...many, questions: [{ ...many.questions[0]!, multiSelect: true }] } } })
+  const told = vi.fn()
+  render(<AgentCard workspaceId="a" activityAt={1} skipMultiSelect onQuestion={told} />)
+  await waitFor(() => expect(told).toHaveBeenCalled())
+  expect(told.mock.calls).toEqual([[null]])
 })

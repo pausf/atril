@@ -16,7 +16,7 @@ export function useRead<T>(when: string | null, read: () => Promise<T | null>): 
       live = false
     }
   }, [when])
-  return when === null ? null : got
+  return got
 }
 
 /** W1825: what the work will do, before it writes code. */
