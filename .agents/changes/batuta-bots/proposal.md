@@ -107,5 +107,7 @@ None.
 
 ## Checklist
 
-- [ ] the conversation is one component and Bots is as it was · Closes: BT30
-- [ ] the bots in Batuta, with their conversation · waits on box 1 · Closes: BT27, BT28, BT29, BT31, BT4
+- [x] the conversation is one component and Bots is as it was · Closes: BT30
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: App.tsx 92.9% (13/14), Batuta.tsx 97.2% (138/142), BotFaces.tsx 100.0% (48/48), BotTalk.tsx 100.0% (137/137); survivors justified in the allowlist
+- [x] the bots in Batuta, with their conversation · waits on box 1 · Closes: BT27, BT28, BT29, BT31, BT4
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: App.tsx 92.9% (13/14), Batuta.tsx 97.2% (138/142), BotFaces.tsx 100.0% (48/48), BotTalk.tsx 100.0% (137/137); survivors justified in the allowlist
