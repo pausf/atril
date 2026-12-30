@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, isAbsolute, join, resolve } from 'node:path'
 import type { AddRepoResult, Listed, Mode, PathProblem, RepoHealth, RepoResult, RepoView, StateProblem } from '../preload/api'
+import { createBranches } from './forge/branches'
 import { userHome } from './paths'
 import type { Runner } from './run'
 import { orProblem, readState as readStrict, statePath } from './state'
@@ -112,7 +113,8 @@ async function view(repo: Repo, run: Runner): Promise<RepoView> {
   const health = typeof h === 'string' ? h : 'ok'
   if (health !== 'ok') return { ...repo, mode: repo.override ?? 'worktree', reason: '', health }
   const eff = effectiveMode(repo, repo.override ? { mode: repo.override, reason: '' } : await detectMode(repo.path, run))
-  return { ...repo, ...eff, health }
+  const origin = await createBranches(run).origin(repo.path)
+  return { ...repo, ...eff, health, ...(origin && { origin }) }
 }
 
 export const registerRepo = (path: string, run: Runner, opts: { id?: string } = {}): Promise<AddRepoResult> => changing(() => register(path, run, opts))

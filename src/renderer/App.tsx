@@ -278,6 +278,13 @@ function Shell() {
   const inbox = useInbox()
   const next = useNextUp()
   const mrs = useMrs()
+  // W1857: an agent that stops may have just opened one.
+  const working = useRef<string[]>([])
+  useEffect(() => {
+    const now = Object.keys(states).filter((id) => states[id] === 'working')
+    if (screen === 'batuta' && working.current.some((id) => !now.includes(id))) void mrs.refresh()
+    working.current = now
+  }, [states, screen, mrs.refresh])
   const notices = useNotices()
   const [absence, closeAbsence] = useAbsence(notices.items)
   const [openUrl, setOpenUrl] = useState<string | null>(null)
@@ -861,7 +868,7 @@ function Shell() {
           </div>
           {screen === 'batuta' && (
             <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: openQaFromBatuta }}>
-              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} />
+              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} mrs={mrs.result?.mine} onMr={openMr} />
             </QaOnBatuta.Provider>
           )}
           {screen === 'tasks' && (

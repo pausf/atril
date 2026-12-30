@@ -31,6 +31,8 @@ export interface RepoView {
   /** W480: ignored files copied into each new worktree. */
   carry?: string[]
   health: RepoHealth
+  /** Where `origin` is, as `host/group/name` in lower case, to be compared with an MR's; none without it. */
+  origin?: string
 }
 
 /** W280–W285: one thing a repo's agent harness can have. Language-free: the window writes the sentences. */

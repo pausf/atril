@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
-import type { ActivityLine, AgentState, Bot, Bots, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
+import type { ActivityLine, AgentState, Bot, Bots, FlowStage, MrItem, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
+import { mrOn } from '../../preload/mr-place'
 import { BotFaces } from './BotFaces'
 import { BotProblem, BotTalk, type BotTalking } from '../bots/BotTalk'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
@@ -49,12 +50,15 @@ interface Props {
   /** The works that wait for the person, the one that has waited longest first. */
   waiting: string[]
   starting: Starting
+  /** The person's own, when the lists have been read. */
+  mrs?: MrItem[]
+  onMr: (url: string) => void
 }
 
 const NONE: Talk[] = []
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid, waiting, starting }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid, waiting, starting, mrs, onMr }: Props) {
   const t = useT()
   const { seen } = useContext(QaOnBatuta)
   const shown = projects.filter((p) => p.works.length > 0)
@@ -109,7 +113,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                   )}
                 </h2>
                 {p.works.map((w, i) => (
-                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} number={numbers[w.id]} telling={telling} />
+                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} number={numbers[w.id]} telling={telling} mr={w.mode === 'review' ? undefined : mrOn(mrs ?? [], w.branch, p.repo?.origin)} onMr={onMr} />
                 ))}
               </Column>
             ))}
@@ -191,8 +195,8 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
   return { bots, bot, open, press, close, onEscape }
 }
 
-/** W1804, W1805, W1807, W1819, W1825–W1827. */
-function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, onOpen, onChanges, clash, number, telling }: { w: WorkspaceView; many: boolean; before: number; newest: string | undefined; stay: Stay; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; number: number | undefined; telling: Told }) {
+/** W1804, W1805, W1807, W1819, W1825–W1827, W1857. */
+function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, onOpen, onChanges, clash, number, telling, mr, onMr }: { w: WorkspaceView; many: boolean; before: number; newest: string | undefined; stay: Stay; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; number: number | undefined; telling: Told; mr: MrItem | undefined; onMr: (url: string) => void }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
@@ -226,6 +230,7 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
           </p>
         )}
         {clash}
+        {mr && <MrCard mr={mr} onMr={onMr} />}
         <Tells {...telling} place={w.id} />
       </div>
       <div className="bt-note">
@@ -257,6 +262,21 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
         <Crew id={w.id} subs={subs} newest={newest} stay={stay} before={before} telling={telling} />
       )}
     </article>
+  )
+}
+
+/** W1857: the MR that its branch has. */
+function MrCard({ mr, onMr }: { mr: MrItem; onMr: (url: string) => void }) {
+  const t = useT()
+  const notes = (mr.notes ?? 0) + (mr.lineNotes ?? 0)
+  const ref = `${mr.forge === 'gitlab' ? 'MR !' : 'PR #'}${/\d+$/.exec(mr.url)![0]}`
+  return (
+    <button type="button" className="bt-mr" title={mr.title} onClick={() => onMr(mr.url)}>
+      <Icon name="mr" size={14} />
+      <b>{t('{ref} created', { ref })}</b>
+      {notes > 0 && <span>{notes === 1 ? t('1 comment') : t('{n} comments', { n: notes })}</span>}
+      {!!mr.waiting && <span>{t('{n} unanswered', { n: mr.waiting })}</span>}
+    </button>
   )
 }
 
