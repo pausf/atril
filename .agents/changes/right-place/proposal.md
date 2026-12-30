@@ -119,7 +119,11 @@ None.
 
 ## Checklist
 
-- [ ] a message goes to whom the box said, also after undoing · Closes: W1812, W1813, W1814
-- [ ] starting and closing leave the open work alone · Closes: W1858, W1859, W1556
-- [ ] automations go on through a failed write and a change of hour · Closes: AU2, AU36, AU37
-- [ ] bots and subagents keep what is known · Closes: BT32, W1860
+- [x] a message goes to whom the box said, also after undoing · Closes: W1812, W1813, W1814
+  Evidence: the tests named by each criterion red, then green · Mutation: automations.ts 93.9% (62/66), bots.ts 94.1% (32/34), subagents.ts 100.0% (1/1), trust.ts 80.0% (4/5), Say.tsx 98.9% (94/95), whom.ts 100.0% (24/24), App.tsx 100.0% (9/9); survivors justified in the allowlist
+- [x] starting and closing leave the open work alone · Closes: W1858, W1859, W1556
+  Evidence: the tests named by each criterion red, then green · Mutation: automations.ts 93.9% (62/66), bots.ts 94.1% (32/34), subagents.ts 100.0% (1/1), trust.ts 80.0% (4/5), Say.tsx 98.9% (94/95), whom.ts 100.0% (24/24), App.tsx 100.0% (9/9); survivors justified in the allowlist
+- [x] automations go on through a failed write and a change of hour · Closes: AU2, AU36, AU37
+  Evidence: the tests named by each criterion red, then green · Mutation: automations.ts 93.9% (62/66), bots.ts 94.1% (32/34), subagents.ts 100.0% (1/1), trust.ts 80.0% (4/5), Say.tsx 98.9% (94/95), whom.ts 100.0% (24/24), App.tsx 100.0% (9/9); survivors justified in the allowlist
+- [x] bots and subagents keep what is known · Closes: BT32, W1860
+  Evidence: the tests named by each criterion red, then green · Mutation: automations.ts 93.9% (62/66), bots.ts 94.1% (32/34), subagents.ts 100.0% (1/1), trust.ts 80.0% (4/5), Say.tsx 98.9% (94/95), whom.ts 100.0% (24/24), App.tsx 100.0% (9/9); survivors justified in the allowlist
