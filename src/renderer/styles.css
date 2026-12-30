@@ -13916,6 +13916,8 @@ p.ch-ev :is(span, code) {
   overflow-x: auto;
 }
 .bt-col {
+  /* What is only for a screen reader scrolls with it. */
+  position: relative;
   flex: 1 1 0;
   min-width: 220px;
   min-height: 0;
@@ -14303,6 +14305,7 @@ p.ch-ev :is(span, code) {
 /* W1806: a small loose card for each one that works, to one side and to the other. */
 .bt-sub {
   width: 72%;
+  max-width: 320px;
   padding: 7px 9px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -14425,6 +14428,190 @@ p.ch-ev :is(span, code) {
 }
 @media (prefers-reduced-motion: reduce) {
   .bt-pulse {
+    display: none;
+  }
+}
+/* W1848: a column that does not fit: its small cards side by side, then with only their name and time, the plan in its last line, and last the newest too; the rest stays for a screen reader. */
+.bt-col[data-tight~='rows'] {
+  padding-bottom: 20px;
+}
+.bt-col[data-tight~='rows'] .bt-crew {
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+.bt-col[data-tight~='rows'] .bt-crew:has(> .bt-sub) {
+  margin-top: 22px;
+}
+.bt-col[data-tight~='rows'] .bt-crew:has(> .bt-sub) ~ .bt-crew:has(> .bt-sub) {
+  margin-top: 6px;
+}
+.bt-col[data-tight~='rows'] .bt-sub {
+  width: auto;
+  max-width: 100%;
+  padding: 4px 9px;
+}
+.bt-col[data-tight~='rows'] .bt-sub.right {
+  align-self: auto;
+}
+.bt-col[data-tight~='cards'] .bt-sub .bt-who {
+  flex-wrap: nowrap;
+}
+.bt-col[data-tight~='cards'] .bt-sub .bt-who time {
+  flex: none;
+}
+.bt-col[data-tight~='cards'] .bt-sub:not(.only, .newest) > p:not(.bt-who, .bt-tells),
+.bt-col[data-tight~='last'] .bt-sub.newest > p:not(.bt-who, .bt-tells),
+.bt-col[data-tight~='plan'] .bt-two {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bt-col[data-tight~='over'] {
+  mask-image: linear-gradient(to bottom, var(--text) calc(100% - 20px), transparent);
+}
+/* W1849: between two columns, over the gap. */
+.bt-grip {
+  flex: none;
+  width: 10px;
+  margin: 0 -10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.bt-grip::before {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: 1px;
+}
+.bt-grip:hover::before,
+.bt-grip.on::before {
+  background: var(--line);
+}
+.bt-grip:focus-visible::before {
+  background: var(--run);
+}
+/* W1850: one that has finished, for a while. */
+.bt-sub.over b {
+  color: var(--sub);
+  font-weight: 500;
+}
+.bt-sub.over .bt-who {
+  flex-wrap: nowrap;
+}
+.bt-sub.over time {
+  flex: none;
+}
+.bt-sub.over time::before {
+  content: none;
+}
+/* W1846: one agent tells another: a dashed line that is there only while it does. */
+.bt-talk .bt-draw {
+  stroke: white;
+  stroke-width: 12;
+  stroke-dasharray: 1;
+  animation: bt-draw 0.9s ease-in-out both;
+}
+@keyframes bt-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.bt-talk .bt-dashes {
+  stroke: var(--run);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  animation: bt-dash 1.2s linear infinite;
+}
+/* The message itself goes along it, twice. */
+.bt-flights {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bt-flights span {
+  position: absolute;
+  width: max-content;
+  max-width: 176px;
+  padding: 5px 10px;
+  border: 1px solid var(--run);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--run) 14%, var(--card));
+  box-shadow: 0 2px 8px var(--shadow);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  offset-rotate: 0deg;
+  /* It hangs from the line, that goes along the very top over the names. */
+  offset-anchor: 50% 0;
+  opacity: 0;
+  animation: bt-fly 4s ease-in-out 0.5s 2;
+}
+.bt-flights .edge {
+  offset-anchor: 100% 0;
+}
+@keyframes bt-fly {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+.bt-talk {
+  animation: bt-come 0.4s ease-out 8.6s reverse forwards;
+}
+@keyframes bt-dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@keyframes bt-come {
+  from {
+    opacity: 0;
+  }
+}
+.bt-work .bt-tells {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--run) 34%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--run) 9%, var(--card));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  animation: bt-come 0.4s ease-out;
+}
+.bt-tells small {
+  display: block;
+  color: var(--run-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.bt-sub:has(.bt-tells) {
+  border-color: color-mix(in srgb, var(--run) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-talk,
+  .bt-talk .bt-dashes,
+  .bt-talk .bt-draw,
+  .bt-work .bt-tells {
+    animation: none;
+  }
+  .bt-flights {
     display: none;
   }
 }

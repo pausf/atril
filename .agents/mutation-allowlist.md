@@ -506,5 +506,14 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/radar.ts | EqualityOperator | entry.length >= 300 — one character of a limit chosen by eye; an equivalent mutant
 - src/main/radar.ts | ArithmeticOperator | 2 - '[]()'.indexOf(c) — any four characters that no name holds do; an equivalent mutant
 - src/main/radar.ts | Regex | /\s/ — the empty words that it leaves are no entry; an equivalent mutant
-- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | n - (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(e => e.endedAt === undefined).length) — only odd or even is asked of it, and that is the same taking away; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | n - (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length) — only odd or even is asked of it, and that is the same taking away; an equivalent mutant
 - src/renderer/batuta/Batuta.tsx | ArithmeticOperator | before - i — only odd or even is asked of it, and that is the same taking away; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | n - 1 — `looked` only tells one waking from the next, and counting down does that as well; an equivalent mutant
+- src/renderer/batuta/Grip.tsx | OptionalChaining | ui.batutaWidths — a column is only drawn on Batuta, which is there only once `ui` has been read; an equivalent mutant
+- src/renderer/batuta/Grip.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the column is still watched once; an equivalent mutant
+- src/renderer/ui.tsx | OptionalChaining | ui.batutaWidths — a width is only set from a column, which is there only once `ui` has been read; an equivalent mutant
+- src/renderer/batuta/talks.ts | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener is still set once; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | EqualityOperator | a.l <= b.l — by then the two cards are in different columns, so their left sides are never equal; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | EqualityOperator | way >= 0 — `way` is 1 or -1, never 0; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArithmeticOperator | GAP / way — `way` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArithmeticOperator | TURN / way — `way` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant

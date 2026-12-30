@@ -35,7 +35,9 @@ export async function readLines(session: string): Promise<ActivityLine[]> {
     try {
       const v = JSON.parse(l) as Partial<ActivityLine>
       if (typeof v.at === 'number' && typeof v.kind === 'string' && typeof v.text === 'string' && !(v.kind === 'asks' && IDLE_REMINDER.has(v.text))) {
-        lines.push({ at: v.at, kind: v.kind as ActivityLine['kind'], text: v.text })
+        const word = (x: unknown): string | undefined => (typeof x === 'string' && x ? x : undefined)
+        const [work, sub, by, brief] = [word(v.to?.work), word(v.to?.sub), word(v.by), word(v.brief)]
+        lines.push({ at: v.at, kind: v.kind as ActivityLine['kind'], text: v.text, ...((work || sub) && { to: { ...(work && { work }), ...(sub && { sub }) } }), ...(by && { by }), ...(brief && { brief }) })
       }
     } catch {
       /* skip */
@@ -64,7 +66,8 @@ export function createActivity({ run = defaultRun, emit }: ActivityOptions) {
     for (const ws of await listWorkspacesOrNone(run)) {
       const lines = await readActivity(ws.session)
       const prev = known.get(ws.id)
-      if (prev?.[0]?.at === lines[0]?.at && prev?.[0]?.text === lines[0]?.text && prev?.length === lines.length) continue
+      // The whole of it: with a line that stays on top and the log full, a new one changes neither the first nor how many.
+      if (JSON.stringify(prev) === JSON.stringify(lines)) continue
       known.set(ws.id, lines)
       emit(ws.id, lines)
     }
