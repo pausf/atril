@@ -262,3 +262,27 @@ it('deleting what a clean found asks the person', async () => {
     cleanTmp()
   }
 })
+
+it('another ai writes to a subagent', () => {
+  const t = tool('write_to_agent')
+  expect([t.channel, t.args.map(([name, k]) => [name, 'or' in k])]).toEqual(['atril:status:compose', [['work', false], ['text', false], ['subagent', true]]])
+  expect(t.args[2]![1].description).toMatch(/as work_team gives it/)
+  // The same permission as writing to the work.
+  const needs = (text: string, work = {}) => t.when!({ work: 'w', text, subagent: 'a1' }, work)
+  expect([needs('go on'), needs('!rm x'), needs('go on', { auto: true })]).toEqual([false, true, true])
+})
+
+it('what names a subagent goes to it and the rest to the work', async () => {
+  const to: unknown[][] = []
+  vi.doMock('../status', () => ({ composeAgent: async (...a: unknown[]) => (to.push(['work', a[0], a[1]]), { ok: true }), answerLanded: async () => ({ ok: true }) }))
+  vi.doMock('../tell', () => ({ tellSubagent: async (...a: unknown[]) => (to.push(['subagent', ...a.slice(0, 3)]), { ok: true }) }))
+  const { serveAnswers } = await import('../answers')
+  const handlers = new Map<string, (...a: unknown[]) => unknown>()
+  serveAnswers({ handle: (c: string, f: (...a: unknown[]) => unknown) => void handlers.set(c, f) } as never, (() => undefined) as never)
+  await handlers.get('atril:status:compose')!(null, 'w', 'hi', undefined)
+  await handlers.get('atril:status:compose')!(null, 'w', 'hi', 'a1')
+  await handlers.get('atril:status:tell')!(null, 'w', 'a2', 'yo')
+  expect(to).toEqual([['work', 'w', 'hi'], ['subagent', 'w', 'a1', 'hi'], ['subagent', 'w', 'a2', 'yo']])
+  vi.doUnmock('../status')
+  vi.doUnmock('../tell')
+})

@@ -25,6 +25,12 @@ work in the sidebar: finished, or with its question. If the week ran short, the 
 
 A night with the session expired costs one task, not all of them.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+- On «Automations», the left side holds my automations, and I see which one found something without opening any.
+- I press one and read what it found last and before, and make a task of it from there.
+- My bots are where they always are.
+
 ## Scope boundaries
 
 ### Automations (add-automations, 25 dic 2026)
@@ -48,6 +54,10 @@ hour; merging or pushing (what Libretto does in each task is its own, and it nev
 
 - Out: starting again by itself.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+In: the screen «Automations» on the Mac. Out: new kinds of automation (cleaning the disk was proposed and is not decided), the phone, what main does and keeps, the sidebar of every other screen.
+
 ## Constraints
 
 ### Automations (add-automations, 25 dic 2026)
@@ -68,6 +78,12 @@ None new.
 ### When Claude itself stops (api-stop, 28 dic 2026)
 
 - It looks only at the works it opened since the person's press.
+
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+- Nothing new is read: `automations.get()` already brings the automations and the newest 200 runs.
+- Colours only as tokens; a state is never told by colour alone.
+- No sideways scroll at 640 px of window.
 
 ## Prior decisions
 
@@ -140,6 +156,28 @@ None new.
 
 - An error that is not the session nor the limit may be of one task alone: two in a row are needed (assumed).
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+- **On «Automations» the sidebar is the person's automations**, 2026-12-30, chosen by the user from three sketches.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| No sidebar, all across | to see what each found one goes in and out |
+| An index of groups | one press more to reach any automation |
+| The list inside the works' `Sidebar` | the data would have to rise to App, which redraws everything, for one screen |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: the sidebar as the list, no sidebar, or an index of groups? → A: «La 1»: the sidebar is your automations
+- Q: where do the templates go? → A: behind «New» of the list, on the right (assumed)
+- Q: and the tabs «Runs» and «In line»? → A: two rows under the automations, «All the runs» and «In line», with what they show today (assumed)
+- Q: which is open on arriving? → A: the first with something to look at in its last run, else the first; with none, the templates (assumed)
+- Q: and with the sidebar hidden, or in a narrow window? → A: the same list, over what is chosen (assumed)
+- Q: «Open project» and «New task» at the foot? → A: not on this screen (assumed)
+- Q: the arrows between the tabs? → A: they go with the tabs: rows are buttons, reached with Tab as the works' are (assumed)
+- Q: a list of works that cannot be read, on this screen? → A: told in Work, as on Batuta (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -161,11 +199,11 @@ None new.
   Proof: src/main/automations.test.ts a request spends only within the limit
 - **AU7** When a run ends (a check when it answers, a request when its work is open), main shall keep when it began, how long it took, what it found or why it did not run, and its work's id, the newest 200 and, however old, the last of each automation that was not skipped. A check that found something, or a run that failed, shall leave a notice, unless its last run said the same; one that did not start shall not. A check that could not look at a part and found nothing is failed. A run cut by closing Atril shall be kept as failed and told once.
   Proof: src/main/automations.test.ts every run is kept and only news is told
-- **AU8** The screen «Automatizaciones» shall list each with its switch, its name, «Gratis» or «Usa tu plan», its time, its project and its last run, with the reason of one that did not start or could not finish; run one now, on or off, within AU6; delete it after asking; and offer the templates (AU17), which open the same form filled in. Ceiling: one test holds a case per clause.
+- **AU8** The screen «Automatizaciones» shall list each automation as AU21 says and, for the one chosen, show its switch, its name, «Gratis» or «Usa tu plan», its time, its project and its runs, with the reason of one that did not start or could not finish; run it now, on or off, within AU6; edit it, and delete it after asking; and offer the templates (AU17), which open the same form filled in. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations.test.tsx an automation is made from a template and turned on
-- **AU9** The tab «Ejecuciones» shall list the runs, newest first, filtered by project and by those with something to look at; one of a check with findings shall offer «Crear tarea», which opens the new-task dialog with its project and what it found; one with a work, «Abrir». Ceiling: one test holds a case per clause.
+- **AU9** The row «Todas las ejecuciones» shall list the runs, newest first, filtered by project and by those with something to look at; there and in its automation (AU22), one of a check with findings shall offer «Crear tarea», which opens the new-task dialog with its project and what it found; one with a work still in the list, «Abrir». Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations.test.tsx a run leads to its task
-- **AU10** Where an automation uses the plan, the screen shall say the limit of the week, changeable between 25, 50, 75 and 90 %, and how much is spent now, or that it cannot be read and they wait.
+- **AU10** Where an automation uses the plan, the screen shall say, on that automation and in «En fila», the limit of the week, changeable between 25, 50, 75 and 90 %, and how much is spent now, or that it cannot be read and they wait.
   Proof: src/renderer/automations/automations.test.tsx the limit of the week is in sight
 - **AU17** The screen shall offer its templates by what they are for, the free ones first: at least twelve in all, each with its name, a line on what it does and what it costs; and the form shall have «Guardar y probar ahora», which keeps the automation and runs it once there and then as «Ejecutar ahora» would (AU6), and runs nothing when it is refused. Ceiling: one test holds a case per clause.
   Proof: src/main/automations.test.ts one can be tried as it is kept
@@ -193,11 +231,10 @@ None new.
   Proof: src/main/line.test.ts only a press starts the line
 - **AU14** When it is about to open a task and the week's use is at the limit of the automations or beyond, or the 5 hours' at 90 % or beyond, the line shall turn off and say which; where either is unknown, or kept from a reading of more than 30 minutes ago, it shall wait and say so. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts the line stops at the limit
-- **AU15** When the line turns itself off (nothing left to open and none working, or a limit), main shall leave one notice of the automations' type with how many it opened since the press, how many it could not and how many still wait, which opens the tab.
+- **AU15** When the line turns itself off (nothing left to open and none working, or a limit), main shall leave one notice of the automations' type with how many it opened since the press, how many it could not and how many still wait, which opens «En fila».
   Proof: src/main/line.test.ts the end of the line is told once
-- **AU16** The new-task dialog, also as «Nuevo trabajo», shall offer «Dejar en fila» beside «Empezar» under the same conditions but with a text, close when it is kept, and say why when it is not, with the text still there. «Automatizaciones» shall have the tab «En fila», with what waits in order, what was opened with its state and the way to its work, those that did not open with why and a way back in line, the switch, the limit of the week, and why it stopped. Ceiling: one test holds a case per clause.
+- **AU16** The new-task dialog, also as «Nuevo trabajo», shall offer «Dejar en fila» beside «Empezar» under the same conditions but with a text, close when it is kept, and say why when it is not, with the text still there. «Automatizaciones» shall have in its list the row «En fila», with what waits in order, what was opened with its state and the way to its work, those that did not open with why and a way back in line, the switch, the limit of the week, and why it stopped. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/line.test.tsx a task is left in line and the line started
-
 ### When Claude itself stops (api-stop, 28 dic 2026)
 
 - **AU20** When it is about to open a task and the last work it opened since the press stopped for `login` or `limit` (W1684), or the last two for `failed`, the line shall turn off and say which, as AU15. Ceiling: one test holds a case per clause.
@@ -209,3 +246,18 @@ None new.
 - **W1731** When the line opens a task kept without a mode (left before Automatic was the default), or one that had no turn is put back in line, Atril shall keep it Manual.
   Proof: src/main/automations-start.test.ts a task left in line before the default stays manual
   Proof: src/renderer/automations/line.test.tsx a task put back keeps its mode
+
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+- **AU21** While «Automatizaciones» is on screen, the sidebar shall hold, in place of the projects, the tasks and the two buttons at its foot, a list with one row for each automation, in the order they are kept, each with its name, when it runs and, in words as well as with a mark, the state of its last run: something to look at, could not finish, did not start, running, all fine or its work is open; «Off» for one that is off, whatever its last run, and «Not run yet» with none; the row of the one chosen marked as current. The bots (BT11) shall stay under it, the last thing there. ⌘L shall take the focus to this list and ⌘B hide it, as W1573 does elsewhere. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/automations/automations-list.test.tsx the sidebar is the person's automations
+- **AU22** When a row is pressed, the right side shall show that automation: what AU8 says of it and its runs among those kept, newest first, the newest open with what it found and each other one with when it was and what it came to, that a press opens and another closes, each on its own; with no run, that it has not run yet and when it will, or that it is off. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/automations/automations-list.test.tsx one shows what it found, now and before
+- **AU23** When the screen opens by itself, it shall choose the first automation whose last run found something or could not finish and that is on, else the first; with none, the templates. What is chosen shall not move when the automations are read again, unless it is deleted: then it chooses anew. One just saved shall be the one chosen, new or edited, also when another one was made meanwhile; what is chosen shall be read from its top. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/automations/automations-list.test.tsx it opens on the one with something to look at
+- **AU24** Under the automations the list shall have «New automation», which shows the templates and a button to write one's own, «All the runs» and «In line» (AU16), each showing at the right what it says. The heading of the screen, how many are on, and no other «New automation», shall be over the list. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/automations/automations-list.test.tsx templates, runs and the line are in the list
+- **AU25** When a notice about a run opens the screen (V26), it shall choose its automation with that run open and in sight; if the automation is gone, «All the runs» with it marked, and if the run is no longer kept, «All the runs»; the notice of the line (AU15), «In line». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/automations/automations.test.tsx its notice opens the run
+- **AU26** Where the sidebar is hidden (W1573) or the window is under 1240 px (W1484), the same list shall be over what is chosen, whole and in the same order, without the bots, as on every other screen there; what is pressed in it shall be brought in sight. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/automations/automations-list.test.tsx without a sidebar the list is over it

@@ -590,7 +590,7 @@ Out, later: the gates of each branch on its own base; new tests red on the base 
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- **W726** While Tareas has no Jira token (`unconfigured`), it shall show, in place of the list, the sentence «Conecta Jira para ver aquí tus tareas abiertas y empezar cada una con su rama y Libretto. «Nueva tarea» funciona igual sin Jira.» and a button «Conecta Jira»; «Nueva tarea» shall stay.
+- **W726** While Tasks has no Jira token (`unconfigured`), it shall show, in place of the list, W1821's block, «Your Jira tasks, one press from starting», that says that each starts with its own branch and Libretto and that «New task» works without Jira too, with a button «Connect Jira» (W728) and an example of three tasks; «New task» shall stay. Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/inbox.test.ts inbox without a jira token links to ajustes
 - **W727** While Tareas has no Jira token, it shall show neither the task counter nor «Actualizar»; with a token, or with a Jira that fails (I29), both shall stay. Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/inbox.test.ts tareas hides its counter and refresh without jira
@@ -672,3 +672,8 @@ Out, later: the gates of each branch on its own base; new tests red on the base 
   Proof: src/renderer/inbox/split.test.ts a row with no work says what it will go on top of
   Proof: src/main/jira/stack.test.ts a sub-task not started says what it will go on top of
   Proof: src/main/jira/stack.test.ts what the Board looks at is asked by the names main answers to
+
+### Empty screens that say what they are for (empty-screens, 30 dic 2026)
+
+- **I61** While Jira is connected, answers and gives no open task, Tasks shall show W1821's block, «You have no open tasks», that says that those assigned to the person in Jira will be here, with no button and no example.
+  Proof: src/renderer/inbox/inbox.test.ts with no open task it says so in its block

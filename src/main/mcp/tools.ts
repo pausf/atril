@@ -222,7 +222,7 @@ const CHANGE = text('Name of the change, as project_libretto gives it')
 
 /** What changes something. Each with `leave` waits for the person's yes. */
 export const ACTS: Tool[] = [
-  theWork(ask('Tell an agent', 'write_to_agent', 'status:compose', "Writes to a work's agent, as the person would.", { work: WORK, text: text('What to say') }), (args, work) => /^\s*[!/]/.test(String(args['text']).replace(CONTROL, '')) || obj(work)['auto'] === true),
+  theWork(ask('Tell an agent', 'write_to_agent', 'status:compose', "Writes to a work's agent, or to one of its running subagents, as the person would.", { work: WORK, text: text('What to say'), subagent: maybe(text('Id of a running subagent, as work_team gives it; without it, the agent of the work')) }), (args, work) => /^\s*[!/]/.test(String(args['text']).replace(CONTROL, '')) || obj(work)['auto'] === true),
   theWork(ask('Tell an agent', 'answer_question', 'status:answer', "Answers a question of a work's agent, or tells it to go on.", {
     work: WORK,
     answer: {
@@ -474,5 +474,6 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:usage:fix': IN_FRONT,
   'atril:usage:last': 'the same as plan_usage, as it was last read: it is for the phone, that looks each little while',
   'atril:ws:terminal': IN_FRONT,
-  'atril:ws:tree-reveal': IN_FRONT
+  'atril:ws:tree-reveal': IN_FRONT,
+  'atril:status:tell': 'write_to_agent does it, with its `subagent`'
 }

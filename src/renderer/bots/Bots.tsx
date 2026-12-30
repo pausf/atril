@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { Bot, BotResult, Bots as Data } from '../../preload/api'
+import { useEffect, useState } from 'react'
+import type { Bot, Bots as Data } from '../../preload/api'
 import { canMake } from '../../preload/bot-labels'
-import { Markdown } from '../chat/Markdown'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { standing } from '../../preload/standing'
 import { useT } from '../ui'
 import { BotFace, Drawn } from './BotFace'
 import { busy } from './BotRows'
+import { BotProblem, BotTalk, useBotTalk } from './BotTalk'
 import { EditBot } from './EditBot'
 import { Cares } from './Label'
 import { Routines } from './Routines'
-import { Wait } from './Wait'
 
 /** BT16: nobody home. */
 const Sleeping = () => <Drawn face={{ character: 'cloud', colour: 'asleep' }} state="asleep" size={72} />
@@ -50,11 +48,9 @@ export function Bots({ shown, listed, onShown, onNew, onTask }: { shown: { id?: 
   const t = useT()
   const [data, setData] = useState<Data | null>(null)
   const [picked, setPicked] = useState(shown.id)
-  const [failed, setFailed] = useState<{ error: string; detail?: string; inOpenBot?: true } | null>(null)
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [sending, setSending] = useState(false)
+  const talk = useBotTalk()
+  const { setFailed, go, openBot } = talk
   const [editing, setEditing] = useState<Bot | null>(null)
-  const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const load = (): void =>
@@ -81,31 +77,6 @@ export function Bots({ shown, listed, onShown, onNew, onTask }: { shown: { id?: 
     setPicked(bot.id)
     onShown(bot.id)
   }, [bot?.id])
-  const count = bot ? bot.turns.length + bot.waits.length : 0
-  useEffect(() => void end.current?.scrollIntoView({ block: 'end' }), [bot?.id, count])
-
-  /** Whether it went well; otherwise it says what happened. */
-  const go = async (call: Promise<BotResult>): Promise<boolean> => {
-    const r = await call.catch((e: unknown): BotResult => ({ error: t('OpenBot does not answer.'), detail: rejection(e) }))
-    setFailed('error' in r ? r : null)
-    return !('error' in r)
-  }
-  const text = (bot && drafts[bot.id]) ?? ''
-  const send = async (): Promise<void> => {
-    if (!bot || sending || text.trim() === '') return
-    setSending(true)
-    const { id } = bot
-    // What is typed meanwhile stays.
-    if (await go(window.atril.bots.send(id, text))) setDrafts((d) => ({ ...d, [id]: d[id]!.startsWith(text) ? d[id]!.slice(text.length).trimStart() : d[id]! }))
-    setSending(false)
-  }
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Enter' && e.metaKey) {
-      e.preventDefault()
-      void send()
-    }
-  }
-  const openBot = (): void => void go(window.atril.bots.open())
   const download = (): void => void go(window.atril.bots.open(true))
 
   return (
@@ -122,7 +93,7 @@ export function Bots({ shown, listed, onShown, onNew, onTask }: { shown: { id?: 
           </button>
         )}
       </ScreenHeader>
-      {failed && <Problem what={failed.error} detail={failed.detail ?? ''} {...(failed.inOpenBot ? { fix: t('Open OpenBot'), onFix: openBot } : {})} onClose={() => setFailed(null)} />}
+      <BotProblem talk={talk} />
       {(data?.state === 'missing' || data?.state === 'off') && <Steps installed={data.state === 'off' || !!data.installed} onOpen={openBot} onDownload={download} />}
       {data?.state === 'error' && (
         <>
@@ -146,59 +117,19 @@ export function Bots({ shown, listed, onShown, onNew, onTask }: { shown: { id?: 
               </button>
             ))}
           </nav>}
-          <section className="bot-talk" aria-label={bot.name} key={bot.id}>
-            <header>
-              <BotFace bot={bot} size={34} />
-              <h2>{bot.name}</h2>
-              <Cares bot={bot} />
+          <BotTalk
+            key={bot.id}
+            bot={bot}
+            talk={talk}
+            onTask={onTask}
+            action={
               <button type="button" className="btn" onClick={() => setEditing(bot)}>
                 {t('Edit@@action')}
               </button>
-            </header>
+            }
+          >
             <Routines bot={bot} go={go} />
-            <div className="bot-said">
-              {count === 0 && <p className="empty">{t('What you say to it from here, and what it answers, stays here.')}</p>}
-              {bot.turns.map((turn) => {
-                const how = standing(t, turn)
-                return (
-                  <article key={turn.id}>
-                    <p className="bot-me">
-                      {turn.by !== 'me' && <span className="tag">{turn.by === 'auto' ? t('An automation') : t('Its routine')}</span>}
-                      {turn.text}
-                    </p>
-                    {how && <p className={`bot-how${turn.state === 'failed' || turn.state === 'lost' ? ' wrong' : ''}`}>{how}</p>}
-                    {turn.answer && (
-                      <div className="bot-answer">
-                        <Markdown text={turn.answer} />
-                        <button type="button" className="btn" onClick={() => onTask(turn.answer!.slice(0, 2000))}>
-                          {t('Create task')}
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                )
-              })}
-              {bot.waits.map((w) => (
-                <Wait key={w.id} bot={bot} wait={w} go={go} onOpen={openBot} />
-              ))}
-              <div ref={end} />
-            </div>
-            <form
-              className="bot-box"
-              onSubmit={(e: FormEvent) => {
-                e.preventDefault()
-                void send()
-              }}
-            >
-              <textarea rows={2} aria-label={t('Message to {name}', { name: bot.name })} placeholder={t('Ask {name} for something…  ⌘↩ sends', { name: bot.name })} value={text} onChange={(e) => setDrafts((d) => ({ ...d, [bot.id]: e.target.value }))} onKeyDown={onKey} />
-              <div>
-                <small>{t('It uses the plan this bot has in OpenBot.')}</small>
-                <button type="submit" className="btn p" disabled={sending || text.trim() === ''}>
-                  {sending ? t('Sending…') : t('Send')}
-                </button>
-              </div>
-            </form>
-          </section>
+          </BotTalk>
         </div>
       )}
     </section>
