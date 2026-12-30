@@ -112,7 +112,7 @@ async function replace(id: string, run: Runner, prompt?: string): Promise<string
   // The flags are read as the mark goes: a choice made later marks it again.
   let rec: WorkspaceRecord = before
   await change(id, (r) => ((rec = r), without(r, 'tuning')))
-  await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons, tone: await toneOf() }), run).catch(() => undefined)
+  await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons, asks: rec.asks, tone: await toneOf() }), run).catch(() => undefined)
   if (prompt !== undefined) await writeFile(join(atrilHome(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'working', at: Math.floor(Date.now() / 1000), blocks: 0 }))
   return rec.paneId
 }

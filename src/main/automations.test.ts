@@ -919,6 +919,17 @@ it('three failures in a row turn a script off', async () => {
   expect((await one()).on).toBe(true)
   await go()
   expect((await one()).on).toBe(false)
+  // One cut by closing Atril is not a failure: it is left as it was, for the next start to say so.
+  await a.approve(id, script)
+  let cut!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (cut = r))
+  expect(await a.run(id)).toEqual({ ok: true })
+  await vi.waitFor(() => expect(cut).toBeTruthy())
+  a.stop()
+  cut(await bad())
+  // It can run again, so that one is over.
+  await vi.waitFor(async () => expect(await a.run(id)).toEqual({ ok: true }))
+  expect([(await one()).fails, (await a.get()).runs.slice(0, 2).map((r) => r.state)]).toEqual([0, ['running', 'running']])
 })
 
 it('a run of the script there was counts nothing against the new one', async () => {

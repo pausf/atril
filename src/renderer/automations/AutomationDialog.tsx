@@ -67,7 +67,7 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
   const local = from.kind === 'repo' || from.kind === 'ask' || scripted
   const disk = from.kind === 'disk'
   const draftNow = (): AutomationDraft => {
-    return { ...(made.current && { id: made.current }), name, kind: from.kind, when: whenOf(kind, at, days, free), ...(local && repoId && { repoId }), ...((from.kind === 'ask' || scripted) && { text }), ...(scripted && { script }), ...(disk && { entries, erase }), ...(bot && { bot: { id: bot.id, name: bot.name, ask: ask.trim() } }), ...(scripted && botId === CLAUDE && { opens: true as const }) }
+    return { ...(made.current && { id: made.current }), name, kind: from.kind, when: whenOf(kind, at, days, free), ...(local && repoId && { repoId }), ...((from.kind === 'ask' || scripted) && { text: text.trim() }), ...(scripted && { script }), ...(disk && { entries, erase }), ...(bot && { bot: { id: bot.id, name: bot.name, ask: ask.trim() } }), ...(scripted && botId === CLAUDE && { opens: true as const }) }
   }
   const save = (andRun = false): Promise<void> => go(() => window.atril.automations.save(draftNow(), andRun))
   /** AU39: the yes is to what is in sight, kept first. */
@@ -78,7 +78,17 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
       if ('error' in r) return r
       made.current ??= r.id
       const yes = await window.atril.automations.approve(made.current!, shown)
-      return 'error' in yes ? yes : r
+      if (!('error' in yes)) return r
+      // Another program changed it in between: what is kept now is what there is to read.
+      const now = (await window.atril.automations.get()).items.find((a) => a.id === made.current)
+      if (now) {
+        setText(now.text!)
+        setScript(now.script!)
+        setRepoId(now.repoId)
+        setBotId(now.opens ? CLAUDE : (now.bot?.id ?? ''))
+        if (now.bot) setAsk(now.bot.ask)
+      }
+      return yes
     })
   const blank = busy || name.trim() === '' || ((from.kind === 'ask' || scripted) && text.trim() === '') || (scripted && script.trim() === '') || (bot !== undefined && ask.trim() === '') || (disk && entries.length === 0)
   const tick = (id: DiskEntry): void => setEntries((now) => diskEntries(t).map((e) => e.id).filter((e) => now.includes(e) !== (e === id)))
@@ -224,11 +234,12 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
               : from.kind === 'ask'
                 ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.')
                 : scripted && botId === CLAUDE
-                  ? t('The look is free. When it finds something new it opens a Claude, which uses your plan and asks you before each command.')
+                  ? t('The look is free. When it finds something new it opens a Claude, which uses your plan and asks you before each command you have not already allowed.')
                   : scripted
                     ? t('Free: the script looks by itself, without Claude. It does not run until you approve it, and if it changes it is approved again.')
                     : t('Free: Atril does it by itself, without Claude.')}
             {disk && ` ${t('It never touches your projects or your documents.')}`}
+            {scripted && ` ${t('It runs on this Mac with your rights.')}`}
             {!scripted && (newYes || newErase) && ` ${t('It starts turned off.')}`}
           </p>
           {scripted && !from.id && (

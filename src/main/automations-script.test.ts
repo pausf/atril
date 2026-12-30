@@ -28,6 +28,8 @@ it('what it prints is what it found', async () => {
   expect(await run('printf "\\033[31mrojo\\033[0m\\r\\n"')).toEqual({ found: ['rojo'], unread: [] })
   // Accents cut in two by the pipe, and what goes to the other output of one that went well.
   expect(await run('printf "\\303"; sleep 0.1; printf "\\261\\n"; echo no >&2')).toEqual({ found: ['ñ'], unread: [] })
+  // No character that a command line cannot carry.
+  expect((await run('printf "a\\000b\\007c\\td\\n"')).found).toEqual(['a b c d'])
   const many = await run('for i in $(seq 1 53); do echo "l$i"; done; printf "%0400d\\n" 7')
   expect([many.found.length, many.found[0], many.found[49], many.found[50]]).toEqual([51, 'l1', 'l50', 'y 4 más'])
   expect((await run('printf "%0400d\\n" 7')).found[0]).toHaveLength(300)
@@ -52,6 +54,10 @@ it('a script runs apart and is cut on time', async () => {
   // What it leaves behind ends with it.
   await run('sleep 60 & echo $! > left')
   await vi.waitFor(() => expect(alive(pidIn('left'))).toBe(false))
+  // One in a group of its own does not keep the run waiting.
+  const early = Date.now()
+  expect((await run('set -m; sleep 6 & echo hi')).found).toEqual(['hi'])
+  expect(Date.now() - early).toBeLessThan(4000)
   const began = Date.now()
   expect(await run('(trap "" TERM; sleep 60) & echo $! > child; echo algo; wait', { limitMs: 400 })).toEqual({ found: [], unread: [], failed: ['Tardaba más de 5 minutos y lo he parado.'] })
   expect(Date.now() - began).toBeLessThan(5000)

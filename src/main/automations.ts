@@ -140,6 +140,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
   let state: Promise<Stored> | undefined
   let queue: Promise<unknown> = Promise.resolve()
   const running = new Set<string>()
+  let closing = false
   /** AU31: one deletion after the other, and how many there are. */
   let deletions: Promise<unknown> = Promise.resolve()
   let deleting = 0
@@ -291,6 +292,8 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         s.runs.unshift(mine)
       }).then(() => undefined, (err: unknown) => `${t('I could not save the change.')} ${wordsOf(err)}`)
       const { sent, ...end } = await outcome(a, url, unwritten).catch((err: unknown) => ({ state: 'failed' as const, lines: [wordsOf(err)], sent: undefined }))
+      // AU47: what closing cut is not how it ended; the next start says it (AU7).
+      if (closing) return
       let done: AutomationRun = { ...mine, ...end, ms: now() - at }
       let erased = false
       if (timed && a.erase && done.state === 'found' && done.clean) {
@@ -428,7 +431,10 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     start: (): void => {
       timer = setInterval(() => void tick().catch(() => undefined), TICK_MS)
     },
-    stop: (): void => clearInterval(timer)
+    stop: (): void => {
+      closing = true
+      clearInterval(timer)
+    }
   }
 }
 

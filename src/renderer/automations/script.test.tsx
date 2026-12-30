@@ -46,7 +46,7 @@ it('it is read, tried and approved in order', async () => {
   await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
   expect([...screen.getByRole('dialog').querySelectorAll('label')].map((l) => l.firstChild!.textContent)).toEqual(['Nombre', 'Qué hay que vigilar', 'El script', 'Proyecto', 'Cuándo', 'Si encuentra algo'])
   expect(form().getByText('Cada línea que escriba es un aviso; si no escribe nada, todo va bien. Se ejecuta en este Mac con tus permisos.')).toBeTruthy()
-  expect(form().getByText('Gratis: el script mira solo, sin Claude. No se ejecuta hasta que lo apruebes, y si cambia hay que aprobarlo otra vez.')).toBeTruthy()
+  expect(form().getByText('Gratis: el script mira solo, sin Claude. No se ejecuta hasta que lo apruebes, y si cambia hay que aprobarlo otra vez. Se ejecuta en este Mac con tus permisos.')).toBeTruthy()
   expect([button('Probar ahora').disabled, button('Guardar').disabled, button('Aprobar y encender').disabled, form().queryByRole('button', { name: 'Guardar y probar ahora' })]).toEqual([true, true, true, null])
   await fill(user)
   // Tried: the text in sight, and nothing is kept.
@@ -70,6 +70,8 @@ it('it is read, tried and approved in order', async () => {
   await user.click(button('Probar ahora'))
   expect(await form().findByText('No he podido probar el script.')).toBeTruthy()
   expect([a.save.mock.calls, a.approve.mock.calls]).toEqual([[], []])
+  // Kept without the spaces around it, so approved without them.
+  await user.type(form().getByLabelText('Qué hay que vigilar'), '{Enter}')
   await user.click(button('Aprobar y encender'))
   expect(a.save).toHaveBeenLastCalledWith(draft, false)
   expect(a.approve).toHaveBeenLastCalledWith('new', draft)
@@ -92,8 +94,11 @@ it('kept without approving it waits, and says so', async () => {
   await user.click(await pane.findByRole('button', { name: 'Leer y aprobar' }))
   a.save.mockResolvedValue({ ok: true })
   a.approve.mockResolvedValueOnce({ error: 'Ha cambiado' })
+  a.get.mockResolvedValue({ items: [{ ...kept, repoId: 'api', text: 'Otra cosa', script: 'echo otro', opens: true }], runs: [], limit: 50, week: 10 })
   await user.click(button('Aprobar y encender'))
   expect(await form().findByText('Ha cambiado')).toBeTruthy()
+  // What is kept now is in sight, to be read again.
+  await waitFor(() => expect(['El script', 'Qué hay que vigilar', 'Proyecto', 'Si encuentra algo'].map((l) => form().getByLabelText<HTMLInputElement>(l).value)).toEqual(['echo otro', 'Otra cosa', 'api', '!claude']))
   await user.click(button('Aprobar y encender'))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(a.approve.mock.calls.map(([id]) => id)).toEqual(['s1', 's1'])
@@ -158,6 +163,8 @@ it('Claude writes it, and it can be undone', async () => {
   expect(form().getByText('Lo ha escrito Claude: léelo y pruébalo antes de aprobarlo.')).toBeTruthy()
   // Nothing of it runs or is approved by itself.
   expect([a.tryScript.mock.calls, a.save.mock.calls, a.approve.mock.calls]).toEqual([[], [], []])
+  // While the form is open, also after a word of one's own.
+  await user.type(form().getByLabelText('El script'), '!')
   await user.click(button('Deshacer'))
   expect([text(), form().queryByRole('button', { name: 'Deshacer' })]).toEqual(['', null])
   // What does not come leaves the text there was.
@@ -204,7 +211,7 @@ it('what is done with what it finds is chosen once', async () => {
   await waitFor(() => expect([...what.options].map((o) => o.text)).toEqual(['Solo avisarme', 'Que lo mire Claude', 'Despertar a Vigía']))
   expect([what.value, form().queryByLabelText('Avisar a un bot')]).toEqual(['', null])
   await user.selectOptions(what, 'Que lo mire Claude')
-  expect(form().getByText('Mirar es gratis. Cuando encuentra algo nuevo abre un Claude, que gasta de tu plan y te pide permiso antes de cada comando.')).toBeTruthy()
+  expect(form().getByText('Mirar es gratis. Cuando encuentra algo nuevo abre un Claude, que gasta de tu plan y te pide permiso antes de cada comando que no hayas permitido ya. Se ejecuta en este Mac con tus permisos.')).toBeTruthy()
   await user.click(button('Aprobar y encender'))
   expect(a.approve).toHaveBeenLastCalledWith('new', { ...draft, opens: true })
   // A bot in its place is not both.

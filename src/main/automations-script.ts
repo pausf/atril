@@ -24,7 +24,7 @@ export function endScripts(): void {
   going.forEach(end)
 }
 
-const clean = (line: string): string => stripVTControlCharacters(line).trim()
+const clean = (line: string): string => stripVTControlCharacters(line).replace(/\p{Cc}/gu, ' ').trim()
 
 /** AU41, AU42: runs a text the person approved, or tries, and what it printed. */
 export function runScript({ cwd, text, url, limitMs = LIMIT_MS }: { cwd: string; text: string; url?: string; limitMs?: number }): Promise<Findings> {
@@ -73,6 +73,8 @@ export function runScript({ cwd, text, url, limitMs = LIMIT_MS }: { cwd: string;
       clearTimeout(timer)
       end(pid)
       going.delete(pid)
+      // ponytail: one that left the group (`set -m`) lives on; it only stops being waited for. A sandbox would end it.
+      setTimeout(() => child.stdio.forEach((s) => s?.destroy()), 1000).unref()
     })
     child.on('close', (code) => {
       take(rest)

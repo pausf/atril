@@ -24,7 +24,7 @@ export function ScriptFields({ repoId, text, onText, script, onScript, mend, bus
   /** What came of trying, and of which text. */
   const [tried, setTried] = useState<{ of: string; got: Exclude<ScriptTried, { error: string }> }>()
   const [writing, setWriting] = useState(false)
-  /** What there was before Claude's. */
+  /** What there was before Claude's, for as long as the form is open. */
   const [before, setBefore] = useState<string>()
   const bad = (field: string): true | undefined => (wrong === field ? true : undefined)
 
@@ -72,7 +72,7 @@ export function ScriptFields({ repoId, text, onText, script, onScript, mend, bus
       </div>
       <label>
         {t('The script')}
-        <textarea className="auto-script" rows={8} spellCheck={false} value={script} maxLength={20_000} readOnly={writing} aria-invalid={bad('script')} onChange={(e) => (setBefore(undefined), onScript(e.target.value))} />
+        <textarea className="auto-script" rows={8} spellCheck={false} value={script} maxLength={20_000} readOnly={writing} aria-invalid={bad('script')} onChange={(e) => onScript(e.target.value)} />
       </label>
       {before !== undefined && (
         <p>
