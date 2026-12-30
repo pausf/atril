@@ -1,5 +1,6 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
 import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
+import { MODELS } from '../../preload/models'
 import { CONTROL } from '../tmux'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
@@ -207,7 +208,7 @@ const maybe = (k: Kind): Kind => ({ ...k, or: undefined })
 const bool = (description: string): Kind => ({ type: 'boolean', description })
 const num = (description: string): Kind => ({ type: 'integer', description })
 const always = (is: unknown): Kind => ({ ...none, is })
-const MODEL = oneOf('Model of Claude', 'default', 'opus', 'sonnet', 'haiku')
+const MODEL = oneOf('Model of Claude; without a version, its latest', ...MODELS)
 const EFFORT = oneOf('How much it thinks', 'default', 'low', 'medium', 'high', 'xhigh', 'max')
 const PLATFORM = oneOf('Where', 'chrome', 'safari', 'android', 'ios')
 const THREAD = text('Id of the thread, as mr_threads gives it')

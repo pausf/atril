@@ -1,7 +1,8 @@
 import type { Effort, Model, WorkspaceView } from '../preload/api'
+import { modelTitle } from '../preload/models'
 import type { T } from './ui'
 
-export const modelName = (t: T, m: Model): string => (m === 'default' ? t('Default model') : m[0]!.toUpperCase() + m.slice(1))
+export const modelName = (t: T, m: Model): string => (m === 'default' ? t('Default model') : modelTitle(m))
 export const STOPS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 export const PERMANENT = STOPS.length
 /** W1529: name, what it is for, what it spends. Permanent is Atril's own: the highest, and it goes on by itself. */
