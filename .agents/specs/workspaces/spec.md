@@ -1000,6 +1000,10 @@ From Batuta the person writes one line and it goes to the session it is about, i
 
 A section with nothing in it says what it is for, shows what it will look like and has the button that fills it, in place of a grey line.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+As in `proposal.md`: «Automations» has a list of its own.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2132,6 +2136,10 @@ In: the box, choosing whom, undo, handing a message to a subagent, the threads a
 
 In: MR with no forge, Tasks with no Jira and with no open task, QA with no work, Notices with none, Libretto with no repo. Out: «loading» lines, a filter that finds nothing, problems (they have `Problem`), the lists inside a screen, Bots, Board, Kubernetes, Automations, Batuta, the phone, and any screen that has something to show.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+Only the sentence that named what this change moves.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3050,6 +3058,10 @@ its ceiling of lines.
 
 - Colours only as tokens; the ten themes, light and dark, and 640 px of window.
 - The examples are words of ours, with example names; never the person's data.
+
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+None of its own.
 
 ## Prior decisions
 
@@ -7435,6 +7447,10 @@ After the cold reading, all (assumed):
 - Q: Tasks without Jira was announced as an alert; still? → A: no, nothing has failed; it is found by its heading (the cold reader's finding, assumed)
 - Q: a filter of Notices whose last notice goes? → A: the filter goes back to «All»; before, a grey line said wrongly that there was nothing yet (the work reviewer's finding, assumed)
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+None of its own.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9315,7 +9331,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1482** The rail shall be 52 px wide and draw each screen as an icon whose button keeps the screen's name as its accessible name and as its `title`.
   Proof: src/renderer/look.test.ts the rail shows icons that keep their names
-- **W1483** While the window is at least 1240 px wide, a screen other than Trabajo and Batuta (W1803) is open and the sidebar is not hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the hidden case is W1573's.
+- **W1483** While the window is at least 1240 px wide, a screen other than Trabajo, Batuta (W1803) and Automatizaciones (AU21) is open and the sidebar is not hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the hidden case is W1573's.
   Proof: src/renderer/look.test.ts the projects stay beside every screen when there is room
 - **W1491** While the sidebar is beside Ajustes, it shall show every list of repos Ajustes shows, so one added or removed there is added or removed beside it.
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there

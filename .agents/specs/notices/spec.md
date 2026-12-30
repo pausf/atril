@@ -41,6 +41,10 @@ states, with no extra forge request.
 
 Who reads a notice finds that work in the sidebar at a glance.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+As in `proposal.md`: «Automations» has a list of its own.
+
 ## Scope boundaries
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -84,6 +88,10 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 
 - Out: renaming notices already kept.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+Only the sentence that named what this change moves.
+
 ## Constraints
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -114,6 +122,10 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 
 - What people have on disk: the palette `grafito` in `ui.json`, the file `avisos.json`, and in `history.jsonl` the stages (`sin-libretto` too) and the steps `construir` and `cierre`.
 - An older Atril opened after the new one must open, and lose no notice nor history.
+
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+None of its own.
 
 ## Prior decisions
 
@@ -241,6 +253,10 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 
 A cold reader found, before any code: a stage missing from the list (`sin-libretto`), V4 left contradicting W1654, no list for the guard, and which box renames what. All settled here.
 
+### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
+
+None of its own.
+
 ## Task breakdown
 
 ## Verification criteria
@@ -331,10 +347,8 @@ A cold reader found, before any code: a stage missing from the list (`sin-libret
 
 ### Automations (add-automations, 25 dic 2026)
 
-- **V26** The type `auto`, «Automatizaciones», shall go to the Mac by default; its notice shall carry the automation's name, its project and what it found, and pressing it, in Avisos or on the Mac, shall open that run in «Ejecuciones».
+- **V26** The type `auto`, «Automatizaciones», shall go to the Mac by default; its notice shall carry the automation's name, its project and what it found, and pressing it, in Avisos or on the Mac, shall open that run in its automation (AU25).
   Proof: src/main/notices.test.ts an automation leaves its notice
-  Proof: src/renderer/automations/automations.test.tsx its notice opens the run
-
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
 
 - **V27** The type `bot`, «Tus bots», shall go to the Mac by default; its notice shall carry the bot's name and what it asks, be left when something waits for the person in OpenBot (BT4) and when a bot woken by an automation has answered or has ended without an answer, saying how, and pressing it, in Avisos or on the Mac, shall open that bot's conversation. It counts in the badge as any other notice that is not an agent's (V20).
