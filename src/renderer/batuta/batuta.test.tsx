@@ -251,7 +251,7 @@ it('the clocks tick, the second one only while a subagent runs', async () => {
 })
 
 it('each one that works stands on its own', async () => {
-  open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide', { alive: false }), work('d', 'Mail')], states: { a: 'needs-you', b: 'working', c: 'stopped', d: 'working' }, subagents: { a: [sub('one'), sub('old', { endedAt: seconds() - 60 })], b: [sub('dates'), sub('texts')], d: [sub('last')] } })
+  open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide', { alive: false }), work('d', 'Mail')], states: { a: 'needs-you', b: 'working', c: 'stopped', d: 'working' }, subagents: { a: [sub('one'), sub('old', { endedAt: seconds() - 60 }), sub('older', { endedAt: seconds() - 90 })], b: [sub('dates'), sub('texts')], d: [sub('last')] } })
   const [a, b] = [await card('Prices'), await card('Rates')]
   await waitFor(() => expect(b.querySelectorAll('.bt-sub')).toHaveLength(2))
   // To one side and to the other all along the column, whatever work each is of; one that ended has no place.
