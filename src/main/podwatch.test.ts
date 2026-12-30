@@ -589,8 +589,9 @@ it('each thing ahead by its own id', async () => {
   await vi.advanceTimersByTimeAsync(30_000)
   // What is down says memory and disk already, and a host may be called like them.
   await vi.waitFor(() => expect(told).toEqual([expect.objectContaining({ ahead: 'cert memory.example.com' }), expect.objectContaining({ ahead: 'cert disk.example.com' })]))
-  // The round is over once it is written: a tick before that is skipped.
-  await vi.waitFor(() => expect(kept()).toMatchObject({ things: [{ ahead: ['cert memory.example.com', 'cert disk.example.com'] }] }))
+  // Written is not over yet, and a tick before it is over is skipped.
+  await watch.settled()
+  expect(kept()).toMatchObject({ things: [{ ahead: ['cert memory.example.com', 'cert disk.example.com'] }] })
   signs = [{ of: WEB_HERE.of, id: 'cert memory.example.com' }]
   await vi.advanceTimersByTimeAsync(30_000)
   await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...WEB_HERE, down: true, ahead: ['cert disk.example.com'] }], deaf: [] }))

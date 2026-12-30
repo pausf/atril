@@ -90,7 +90,7 @@ correction cost a round trip.
 ## Then remove the worktrees the push made safe
 
 Still on the yes path, from the base branch: remove every linked worktree the push made safe,
-so they do not pile up — in Orca's sidebar or on disk. A worktree is safe when all four hold,
+so they do not pile up on disk. A worktree is safe when all four hold,
 each one git command:
 
 - it is linked — not the main checkout — and not the one this session runs in
@@ -108,15 +108,12 @@ Run the tool that ships beside this file, which checks all four and removes what
 <skill-base>/worktree-cleanup <base> <remote>/<pushed-branch>
 ```
 
-It asks Orca about each path — never bare `orca` on Linux, and never Orca's capped list —
-and removes through `orca worktree rm` when Orca knows it, through `git worktree remove`
-otherwise, then prunes once. It prints `removed <path>`, `left <path>` and
-`branch-gone <branch>` — an older Orca host may follow its own branch policy — and the report
+It removes through `git worktree remove`, then prunes once. It prints `removed <path>` and `left <path>`, and the report
 carries those lines. The branch stays, for the same reason the feature branch does.
 
 A dirty worktree is reported and left. Never `--force`: an uncommitted change in a worktree
 is work that exists nowhere else, and deleting it is not bookkeeping. The current worktree
-is never a candidate — `orca worktree rm` stops the session inside the workspace it removes.
+is never a candidate.
 ## Last of all, under `/libretto-attacca`: the bump
 
 **This is the only question an unattended run asks, and it is the last thing that
