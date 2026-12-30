@@ -89,6 +89,10 @@ show the tasks of one project, or those without.
 - Jira says which sub-task goes on top of which; Tareas and the work say what each work really sits on.
 - When one is finished, its work offers the next one.
 
+### First steps by project (first-steps, 30 dic 2026)
+
+- A task that needs a project opens one without losing what was written.
+
 ## Scope boundaries
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
@@ -174,6 +178,10 @@ Out, the next delivery (following the one below): new commits of the one below; 
 
 Out, later: the gates of each branch on its own base; new tests red on the base and green on the branch; mutation per request; a guard on the request (sub-task named, right target); merge order; parallel works; editing the order; editing a sub-task already in Jira; the phone; starting the next one by itself.
 
+### First steps by project (first-steps, 30 dic 2026)
+
+In: the task's dialog with no repo. Out: the dialog coming back by itself after a clone.
+
 ## Constraints
 
 - The Jira REST API with the site, email and token saved in Ajustes (`.agents/specs/settings/spec.md`):
@@ -240,6 +248,10 @@ Out, later: the gates of each branch on its own base; new tests red on the base 
 - No Claude call, and nothing starts without a press.
 - No git that writes beyond the worktree or switch Atril already does; no new IPC channel.
 - The window never sends a base branch.
+
+### First steps by project (first-steps, 30 dic 2026)
+
+- None beyond the ones of `proposal.md`.
 
 ## Prior decisions
 
@@ -457,6 +469,10 @@ Out, later: the gates of each branch on its own base; new tests red on the base 
 - Q: is the order written in Jira? → A: yes, one line at the end of the description; an existing sub-task is never edited, the dialog names the ones that do not say it (assumed).
 - Q: does MCP need a tool? → A: no new channel: the lists it already reads carry the fields (assumed).
 
+### First steps by project (first-steps, 30 dic 2026)
+
+- The ones of `proposal.md`.
+
 ## Task breakdown
 
 - Jira reader: run the query, parse the raw JSON, map errors to messages.
@@ -546,9 +562,7 @@ Out, later: the gates of each branch on its own base; new tests red on the base 
 - **I23** While the dialog is «Nueva tarea» and the text is empty or only spaces,
   Empezar shall be disabled; in both dialogs the text area shall accept at most 2000 characters.
   Proof: src/renderer/inbox/owntask.test.ts own task needs text
-- **I25** If no repo is registered, then the dialog shall say «Añade un repo en
-  Ajustes → Repos», offer «Ir a Ajustes» which closes the dialog and shows Ajustes, and Empezar
-  shall be disabled.
+- **I25** If no repo is registered, then the dialog shall say «Una tarea necesita un proyecto.» and offer «Abrir proyecto», which closes it and opens W1548's dialog, and Empezar shall be disabled; when a folder is added there, the task's dialog shall come back with that repo chosen and with its text, the branch if the person wrote it, what must stay fixed and its questions as they were; closed without adding one, or cloning, it shall not come back, and the next «Nueva tarea» shall hold what was written, until a task's dialog closes. Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/owntask.test.ts own task needs a repo
 - **I26** While Jira is not connected (I3), «Nueva tarea» shall still be shown and open the dialog.
   Proof: src/renderer/inbox/owntask.test.ts own task works without jira

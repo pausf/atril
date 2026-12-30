@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`right-place` (W1858–W1860): a message goes to whom the box said
+`first-steps` (W1867–W1869): a project opened, a task begun
 
 ## Next
 
