@@ -51,6 +51,19 @@ it('a choice is worn at once and pressing the usual one takes it away', async ()
   expect(last(api).own).toEqual({ accent: undefined, size: undefined })
 })
 
+it('Libretto is taken out only where it is a section', async () => {
+  const { user } = await open(undefined, { look: undefined as never })
+  const libretto = (): HTMLElement | null => within(group('Secciones')).queryByRole('button', { name: 'Libretto' })
+  await personal(user, 'El muelle')
+  expect(sections()).toContain('Libretto')
+  await user.click(libretto()!)
+  expect(sections()).not.toContain('Libretto')
+  cleanup()
+  const dock = await open(undefined, { look: 'dock' })
+  await personal(dock.user, 'El muelle')
+  expect(libretto()).toBeNull()
+})
+
 it('a section taken out leaves the bar and is still found', async () => {
   const { user, api } = await open()
   expect(sections()).toContain('Pods')

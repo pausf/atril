@@ -39,6 +39,8 @@ it('the ideas are in tasks and the lessons in skills', async () => {
   expect([half('Tareas', 'Tus tareas').getAttribute('aria-pressed'), document.querySelector('.libretto')]).toEqual(['true', null])
   await user.click(half('Tareas', 'Ideas en cola'))
   expect(await screen.findByText('gift-cards')).toBeTruthy()
+  // The keyboard stays on what was pressed.
+  expect(document.activeElement).toBe(half('Tareas', 'Ideas en cola'))
   expect(screen.getByText('cart-total')).toBeTruthy()
   expect([half('Tareas', 'Ideas en cola').getAttribute('aria-pressed'), section('Tareas').getAttribute('aria-current'), screen.getByRole('heading', { level: 1 }).textContent, lessons(), checks()]).toEqual(['true', 'page', 'Ideas en cola', null, null])
   await user.click(section('Skills'))
@@ -46,7 +48,8 @@ it('the ideas are in tasks and the lessons in skills', async () => {
   await waitFor(() => expect(lessons()?.textContent).toContain('look at the clock'))
   expect([screen.getByRole('heading', { level: 1 }).textContent, screen.queryByLabelText('Nueva idea'), screen.queryByText('gift-cards'), screen.queryByText('cart-total'), !!checks()]).toEqual(['Lecciones', null, null, null, true])
   // It is still where it was left on coming back.
-  await user.click(section('Trabajo'))
+  await user.click(section('Tareas'))
+  expect(half('Tareas', 'Tus tareas').getAttribute('aria-pressed')).toBe('true')
   await user.click(section('Skills'))
   expect(half('Skills', 'Lecciones').getAttribute('aria-pressed')).toBe('true')
   await user.click(half('Skills', 'Skills'))

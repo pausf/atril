@@ -15919,17 +15919,27 @@ p.ch-ev :is(span, code) {
   flex: none;
   width: 8px;
   height: 8px;
+  border: 1.5px solid var(--faint);
   border-radius: 50%;
-  background: var(--faint);
 }
 .slim .wk.run .wk-main::before {
+  border-color: var(--run);
   background: var(--run);
 }
-.slim .wk.you .wk-main::before {
-  background: var(--you-text);
+/* Each state has its shape: the colour alone does not say it. */
+.slim .wk:is(.you, .unseen) .wk-main::before {
+  content: '!' / '';
+  width: auto;
+  height: auto;
+  border: 0;
+  color: var(--you-text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
 }
 .slim .wk.unseen .wk-main::before {
-  background: var(--ok-text);
+  content: '✓' / '';
+  color: var(--ok-text);
 }
 .slim .wk .wk-foot {
   position: absolute;

@@ -104,6 +104,12 @@ it('in one line the name has the room', async () => {
   const css = readFileSync('src/renderer/styles.css', 'utf8')
   const rule = (sel: string): string => css.split(`\n${sel} {`)[1]?.split('}')[0] ?? ''
   expect(rule('.slim .wk .wk-foot')).toMatch(/position: absolute;\s*clip-path: inset\(50%\)/)
+  // At least so wide, scrolled when they do not fit, and each state with its shape.
+  expect(rule('.slim .wk,\n.slim .wk.on')).toContain('min-width: 150px')
+  expect(rule('.slim .wk:is(.you, .unseen) .wk-main::before')).toContain("content: '!'")
+  expect(rule('.slim .wk.unseen .wk-main::before')).toContain("content: '✓'")
+  expect(rule('.slim .wk.run .wk-main::before')).toContain('background: var(--run)')
+  expect(rule('.slim .wk-main::before')).toMatch(/border: 1\.5px[^}]*$/)
   expect(css).toContain('.docked:has(.wk.on) .center:not(.overview) .whead {')
 })
 

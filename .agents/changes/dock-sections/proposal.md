@@ -48,7 +48,7 @@ None that lasts.
   Proof: src/renderer/dock/halves.test.tsx the usual look keeps its section whole
 - **W1901** While the dock is chosen, search (⌘K) shall offer «Queued ideas» and «Lessons» in the place of «Libretto», each opening its half; in the usual look it shall offer «Libretto» and neither of the two.
   Proof: src/renderer/dock/halves.test.tsx search names the halves and not Libretto
-- **W1902** While the works are in one line, each shall be its name with a mark of the colour of its state, at least 150 px wide and scrolled when they do not fit, and its state in words in its title and for a screen reader. In «All», the header shall be over the cards and not on them.
+- **W1902** While the works are in one line, each shall be its name with a mark of its state, in its colour and with a shape of its own («!» needs you, «✓» to be reviewed, full while it works, empty otherwise), at least 150 px wide and scrolled when they do not fit, and its state in words in its title and for a screen reader. In «All», the header shall be over the cards and not on them.
   Proof: src/renderer/dock/works.test.tsx in one line the name has the room
 - **W1903** While the projects are open over the dock, a press outside them, outside their button and outside a menu or dialog they opened shall close them, and reach what was pressed.
   Proof: src/renderer/dock/dock.test.tsx a press outside closes the projects

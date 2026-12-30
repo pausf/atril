@@ -166,6 +166,10 @@ it('a press outside closes the projects', async () => {
   menu.setAttribute('role', 'menu')
   await user.click(menu)
   menu.remove()
+  const back = document.body.appendChild(document.createElement('div'))
+  back.className = 'modal'
+  await user.click(back)
+  back.remove()
   expect(side()).toBeTruthy()
   await user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
   expect([side(), document.querySelector('.work > .body')!.className.includes('no-panel')]).toEqual([null, false])
