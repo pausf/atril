@@ -30,7 +30,7 @@ In: the copy inside Atril's repository. Out: the Atril already installed, that g
 
 ## Constraints
 
-- No new secret nor token: GitHub's own. No red run. Actions by commit (D2).
+- No new secret nor token: GitHub's own. What it pushes starts no other workflow, so the next version's request names the new Libretto from the following ordinary merge on. No red run. Actions by commit (D2).
 
 ## Prior decisions
 
@@ -45,9 +45,9 @@ In: the copy inside Atril's repository. Out: the Atril already installed, that g
 
 - **D2** (amended) Every workflow shall name each action from outside by its commit; `ci`, `release` and `libretto` shall start with a token that only reads, and a job of theirs that writes shall say what. The crash reports' one keeps its own token (crash spec).
   Proof: scripts/delivery.test.ts a workflow trusts no moving name and starts reading only
-- **D6** Each hour, and when asked by hand, GitHub shall look at Libretto's last version; if it is ahead of the one Atril carries, it shall copy it at that commit, put it through the gates of `ci` and, only with all of them green, put it on `main`. Ceiling: the test reads the workflow; the first new version is the first full run.
+- **D6** Each hour, and when asked by hand, GitHub shall look at Libretto's last version; unless Atril carries that one or a later one, it shall copy it at that commit, put it through the gates of `ci` and, only with all of them green, put it on `main`, and nothing else with it. Ceiling: the test reads the workflow; the first new version is the first full run.
   Proof: scripts/delivery.test.ts a new Libretto comes in only through the gates
-- **D7** If a new version does not pass, then GitHub shall open an issue that names it and links the run, leave `main` as it was, and not try that version again while the issue is open; no run of this workflow shall end red. Ceiling: as D6.
+- **D7** If a new version fails a gate, tried three times each test, or `main` refuses it without having moved, then GitHub shall open an issue that names it and links the run, leave `main` as it was, and not try that version again while the issue is open; no run of this workflow shall end red, and a failure of the network shall only wait for the next hour. Ceiling: as D6.
   Proof: scripts/delivery.test.ts a new Libretto comes in only through the gates
 
 ## Approach
