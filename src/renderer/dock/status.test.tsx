@@ -19,7 +19,7 @@ async function says(states: AgentState[], next?: NextItem): Promise<(string | nu
   window.atril.flow.get = async (id) => (states[Number(id!.slice(-1))] === 'done' ? ({ stage: 'landed' } as FlowStage) : null)
   const works = states.map((_, i) => workspace(`aaaaaaa${i}`, `feat/${i}`))
   render(<UiProvider><Status works={works} states={Object.fromEntries(works.map((w, i) => [w.id, states[i]!]))} next={next} onNext={vi.fn()} /></UiProvider>)
-  await act(async () => void (await new Promise((r) => setTimeout(r, 0))))
+  await act(async () => {})
   return [bar()?.querySelector('b')?.textContent, bar()?.querySelector('span')?.textContent ?? null]
 }
 
