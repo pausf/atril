@@ -3791,6 +3791,17 @@ Class: nit · always · sticks
 The user map kept the old width after the breakpoint moved. Corrected.
 Check: none — a number in prose
 
+## 2026-12-30 · automations-list · 6→7
+Class: should-fix · rare · sticks
+
+The one just saved was guessed as «the first that was not there before»: with another AI making one meanwhile, the wrong one was chosen. `save` now says which it made.
+Check: src/renderer/automations/automations-list.test.tsx «it opens on the one with something to look at»
+
+## 2026-12-30 · automations-list · 6→7
+Class: nit · sometimes · sticks
+
+In a narrow window what was pressed opened under the list, out of sight, and a long one left the next half read. It is brought in sight and read from its top.
+Check: src/renderer/automations/automations-list.test.tsx «without a sidebar the list is over it»
 ## 2026-12-30 · forge-tabs · 6→7
 Class: should-fix · sometimes · sticks
 

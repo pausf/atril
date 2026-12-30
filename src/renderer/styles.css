@@ -4120,6 +4120,128 @@ button.bd-name:hover {
   color: var(--sub);
   overflow-wrap: anywhere;
 }
+/* AU21, AU26: the person's automations at the left, or over what is chosen where there is no sidebar. */
+.autos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.autos > .col.left {
+  width: 288px;
+  flex: none;
+}
+.autos.flat {
+  display: block;
+  overflow: auto;
+}
+.autos.flat .side-scroll,
+.autos.flat .auto-pane {
+  overflow: visible;
+}
+.autos.flat .auto-side {
+  border-bottom: 1px solid var(--line);
+}
+.auto-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px 10px;
+}
+.auto-title h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.auto-title span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.auto-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+div.auto-rows {
+  margin-top: 8px;
+}
+.auto-rows button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.auto-rows button:hover {
+  background: var(--hover);
+}
+.auto-rows button[aria-current] {
+  background: var(--chip);
+}
+.auto-rows .auto-mark {
+  flex: none;
+  width: 12px;
+}
+.auto-rows button > span:not(.auto-mark) {
+  min-width: 0;
+  display: grid;
+  line-height: 1.35;
+}
+.auto-rows b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auto-rows small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.auto-pane {
+  padding-top: 16px;
+}
+.auto-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.auto-head h2 {
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auto-about {
+  margin-bottom: 12px;
+}
+.auto-pane .empty {
+  margin-top: 14px;
+}
+.auto-fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.auto-fold:hover {
+  text-decoration: underline;
+}
 /* AU8, AU9: the automations and their runs, one row each. */
 .auto-list {
   list-style: none;
@@ -4173,30 +4295,15 @@ button.bd-name:hover {
   font-size: 12px;
   color: var(--sub);
 }
-.auto-why {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  color: var(--sub);
-  overflow-wrap: anywhere;
-}
 .auto-acts {
   display: flex;
   gap: 6px;
   align-items: center;
 }
 .auto-last {
-  border: 0;
   padding: 0 6px;
-  background: none;
-  font: inherit;
   font-size: 12.5px;
   color: var(--sub);
-}
-button.auto-last {
-  cursor: pointer;
-}
-button.auto-last:hover {
-  text-decoration: underline;
 }
 .autos .wrong {
   color: var(--you-text);

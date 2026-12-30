@@ -210,7 +210,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/settings/Settings.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
 - src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
-- src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
+- src/renderer/automations/Automations.tsx | ConditionalExpression | true — «new», «runs» and «line» have no id, and before anything is chosen there are no items to look among; an equivalent mutant
+- src/renderer/automations/AutomationList.tsx | ConditionalExpression | true — «new», «runs» and «line» have no id, and before anything is chosen there are no rows; an equivalent mutant- src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
 - src/main/notices.ts | StringLiteral | "" — the routes of `quota`, `auto` and `bot`, read once as the module loads, before the mutant is on; «notification settings default and clean» in avisos.test.ts goes red with any of them changed by hand
 - src/main/bots.ts | ObjectLiteral | {} — the `cause` of an error whose words are all that is ever read; an equivalent mutant
 - src/main/bots.ts | ArrayDeclaration | ["Stryker was here"] — the bots seen after a look that failed: a string has no `id`, so nobody is found, the same as `[]`; an equivalent mutant

@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`forge-tabs` (M110–M117): each forge apart
+`automations-list` (AU21–AU26, V26, W1483): automations list
 
 ## Next
 
