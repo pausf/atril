@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`room-again` (W1870–W1872): every screen has its room
+`model-version` (W1875): the exact version of the model
 
 ## Next
 
