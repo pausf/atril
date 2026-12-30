@@ -32,6 +32,7 @@
   ["src/main/agent.test.ts", "agentArgv", "claude starts with the bundled libretto plugin"],
   ["src/main/agent.test.ts", "agentArgv", "claude loads the hooks file that reports agent state"],
   ["src/main/agent.test.ts", "agentArgv", "claude keeps the person's own skills"],
+  ["src/main/agent.test.ts", "model", "an exact version is offered under its family and reaches claude as it is"],
   ["src/main/agent.test.ts", "model", "chosen model reaches claude and the record"],
   ["src/main/agent.test.ts", "model", "effort reaches the command only from the list"],
   ["src/main/agent.test.ts", "trust prompt", "claude in an atril workspace skips the trust prompt"],

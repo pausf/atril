@@ -183,7 +183,7 @@ it('a row says one fact, the most useful first', async () => {
   const bar = (id: string): string | undefined => row(id).querySelector<HTMLElement>('.ws-bar > i')?.style.width
   expect([bar('aaaaaaa6'), bar('aaaaaaa1'), bar('aaaaaaa5'), bar('aaaaaaa7')]).toEqual(['50%', undefined, undefined, undefined])
   // Repo, model, automatic mode and the last action are told elsewhere.
-  expect(row('aaaaaaa6').textContent).not.toMatch(/opus|Auto|Lee a\.ts|web/)
+  expect(row('aaaaaaa6').textContent).not.toMatch(/opus|Auto|Lee a\.ts|web/i)
 })
 
 it('the header holds what left the row', async () => {
@@ -191,7 +191,7 @@ it('the header holds what left the row', async () => {
   mockApi({ repos: [repo('web')], workspaces: [{ ...workspace('aaaaaaa1', 'one', false), model: 'opus', auto: true }, workspace('aaaaaaa2', 'two', false)] })
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^one/ }))
-  expect(document.querySelector('.whead .m')!.textContent).toBe('web · opus · Auto')
+  expect(document.querySelector('.whead .m')!.textContent).toBe('web · Opus · Auto')
   await user.click(screen.getByRole('button', { name: /^two/ }))
   expect(document.querySelector('.whead .m')!.textContent).toBe('web')
 })

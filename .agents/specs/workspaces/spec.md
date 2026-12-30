@@ -1083,6 +1083,14 @@ As in `proposal.md`: «Automations» has a list of its own.
 - Whatever was open in a work, every other screen has the whole room beside the projects.
 - With no work chosen there is no empty black box.
 
+### The exact version of the model (model-version, 30 dic 2026)
+
+Wherever the person or another AI chooses the model of a work, they can also choose its exact version, before it starts or in the middle of the conversation.
+
+### A second look: the dock (dock, 30 dic 2026)
+
+With the dock chosen there is no bar at the sides: the sections are below, with their names; in Work, the works are above, the open one wide with its worktrees; the bots are beside the dock, each with what it does, and the one that needs the person says so in a bubble.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2277,6 +2285,14 @@ Out: the length of the tour; the words of Settings; the dialog coming back by it
 In: the projects beside the other screens, the centre with no work, the main button of a card that asks, and what was measured as unreadable or too small.
 Out: the ten colour themes; the length of the tour.
 
+### The exact version of the model (model-version, 30 dic 2026)
+
+In: the box's card, «Start», «New work», the line of tasks and MCP. Out: Fable, as before; the models Atril's own short questions use.
+
+### A second look: the dock (dock, 30 dic 2026)
+
+In: the window's frame. Out: what each section draws inside, the chat, the phone, the tutorial's pointing (each its own change). The number of tests that pass is not in the wide card: Atril does not count them.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3266,6 +3282,14 @@ None of its own.
 ### Every screen has its room (room-again, 30 dic 2026)
 
 - W1868's sentence for a work without Libretto stays as it is.
+
+### The exact version of the model (model-version, 30 dic 2026)
+
+What is stored from before (`opus`, `sonnet`, `haiku`) is still valid.
+
+### A second look: the dock (dock, 30 dic 2026)
+
+Without the choice, nothing changes on screen.
 
 ## Prior decisions
 
@@ -7927,6 +7951,30 @@ None of its own.
 - Q: which button of a board card is the main one while its agent asks? → A: none: the answer is what follows (assumed)
 - Q: and the tags «Free» repeated under the title «Free» in Automations? → A: left as they are (assumed)
 
+### The exact version of the model (model-version, 30 dic 2026)
+
+Fable is not offered (W34).
+
+#### Decision log, answers as given (2026-12-30)
+- Q: only the versions, or the families too? → A: both; a family alone goes on being its latest, so nobody has to come back when a new one appears (assumed)
+- Q: where does the list come from? → A: by hand, in one file; Claude Code has no command that lists its models (assumed)
+
+### A second look: the dock (dock, 30 dic 2026)
+
+- 2026-12-30: the look (`look`) and Batuta (`view`) are two choices: Batuta is a section, the dock is the frame of all of them.
+- 2026-12-30: the sidebar is not drawn again for the dock: it is the same one, opened over the window, so what it can do stays in one place.
+
+#### Decision log, answers as given (2026-12-30)
+- Q: which design? → A: «No me gusta ninguno, el que más me convence es el Muelle pero me faltaría información arriba»; then approved whole, sketch `bocetos/muelle-para-tocar.html`
+- Q: and the usual one? → A: «que sea en ajustes si quiere ese diseño o el anterior»
+- Q: from when is it the one worn? → A: chosen in Settings while its sections are built; it becomes the first one when all of them are (assumed). If wrong: one default changes.
+- Q: where does what the sidebar does go? → A: the same sidebar opens over the window from a folder button beside the works, so nothing is lost (assumed)
+- Q: is «Libretto» in the dock? → A: until its ideas are in Tasks and its lessons in Skills, yes (assumed)
+
+- Q: wide or tall? → A: «Necesito que el chat te va más height aunque tenga menos witdh»
+- Q: and the works? → A: «No los trabajo los necesito grande con la info del.worktrww etc»: a column beside the chat, which gives width for height
+- Q: how big is the chat? → A: «el chat es muy estrecho» · «Como podemos hacer que el chat sea más grande»: the whole width, the panel hidden at first, the works in one line when asked
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8032,7 +8080,7 @@ None of its own.
   `--plugin-dir` and never passes `--setting-sources`, `--bare` or anything else that drops
   them.
   Proof: src/main/agent.test.ts claude keeps the person's own skills
-- **W34** Where the person picks a model in Start or in "Nuevo trabajo", Atril shall launch Claude with `--model <alias>` (`opus`, `sonnet`, `haiku`; no flag for "Por defecto"), store it in the workspace record, and show it on the workspace row; the effort picker beside it offers Por defecto, Bajo, Medio, Alto and Muy alto (`low`, `medium`, `high`, `xhigh`). Fable is not offered.
+- **W34** Where the person picks a model in Start or in "Nuevo trabajo", Atril shall launch Claude with `--model <model>` (`opus`, `sonnet`, `haiku` or an exact version, W1875; no flag for "Por defecto"), store it in the workspace record, and show it on the workspace row; the effort picker beside it offers Por defecto, Bajo, Medio, Alto and Muy alto (`low`, `medium`, `high`, `xhigh`). Fable is not offered.
   Proof: src/main/agent.test.ts chosen model reaches claude and the record
 - **W35** The colour blocks are `:root` (answering also to `[data-theme='light']`), `[data-theme='dark']`, Grafito's two and one per theme of W1589; Light, Dark and Auto are offered while the theme worn has both sides (W1592).
   Proof: src/renderer/theme.test.ts theme follows the choice and the system
@@ -9939,7 +9987,7 @@ And in `spec-flow-status.md`: F28 (amended).
 
 ### Model and effort in the bar (effort-bar, 25 dic 2026)
 
-- **W1528** While a work is selected that is not a review session, the foot of the message box shall show a button named «Model and effort: {model}, {level}» with the model («Default model» without one) and the level («Default» without one, «Permanent» while the record holds `permanent`), and «from its next turn» while the record holds `tuning`; pressing it shall open a dialog above it with the model as radios (default, Haiku, Sonnet, Opus), the bar, what the level is for and what it spends, in words and without figures, only at «Permanent» the choice of 10, 20, 40 or 100 % of the week (20 at first), and «Keep it for» this task (at first) or every task; Escape, a press outside or the button shall close it, Escape and the button with the focus back on the button; so shall the focus leaving it, and another work taking its place.
+- **W1528** While a work is selected that is not a review session, the foot of the message box shall show a button named «Model and effort: {model}, {level}» with the model («Default model» without one) and the level («Default» without one, «Permanent» while the record holds `permanent`), and «from its next turn» while the record holds `tuning`; pressing it shall open a dialog above it with the model as radios (default, Haiku, Sonnet, Opus) and, under them, its version (W1875), the bar, what the level is for and what it spends, in words and without figures, only at «Permanent» the choice of 10, 20, 40 or 100 % of the week (20 at first), and «Keep it for» this task (at first) or every task; Escape, a press outside or the button shall close it, Escape and the button with the focus back on the button; so shall the focus leaving it, and another work taking its place.
   Proof: src/renderer/effort.test.ts the box names the model and the effort and opens the card
 - **W1529** The bar shall be one `input type="range"` of six stops (low, medium, high, extra, maximum, permanent) whose `aria-valuetext` is the level and what it spends, with 49 drawn bars that light up to the stop and six labels that choose theirs; without a level of its own it shall show «Default» and stand at medium with no bar lit, and leave the level untouched unless the bar is moved; under «reduce motion» no bar shall move.
   Proof: src/renderer/effort.test.ts the bar moves by its labels and its keys
@@ -10825,3 +10873,39 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/board/board.test.tsx the main step of a card is the one that follows
 - **W1872** The name and the note of a project without Libretto shall be in the secondary text's colour with no opacity over it, and «Copiar» beside a command shall be at least 24 px high. Ceiling: jsdom has no layout; one test reads both rules.
   Proof: src/renderer/look.test.ts a project without Libretto is read, and «Copiar» can be pressed
+
+### The exact version of the model (model-version, 30 dic 2026)
+
+- **W1875** Wherever a model is chosen, Atril shall offer under each family its exact versions, newest first, named «Opus 5.6» (Opus 5.6, 5.5, 5 and 4.8; Sonnet 5.6, 5.5 and 5; Haiku 5.5 and 4.5), and pass the one chosen to Claude Code by its full name; a family alone shall go on being its latest. In the box's card the versions shall be a second row of radios, «Version», that opens with «The latest», is there only with a family chosen, and goes back to «The latest» when the family changes; the box, the work's header and its finished row shall name the version. Ceiling: whether an account may use a version is only known by Claude Code, that says so in the conversation.
+  Proof: src/renderer/effort.test.ts an exact version is chosen under its family
+  Proof: src/main/agent.test.ts an exact version is offered under its family and reaches claude as it is
+  Proof: src/renderer/workheader.test.ts the work header names the repo and model, never claude
+
+### A second look: the dock (dock, 30 dic 2026)
+
+- **W1876** `ui.json` shall keep `look: 'dock'` and drop any other value; without it the design is the usual one. MCP's `set_atril` shall take `look` as `usual` or `dock`.
+  Proof: src/main/ui.test.ts the look is kept only when it is the dock
+  Proof: src/main/mcp/door.test.ts another ai chooses the dock
+- **W1877** Settings, Appearance shall show a group «How Atril looks» with «The usual» and «Dock», the one worn pressed.
+  Proof: src/renderer/dock/dock.test.tsx the dock is chosen in settings
+- **W1878** While the dock is chosen, the sections shall be in one bar below with their names in sight, the works that wait and the tasks to start counted on theirs; notices, the search and the usage shall be in the title bar with how many works wait, work and are to be reviewed, as their cards say it, and pressing it goes to what comes next.
+  Proof: src/renderer/dock/dock.test.tsx the sections are below with their names
+  Proof: src/renderer/dock/dock.test.tsx the title bar says who waits
+  Proof: src/renderer/dock/status.test.tsx how the works go is said in words
+  Proof: src/renderer/dock/status.test.tsx the sections count what waits
+- **W1879** While the dock is chosen, Work shall have its works not merged in sight, in the sidebar's order: each with its project, name, branch, step, state and since when, what it asks when it needs the person, and its worktrees. The open one shall also have its key, how it was started when it is not the usual way (review, model, auto), and the lines it adds and takes. Pressing one opens it.
+  Proof: src/renderer/dock/works.test.tsx each work says what it is and how it goes
+  Proof: src/renderer/dock/works.test.tsx the open one has its changes and worktrees
+  Proof: src/renderer/dock/works.test.tsx the open one says how it was started
+  Proof: src/renderer/dock/dock.test.tsx the works are above only in work
+- **W1880** While the dock is chosen, a button «Projects» beside the works (and ⌘B) shall open the sidebar over the window; Escape, leaving Work or choosing a work anywhere closes it. It is there without works too, and a close asked from outside opens it.
+  Proof: src/renderer/dock/dock.test.tsx the projects open over the window
+  Proof: src/renderer/dock/dock.test.tsx choosing a work anywhere closes the projects
+  Proof: src/renderer/dock/dock.test.tsx without works the projects are still there
+  Proof: src/renderer/dock/dock.test.tsx a close asked from outside opens the projects
+- **W1881** While the dock is chosen, the bots shall be beside it, up to four with their name and what they do, those that wait first, and a button to the rest; the first that waits shall say it in a bubble that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
+  Proof: src/renderer/dock/bots.test.tsx the bots say what they do
+  Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
+- **W1882** While the dock is chosen, the conversation shall have the height first: the works beside it with all they say, or in one line above, each with its name and state, by a button; the box to write in one line until its words need more, and a line to read never wider than 1080 px; the panel at the right being hidden until it is asked for and then kept as it was left, and so the works.
+  Proof: src/renderer/dock/dock.test.tsx the conversation has the whole width
+  Proof: src/renderer/dock/works.test.tsx the works fold into one line

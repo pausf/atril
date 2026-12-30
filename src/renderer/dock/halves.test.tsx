@@ -2,9 +2,9 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { LibrettoState, RepoView, UiState } from '../../preload/api'
+import type { FlowStage, LibrettoState, RepoView, UiState } from '../../preload/api'
 import { App } from '../App'
-import { mockApi, mockSystemTheme } from '../mockApi'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -61,6 +61,17 @@ it('the usual look keeps its section whole', async () => {
   await user.click(section('Tareas'))
   await user.click(section('Skills'))
   expect(document.querySelector('.halves')).toBeNull()
+})
+
+it('what opened Libretto opens the ideas', async () => {
+  const user = userEvent.setup()
+  mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/cart')], flow: { stage: 'intake', others: ['cart-total'] } as unknown as FlowStage }, { tutorialSeen: true, theme: 'light', folded: {}, look: 'dock' })
+  render(<App />)
+  await waitFor(() => expect(document.querySelector('.wk-open')).toBeTruthy())
+  await user.click(document.querySelector('.wk-open')!)
+  await user.click(await screen.findByRole('tab', { name: 'Libretto' }))
+  await user.click(await screen.findByRole('button', { name: 'Ver las ideas en cola' }))
+  expect([half('Tareas', 'Ideas en cola').getAttribute('aria-pressed'), section('Tareas').getAttribute('aria-current')]).toEqual(['true', 'page'])
 })
 
 /** The names of the screens that search offers for what is written. */

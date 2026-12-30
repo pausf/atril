@@ -190,6 +190,23 @@ describe('the effort', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('an exact version is chosen under its family', async () => {
+    const { user, asked } = await open({ model: 'claude-opus-5-5' }, () => ({ ok: true }))
+    expect(chip().textContent).toBe('Opus 5.5')
+    await user.click(chip())
+    const of = (name: string): (string | boolean)[][] => within(screen.getByRole('radiogroup', { name })).getAllByRole('radio').map((r) => [r.closest('label')!.textContent!, (r as HTMLInputElement).checked])
+    expect(of('Modelo')).toEqual([['Modelo por defecto', false], ['Haiku', false], ['Sonnet', false], ['Opus', true]])
+    expect(of('Versión')).toEqual([['La última', false], ['Opus 5.6', false], ['Opus 5.5', true], ['Opus 5', false], ['Opus 4.8', false]])
+    // Another family starts at its latest, and with none there is nothing to choose.
+    await user.click(screen.getByRole('radio', { name: 'Modelo por defecto' }))
+    expect(screen.queryByRole('radiogroup', { name: 'Versión' })).toBeNull()
+    await user.click(screen.getByRole('radio', { name: 'Sonnet' }))
+    expect(of('Versión')).toEqual([['La última', true], ['Sonnet 5.6', false], ['Sonnet 5.5', false], ['Sonnet 5', false]])
+    await user.click(screen.getByRole('radio', { name: 'Sonnet 5.6' }))
+    await user.keyboard('{Escape}')
+    expect(asked.mock.calls).toEqual([['aaaaaaa1', { model: 'claude-sonnet-5-6', effort: 'default' }]])
+  })
+
   it('the card stays while it is used, and takes only its own keys', async () => {
     const { user, asked } = await open()
     const heard = vi.fn()

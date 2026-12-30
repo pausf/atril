@@ -4236,3 +4236,7 @@ Check: src/renderer/settings/personal.test.tsx «a style is saved, worn, taken a
 Class: should-fix · sometimes · sticks
 The arrows took a typed "ok" for one brought back, because they compared words and not where they came from. Whether something came from the history is remembered, not guessed from its text.
 Check: src/renderer/chat/recall.test.tsx «the arrow up brings back what was said»
+## 2026-12-30 · model-version · 6→7
+Class: nit · sometimes · sticks
+The header and the finished row went on printing the value itself, "claude-opus-5-5": giving a value a name reached the places where it is chosen and not the ones where it is only shown. The change looks for every reader of the value, not for its pickers.
+Check: src/renderer/workheader.test.ts «the work header names the repo and model, never claude»
