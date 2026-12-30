@@ -1017,6 +1017,11 @@ As in `proposal.md`: «Automations» has a list of its own.
 - I see in one line that a QA passed or failed.
 - I start a task in a project from its own column.
 
+### Which work goes first (batuta-clash, 30 dic 2026)
+
+- I see on the card that a work touches the same file as another, and which of the two to merge first.
+- With one press the message for the one that waits is written, and I send it or change it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2161,6 +2166,10 @@ In: the cards and the columns of Batuta on the Mac. Out: clashes and the order t
 
 In: Batuta on the Mac. Out: a QA only on Safari, which cannot be seen live (W1622), a view at the right for the device, sending a failure to the agent from Batuta, starting a QA from Batuta, the phone, main.
 
+### Which work goes first (batuta-clash, 30 dic 2026)
+
+In: the cards of Batuta on the Mac. Out: works of different projects, joining the changes, stopping an agent, a list of the whole order, the criterion ids two works share (they stay in the work's own row), the phone.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3094,6 +3103,11 @@ None of its own.
 
 - No new channel in main; `qa.live`, `qa.report` answer already.
 - One work's pictures at a time, every 3 s, and none while the window is hidden or Batuta is not on screen.
+
+### Which work goes first (batuta-clash, 30 dic 2026)
+
+- `radar.get` as it is; no new channel in main.
+- Nothing outside the cards; nothing that Claude has to be asked.
 
 ## Prior decisions
 
@@ -7523,6 +7537,25 @@ None of its own.
 - Q: several works tested at once? → A: one picture live, that of the work the person last pressed or, without one, the first; the rest say how they go, without a picture: each capture costs an emulator and a process (assumed); if wrong: W1830
 - Q: what does «+» open? → A: «Nueva tarea» with that project chosen, as the sidebar's «+» does (assumed)
 
+### Which work goes first (batuta-clash, 30 dic 2026)
+
+- **The order is worked out, never asked of Claude**, 2026-12-30.
+- **A clash informs; it stops nobody** (assumed), 2026-12-30: two works can touch one file and join without trouble.
+- **What Batuta writes for the person goes to the box, and the person sends it** (assumed), 2026-12-30.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A band with the clash and the whole order | it changes the design the user keeps |
+| Sending the message at once | it would interrupt an agent for something that may join by itself |
+| Trying the merge to see whether it really conflicts | git work for each pair every 10 s |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: a strip under the columns, as in the first sketch? → A: no: «no modifique el diseño que tenemos»: a line in each card
+- Q: who goes first? → A: the one that the other is built on; otherwise the one that is further on, and then the older (assumed)
+- Q: does Atril stop the second? → A: no: it leaves a message written in the box, that the person sends (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10284,3 +10317,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/batuta-qa.test.tsx its QA opens from the card
 - **W1832** The heading on Batuta of each project whose sidebar group has a «+» (W1457) shall have a button «New task in {project}», an icon with that name, that opens «New task» with that project chosen, as that «+» does.
   Proof: src/renderer/batuta/batuta-qa.test.tsx a task is made from its project
+
+### Which work goes first (batuta-clash, 30 dic 2026)
+
+- **W1834** Of two works that change the same file, the first to merge shall be: the one that the other started from, straight or through others (`on`, W1760), unless each started from the other; otherwise the one further on, by the step of its flow and then by the share of its boxes closed, a flow not known being the least; and on a draw the one made earlier, one with no date (W95) before any other, then the one whose id sorts first. The state of its agent shall not count: it changes with every turn. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/order.test.ts the one further on goes first
+- **W1835** While `radar.get` answers that a work on Batuta changes files that another on Batuta changes too, its card shall show, at its foot, after its subagents or whatever it has in their place, one line per such work, two at most and then «+{n}» for the other works: «Also changes {file}: {work}», the file by its last segment, with «+{n}» for the other files, followed by «this one goes first» or «goes after». The `title` of a line shall have the whole paths of all the shared files; that of the last «+{n}», the names of its works. Those it goes after shall come first, then as the works are ordered in the column. With no file in common, or a work that is not on Batuta, nothing. It shall be asked as W168 asks, only while Batuta is on screen. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/batuta-clash.test.tsx a card says whom it clashes with and who goes first
+- **W1836** Where a work goes after another and can be written to (W1812), its line shall have the button «Leave it for last», named with the work it goes after, that chooses its work in the box (W1813) and writes there «Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.», with the paths from the repository's root, five at most and then «and {n} more»; on a line of its own after what was already written, unless that very text is there already, and without those that the button of another work left there, since a message goes to one work only; with the focus at its end. Nothing shall be sent until the person sends it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/batuta/batuta-clash.test.tsx its message waits in the box

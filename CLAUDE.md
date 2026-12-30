@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-qa` (W1828–W1833): testing in Batuta
+`batuta-clash` (W1834–W1836): clashes in Batuta
 
 ## Next
 
