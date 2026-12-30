@@ -96,16 +96,18 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
       {['A', 'B', 'C'].map((c) => (
         <section key={c} data-col={c}>
           {ends(c.toLowerCase())}
+          {c === 'A' && at['a2'] && <div data-end="a2" />}
         </section>
       ))}
       <form data-thread="box" />
       <Threads chosen={[]} sent={null} talks={talks} {...rest} />
     </div>
   )
+  const col = (work: string): string => (work === 'a2' ? 'A' : work.toUpperCase())
   const lines = [...view.container.querySelectorAll('.bt-dashes')].map((p) => p.getAttribute('d'))
-  // What is told stands on each between two works; within one, only its card says it.
+  // What is told stands on each between two works; within one project, only its card says it.
   const flights = [...view.container.querySelectorAll<HTMLElement>('.bt-flights button')]
-  expect(flights.map((f) => [f.textContent, f.className])).toEqual(talks.filter((x) => x.from.work !== x.to.work).slice(0, lines.length).map(() => ['Hello', '']))
+  expect(flights.map((f) => [f.textContent, f.className])).toEqual(talks.filter((x) => col(x.from.work) !== col(x.to.work)).slice(0, lines.length).map(() => ['Hello', '']))
   view.unmount()
   return lines
 }
@@ -143,6 +145,8 @@ it('what goes along the line is short and whole', async () => {
 it('a dashed line goes from one to the other', () => {
   const at: Record<string, Box> = { root: [0, 0, 700, 500], box: [100, 440, 400, 40], A: [10, 20, 200, 380], B: [230, 20, 200, 380], C: [450, 20, 200, 380], a: [10, 40, 200, 40], 'a/1': [10, 100, 140, 40], 'a/2': [70, 200, 140, 40], b: [230, 40, 200, 40], 'b/1': [230, 300, 140, 40], c: [450, 60, 200, 40] }
   const [a, a1, a2, b1] = [{ work: 'a' }, { work: 'a', sub: '1' }, { work: 'a', sub: '2' }, { work: 'b', sub: '1' }]
+  // Two works of one project are in one column too.
+  expect(draw({ ...at, a2: [10, 160, 200, 30] }, [talk(a, { work: 'a2' })])).toHaveLength(1)
   // To the next column, by the sides that face each other, either way.
   expect(draw(at, [talk(a2, b1)])).toEqual(['M210 220C220 220 220 320 230 320'])
   expect(draw(at, [talk(b1, a2)])).toEqual(['M230 320C220 320 220 220 210 220'])
@@ -194,4 +198,34 @@ it('a column that does not fit is made to', () => {
   Object.defineProperty(col, 'scrollTop', { get: () => top, set: (v: number) => (top = v), configurable: true })
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => { top = 0; return 100 })
   expect([tight(600), top]).toEqual(['', 30])
+})
+
+it('what two tell each other stands one under the other, and none moves', () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const x: number | undefined = { a: 10, A: 10, b: 230, B: 230, c: 450, C: 450 }[this.getAttribute('data-end') ?? this.getAttribute('data-col') ?? '']
+    const [left, width] = x === undefined ? [0, 700] : [x, 200]
+    return { left, top: 0, right: left + width, bottom: 400, width, height: 400 } as DOMRect
+  })
+  const say = (text: string, from: string, to: string): Talk => ({ ...talk({ work: from }, { work: to }), key: text, text })
+  const stage = (talks: Talk[]) => (
+    <div data-thread="root">
+      {['a', 'b', 'c'].map((c) => (
+        <section key={c} data-col={c.toUpperCase()}>
+          <div data-end={c} />
+        </section>
+      ))}
+      <form data-thread="box" />
+      <Threads chosen={[]} sent={null} talks={talks} {...rest} />
+    </div>
+  )
+  const [one, two, other, three] = [say('one', 'a', 'b'), say('two', 'b', 'a'), say('other', 'b', 'c'), say('three', 'a', 'b')]
+  const { container, rerender } = render(stage([one, two, other]))
+  const slots = (): string[][] => [...container.querySelectorAll<HTMLElement>('.bt-flights button')].map((b) => [b.textContent!, b.style.getPropertyValue('--slot')])
+  expect(slots()).toEqual([['one', '0'], ['two', '1'], ['other', '0']])
+  rerender(stage([two, other]))
+  expect(slots()).toEqual([['two', '1'], ['other', '0']])
+  rerender(stage([two, other, three]))
+  expect(slots()).toEqual([['two', '1'], ['other', '0'], ['three', '0']])
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  expect(css).toMatch(/\.bt-flights button \{[^}]*translate: 0 calc\(var\(--slot\) \* \(100% \+ 4px\)\);/)
 })

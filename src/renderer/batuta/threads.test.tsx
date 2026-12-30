@@ -115,6 +115,15 @@ it('the baton points at whom it is written to', () => {
   for (const c of circles()) arrive(c)
   expect(four()).toEqual(['rotate(0deg)', false, false, []])
   rerender(stage(['api'], { n: 2, to: ['shop', 'api'] }))
+  // One to a single project while that to several is on its way: each dot goes as it left, and the baton follows the last.
+  rerender(stage([], { n: 3, to: ['shop', 'far'] }))
+  expect(four()).toEqual(['rotate(0deg)', true, true, ['bt-pulse last']])
+  rerender(stage([], { n: 4, to: ['shop'] }))
+  expect(four()).toEqual(['rotate(-72deg)', false, false, ['bt-pulse last', 'bt-pulse']])
+  rerender(stage([], { n: 5, to: ['shop'] }))
+  expect([four(), beat()]).toEqual([['rotate(-72deg)', false, false, ['bt-pulse last', 'bt-pulse', 'bt-pulse']], true])
+  for (const c of circles()) arrive(c)
+  rerender(stage(['api'], { n: 5, to: ['shop'] }))
   // It moves with the window.
   shift = 100
   act(() => resized())

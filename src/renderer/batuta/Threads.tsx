@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { placeOf, type Talk, type Hold } from './talks'
 
 /** A message that left: which projects got it; `n` tells one from the next. */
@@ -73,7 +73,7 @@ function fit(root: Element): void {
 }
 
 /** W1847: from one card to the other, by their nearest sides; one out of sight has no line. */
-function between(root: Element, talk: Talk): string | null {
+function between(root: Element, talk: Talk): { d: string; /** Both in one column, that is one project. */ own: boolean } | null {
   const all = root.getBoundingClientRect()
   const cols = [...root.querySelectorAll('[data-col]')]
   const [a, b] = [talk.from, talk.to].map((end) => {
@@ -85,7 +85,9 @@ function between(root: Element, talk: Talk): string | null {
     const [t, b] = [Math.max(r.top, col.top) - all.top, Math.min(r.bottom, col.bottom) - all.top]
     return { col: cols.indexOf(el!.closest('[data-col]')!), l: Math.round(r.left - all.left), r: Math.round(r.right - all.left), y: Math.round((t + b) / 2), t: Math.round(t), b: Math.round(b), top: Math.round(col.top - all.top), left: Math.round(col.left - all.left), right: Math.round(col.right - all.left) }
   }) as [Side | null, Side | null]
-  if (!a || !b) return null
+  return a && b && { d: way(a, b), own: a.col === b.col }
+}
+function way(a: Side, b: Side): string {
   // In one column: side by side, over the two; one over the other, out by the right, along the gap and back.
   if (a.col === b.col && a.t < b.b && b.t < a.b) {
     const [from, to, over] = [Math.round((a.l + a.r) / 2), Math.round((b.l + b.r) / 2), Math.min(a.t, b.t) - 18]
@@ -95,12 +97,12 @@ function between(root: Element, talk: Talk): string | null {
     const g = a.right + GAP
     return `M${a.r} ${a.y}${corner(a.r, a.y, g, b.y)}${corner(b.r, b.y, g, a.y, true)}`
   }
-  const way = a.l < b.l ? 1 : -1
-  const [x1, x2] = way > 0 ? [a.r, b.l] : [a.l, b.r]
+  const on = a.l < b.l ? 1 : -1
+  const [x1, x2] = on > 0 ? [a.r, b.l] : [a.l, b.r]
   // With columns between them it goes over the names, by the gaps, so that it crosses no words.
   if (Math.abs(a.col - b.col) > 1) {
-    const [g1, g2, up] = [(way > 0 ? a.right : a.left) + GAP * way, (way > 0 ? b.left : b.right) - GAP * way, a.top - 6]
-    return `M${x1} ${a.y}${corner(x1, a.y, g1, up)}V${up + TURN}Q${g1} ${up} ${g1 + TURN * way} ${up}H${g2 - TURN * way}Q${g2} ${up} ${g2} ${up + TURN}${corner(x2, b.y, g2, up, true)}`
+    const [g1, g2, up] = [(on > 0 ? a.right : a.left) + GAP * on, (on > 0 ? b.left : b.right) - GAP * on, a.top - 6]
+    return `M${x1} ${a.y}${corner(x1, a.y, g1, up)}V${up + TURN}Q${g1} ${up} ${g1 + TURN * on} ${up}H${g2 - TURN * on}Q${g2} ${up} ${g2} ${up + TURN}${corner(x2, b.y, g2, up, true)}`
   }
   const bend = Math.round((x2 - x1) / 2)
   return `M${x1} ${a.y}C${x1 + bend} ${a.y} ${x2 - bend} ${b.y} ${x2} ${b.y}`
@@ -127,9 +129,38 @@ interface Side {
   b: number
 }
 
-/** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
 /** What the tip of the baton draws in a bar of four, as a conductor's: down, to the left, across to the right and up. */
-const FOUR = 'M0 -40C-3 -20 -3 2 0 8C-6 -6 -24 -14 -34 -8C-20 2 20 2 34 -8C28 -20 10 -30 0 -40'
+const FOUR = 'M0 -42C-2 -34 -1 -24 4 -16C-4 -22 -24 -18 -33 -7C-18 -1 18 -1 33 -7C28 -22 10 -32 0 -42'
+
+interface Told {
+  key: string
+  d: string
+  own: boolean
+  /** Its two ends, whichever of them tells. */
+  pair: string
+  text: string
+  held: boolean
+  to: string
+}
+/** `slot`: its place among those told between the same two, one under the other. */
+type Line = Told & { slot: number }
+interface Dot {
+  key: string
+  to: string
+  /** Its message, and whether that one is for several. */
+  n: number
+  all: boolean
+}
+
+/** Each keeps its place while it stands; a new one takes the first that is free. */
+function stack(was: Line[], told: Told[]): Line[] {
+  const now: Line[] = told.map((l) => ({ ...l, slot: was.find((w) => w.key === l.key)?.slot ?? -1 }))
+  for (const l of now) {
+    const taken = now.filter((o) => o.pair === l.pair).map((o) => o.slot)
+    if (l.slot < 0) l.slot = [0, 1, 2, 3].find((n) => !taken.includes(n)) ?? 0
+  }
+  return now
+}
 
 /** From straight up, clockwise, to the foot of the one it points at; to none or to several, up. */
 function towards(from: Podium, threads: Thread[], to: string[]): number {
@@ -139,25 +170,28 @@ function towards(from: Podium, threads: Thread[], to: string[]): number {
   return Math.round((Math.atan2(x - from.x, from.y - y) * 180) / Math.PI)
 }
 
+/** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
 export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chosen: string[]; sent: Sent | null; talks: Talk[]; /** W1854: what the one looked at has told, or was told. */ before: Talk[]; onHold: Hold; onOpen: (work: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
   const [podium, setPodium] = useState<Podium | null>(null)
-  const [lines, setLines] = useState<{ key: string; d: string; text: string; own: boolean; held: boolean; to: string }[]>([])
+  const [lines, setLines] = useState<Line[]>([])
   const [old, setOld] = useState<string[]>([])
-  const [dots, setDots] = useState<{ key: string; to: string }[]>([])
+  const [dots, setDots] = useState<Dot[]>([])
   const read = useCallback(() => {
     const next = measure(svg.current!.parentElement!)
     setThreads((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next))
     const disc = place(svg.current!.parentElement!)
     setPodium((was) => (JSON.stringify(was) === JSON.stringify(disc) ? was : disc))
     const told = talks.flatMap((talk) => {
-      const d = between(svg.current!.parentElement!, talk)
-      // Along the last gap there is only room at its left.
-      return d ? [{ key: talk.key, d, text: talk.text, own: talk.from.work === talk.to.work, held: talk.held, to: talk.to.work }] : []
+      const at = between(svg.current!.parentElement!, talk)
+      return at ? [{ ...at, key: talk.key, pair: [placeOf(talk.from), placeOf(talk.to)].sort().join(' '), text: talk.text, held: talk.held, to: talk.to.work }] : []
     })
-    setLines((was) => (JSON.stringify(was) === JSON.stringify(told) ? was : told))
-    const were = before.flatMap((talk) => between(svg.current!.parentElement!, talk) ?? [])
+    setLines((was) => {
+      const now = stack(was, told)
+      return JSON.stringify(was) === JSON.stringify(now) ? was : now
+    })
+    const were = before.flatMap((talk) => between(svg.current!.parentElement!, talk)?.d ?? [])
     setOld((was) => (JSON.stringify(was) === JSON.stringify(were) ? was : were))
     // One whose column has left the screen would never end, and run when it came back.
     setDots((was) => (was.every((d) => next.some((t) => t.to === d.to)) ? was : was.filter((d) => next.some((t) => t.to === d.to))))
@@ -185,13 +219,13 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
     seen.current = sent.n
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     // `read` drops at once those with no thread.
-    setDots((was) => [...was, ...sent.to.map((to) => ({ key: `${sent.n}:${to}`, to }))])
+    setDots((was) => [...was, ...sent.to.map((to) => ({ key: `${sent.n}:${to}`, to, n: sent.n, all: sent.to.length > 1 }))])
   }, [sent])
 
   // While a message is on its way it points at who gets it, whoever is chosen by then.
   // It cannot point at several: it conducts them, in four beats, and the messages leave with the last.
-  const all = dots.length > 1
-  const aim = podium && towards(podium, threads, dots.length ? dots.map((d) => d.to) : chosen)
+  const last = dots.at(-1)
+  const aim = podium && (last?.all ? 0 : towards(podium, threads, last ? [last.to] : chosen))
   return (
     <>
       <svg className="bt-threads" ref={svg} aria-hidden="true">
@@ -221,15 +255,15 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
         {dots.map((dot) => {
           const path = threads.find((t) => t.to === dot.to)?.d
           return (
-            path && <circle key={dot.key} data-to={dot.to} className={all ? 'bt-pulse last' : 'bt-pulse'} r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
+            path && <circle key={dot.key} data-to={dot.to} className={dot.all ? 'bt-pulse last' : 'bt-pulse'} r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
           )
         })}
         {podium && (
           <g className="bt-baton" transform={`translate(${podium.x} ${podium.y})`}>
             <circle r="22" />
-            {all && <path className="bt-trace" pathLength={1} d={FOUR} />}
+            {last?.all && <path key={last.n} className="bt-trace" pathLength={1} d={FOUR} />}
             <g className="bt-aims" style={{ transform: `rotate(${aim}deg)` }}>
-              <g key={dots[0]?.key} className={all ? 'bt-four' : dots.length ? 'bt-beat' : undefined}>
+              <g key={last?.n} className={last && (last.all ? 'bt-four' : 'bt-beat')}>
                 <path d="M0 9V-13" />
                 <circle cy="9" r="3.5" />
               </g>
@@ -237,10 +271,10 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
           </g>
         )}
       </svg>
-      {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. Within one work it would stand on that very card. */}
+      {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. Within one project it would stand on that very card. */}
       <div className="bt-flights" aria-hidden="true">
         {lines.filter((l) => !l.own).map((l) => (
-          <button key={l.key} type="button" tabIndex={-1} className={l.held ? 'held' : ''} style={{ offsetPath: `path('${l.d}')` }} onPointerEnter={() => onHold(l.key, 'pointer', true)} onPointerLeave={() => onHold(l.key, 'pointer', false)} onClick={() => onOpen(l.to)}>
+          <button key={l.key} type="button" tabIndex={-1} className={l.held ? 'held' : ''} style={{ offsetPath: `path('${l.d}')`, '--slot': l.slot } as CSSProperties} onPointerEnter={() => onHold(l.key, 'pointer', true)} onPointerLeave={() => onHold(l.key, 'pointer', false)} onClick={() => onOpen(l.to)}>
             {l.text}
           </button>
         ))}

@@ -15023,6 +15023,7 @@ p.ch-ev :is(span, code) {
   offset-anchor: 50% 0;
   /* It stays still, to be read: what moves are the dots of its line. */
   offset-distance: 50%;
+  translate: 0 calc(var(--slot) * (100% + 4px));
   opacity: 0;
   animation: bt-fly 8s linear 0.5s;
 }
