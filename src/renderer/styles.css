@@ -14532,8 +14532,7 @@ p.ch-ev :is(span, code) {
   position: absolute;
   z-index: 2;
   inset: 0;
-  /* Not cut at the top, where a line goes over the names. */
-  clip-path: inset(-24px 0 0);
+  overflow: hidden;
   pointer-events: none;
 }
 .bt-flights span {
@@ -14551,11 +14550,13 @@ p.ch-ev :is(span, code) {
   overflow-wrap: anywhere;
   text-wrap: balance;
   offset-rotate: 0deg;
+  /* It hangs from the line, that goes along the very top over the names. */
+  offset-anchor: 50% 0;
   opacity: 0;
   animation: bt-fly 4s ease-in-out 0.5s 2;
 }
 .bt-flights .edge {
-  offset-anchor: 100% 50%;
+  offset-anchor: 100% 0;
 }
 @keyframes bt-fly {
   0% {
