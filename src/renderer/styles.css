@@ -13911,15 +13911,17 @@ p.ch-ev :is(span, code) {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  align-items: flex-start;
-  gap: 18px;
-  padding: 14px 14px 0;
+  gap: 10px;
+  padding: 14px;
   overflow-x: auto;
 }
 .bt-col {
   flex: 1 1 0;
   min-width: 220px;
-  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px 34px;
   overflow-y: auto;
 }
 /* W1803: one with nobody waiting for the person gives way further. */
@@ -13932,6 +13934,7 @@ p.ch-ev :is(span, code) {
   z-index: 1;
   margin: 0;
   padding: 4px 2px 9px;
+  flex: none;
   overflow: hidden;
   color: var(--text);
   font-size: 14px;
@@ -13993,20 +13996,43 @@ p.ch-ev :is(span, code) {
   color: var(--kind);
   font-weight: 600;
 }
+/* The heads of a column's works go first, then what they ask, then who works, loose and to each side: no box holds them. */
 .bt-work {
-  margin-bottom: 10px;
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
+  display: contents;
 }
-.bt-work:last-child {
-  margin-bottom: 0;
+.bt-head {
+  order: 1;
+  flex: none;
+  padding: 0 2px 9px;
 }
-.bt-work.stopped {
-  border-style: dashed;
-  border-color: var(--faint);
-  background: none;
+.bt-note {
+  order: 2;
+  flex: none;
+  margin-top: 8px;
+}
+.bt-note:not(:has(> :not(.bt-of))) {
+  display: none;
+}
+.bt-work .bt-of {
+  margin: 0 2px 4px;
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bt-crew {
+  order: 3;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.bt-crew:has(> .bt-sub) {
+  margin-top: 30px;
+}
+.bt-crew:has(> .bt-sub) ~ .bt-crew:has(> .bt-sub) {
+  margin-top: 12px;
 }
 .bt-work p {
   margin: 0;
@@ -14094,7 +14120,7 @@ p.ch-ev :is(span, code) {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
 }
 .bt-proof .btn {
   margin-top: 6px;
@@ -14154,33 +14180,147 @@ p.ch-ev :is(span, code) {
 .bt-see:hover {
   color: var(--text);
 }
-/* W1806: a thin thread from the agent to each one that works for it. */
-.bt-sub {
-  position: relative;
-  margin: 8px 0 0 14px;
-  padding: 7px 9px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--win);
+/* What it asks, small: the one it recommends with its why, and the others beside each other. */
+.bt-note .ask-ready,
+.bt-note .ask-opt kbd,
+.bt-note .ask-opt:not(.rec) .ask-desc {
+  display: none;
 }
-.bt-sub::before {
-  content: '';
+.bt-note .ask-q {
+  margin: 0 0 7px;
+  font-weight: 500;
+}
+.bt-note .ask-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bt-note .ask-opt {
+  flex: 0 1 auto;
+  width: auto;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.bt-note .ask-opt.rec {
+  flex: 1 0 100%;
+  border-color: transparent;
+  background: var(--text);
+  color: var(--on-text);
+}
+.bt-note .ask-opt.rec .ask-desc,
+.bt-note .ask-opt.rec .ask-rec {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.bt-note .ask-stop {
+  margin: 0 0 7px;
+}
+.bt-note .ask-stop .btn {
+  flex: 1;
+  white-space: nowrap;
+}
+.bt-note .perm-title,
+.bt-note .perm-facts li {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+}
+.bt-note .perm-cmd {
+  padding: 5px 9px;
+}
+/* The head, in as few lines as it takes: the bar and its step share one. */
+.bt-head .bt-meta {
+  flex-wrap: nowrap;
+  margin: 1px 0 4px;
+}
+.bt-head .seg6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
+  align-items: center;
+  margin: 0;
+}
+.bt-head .stp-line {
+  grid-column: 7;
+  padding: 0 0 0 5px;
+  font-size: 11.5px;
+}
+.bt-head .stp-line b {
+  color: var(--sub);
+  font-weight: 500;
+}
+.bt-head .stp-line small {
   position: absolute;
-  top: -9px;
-  bottom: 50%;
-  left: -9px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bt-head .bt-act {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.bt-head .bt-act span {
+  flex: 0 1 auto;
+  min-width: 0;
+  -webkit-line-clamp: 1;
+}
+.bt-head .bt-act time {
+  flex: none;
+}
+.bt-head .bt-clash,
+.bt-head .bt-outside {
+  margin-top: 4px;
+}
+.bt-head .bt-clash p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bt-note .ask-stop .btn {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+/* The project's state at a glance, in the colour of its thread. */
+.bt-col h2::before {
+  content: '';
+  flex: none;
   width: 8px;
-  border: solid var(--faint);
-  border-width: 0 0 1px 1px;
-  border-bottom-left-radius: 7px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--thread, var(--faint));
 }
-.bt-sub:has(+ .bt-sub)::after {
-  content: '';
-  position: absolute;
-  top: -9px;
-  bottom: -9px;
-  left: -9px;
-  border-left: 1px solid var(--faint);
+.bt-col:has(.bt-work.working) {
+  --thread: var(--run);
+}
+.bt-col:has(.ask[data-kind='question'], .ask[data-kind='permission']) {
+  --thread: var(--you);
+}
+.bt-col:has(.ask[data-kind='failed']) {
+  --thread: var(--bad);
+}
+/* W1806: a small loose card for each one that works, to one side and to the other. */
+.bt-sub {
+  width: 72%;
+  padding: 7px 9px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+}
+.bt-sub:nth-child(even) {
+  align-self: flex-end;
+}
+.bt-sub.only {
+  border-style: dashed;
+  border-color: var(--faint);
+  background: var(--win);
+  box-shadow: none;
 }
 .bt-who {
   display: flex;
@@ -14197,6 +14337,19 @@ p.ch-ev :is(span, code) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.bt-sub .bt-who time {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 5px;
+}
+.bt-sub .bt-who time::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--run);
 }
 .bt-who time {
   color: var(--sub);
@@ -14243,8 +14396,19 @@ p.ch-ev :is(span, code) {
 }
 .bt-threads path {
   fill: none;
-  stroke: var(--faint);
+  stroke: var(--thread, var(--faint));
   stroke-width: 1;
+}
+.bt-threads g[data-kind='question'],
+.bt-threads g[data-kind='permission'] {
+  --thread: var(--you);
+}
+.bt-threads g[data-kind='failed'] {
+  --thread: var(--bad);
+}
+.bt-node {
+  fill: var(--win);
+  stroke: var(--thread, var(--faint));
 }
 .bt-threads path.on {
   stroke: var(--run);

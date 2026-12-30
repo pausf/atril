@@ -8,23 +8,39 @@ export interface Sent {
 
 interface Thread {
   to: string
+  /** Its way from the box to the foot of the column. */
   d: string
+  /** What the column asks for, that tints it. */
+  kind: string | undefined
+  /** From there to each small card, and from what is over them. */
+  twigs: string[]
+  nodes: [number, number][]
 }
 
-/** From the box to the last card of each column on screen: together under the columns, then straight up its own, so none goes behind the cards of another. Told from the boxes of the drawing's own parent. */
+/** From the box to the foot of each column on screen and on to its small cards, told from the boxes of the drawing's own parent. */
 function measure(root: Element): Thread[] {
-  // Say's form: the two are drawn together.
-  const from = root.querySelector('[data-thread="box"]')!.getBoundingClientRect()
   const all = root.getBoundingClientRect()
-  const x = Math.round(from.left + from.width / 2 - all.left)
-  const y = Math.round(from.top - all.top)
-  const under = Math.round(root.querySelector('.bt-cols')!.getBoundingClientRect().bottom - all.top)
-  const mid = Math.round((y + under) / 2)
+  const at = (el: Element): { x: number; top: number; bottom: number } => {
+    const b = el.getBoundingClientRect()
+    return { x: Math.round(b.left + b.width / 2 - all.left), top: Math.round(b.top - all.top), bottom: Math.round(b.bottom - all.top) }
+  }
+  // Say's form: the two are drawn together.
+  const box = at(root.querySelector('[data-thread="box"]')!)
   return [...root.querySelectorAll<HTMLElement>('[data-col]')].flatMap((col) => {
-    const c = col.getBoundingClientRect()
-    const cx = Math.round(c.left + c.width / 2 - all.left)
-    const cy = Math.round(c.bottom - all.top)
-    return cx < 0 || cx > all.width ? [] : [{ to: col.dataset['col']!, d: `M${x} ${y}C${x} ${mid} ${cx} ${mid} ${cx} ${under}V${cy}` }]
+    const c = at(col)
+    if (c.x < 0 || c.x > all.width) return []
+    const mid = Math.round((box.top + c.bottom) / 2)
+    const cards = [...col.querySelectorAll('.bt-sub')].map(at).filter((s) => s.top < c.bottom - 12)
+    const over = Math.max(...[...col.querySelectorAll('.bt-head, .bt-note')].map((el) => at(el).bottom))
+    const twigs = cards.flatMap((s) => {
+      const bend = Math.min(40, Math.round((s.top - over) * 0.6))
+      const out = `M${c.x} ${over}C${c.x} ${over + bend} ${s.x} ${s.top - bend} ${s.x} ${s.top}`
+      return s.bottom < c.bottom ? [out, `M${s.x} ${s.bottom}C${s.x} ${Math.min(c.bottom, s.bottom + 46)} ${c.x} ${c.bottom - 24} ${c.x} ${c.bottom}`] : [out]
+    })
+    if (cards.length === 0 && over < c.bottom) twigs.push(`M${c.x} ${over}V${c.bottom}`)
+    const kind = col.querySelector<HTMLElement>('.ask[data-kind]')?.dataset['kind']
+    const nodes: [number, number][] = [[c.x, c.bottom], ...(over < c.bottom ? [[c.x, over] as [number, number]] : []), ...cards.map((s): [number, number] => [s.x, s.top])]
+    return [{ to: col.dataset['col']!, d: `M${box.x} ${box.top}C${box.x} ${mid} ${c.x} ${mid} ${c.x} ${c.bottom}`, kind, twigs, nodes }]
   })
 }
 
@@ -45,7 +61,7 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
   useEffect(() => {
     const root = svg.current!.parentElement!
     const watch = new ResizeObserver(read)
-    for (const el of [root, ...root.querySelectorAll('[data-col], [data-thread="box"]')]) watch.observe(el)
+    for (const el of [root, ...root.querySelectorAll('[data-col], .bt-head, .bt-note, .bt-crew, [data-thread="box"]')]) watch.observe(el)
     root.addEventListener('scroll', read, true)
     return () => {
       watch.disconnect()
@@ -65,7 +81,15 @@ export function Threads({ chosen, sent }: { chosen: string[]; sent: Sent | null 
   return (
     <svg className="bt-threads" ref={svg} aria-hidden="true">
       {threads.map((t) => (
-        <path key={t.to} data-to={t.to} className={chosen.includes(t.to) ? 'on' : undefined} d={t.d} />
+        <g key={t.to} data-kind={t.kind}>
+          <path data-to={t.to} className={chosen.includes(t.to) ? 'on' : undefined} d={t.d} />
+          {t.twigs.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+          {t.nodes.map(([x, y], i) => (
+            <circle key={i} className="bt-node" cx={x} cy={y} r="2.5" />
+          ))}
+        </g>
       ))}
       {dots.map((dot) => {
         const path = threads.find((t) => t.to === dot.to)?.d
