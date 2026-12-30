@@ -21,8 +21,10 @@ export interface Draft {
   problem: { error: string; fix?: 'reopen'; answer: boolean } | null
   /** What was not taken, and why. */
   note: string
+  /** W1893: what the person has said in this conversation, the last one last. */
+  said: string[]
 }
-export const { get: draftOf, change: setDraft, use: useDraft } = byWork<Draft>({ text: '', files: [], busy: false, problem: null, note: '' })
+export const { get: draftOf, change: setDraft, use: useDraft } = byWork<Draft>({ text: '', files: [], busy: false, problem: null, note: '', said: [] })
 
 const tooMany = (t: T): string => t('A message takes {n} files: the rest were left out.', { n: MOST })
 

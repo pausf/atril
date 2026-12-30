@@ -231,3 +231,36 @@ it('the word is the one at its place, and the best name goes first', () => {
   const [starts, holds] = [{ name: 'abc', path: 'long/abc' }, { name: 'xab', path: 'xab' }]
   expect([matching([starts, holds], 'ab', 9), matching([holds, starts], 'ab', 9)]).toEqual([[starts, holds], [starts, holds]])
 })
+
+it('a slash at the start offers what can be asked for', async () => {
+  const user = await boot()
+  const skill = (name: string, more = {}) => ({ name, kind: 'skill', origin: 'personal', path: `/s/${name}`, description: `Hace ${name}`, body: '', state: 'on', ...more })
+  vi.spyOn(window.atril.skills, 'list').mockResolvedValue({ warnings: [], items: [skill('revisar'), skill('review-work', { plugin: 'libretto@market', enabled: true }), skill('nueva', { description: undefined, state: 'user-invocable-only' }), skill('a', { userInvocable: false }), skill('b', { enabled: false }), skill('c', { state: 'off' }), skill('d', { shadowedBy: 'personal' }), skill('e', { broken: true })] as never })
+  const asks = (): HTMLElement | null => screen.queryByRole('listbox', { name: 'Lo que puedes pedir' })
+  const rows = (): (string | null)[] => (asks() ? within(asks()!).getAllByRole('option') : []).map((o) => o.textContent)
+  await user.type(words(), '/')
+  await waitFor(() => expect(rows()).toEqual(['/nueva', '/compactAcorta la conversación para seguir con sitio', '/revisarHace revisar', '/libretto:review-workHace review-work']))
+  expect(within(asks()!).getAllByRole('option').map((o) => o.title)).toEqual(['', 'Acorta la conversación para seguir con sitio', 'Hace revisar', 'Hace review-work'])
+  expect(vi.mocked(window.atril.skills.list).mock.calls).toEqual([[workspace(one, 'x').repoId]])
+  await user.keyboard('rev')
+  expect(rows()).toEqual(['/revisarHace revisar', '/libretto:review-workHace review-work'])
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect([words().value, asks()]).toEqual(['/libretto:review-work ', null])
+
+  // Anywhere else it is only a slash, and the «@» has its own list after it.
+  await user.type(words(), '/')
+  expect([words().value, asks()]).toEqual(['/libretto:review-work /', null])
+  await user.type(words(), ' @read')
+  await waitFor(() => expect(files()).toEqual(['README.md']))
+  await user.clear(words())
+  await user.type(words(), '/')
+  await waitFor(() => expect(rows()).toHaveLength(4))
+  await user.keyboard('{Escape}')
+  expect([words().value, asks()]).toEqual(['/', null])
+
+  // With no list of skills there is still the one of Claude Code.
+  vi.mocked(window.atril.skills.list).mockRejectedValue(new Error('x'))
+  await user.clear(words())
+  await user.type(words(), '/')
+  await waitFor(() => expect(rows()).toEqual(['/compactAcorta la conversación para seguir con sitio']))
+})

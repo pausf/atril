@@ -11775,6 +11775,57 @@ p.ch-ev :is(span, code) {
 .ask-bar > p {
   margin: 0;
 }
+/* W1892: what can be done with a file a message names. */
+.code-at {
+  anchor-scope: --file;
+}
+.code-at .code-name {
+  anchor-name: --file;
+  color: var(--run-text);
+}
+.code-more {
+  min-width: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.code-menu {
+  position-anchor: --file;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline;
+  margin: 4px 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px var(--shadow);
+  color: var(--text);
+  font-size: 13px;
+}
+.code-menu:popover-open {
+  display: grid;
+}
+.code-menu button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.code-menu button:hover {
+  background: var(--hover);
+}
+.code-menu [role='status']:not(:empty) {
+  padding: 4px 12px;
+  color: var(--sub);
+}
+
 .code-name {
   display: inline;
   padding: 0;

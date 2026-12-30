@@ -2016,6 +2016,12 @@ export interface LinkCard {
   here?: true
 }
 
+/** W1892: `opens`: with its own program, for it only shows it. */
+export interface FoundFile {
+  opens: boolean
+}
+export type FileWay = 'finder' | 'open' | 'copy'
+
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
   follow(workspaceId: string | null): void
@@ -2027,6 +2033,10 @@ export interface ChatApi {
   media(workspaceId: string, path: string): Promise<WorkMedia | null>
   /** W1614: the files of the work, from its folder. */
   names(workspaceId: string): Promise<string[]>
+  /** W1892: which of the files messages name are there, in the same order. */
+  where(workspaceId: string, names: string[]): Promise<(FoundFile | null)[]>
+  /** W1892: does that with one; false when it could not. */
+  file(workspaceId: string, name: string, way: FileWay): Promise<boolean>
   /** W1606: keeps a picture where the work's agent can open it. */
   give(workspaceId: string, bytes: Uint8Array): Promise<Given>
   /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */

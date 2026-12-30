@@ -442,6 +442,8 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:mcp:copy': DOOR,
   'atril:mcp:get': DOOR,
   'atril:mcp:renew': DOOR,
+  'atril:chat:file': IN_FRONT,
+  'atril:chat:where': "it only says whether a file named in a message can be pressed",
   'atril:mcp:turn': DOOR,
   'atril:mr:open': IN_FRONT,
   'atril:notices:closable': "it only says whether a button of the window is shown",

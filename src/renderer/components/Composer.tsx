@@ -15,8 +15,10 @@ export const takesFiles = (stopped: boolean, asks: Asks): boolean => !stopped &&
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
 export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** W1485: in the line under the box, after the saved requests. */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
-  const { text, files, busy, problem, note } = useDraft(workspaceId)
+  const { text, files, busy, problem, note, said } = useDraft(workspaceId)
   const box = useRef<HTMLTextAreaElement>(null)
+  /** Which of what was said is in the box. */
+  const back = useRef(Infinity)
   const set = (to: Partial<Draft>): void => setDraft(workspaceId, to)
 
   // A failed answer belongs to its question: nothing offers to send it as the next one's.
@@ -58,6 +60,17 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
   const mentions = useMentions(workspaceId, folder, takes, text, box, (all) => set({ text: all }))
   const onKey = (e: KeyboardEvent): void => {
     mentions.onKey(e)
+    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]
+    if (step && takes && !e.defaultPrevented && !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey && !e.nativeEvent.isComposing) {
+      // W1893: only from an empty box or from one of those, so nothing being written is lost.
+      const at = text === '' ? said.length : said.lastIndexOf(text, back.current)
+      const to = at + step
+      if (at < 0 || to < 0 || at === to || (text === '' && step > 0)) return
+      e.preventDefault()
+      back.current = to
+      set({ text: said[to] ?? '' })
+      return
+    }
     if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
     e.preventDefault()
     send()
