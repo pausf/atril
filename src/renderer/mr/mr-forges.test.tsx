@@ -151,6 +151,8 @@ it('the person says which one it opens on', async () => {
   await user.click(await choice(/^Todas/))
   await user.click(screen.getByRole('button', { name: 'Abrir siempre en Todas' }))
   expect(always()).toBeUndefined()
+  // None kept, that is what «Todas» is.
+  expect(api.ui.set).toHaveBeenLastCalledWith({ mrForge: undefined })
   await leaveAndReturn()
   expect(await pressed()).toBe('Todas 5*')
 
