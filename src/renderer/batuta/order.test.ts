@@ -21,6 +21,8 @@ it('the one further on goes first', () => {
   expect(goes(work('a', on('m')), work('z'), { a: at('landed') }, [middle])).toBe('z')
   // Branches that sit on each other do not go round for ever.
   expect(goes(work('a', on('m')), work('b'), {}, [work('m', on('a'))])).toBe('a')
+  // Nor a ring that it only leads to.
+  expect(goes(work('a', on('m')), work('b'), {}, [work('m', on('n')), work('n', on('m'))])).toBe('a')
   // Nor say of both that they go after the other.
   expect(goes(work('a', on('b')), work('b', on('a')))).toBe('a')
   // By the step, in the order of the bar.

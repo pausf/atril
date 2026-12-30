@@ -15,10 +15,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -94,7 +94,7 @@ it('before code the card says the plan', async () => {
   expect([...plan.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Hará A mail goes to ops.', 'No hará the phone.', '2 cosas que comprobar · 1 parte'])
   expect([...plan.querySelectorAll('p[title]')].map((p) => p.getAttribute('title'))).toEqual(['A mail goes to ops.', 'the phone.'])
   expect(plan.querySelectorAll('p.bt-two')).toHaveLength(2)
-  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.bt-two span \{[^}]*overflow: hidden;[^}]*-webkit-line-clamp: 2;/)
+  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.bt-two span \{[^}]*overflow: hidden;[^}]*-webkit-line-clamp: 1;/)
   // Between the step and the question.
   expect(plan.nextElementSibling!.getAttribute('role')).toBe('group')
   // Another question has no plan, and with no document there is nothing.

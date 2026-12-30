@@ -227,7 +227,7 @@ it('the card of what goes on alone says so', () => {
 
 it('another ai writes to a subagent', () => {
   const t = tool('write_to_agent')
-  expect([t.channel, t.args.map(([name, k]) => [name, 'or' in k])]).toEqual(['atril:status:compose', [['work', false], ['text', false], ['subagent', true]]])
+  expect([t.channel, t.args.map(([name, k]) => [name, 'or' in k])]).toEqual(['atril:status:compose', [['work', false], ['text', false], ['subagent', true], ['summary', true]]])
   expect(t.args[2]![1].description).toMatch(/as work_team gives it/)
   // The same permission as writing to the work.
   const needs = (text: string, work = {}) => t.when!({ work: 'w', text, subagent: 'a1' }, work)

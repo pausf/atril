@@ -12,10 +12,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -178,18 +178,32 @@ it('each kind of wait has its own mark', async () => {
 })
 
 it('a subagent shows while it runs and folds when it ends', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
   const { api } = open({ workspaces: [work('a', 'Prices')], states: { a: 'working' }, subagents: { a: [sub('dates'), sub('texts', { description: undefined })] } })
   const a = await card('Prices')
   const one = await within(a).findByRole('group', { name: 'Do dates' })
   expect(one.querySelector('.bt-who')!.textContent).toMatch(/^Subagente Do dates1 min [5-9] s$/)
   expect(within(a).getByRole('group', { name: 'builder' })).toBeTruthy()
   expect(a.querySelector('.bt-ended')).toBeNull()
-  act(() => api.pushSubagents('a', [sub('dates', { endedAt: seconds() }), sub('texts', { description: undefined })]))
-  expect(within(a).queryByRole('group', { name: 'Do dates' })).toBeNull()
+  // One that has finished is still there for a minute, and then only counted; one that finished long before never comes.
+  const ended = seconds()
+  act(() => api.pushSubagents('a', [sub('dates', { endedAt: ended }), sub('old', { endedAt: ended - 60 }), sub('texts', { description: undefined })]))
+  const over = within(a).getByRole('group', { name: 'Do dates' })
+  expect([over.className, over.textContent]).toEqual(['bt-sub over', 'Do datesterminado'])
+  expect(over.querySelector('time')!.title).toMatch(/^terminado en 1 min [5-9] s$/)
   expect(a.querySelector('.bt-ended')!.textContent).toBe('1 terminado')
-  act(() => api.pushSubagents('a', [sub('dates', { endedAt: seconds() }), sub('texts', { endedAt: seconds() })]))
-  expect(a.querySelectorAll('.bt-sub')).toHaveLength(0)
+  await act(() => vi.advanceTimersByTimeAsync(57_000))
+  expect(within(a).queryByRole('group', { name: 'Do dates' })).toBeTruthy()
+  await act(() => vi.advanceTimersByTimeAsync(4000))
+  expect(within(a).queryByRole('group', { name: 'Do dates' })).toBeNull()
+  expect(within(a).getByRole('group', { name: 'builder' })).toBeTruthy()
   expect(a.querySelector('.bt-ended')!.textContent).toBe('2 terminados')
+})
+
+it('the last to begin is the last to lose its detail', async () => {
+  open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide', { alive: false })], states: { a: 'working', b: 'working', c: 'stopped' }, subagents: { a: [sub('one', { startedAt: seconds() - 20 }), sub('two', { startedAt: seconds() - 90 })], b: [sub('three', { startedAt: seconds() - 30 }), sub('four', { startedAt: seconds() - 5, endedAt: seconds() })], c: [sub('five', { startedAt: seconds() - 1 })] } })
+  await waitFor(() => expect(document.querySelectorAll('.bt-sub')).toHaveLength(5))
+  expect([...document.querySelectorAll('.newest')].map((e) => e.getAttribute('aria-label'))).toEqual(['Do one'])
 })
 
 it('a subagent says its own branch', async () => {
@@ -216,7 +230,7 @@ it('the clocks tick, the second one only while a subagent runs', async () => {
   const started = vi.spyOn(window, 'setInterval')
   const cleared = vi.spyOn(window, 'clearInterval')
   const clocks = (): unknown[] => started.mock.calls.flatMap((c, i) => (c[1] === 1000 ? [started.mock.results[i]!.value] : []))
-  const done = sub('dates', { endedAt: seconds() })
+  const done = sub('dates', { endedAt: seconds() - 60 })
   const { api } = open({ workspaces: [work('a', 'Prices')], states: { a: 'working' }, subagents: { a: [done] }, activity: { a: [{ kind: 'edit', text: 'cart.ts', at: seconds() - 120 }] } })
   const a = await card('Prices')
   await within(a).findByText('1 terminado')
@@ -236,14 +250,34 @@ it('the clocks tick, the second one only while a subagent runs', async () => {
   for (const id of clocks()) expect(cleared).toHaveBeenCalledWith(id)
 })
 
+it('each one that works stands on its own', async () => {
+  open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide', { alive: false }), work('d', 'Mail')], states: { a: 'needs-you', b: 'working', c: 'stopped', d: 'working' }, subagents: { a: [sub('one'), sub('old', { endedAt: seconds() - 60 })], b: [sub('dates'), sub('texts')], d: [sub('last')] } })
+  const [a, b] = [await card('Prices'), await card('Rates')]
+  await waitFor(() => expect(b.querySelectorAll('.bt-sub')).toHaveLength(2))
+  // To one side and to the other all along the column, whatever work each is of; one that ended has no place.
+  expect([...document.querySelectorAll('.bt-sub')].map((e) => e.className.replace(' newest', ''))).toEqual(['bt-sub', 'bt-sub right', 'bt-sub', 'bt-sub only right', 'bt-sub'])
+  // What each asks says whose it is, for the heads of all go before.
+  expect([a, b].map((w) => w.querySelector('.bt-note > .bt-of')!.textContent)).toEqual(['Prices', 'Rates'])
+  expect([...b.children].map((e) => e.className)).toEqual(['bt-head', 'bt-note', 'bt-crew'])
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  expect(css).toMatch(/\.bt-work \{\s*display: contents;/)
+  expect(css).toMatch(/\.bt-head \{\s*order: 1;/)
+  expect(css).toMatch(/\.bt-note \{\s*order: 2;/)
+  expect(css).toMatch(/\.bt-crew \{\s*order: 3;/)
+  expect(css).toMatch(/\.bt-sub\.right \{\s*align-self: flex-end;/)
+  cleanup()
+  open({ workspaces: [work('a', 'Prices')], states: { a: 'needs-you' } })
+  expect((await card('Prices')).querySelector('.bt-of')).toBeNull()
+})
+
 it('a work with nobody in it is told apart', async () => {
   open({ workspaces: [work('a', 'Prices', { alive: false })], states: { a: 'stopped' }, subagents: { a: [sub('dates'), sub('texts', { endedAt: seconds() })] }, activity: { a: [{ kind: 'edit', text: 'cart.ts', at: seconds() }] } })
   const a = await card('Prices')
   expect(a.className).toBe('bt-work stopped')
   expect(a.querySelector('.tm-branch')!.textContent).toBe('b-a')
   expect([...a.querySelectorAll('.bt-act')].map((e) => e.textContent)).toEqual(['Ahora no trabaja nadie aquí'])
-  expect(a.querySelector('.bt-crew')).toBeNull()
-  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.bt-work\.stopped \{\s*border-style: dashed;/)
+  expect([...a.querySelectorAll('.bt-sub')].map((e) => e.className)).toEqual(['bt-sub only'])
+  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.bt-sub\.only \{\s*border-style: dashed;/)
 })
 
 it('with nothing in progress it says how to begin', async () => {

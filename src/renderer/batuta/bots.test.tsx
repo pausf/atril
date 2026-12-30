@@ -12,8 +12,8 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
-  vi.unstubAllGlobals()
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 const bot = (name: string, more: Partial<Bot> = {}): Bot => ({ id: name.toLowerCase(), name, waits: [], turns: [], ...more })

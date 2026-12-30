@@ -1,5 +1,6 @@
 import { BrowserWindow, clipboard, ClipboardItem, ShareMenu, type IpcMain, type IpcMainInvokeEvent } from 'electron'
 import type { MrLists, OutPart, OutPlaces } from '../preload/api'
+import { mrOn } from '../preload/mr-place'
 import { createBranches } from './forge/branches'
 import type { Runner } from './run'
 
@@ -19,7 +20,7 @@ async function placesOf(id: string, { find, lists, run }: Deps): Promise<OutPlac
   const { origin } = createBranches(run)
   const at = await origin(work.path)
   const l = lists()
-  const mr = l && [...l.mine, ...l.review, ...l.following].find((m) => m.branch === work.branch && `${new URL(m.url).hostname}/${m.project}`.toLowerCase() === at)
+  const mr = l && mrOn([...l.mine, ...l.review, ...l.following], work.branch, at)
   return { ...(work.jiraKey && { task: work.jiraKey }), ...(mr && { mr: { url: mr.url, ref: `${mr.forge === 'gitlab' ? '!' : '#'}${/\d+$/.exec(mr.url)![0]}` } }) }
 }
 

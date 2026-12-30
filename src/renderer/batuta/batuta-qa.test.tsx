@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { QaEntry, QaLive, QaPlatform, QaReport, QaScreen, WorkspaceView } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { newQaSeen, QaOnBatuta, Testing } from './Testing'
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -12,10 +13,10 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -76,9 +77,9 @@ it('a work being tested shows its device', async () => {
   const [a, b, c] = [await card('Prices'), await card('Rates'), await card('Guide')]
   await until(() => says(a), ['Probando', 'Chrome', 'Android · Pixel 8'])
   expect(waits(a)).toBe('Arrancando…')
-  const order = [...a.children].map((e) => e.className.split(' ')[0])
+  const order = [...a.querySelector('.bt-note')!.children].map((e) => e.className.split(' ')[0])
   expect(order.indexOf('bt-qa')).toBeGreaterThan(order.indexOf('bt-see'))
-  expect(order.indexOf('bt-qa')).toBeLessThan(order.indexOf('bt-act'))
+  expect(a.querySelector('.bt-note')!.nextElementSibling!.className).toBe('bt-crew')
   // The others say how they go, without a picture.
   await until(() => says(b), ['Probando', 'Chrome'])
   expect([picture(b), waits(b)]).toEqual([null, null])
@@ -166,7 +167,7 @@ it('a QA that ends says how it went', async () => {
 
 it('one device live at a time', async () => {
   const s = open(
-    { workspaces: [work('a', 'Prices'), work('b', 'Rates', { repoId: 'api' }), work('c', 'Guide'), work('d', 'Old', { merged: true })] },
+    { workspaces: [work('b', 'Rates', { repoId: 'api' }), work('a', 'Prices'), work('c', 'Guide'), work('d', 'Old', { merged: true })] },
     { a: qaOf({ screens: [chrome, android], pictures: { android: 'data:,android' } }), b: qaOf() }
   )
   const [a, b] = [await card('Prices'), await card('Rates')]
@@ -288,8 +289,133 @@ it('a task is made from its project', async () => {
   const s = screen.getByRole('region', { name: 'Batuta' })
   await waitFor(() => expect(within(s).getAllByRole('button', { name: /^Nueva tarea en / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Nueva tarea en shop', 'Nueva tarea en api']))
   const plus = within(s).getByRole('button', { name: 'Nueva tarea en api' })
+  expect(plus.title).toBe('Nueva tarea en api')
   expect([plus.textContent, plus.querySelector('svg') !== null, plus.closest('h2')]).toEqual(['', true, within(s).getByRole('region', { name: 'api' }).querySelector('h2')])
   await user.click(plus)
   const dialog = await screen.findByRole('dialog', { name: /Nueva tarea/ })
   await waitFor(() => expect((within(dialog).getByRole('combobox', { name: 'Repo' }) as HTMLSelectElement).value).toBe('api'))
+})
+
+it('what is known of each run', () => {
+  const seen = newQaSeen()
+  const tell = vi.fn()
+  const stop = seen.subscribe(tell)
+  const run = { id: '%7', since: 100, screens: [chrome], turn: 0, at: 0, done: 0, passed: 0, total: 0, dead: false }
+  seen.put('a', run)
+  seen.put('a', { ...run })
+  expect(tell).toHaveBeenCalledTimes(1)
+  // A report with nothing to check ends nothing; one written as the run began is its own.
+  seen.put('a', { ...run, at: 200 })
+  expect(seen.picked(['a'])).toBe('a')
+  seen.put('a', { ...run, at: 100, total: 1, done: 1 })
+  expect(seen.picked(['a'])).toBeUndefined()
+  // The one pressed before is still known when the last one is not tested.
+  for (const id of ['x', 'b', 'c']) seen.put(id, run)
+  tell.mockClear()
+  seen.press(['c'])
+  expect(tell).toHaveBeenCalledTimes(1)
+  seen.press(['a'])
+  expect(seen.picked(['x', 'a', 'b', 'c'])).toBe('c')
+  // The first state seen is no change, nor is any that is not going back to work.
+  seen.states({ a: 'working', b: 'idle' })
+  seen.states({ a: 'idle', b: 'done' })
+  expect(seen.back.size).toBe(0)
+  seen.states({ b: 'working' })
+  expect([...seen.back.keys()]).toEqual(['b'])
+  tell.mockClear()
+  stop()
+  seen.press(['b'])
+  expect(tell).not.toHaveBeenCalled()
+})
+
+/** One card alone, that answers what `live` says. */
+function alone(live: (only?: string) => Promise<QaLive | null>) {
+  mockApi({})
+  const seen = newQaSeen()
+  const asked: string[] = []
+  vi.mocked(window.atril.qa.live).mockImplementation((id: string, only?: string) => (asked.push(`${id} ${only}`), live(only)))
+  const at: { report: QaReport | null } = { report: null }
+  vi.mocked(window.atril.qa.report).mockImplementation(async () => at.report as QaReport)
+  const shown = (id = 'a') => (
+    <QaOnBatuta.Provider value={{ seen, order: ['a', 'b'], open: () => undefined }}>
+      <Testing w={work(id, 'Prices')} />
+    </QaOnBatuta.Provider>
+  )
+  const view = render(shown())
+  const image = (): HTMLImageElement | null => view.container.querySelector('img')
+  const words = (): string[] => [...view.container.querySelectorAll('.bt-qa-words')].map((e) => e.textContent!)
+  return { seen, asked, at, view, shown, image, words }
+}
+
+it('a picture stays until its device gives another', async () => {
+  let run = '%7'
+  let gives: Record<string, string> = { chrome: 'data:,one' }
+  const s = alone(async (only) => ({ run, since: 100, held: false, screens: [chrome, android].map((x) => ({ ...x, ...(only === x.platform && gives[only] && { src: gives[only] }) })) }))
+  const src = (): string | null => s.image()?.getAttribute('src') ?? null
+  await pass(3100)
+  expect([src(), s.image()!.draggable]).toEqual(['data:,one', false])
+  // Chrome fails and Android gives its own; when that one fails, the last of Chrome is there.
+  gives = { android: 'data:,two' }
+  await pass(3000)
+  expect([src(), s.seen.runs.get('a')!.turn]).toEqual([null, 1])
+  await pass(3000)
+  expect(src()).toBe('data:,two')
+  gives = {}
+  await pass(3000)
+  expect([src(), s.seen.runs.get('a')!.turn]).toEqual(['data:,one', 2])
+  // Another run begins with the first device, and without the pictures of the one before.
+  run = '%8'
+  await pass(3000)
+  expect([src(), s.seen.runs.get('a')!.turn]).toEqual([null, 0])
+  gives = { chrome: 'data:,three' }
+  await pass(3000)
+  expect(src()).toBe('data:,three')
+  gives = {}
+  await pass(3000)
+  expect([src(), s.seen.runs.get('a')!.turn]).toEqual([null, 1])
+})
+
+it('an answer that fails or comes late changes nothing', async () => {
+  let fail = true
+  let answer: ((r: QaLive | null) => void) | undefined
+  let hold = false
+  const live = { run: '%7', since: 100, held: false, screens: [chrome] }
+  const s = alone(() => (fail ? Promise.reject(new Error('gone')) : hold ? new Promise((done) => (answer = done)) : Promise.resolve(live)))
+  await pass(5100)
+  expect([s.asked.length, s.words()]).toEqual([2, []])
+  fail = false
+  // Nor does a report that cannot be read.
+  vi.mocked(window.atril.qa.report).mockRejectedValueOnce(new Error('gone'))
+  await pass(5000)
+  expect(s.words()).toEqual(['Probando', 'Chrome'])
+  // The card is now of another work.
+  s.view.rerender(s.shown('b'))
+  await pass(0)
+  expect(s.asked.at(-1)).toBe('b none')
+  hold = true
+  await pass(5000)
+  const n = s.asked.length
+  s.view.unmount()
+  await act(async () => answer!({ ...live, run: '%9' }))
+  await pass(12_000)
+  expect([s.asked.length, s.seen.runs.get('b')!.id]).toEqual([n, '%7'])
+})
+
+it('a run with nothing checked ends in silence, and one check is one', async () => {
+  let live: QaLive | null = { run: '%7', since: 100, held: false, screens: [chrome] }
+  const s = alone(async () => live)
+  s.at.report = report(200, [], [])
+  await pass(3100)
+  expect(s.words()).toEqual(['Probando', 'Chrome', '0 de 0'])
+  live = null
+  await pass(3000)
+  expect(s.words()).toEqual([])
+  live = { run: '%8', since: 300, held: false, screens: [chrome] }
+  s.at.report = report(400, [entry('W1')], ['W1'])
+  await pass(5000)
+  expect(s.words()).toEqual(['QA pasada · 1 prueba'])
+  // The agent went back to work at the very moment of that report, not after it.
+  s.seen.back.set('a', 400)
+  s.view.rerender(s.shown())
+  expect(s.words()).toEqual(['QA pasada · 1 prueba'])
 })

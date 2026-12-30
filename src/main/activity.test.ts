@@ -136,6 +136,30 @@ describe('activity', () => {
     expect(summarise('PostToolUseFailure', { tool_name: 'Read', tool_input: { file_path: '/a' }, error: 'x' }, NO_TAIL)).toBeNull()
   })
 
+  it('what one agent tells another leaves a line', async () => {
+    const sent = [{ type: 'text', text: JSON.stringify({ ok: true }) }]
+    const post = (tool_name: string, tool_input: unknown, more: object = {}) => summarise('PostToolUse', { tool_name, tool_input, tool_response: sent, ...more }, NO_TAIL)
+    const write = 'mcp__atril__write_to_agent'
+    const text = 'Le dice a otro agente: Hola a todos'
+    expect(post(write, { work: 'w2', text: ' Hola\n a todos ' })).toEqual({ kind: 'tells', text, to: { work: 'w2' } })
+    expect(post(write, { work: 'w2', subagent: 's1', text: 'Hola a todos' }, { agent_id: 'a9' })).toEqual({ kind: 'tells', text, to: { work: 'w2', sub: 's1' }, by: 'a9' })
+    // In a few words too, when who tells it gives them.
+    expect(post(write, { work: 'w2', text: 'Hola a todos', summary: ' Un\n saludo ' })).toEqual({ kind: 'tells', text, to: { work: 'w2' }, brief: 'Un saludo' })
+    expect(post('SendMessage', { to: 'Fechas', message: 'Hola a todos', summary: 'x'.repeat(200) })).toMatchObject({ brief: `${'x'.repeat(79)}…` })
+    // Among those of one session, by Claude Code's own.
+    expect(post('SendMessage', { to: 'Fechas', message: 'Hola a todos' })).toEqual({ kind: 'tells', text, to: { sub: 'Fechas' } })
+    expect(post(write, { work: 'w2', text: 'x'.repeat(500) })!.text.length).toBeLessThan(200)
+    for (const [name, input] of [[write, { text: 'a' }], [write, { work: 'w2' }], [write, undefined], ['SendMessage', { message: 'a' }], ['SendMessage', { to: 'a', message: { type: 'stop' } }], ['mcp__other__write_to_agent', { work: 'w2', text: 'a' }], ['mcp__atril__write_to_agents', { work: 'w2', text: 'a' }]] as const) expect(post(name, input)).toBeNull()
+    // Waiting for the person's yes, or refused, it has not been sent.
+    const answered = (text: object | string) => [{ type: 'text', text: typeof text === 'string' ? text : JSON.stringify(text) }]
+    for (const tool_response of [undefined, answered({ asked: 3, now: "waiting for the person's yes in Atril" }), answered('The person said no.'), answered({ error: 'not ok' })]) expect(post(write, { work: 'w2', text: 'a' }, { tool_response })).toBeNull()
+    expect(post(write, { work: 'w2', text: 'a' }, { tool_response: { content: sent } })).toMatchObject({ kind: 'tells' })
+    expect(post('SendMessage', { to: 'Fechas', message: 'a' }, { tool_response: undefined })).toMatchObject({ kind: 'tells' })
+    expect(post('SendMessage', { to: 'Fechas', message: 'a' }, { tool_response: { success: false } })).toBeNull()
+    // Before it is sent, it is a tool like any other.
+    expect(summarise('PreToolUse', { tool_name: write, tool_input: { work: 'w2', text: 'a' } }, NO_TAIL)).toMatchObject({ kind: 'tool' })
+  })
+
   it('the failure event is registered', () => {
     expect(hookCommand('PostToolUseFailure')).toBe(hookCommand('PostToolUse').replace(/PostToolUse$/, 'PostToolUseFailure'))
     expect(hookCommand('PostToolUseFailure')).toMatch(/claude-hook\.mjs" PostToolUseFailure$/)
@@ -285,6 +309,10 @@ describe('activity', () => {
     writeFileSync(join(home, 'activity', 's.jsonl'), stored.map((l) => JSON.stringify(l)).join('\n') + '\n')
     const { readLines } = await import('./activity')
     expect((await readLines('s')).map((l) => l.text)).toEqual(['Claude dice: listo', 'Leyendo a.php'])
+    // Whom a line tells comes with it, and nothing that is no name.
+    const tells = { at: 1, kind: 'tells', text: 'x' }
+    writeFileSync(join(home, 'activity', 'to.jsonl'), [{ ...tells, to: { work: 'w', sub: 's' }, by: 'a', brief: 'b' }, { ...tells, to: { work: 5, sub: '' }, by: {}, brief: 7 }, { ...tells, to: { sub: 's' } }, { ...tells, to: { work: 'w' } }].map((l) => JSON.stringify(l)).join('\n'))
+    expect(await readLines('to')).toEqual([{ ...tells, to: { work: 'w' } }, { ...tells, to: { sub: 's' } }, tells, { ...tells, to: { work: 'w', sub: 's' }, by: 'a', brief: 'b' }])
   })
 
   it('prompt line is short and tool events mean working', async () => {
@@ -340,6 +368,22 @@ describe('activity', () => {
     const listed = (await listChanges(repo, base, run)).reduce((n, c) => n + c.added + c.removed, 0)
     expect(branchSize(repo, base)).toBe(listed)
     expect(THRESHOLD).toBe(WARN_AT)
+  })
+
+  it('a new line is told though the first stays and there are as many', async () => {
+    const ws = await open(['sleep', '300'])
+    const { createActivity, activityDir } = await import('./activity')
+    mkdirSync(activityDir(), { recursive: true })
+    const write = (...l: string[]): void => writeFileSync(join(activityDir(), `${ws.session}.jsonl`), l.map((text) => JSON.stringify({ at: 1, kind: 'tool', text })).join('\n'))
+    const emit = vi.fn()
+    const activity = createActivity({ emit })
+    write('old', 'top')
+    await activity.refresh()
+    await activity.refresh()
+    expect(emit).toHaveBeenCalledTimes(1)
+    write('new', 'top')
+    await activity.refresh()
+    expect(emit.mock.calls.map(([, l]) => l.map((x: { text: string }) => x.text))).toEqual([['top', 'old'], ['top', 'new']])
   })
 
   it('a burst of activity writes refreshes once', async () => {

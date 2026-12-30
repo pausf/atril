@@ -10,10 +10,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  cleanup()
 })
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
@@ -51,9 +51,8 @@ it('a card says whom it clashes with and who goes first', async () => {
   // Those it goes after come first, then as the column has them; two, and the other works counted.
   await waitFor(() => expect(lines(a)).toEqual(['También cambia radar.ts +1: Rates · va después', 'También cambia README.md: Stock · va después', '+2']))
   expect(titles(a)).toEqual(['src/deep/radar.ts\nsrc/z.ts', 'README.md', 'Guide\nMail'])
-  // At the foot, after the subagents.
-  expect(a.lastElementChild!.className).toBe('bt-clash')
-  expect(a.lastElementChild!.previousElementSibling!.className).toBe('bt-crew')
+  // The last of its head, before what it asks and its subagents.
+  expect(a.querySelector('.bt-head')!.lastElementChild!.className).toBe('bt-clash')
   expect(lines(await card('Rates'))).toEqual(['También cambia radar.ts +1: Prices · este va primero'])
   // With no file in common, nothing.
   for (const name of ['Guide', 'Quiet', 'Login']) expect((await card(name)).querySelector('.bt-clash')).toBeNull()
@@ -121,4 +120,26 @@ it('its message waits in the box', async () => {
   expect(document.querySelector('.bt-pending')).toBeNull()
   cleanup()
   expect([vi.mocked(window.atril.status.compose).mock.calls, vi.mocked(window.atril.status.tell).mock.calls]).toEqual([[], []])
+})
+
+it('it can be left for last while its box takes words', async () => {
+  const five = ['a', 'b', 'c', 'd', 'e'].map((n) => `src/${n}.ts`)
+  const api = open({
+    workspaces: [work('one', 'Prices'), work('two', 'Rates')],
+    states: { one: 'working', two: 'working' },
+    flows: { two: at('build') },
+    radar: { one: [hit('two', ...five)] }
+  })
+  const ends = vi.spyOn(HTMLTextAreaElement.prototype, 'setSelectionRange')
+  const button = (): HTMLElement | null => screen.queryByRole('button', { name: /^Dejarlo/ })
+  await waitFor(() => expect(button()).toBeTruthy())
+  act(() => api.pushState('one', 'stopped'))
+  await waitFor(() => expect(button()).toBeNull())
+  act(() => api.pushState('one', 'working'))
+  await waitFor(() => expect(button()).toBeTruthy())
+  fireEvent.click(button()!)
+  const box = screen.getByRole('textbox', { name: 'Escribe a tus agentes' }) as HTMLTextAreaElement
+  // Five are said whole, with nothing left to count.
+  expect(box.value).toBe('Otro trabajo, «Rates», también cambia estos archivos y se fusionará antes: src/a.ts, src/b.ts, src/c.ts, src/d.ts, src/e.ts. Déjalos para lo último.')
+  expect(ends).toHaveBeenCalledWith(box.value.length, box.value.length)
 })
