@@ -51,9 +51,8 @@ it('a card says whom it clashes with and who goes first', async () => {
   // Those it goes after come first, then as the column has them; two, and the other works counted.
   await waitFor(() => expect(lines(a)).toEqual(['También cambia radar.ts +1: Rates · va después', 'También cambia README.md: Stock · va después', '+2']))
   expect(titles(a)).toEqual(['src/deep/radar.ts\nsrc/z.ts', 'README.md', 'Guide\nMail'])
-  // At the foot, after the subagents.
-  expect(a.lastElementChild!.className).toBe('bt-clash')
-  expect(a.lastElementChild!.previousElementSibling!.className).toBe('bt-crew')
+  // The last of its head, before what it asks and its subagents.
+  expect(a.querySelector('.bt-head')!.lastElementChild!.className).toBe('bt-clash')
   expect(lines(await card('Rates'))).toEqual(['También cambia radar.ts +1: Prices · este va primero'])
   // With no file in common, nothing.
   for (const name of ['Guide', 'Quiet', 'Login']) expect((await card(name)).querySelector('.bt-clash')).toBeNull()

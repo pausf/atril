@@ -30,16 +30,20 @@ function measure(root: Element): Thread[] {
     const c = at(col)
     if (c.x < 0 || c.x > all.width) return []
     const mid = Math.round((box.top + c.bottom) / 2)
-    const cards = [...col.querySelectorAll('.bt-sub')].map(at).filter((s) => s.top < c.bottom - 12)
-    const over = Math.max(...[...col.querySelectorAll('.bt-head, .bt-note')].map((el) => at(el).bottom))
+    const cards = [...col.querySelectorAll('.bt-sub')].map(at).filter((s) => s.top < c.bottom - 12 && s.bottom > c.top)
+    // Scrolled away, they leave from the column's top.
+    const over = Math.max(c.top, ...[...col.querySelectorAll('.bt-head, .bt-note')].map((el) => at(el).bottom))
     const twigs = cards.flatMap((s) => {
       const bend = Math.min(40, Math.round((s.top - over) * 0.6))
       const out = `M${c.x} ${over}C${c.x} ${over + bend} ${s.x} ${s.top - bend} ${s.x} ${s.top}`
-      return s.bottom < c.bottom ? [out, `M${s.x} ${s.bottom}C${s.x} ${Math.min(c.bottom, s.bottom + 46)} ${c.x} ${c.bottom - 24} ${c.x} ${c.bottom}`] : [out]
+      return [
+        ...(s.top > over ? [out] : []),
+        ...(s.bottom < c.bottom ? [`M${s.x} ${s.bottom}C${s.x} ${Math.min(c.bottom, s.bottom + 46)} ${c.x} ${c.bottom - 24} ${c.x} ${c.bottom}`] : [])
+      ]
     })
     if (cards.length === 0 && over < c.bottom) twigs.push(`M${c.x} ${over}V${c.bottom}`)
     const kind = col.querySelector<HTMLElement>('.ask[data-kind]')?.dataset['kind']
-    const nodes: [number, number][] = [[c.x, c.bottom], ...(over < c.bottom ? [[c.x, over] as [number, number]] : []), ...cards.map((s): [number, number] => [s.x, s.top])]
+    const nodes: [number, number][] = [[c.x, c.bottom], ...(over < c.bottom ? [[c.x, over] as [number, number]] : []), ...cards.filter((s) => s.top > over).map((s): [number, number] => [s.x, s.top])]
     return [{ to: col.dataset['col']!, d: `M${box.x} ${box.top}C${box.x} ${mid} ${c.x} ${mid} ${c.x} ${c.bottom}`, kind, twigs, nodes }]
   })
 }
