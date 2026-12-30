@@ -3771,10 +3771,10 @@ Check: none — it needs a slow machine; the run is made by hand before each pus
 Class: blocks · always · sticks
 
 A test was renamed for its amended criterion while another criterion cited it by its old name. A name that a spec cites stays: search the specs before renaming.
-Check: ~/.claude/skills/record-work/spec-drift --anchors
+Check: none — the landing runs `spec-drift --anchors`, that names it
 
 ## 2026-12-30 · batuta-proof · 6→7
 Class: should-fix · always · sticks
 
 «Two lines at most» was in the CSS and in no test: a promise kept only by the style sheet needs a case that reads it.
-Check: src/renderer/batuta/batuta-proof.test.tsx before code the card says the plan
+Check: src/renderer/batuta/batuta-proof.test.tsx «before code the card says the plan»
