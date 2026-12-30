@@ -4146,6 +4146,7 @@ Class: should-fix · sometimes · sticks
 Why there is nothing to show was told for a binary, a large and a lost file, and not for an empty one. A list of reasons ends in the plain «there is nothing in it».
 
 Check: src/renderer/chat/seen.test.tsx «a file of a turn unfolds its change»
+
 ## 2026-12-30 · last-names · 7→6
 Class: should-fix · always · sticks
 
