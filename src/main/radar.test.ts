@@ -266,10 +266,21 @@ describe('the radar', () => {
     // Another project asks for itself.
     save(...works, { ...works[2]!, id: 'oooo0001', repoId: 'other' })
     expect((await round())[1]).toEqual([base])
+    // Two bases at once are both kept.
+    save(works[0]!, { ...works[1]!, baseCommit: shop.base })
+    await round()
+    expect((await round())[1]).toEqual([])
     // A name moves, and so does what it defines: it is asked each time, for each.
     save(...works.map((w) => ({ ...w, baseCommit: 'HEAD' })))
     expect((await round())[1]).toEqual(['HEAD', 'HEAD', 'HEAD'])
     expect((await round())[1]).toEqual(['HEAD', 'HEAD', 'HEAD'])
+    // However much it looks like a commit.
+    for (const name of [`r${base}`, `${base}r`]) {
+      git(shop.root, 'tag', name)
+      save({ ...works[0]!, baseCommit: name })
+      expect((await round())[1]).toHaveLength(1)
+      expect((await round())[1]).toHaveLength(1)
+    }
   }, 90_000)
 
   it('the radar costs nothing while nothing changes', async () => {

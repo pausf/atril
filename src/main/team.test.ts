@@ -211,7 +211,7 @@ it('a subagent with nothing new is not read again', async () => {
   // So are the ones of a work that is gone.
   const works = join(home, 'workspaces.json')
   const was = readFileSync(works, 'utf8')
-  writeFileSync(works, JSON.stringify({ workspaces: [] }))
+  writeFileSync(works, was.replaceAll('aaaaaaa1', 'aaaaaaa2'))
   expect(await says()).toEqual([])
   writeFileSync(works, was)
   expect(await says()).toEqual(['abcdef0123 new second', 'two other'])

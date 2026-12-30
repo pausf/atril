@@ -286,10 +286,11 @@ describe('the subagents', () => {
     expect(await calls(6000)).toBeGreaterThanOrEqual(3)
     // One ends, and then the last one, with nobody there: once on coming back, and no more.
     await look(true)
-    act(() => api.pushSubagents('aaaaaaa1', [E[0]!, ended(E[1]!), ...E.slice(2)]))
-    expect(await calls(6000)).toBe(0)
-    act(() => api.pushSubagents('aaaaaaa1', E.map(ended)))
-    expect(await calls(6000)).toBe(0)
+    for (const now of [[E[0]!, ended(E[1]!), ...E.slice(2)], E.map(ended)]) {
+      act(() => api.pushSubagents('aaaaaaa1', now))
+      await settle(6000)
+    }
+    expect(asked).not.toHaveBeenCalled()
     asked.mockResolvedValue([member('a1', { said: 'Listo' })])
     expect(await look(false)).toBe(1)
     expect(rows()[0]![2]).toBe('Listo')

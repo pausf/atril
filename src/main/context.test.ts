@@ -1,4 +1,4 @@
-import { appendFileSync, chmodSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCost } from './cost'
@@ -189,9 +189,12 @@ describe('context', () => {
     put(a, 100_000)
     records({ id: 'aaaaaaa1', session: 's1' })
     await c.refresh()
-    records()
+    records({ id: 'aaaaaaa2', session: 's2' })
     await c.refresh()
     put(a, 160_000)
     expect((await c.contextFor('s1'))?.percent).toBe(80)
+    // Its file gone, it tells nothing.
+    rmSync(a)
+    expect(await c.contextFor('s1')).toBeNull()
   })
 })
