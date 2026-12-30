@@ -224,7 +224,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   }, [asks, onAsks])
 
   const which = wait && shown ? `${wait.since} ${wait.next} ${due?.question ?? wait.why ?? wait.kind}` : null
-  const stopping = shown && due !== undefined && wait?.stop !== undefined
+  const stopping = wait?.stop !== undefined
   const heard = wait !== undefined
   const report = useRef(onQuestion)
   report.current = onQuestion

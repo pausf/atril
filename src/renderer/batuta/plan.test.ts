@@ -40,7 +40,13 @@ it('the plan is read from the proposal', () => {
   expect(planOf(proposal('## Scope boundaries\n- In: a.\n- Out: b,\n  and c.\n- Ceiling: d.\n'))!.wont).toBe('b, and c.')
   // What the document does not have is empty.
   expect(planOf(proposal('# only a title\n## Scope boundaries\nIn: all.\n'))).toEqual({ will: '', wont: '', checks: 0, parts: 0 })
-  // Headings inside a fence are text.
+  // A smaller heading is no section and no text, and more than one space after the marks is still a heading.
+  expect(planOf(proposal('##  Outcomes\n### Part\nIt works.\n'))!.will).toBe('It works.')
+  // Only the specs beside it count, by their whole name.
+  const criteria = '## Verification criteria\n- **M1** a\n'
+  expect(planOf([...proposal(criteria), { name: 'my-spec-a.md', text: criteria }, { name: 'spec-a.md.bak', text: criteria }])!.checks).toBe(1)
+  // Headings inside a fence are text, and another kind of fence does not close it.
+  expect(planOf(proposal('```\n~~~\n## Outcomes\n- no\n```\n'))!.will).toBe('')
   expect(planOf(proposal('```\n## Outcomes\n- no\n```\n'))!.will).toBe('')
   expect(planOf([spec])).toBeNull()
 })
