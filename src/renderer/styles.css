@@ -851,7 +851,8 @@ a:focus-visible,
   color: var(--sub);
   font-size: 12px;
   flex: 0 9 auto;
-  min-width: 0;
+  /* Enough to tell the project by: less was a letter on its own. */
+  min-width: 56px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5758,7 +5759,10 @@ button.mr-reaction:hover {
   flex: 0 0 288px;
 }
 .work.beside .body {
-  grid-template-columns: 1fr;
+  display: flex;
+}
+.work.beside .col.left {
+  flex: 1;
 }
 .nextup,
 .focusbar {
@@ -6426,8 +6430,8 @@ button.mr-reaction:hover {
 .lbrepo[aria-pressed='true'] {
   border-color: var(--text);
 }
-.lbrepo.off {
-  opacity: 0.6;
+.lbrepo.off b {
+  color: var(--sub);
 }
 .speccheck {
   margin: 0 0 14px;
@@ -10414,6 +10418,10 @@ p.ch-ev :is(span, code) {
 }
 .con-run pre {
   flex: 1;
+}
+.con-run button,
+.perm-cmd button {
+  min-height: 24px;
 }
 .con-sign,
 .con-more,

@@ -66,7 +66,7 @@ describe('every QA run', () => {
   it('a run shows what was tested and how', async () => {
     const { api, user } = await list()
     const run = region('Ficha')
-    expect(document.querySelector('.blank')).toBeNull()
+    expect(document.querySelector('.tasks-screen .blank')).toBeNull()
     expect(run.querySelector('.qrun-h')!.textContent).toBe('1 de 4 pasanhace 40 min')
     expect([...run.querySelectorAll('summary')].map((s) => [within(s).getByRole('img').getAttribute('aria-label'), s.children[1]!.textContent, s.children[2]!.textContent])).toEqual([
       ['Pasa', 'La foto se ve', '4 s'],
@@ -118,7 +118,7 @@ describe('every QA run', () => {
   })
 
   it('qa does not say there is no work before it knows', async () => {
-    const block = (): Element | null => document.querySelector('.blank')
+    const block = (): Element | null => document.querySelector('.tasks-screen .blank')
     const { user } = await start({ workspaces: [], qaReports: {}, wsProblem: { error: 'No puedo leer workspaces.json: está dañado.', detail: 'x', fix: 'reveal', file: 'workspaces' } })
     await screen.findByText('No puedo leer workspaces.json: está dañado.')
     await user.click(await screen.findByRole('button', { name: 'QA' }))

@@ -456,13 +456,15 @@ const forge = (mrs: MrItem[]): void => {
 
 it('the main step of a card is the one that follows', async () => {
   await open({
-    workspaces: [work('doing', 'Doing'), work('bad', 'Bad'), work('fine', 'Fine'), work('built', 'Built'), work('gone', 'Gone', { merged: true })],
-    states: { gone: 'needs-you' },
+    workspaces: [work('asks', 'Asks'), work('doing', 'Doing'), work('bad', 'Bad'), work('fine', 'Fine'), work('built', 'Built'), work('gone', 'Gone', { merged: true })],
+    states: { asks: 'needs-you', gone: 'needs-you' },
     flows: { built: stage('done') },
     qaReports: { bad: report([entry('W2', 'fail')]), fine: report([entry('W1', 'pass')]) },
     issues: [issue('PF-1', 'todo')]
   })
   await waitFor(() => expect(titles('Test')).toEqual(['Bad', 'Fine', 'Built']))
+  // While it asks, its answer is what follows.
+  expect(steps('Asks')).toEqual(['Probar'])
   expect(['Resumen de PF-1', 'Doing', 'Bad', 'Fine', 'Built', 'Gone'].map(steps)).toEqual([['Empezar *'], ['Probar *'], ['Devolver al agente *', 'Probar', 'Fusionar…'], ['Probar', 'Fusionar… *'], ['Probar', 'Fusionar… *'], []])
   // What is over asks nothing, takes no step and is not dragged.
   const gone = card('Gone')

@@ -7,6 +7,7 @@ import { Chat, type Sent, type ChatQa } from '../chat/Chat'
 import type { GoTo } from '../chat/Find'
 import { take } from '../given'
 import { useFolded, useT } from '../ui'
+import { Blank } from './Blank'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
 import { RadarLine } from './RadarLine'
@@ -348,7 +349,7 @@ export function Workspace({
       {!big && review}
       {big}
       <div className="panes" hidden={Boolean(big)} ref={panes}>
-        <div className={ws && chat ? 'pane talk' : 'pane'} data-tour="terminal">
+        <div className={!ws || chat ? 'pane talk' : 'pane'} data-tour="terminal">
           {ws && !chat && (
             <div className="ph">
               <b>{t('terminal')}</b>
@@ -375,9 +376,9 @@ export function Workspace({
             <Terminal key={startKey(ws)} id={ws.id} />
           ) : (
             !ws && (
-              <div className="term">
-                <div className="s">{t("The conversation with your agent will show up here.")}</div>
-              </div>
+              <Blank icon="chat" title={t('The conversation with your agent will show up here')}>
+                <p>{t('Pick a work on the left, or start one with “New task”.')}</p>
+              </Blank>
             )
           )}
         </div>

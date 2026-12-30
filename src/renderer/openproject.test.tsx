@@ -280,6 +280,9 @@ it('a project opened from the first steps ticks its step', async () => {
 it('nothing chosen and nothing begun say what will be there', async () => {
   mockApi({ setupDismissed: true } as never)
   render(<App />)
-  await screen.findByText('Aquí saldrá la conversación con tu agente.')
+  const title = await screen.findByRole('heading', { level: 2, name: 'Aquí saldrá la conversación con tu agente' })
+  expect(title.parentElement!.textContent).toBe('Aquí saldrá la conversación con tu agenteElige un trabajo de la izquierda, o empieza uno con «Nueva tarea».')
+  // On the page, not in the black box of a terminal.
+  expect(title.closest('[data-tour="terminal"]')!.className).toBe('pane talk')
   expect(screen.queryByText('terminal')).toBeNull()
 })

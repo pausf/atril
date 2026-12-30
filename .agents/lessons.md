@@ -4160,3 +4160,10 @@ Class: should-fix · sometimes · sticks
 A dialog that gives way to another kept what was written on the one way back that was tried, and lost it on the others. When a form closes for something else, every way out of that something is a case.
 
 Check: src/renderer/inbox/owntask.test.ts «own task needs a repo»
+
+## 2026-12-30 · room-again · 6→6
+Class: blocks · sometimes · sticks
+
+A drive walked every screen without the fake `kubectl` its author usually adds by hand, and Pods asked a real cluster. A guard that each script has to remember is put where they all start.
+
+Check: scripts/cdp-record.test.ts «the fake shell puts the fake claude first»

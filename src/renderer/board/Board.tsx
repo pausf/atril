@@ -172,7 +172,7 @@ export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, o
   }
   const stepsOf = (w: WorkspaceView, at: Column): Step[] => {
     if (at === 'done') return []
-    const probe: Step = { label: t('Test@@verb'), to: 'test', main: at === 'doing', run: () => test(w) }
+    const probe: Step = { label: t('Test@@verb'), to: 'test', main: at === 'doing' && stateOf(states, w) !== 'needs-you', run: () => test(w) }
     if (at === 'doing') return [probe]
     const report = tests[w.id]?.report
     const bad = failed(report).length > 0
