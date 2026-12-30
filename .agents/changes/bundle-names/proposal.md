@@ -82,4 +82,5 @@ None.
 
 ## Checklist
 
-- [ ] the bundled copy names no other app · Closes: W1404, W1864
+- [x] the bundled copy names no other app · Closes: W1404, W1864
+  Evidence: libretto-own.test.ts 3 of 3, libretto-bundle.test.ts 6 of 6, the script's self-test 11 of 11, no name left in the repository · Mutation: not run — scripts/ is outside the gate
