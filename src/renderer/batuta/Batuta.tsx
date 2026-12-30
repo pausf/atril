@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
 import type { ActivityLine, AgentState, Bot, Bots, FlowStage, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
@@ -6,7 +6,7 @@ import { BotFaces } from './BotFaces'
 import { BotProblem, BotTalk, type BotTalking } from '../bots/BotTalk'
 import { isStopped, stateOf, useFlows, useLatestActivity } from '../agents'
 import { nameOf as subName, useTeam } from '../chat/Team'
-import { AgentCard, useAsking } from '../components/AgentCard'
+import { AgentCard, useAsking, type Question } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { StateLabel } from '../components/StateLabel'
@@ -16,7 +16,12 @@ import { duration } from '../flow/Subagents'
 import { fullName, nameOf, type Project } from '../projects'
 import { useSubagents } from '../subagents'
 import { useT } from '../ui'
+import { Changed } from './Changed'
+import { useClash } from './Clash'
+import { Plan } from './PlanCard'
+import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
+import { QaOnBatuta, Testing } from './Testing'
 import { Threads, type Sent } from './Threads'
 
 interface Props {
@@ -25,7 +30,9 @@ interface Props {
   projects: Project[]
   states: Record<string, AgentState>
   onOpen: (id: string) => void
-  onNewTask: () => void
+  /** W1820: opens the work on its code. */
+  onChanges: (id: string) => void
+  onNewTask: (repoId?: string) => void
   onOpenProject: () => void
   openbot: Bots
   /** Kept above, so that what is half written outlives the screen. */
@@ -38,11 +45,13 @@ interface Props {
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
   const t = useT()
+  const { seen } = useContext(QaOnBatuta)
   const shown = projects.filter((p) => p.works.length > 0)
   const ids = shown.flatMap((p) => p.works.map((w) => w.id))
   const flows = useFlows(ids)
+  const clash = useClash(flows, onSaid)
   const subs = useSubagents(ids)
   const latest = useLatestActivity()
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
@@ -58,7 +67,7 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
         {!listed ? null : shown.length === 0 ? (
           <div className="bt-none">
             <p>{t('Nothing in progress')}</p>
-            <button type="button" className="btn p" onClick={onNewTask}>
+            <button type="button" className="btn p" onClick={() => onNewTask()}>
               {t('New task')}
             </button>
             <button type="button" className="btn" onClick={onOpenProject}>
@@ -68,14 +77,19 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
         ) : (
           <div className="bt-cols">
             {shown.map((p) => (
-              <section className="bt-col" key={p.id} aria-label={p.id} data-col={p.id}>
+              <section className={p.works.some((w) => stateOf(states, w) === 'needs-you') ? 'bt-col' : 'bt-col calm'} key={p.id} aria-label={p.id} data-col={p.id}>
                 <h2>
-                  <button type="button" onClick={() => setPressed({ id: p.id })}>
+                  <button type="button" onClick={() => (setPressed({ id: p.id }), seen.press(p.works.map((w) => w.id)))}>
                     {p.id}
                   </button>
+                  {p.repo?.health === 'ok' && (
+                    <button type="button" className="proj-new" aria-label={t('New task in {repo}', { repo: p.id })} title={t('New task in {repo}', { repo: p.id })} onClick={() => onNewTask(p.id)}>
+                      <Icon name="plus" size={16} />
+                    </button>
+                  )}
                 </h2>
                 {p.works.map((w) => (
-                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id] ?? null} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} />
+                  <Work key={w.id} w={w} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} />
                 ))}
               </section>
             ))}
@@ -107,7 +121,7 @@ export function Batuta({ listed, projects, states, onOpen, onNewTask, onOpenProj
           {bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
           {says && (
             <div className="bt-say">
-              <Say projects={shown} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} />
+              <Say projects={shown} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} onWritable={clash.setWritable} />
             </div>
           )}
         </footer>
@@ -152,11 +166,17 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
   return { bots, bot, open, press, close, onEscape }
 }
 
-/** W1804, W1805, W1807. */
-function Work({ w, state, stopped, flow, act, subs, onOpen }: { w: WorkspaceView; state: AgentState; stopped: boolean; flow: FlowStage | null; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void }) {
+/** W1804, W1805, W1807, W1819, W1825–W1827. */
+function Work({ w, state, stopped, flow, act, subs, onOpen, onChanges, clash }: { w: WorkspaceView; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
+  const [question, setQuestion] = useState<Question | null | undefined>(undefined)
+  // W1827: what has to change for the plan and the review to be read again; nothing is read before the step is known.
+  const step = flow === undefined ? null : `${state} ${flow?.stage} ${flow?.change} ${flow?.checklist?.closed}/${flow?.checklist?.total}`
+  const planned = step !== null && state === 'needs-you' && question?.stop ? `${step} ${question.key}` : null
+  // While it asks something, the question has to be known first, or it would be read twice.
+  const finished = step === null ? null : state === 'done' ? step : state === 'needs-you' && question !== undefined ? `${step} ${question?.key}` : null
   return (
     <article className={`bt-work ${state}`} aria-label={nameOf(w)}>
       <button type="button" className="bt-name" title={fullName(w)} onClick={onOpen}>
@@ -165,16 +185,20 @@ function Work({ w, state, stopped, flow, act, subs, onOpen }: { w: WorkspaceView
       <p className="bt-meta">
         {w.jiraKey && <span className="bt-key">{w.jiraKey}</span>}
         <StateLabel state={state} />
+        <Changed id={w.id} onOpen={onChanges} />
       </p>
-      <StepLine flow={flow} />
+      <StepLine flow={flow ?? null} />
+      <Plan id={w.id} when={planned} />
       {state === 'needs-you' && (
         <>
-          <AgentCard workspaceId={w.id} activityAt={act?.at} onShown={(on) => mark(w.id, on)} skipMultiSelect named />
+          <AgentCard workspaceId={w.id} activityAt={act?.at} onShown={(on) => mark(w.id, on)} onQuestion={setQuestion} skipMultiSelect named />
           <button type="button" className="bt-see" onClick={onOpen}>
             {t('See its conversation')}
           </button>
         </>
       )}
+      <Testing w={w} />
+      <Proof id={w.id} when={finished} waiting={state === 'needs-you'} onOpen={onOpen} />
       {stopped ? (
         <>
           <p className="tm-branch">
@@ -193,6 +217,7 @@ function Work({ w, state, stopped, flow, act, subs, onOpen }: { w: WorkspaceView
           <Crew id={w.id} subs={subs} />
         </>
       )}
+      {clash}
     </article>
   )
 }

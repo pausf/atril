@@ -50,7 +50,7 @@ export function useLive(id: string, on: boolean): Live {
   return { live, known: seen.of === id, only: gone ? undefined : only, setOnly, onHeld }
 }
 
-const nameOf = ({ platform, device }: QaScreen): string => (device && device !== NAMES[platform] ? `${NAMES[platform]} · ${device}` : NAMES[platform])
+export const nameOf = ({ platform, device }: QaScreen): string => (device && device !== NAMES[platform] ? `${NAMES[platform]} · ${device}` : NAMES[platform])
 
 /** W1661: where it is, in one line. */
 function lineOf(t: T, s: QaScreen, r: Exclude<QaPointed, { error: string }>, [x, y]: [number, number]): string {

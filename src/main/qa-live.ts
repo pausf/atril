@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { QaLive, QaPlace, QaPlatform, QaPointed, QaResult, QaTouch } from '../preload/api'
 import { saveGiven } from './given'
 import { t } from './lang'
-import { qaPane, which } from './qa'
+import { paneFile, qaPane, which } from './qa'
 import { atPoint } from './qa-page'
 import { emptyProfile, profileDir, readRunning, type QaRunning } from './qa-profile'
 import type { Runner } from './run'
@@ -245,13 +245,16 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     async live(id: string, only?: unknown): Promise<QaLive | null> {
       const on = await running(id)
       if (!on) return null
+      // Stopped meanwhile: the file is gone with it.
+      const since = (await stat(paneFile(id)).catch(() => null))?.mtimeMs
+      if (since === undefined) return null
       const screens = await Promise.all(
         on.all.map(async (r) => {
           const src = only === undefined || only === r.platform ? await shot(id, r) : undefined
           return { platform: r.platform, ...(r.device && { device: r.device.name }), ...(src && { src }) }
         })
       )
-      return { run: on.pane, held: holds.get(id) === on.pane, screens }
+      return { run: on.pane, since, held: holds.get(id) === on.pane, screens }
     },
     async take(id: string): Promise<QaResult> {
       const on = await running(id)

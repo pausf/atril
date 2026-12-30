@@ -13982,22 +13982,26 @@ p.ch-ev :is(span, code) {
 /* Relative: what only a screen reader sees is absolute, and would widen the page from the last column. */
 .bt-cols {
   position: relative;
-  display: grid;
+  display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(220px, 1fr);
   gap: 10px;
   padding: 14px;
   overflow-x: auto;
 }
 .bt-col {
+  flex: 1 1 0;
+  min-width: 220px;
   min-height: 0;
   padding: 0 10px 10px;
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
+}
+/* W1803: one with nobody waiting for the person gives way further. */
+.bt-col.calm {
+  min-width: 150px;
 }
 .bt-col h2 {
   position: sticky;
@@ -14011,6 +14015,60 @@ p.ch-ev :is(span, code) {
   text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--win);
+}
+/* W1832: the «+» does not make the heading taller. */
+.bt-col h2 {
+  display: flex;
+  align-items: center;
+}
+.bt-col h2 .proj-new {
+  margin: -6px -4px -6px auto;
+}
+/* W1828: what is under test, inside its card. */
+.bt-qa {
+  --kind: var(--run-text);
+  display: flex;
+  gap: 9px;
+  width: 100%;
+  margin: 8px 0;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--kind) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 7%, var(--card));
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.bt-qa.pass {
+  --kind: var(--ok-text);
+}
+.bt-qa.fail {
+  --kind: var(--bad-text);
+}
+.bt-qa img,
+.bt-qa-wait {
+  flex: none;
+  width: 76px;
+}
+.bt-qa img {
+  align-self: flex-start;
+  max-height: 140px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.bt-qa-side {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bt-qa-words:first-child {
+  color: var(--kind);
+  font-weight: 600;
 }
 .bt-work {
   margin-bottom: 10px;
@@ -14079,6 +14137,51 @@ p.ch-ev :is(span, code) {
 }
 .bt-act time {
   font-size: 11.5px;
+}
+/* W1819: in the line of the state, at its end. */
+.bt-changed {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.bt-changed:hover {
+  text-decoration: underline;
+}
+.bt-changed .add {
+  color: var(--ok-text);
+}
+.bt-changed .del {
+  color: var(--bad-text);
+}
+/* W1825, W1826: the plan and the proof, above the question and above the activity. */
+.bt-plan,
+.bt-proof {
+  margin-bottom: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bt-two span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bt-proof .btn {
+  margin-top: 6px;
+}
+/* W1835: the files it shares with another, at the foot. */
+.bt-clash {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bt-clash .btn {
+  margin: 4px 0 2px;
 }
 /* W1805: what it asks, tinted by its kind. */
 .ask-kind {
@@ -14150,13 +14253,16 @@ p.ch-ev :is(span, code) {
 }
 .bt-who {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   font-size: 12.5px;
 }
 .bt-who b {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  /* Beside its icon; in a narrow column the time goes under it, instead of leaving it no room. */
+  max-width: calc(100% - 19px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -14177,7 +14283,8 @@ p.ch-ev :is(span, code) {
   color: var(--sub);
   font-size: 12px;
 }
-.bt-col h2 button {
+.bt-col h2 button:first-child {
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -52,7 +52,7 @@ afterEach(() => {
 const say = (id: string, text: string): ChatMessage => ({ id, at, kind: 'agent', text })
 const media: Record<string, WorkMedia> = { 'a.png': { kind: 'image', src: 'data:a' }, 'b.png': { kind: 'image', src: 'data:b' }, 'fotos/v.mp4': { kind: 'video', src: 'data:v' } }
 const change = (path: string): CodeChange => ({ path, status: 'M', added: 1, removed: 0, at: 1 })
-const live: QaLive = { run: 'r1', held: false, screens: [{ platform: 'chrome', src: 'data:page' }] }
+const live: QaLive = { run: 'r1', since: 1, held: false, screens: [{ platform: 'chrome', src: 'data:page' }] }
 
 type Opts = NonNullable<Parameters<typeof mockApi>[0]>
 async function open(more: Opts = {}, { stored, code = [], test = null }: { stored?: UiState; code?: CodeChange[]; test?: QaLive | null } = {}) {

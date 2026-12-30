@@ -3801,6 +3801,48 @@ Class: should-fix · rare · sticks
 Three tests looked at the window, or went on, before what they waited for was there: green on a fast machine, red on GitHub's. Run on the slow cores (`taskpolicy -b`), three at once, they fail here too, and that is now done before a push.
 Check: none — it needs a slow machine; the run is made by hand before each push
 
+## 2026-12-30 · batuta-qa · 6→7
+Class: should-fix · sometimes · sticks
+
+«Since the window first saw it» stood for «since it began»: what had ended before the window opened was running for ever. The one that starts a thing says when it started.
+Check: src/renderer/batuta/batuta-qa.test.tsx «a QA that ends says how it went»
+
+## 2026-12-30 · batuta-qa · 6→7
+Class: should-fix · sometimes · self-heals
+
+An entry was counted as a result, and `untested` is an entry: a run halfway through read as failed.
+Check: src/renderer/batuta/batuta-qa.test.tsx «a QA that ends says how it went»
+
+## 2026-12-30 · batuta-qa · 6→7
+Class: should-fix · sometimes · sticks
+
+What makes a result old was listened to only while its card was on screen. What has to be seen from any screen is heard where all are.
+Check: src/renderer/batuta/batuta-qa.test.tsx «what it knew is there on coming back»
+
+## 2026-12-30 · batuta-proof · 6→7
+Class: blocks · always · sticks
+
+A test was renamed for its amended criterion while another criterion cited it by its old name. A name that a spec cites stays: search the specs before renaming.
+Check: none — the landing runs `spec-drift --anchors`, that names it
+
+## 2026-12-30 · batuta-proof · 6→7
+Class: should-fix · always · sticks
+
+«Two lines at most» was in the CSS and in no test: a promise kept only by the style sheet needs a case that reads it.
+Check: src/renderer/batuta/batuta-proof.test.tsx «before code the card says the plan»
+
+## 2026-12-30 · batuta-clash · 6→7
+Class: should-fix · sometimes · sticks
+
+A button that writes in a box with one target also moves the target: what it had written for the first work would have gone to the second.
+Check: src/renderer/batuta/batuta-clash.test.tsx «its message waits in the box»
+
+## 2026-12-30 · batuta-clash · 6→7
+Class: nit · rare · sticks
+
+An order asked in both directions said «after» twice when each came from the other. What cannot be decided falls to the next rule.
+Check: src/renderer/batuta/order.test.ts «the one further on goes first»
+
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · sometimes · sticks
 

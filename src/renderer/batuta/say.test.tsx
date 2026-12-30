@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, SubagentEntry, TeamMember, WorkspaceView } from '../../preload/api'
@@ -58,7 +58,7 @@ const go = (name: string): void => void fireEvent.click(within(document.querySel
 it('the box says whom it goes to', async () => {
   await open()
   expect(project()).toBe('@shop')
-  expect(goes()).toEqual([['Prices', 'true'], ['Dates · Prices', 'false'], ['Rates', 'false']])
+  await waitFor(() => expect(goes()).toEqual([['Prices', 'true'], ['Dates · Prices', 'false'], ['Rates', 'false']]))
   write('check the dates')
   expect(pressed()).toBe('Dates · Prices')
   write('the rates')
@@ -288,6 +288,7 @@ it('what failed after leaving is there on coming back', async () => {
   expect(screen.getByRole('group', { name: 'No ha llegado' })).toBeTruthy()
 })
 
+const nothing = (): void => undefined
 /** The box alone, with whatever the test says there is. */
 type Given = Partial<Omit<ComponentProps<typeof Say>, 'projects' | 'said' | 'onSaid'>> & { works?: WorkspaceView[] }
 async function alone(given: Given = {}, o: Options = {}, start: Partial<Saying> = {}) {
@@ -298,7 +299,7 @@ async function alone(given: Given = {}, o: Options = {}, start: Partial<Saying> 
   const Host = (p: Given) => {
     const [said, onSaid] = useState(saying)
     saying = said
-    return <Say projects={projectsOf([], p.works ?? base.workspaces!)} states={base.states!} subs={{ a: [sub('s1', 'Dates')], b: [], c: [], d: [] }} latest={{ a: at(30)[0]!, b: at(20)[0]!, c: at(10)[0]! }} pressed={null} onAim={onAim} onSent={onSent} {...p} said={said} onSaid={onSaid} />
+    return <Say projects={projectsOf([], p.works ?? base.workspaces!)} states={base.states!} subs={{ a: [sub('s1', 'Dates')], b: [], c: [], d: [] }} latest={{ a: at(30)[0]!, b: at(20)[0]!, c: at(10)[0]! }} pressed={null} onAim={onAim} onSent={onSent} onWritable={nothing} {...p} said={said} onSaid={onSaid} />
   }
   const view = render(<Host {...given} />)
   await act(turn)
@@ -563,7 +564,7 @@ it('nothing is asked while nobody waits', async () => {
   mockApi()
   const asked = vi.fn(async () => null)
   window.atril.status.wait = asked
-  render(<Say projects={[]} states={{}} subs={{}} latest={{}} said={SILENT} onSaid={() => undefined} pressed={null} onAim={() => undefined} onSent={() => undefined} />)
+  render(<Say projects={[]} states={{}} subs={{}} latest={{}} said={SILENT} onSaid={() => undefined} pressed={null} onAim={() => undefined} onSent={() => undefined} onWritable={nothing} />)
   await act(turn)
   expect(asked).not.toHaveBeenCalled()
 })
