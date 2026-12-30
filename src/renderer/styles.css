@@ -14460,8 +14460,8 @@ p.ch-ev :is(span, code) {
 .bt-col[data-tight~='cards'] .bt-sub .bt-who time {
   flex: none;
 }
-.bt-col[data-tight~='cards'] .bt-sub:not(.only, .newest) > p:not(.bt-who, .bt-tells),
-.bt-col[data-tight~='last'] .bt-sub.newest > p:not(.bt-who, .bt-tells),
+.bt-col[data-tight~='cards'] .bt-sub:not(.only, .newest) > p:not(.bt-who, .bt-tells, .bt-with),
+.bt-col[data-tight~='last'] .bt-sub.newest > p:not(.bt-who, .bt-tells, .bt-with),
 .bt-col[data-tight~='plan'] .bt-two {
   position: absolute;
   width: 1px;
@@ -14535,7 +14535,11 @@ p.ch-ev :is(span, code) {
   overflow: hidden;
   pointer-events: none;
 }
-.bt-flights span {
+.bt-flights button {
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
   position: absolute;
   width: max-content;
   max-width: 176px;
@@ -14601,6 +14605,167 @@ p.ch-ev :is(span, code) {
   font-size: 11px;
   font-weight: 600;
 }
+.bt-tells button,
+.bt-who button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.bt-tells button {
+  width: 100%;
+}
+.bt-who button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-who button:hover {
+  text-decoration: underline;
+}
+/* W1853: what is looked at stands still, and its line with it. */
+.bt-flights .held,
+.bt-talk.held,
+.bt-talk.held path {
+  animation-play-state: paused;
+}
+.bt-flights .held {
+  z-index: 1;
+}
+/* W1852 */
+.bt-sub.told,
+.bt-head.told {
+  animation: bt-shine 1.6s ease-out 3.9s backwards;
+}
+@keyframes bt-shine {
+  30% {
+    background: color-mix(in srgb, var(--run) 20%, var(--card));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--run) 60%, transparent);
+  }
+}
+.bt-head.told {
+  border-radius: 8px;
+}
+/* W1854 */
+.bt-was {
+  fill: none;
+  stroke: color-mix(in srgb, var(--run) 55%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 5;
+}
+.bt-sub:has([aria-pressed='true']) {
+  border-color: var(--run);
+}
+.bt-work .bt-with {
+  margin-top: 5px;
+  color: var(--sub);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bt-with small {
+  color: var(--run-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+/* W1851 */
+.bt-nth {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--you);
+  color: var(--card);
+  font-size: 11px;
+  font-weight: 700;
+}
+.bt-work .bt-else {
+  margin: 6px 2px 0;
+  color: var(--sub);
+  font-size: 12px;
+}
+/* W1856 */
+.bt-tray {
+  flex: none;
+  width: 44px;
+  padding: 14px 0 0 8px;
+  overflow-y: auto;
+}
+.bt-tray.open {
+  width: 214px;
+  padding: 14px 4px 14px 14px;
+}
+.bt-tray-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bt-tray-top:hover {
+  color: var(--text);
+}
+.bt-tray:not(.open) .bt-tray-top {
+  flex-direction: column;
+  padding: 8px 0;
+}
+.bt-tray:not(.open) .bt-tray-top span {
+  writing-mode: vertical-rl;
+}
+.bt-tray p {
+  margin: 4px 4px 10px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.bt-tray ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bt-tray li {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 9px 11px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 13px;
+}
+.bt-tray li[draggable='true'] {
+  cursor: grab;
+}
+.bt-tray li > b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bt-col.can {
+  border-radius: 10px;
+  outline: 1.5px dashed var(--run);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--run) 7%, transparent);
+}
+.bt-new {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  color: var(--run-text);
+  font-size: 13px;
+  text-align: center;
+}
 .bt-sub:has(.bt-tells) {
   border-color: color-mix(in srgb, var(--run) 55%, transparent);
 }
@@ -14613,6 +14778,10 @@ p.ch-ev :is(span, code) {
   }
   .bt-flights {
     display: none;
+  }
+  .bt-sub.told,
+  .bt-head.told {
+    animation: none;
   }
 }
 /* W1813: the box. */

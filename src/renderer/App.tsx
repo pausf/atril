@@ -678,6 +678,11 @@ function Shell() {
     }
   }
 
+  const seeTask = (key: string): void => {
+    setLitTask({ key })
+    setScreen('tasks')
+  }
+
   const remove = async (id: string, forget = false): Promise<RemoveResult> => {
     const r = await (forget ? window.atril.workspaces.forget(id) : window.atril.workspaces.remove(id))
     if ('error' in r) return r
@@ -856,7 +861,7 @@ function Shell() {
           </div>
           {screen === 'batuta' && (
             <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: openQaFromBatuta }}>
-              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
+              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} />
             </QaOnBatuta.Provider>
           )}
           {screen === 'tasks' && (
@@ -883,10 +888,7 @@ function Shell() {
               keep={setBoard}
               onStart={(i) => beginStart(i, false, true)}
               onOpen={openWorkspace}
-              onTask={(key) => {
-                setLitTask({ key })
-                setScreen('tasks')
-              }}
+              onTask={seeTask}
               onNewTask={() => setDialog('task')}
               onQa={showQa}
               onMr={(url) => {

@@ -23,7 +23,9 @@ import { Plan } from './PlanCard'
 import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
 import { QaOnBatuta, Testing } from './Testing'
+import { useNumbers } from './numbers'
 import { placeOf, useTalks, type Talk } from './talks'
+import { useTray, type Starting } from './Tray'
 import { Threads, type Sent } from './Threads'
 
 interface Props {
@@ -44,10 +46,15 @@ interface Props {
   /** The box's, kept by App while Batuta is away. */
   said: Saying
   onSaid: Dispatch<SetStateAction<Saying>>
+  /** The works that wait for the person, the one that has waited longest first. */
+  waiting: string[]
+  starting: Starting
 }
 
+const NONE: Talk[] = []
+
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid, waiting, starting }: Props) {
   const t = useT()
   const { seen } = useContext(QaOnBatuta)
   const shown = projects.filter((p) => p.works.length > 0)
@@ -57,7 +64,15 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   const subs = useSubagents(ids)
   const stay = useStay(subs)
   const latest = useLatestActivity()
-  const talks = useTalks(shown.flatMap((p) => p.works), subs)
+  const { talks, before, hold } = useTalks(shown.flatMap((p) => p.works), subs)
+  // W1854: the card looked at, by the pointer or the keyboard, and the one pressed.
+  const [over, setOver] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const heard = (place: string | null): Talk[] => (place === null ? NONE : before.filter((x) => placeOf(x.from) === place || placeOf(x.to) === place))
+  const look = (e: { target: EventTarget }): void => setOver((e.target as Element).closest<HTMLElement>('[data-end]')?.dataset['end'] ?? null)
+  const numbers = useNumbers(shown.flatMap((p) => p.works.flatMap((w) => (stateOf(states, w) === 'needs-you' ? [w.id] : []))), waiting)
+  const { tray, takes, into, drops } = useTray(starting)
+  const telling: Told = { talks, hold, onTold: onOpen, picked, onPick: (place) => setPicked((was) => (was === place ? null : place)), heard }
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
   const [pressed, setPressed] = useState<{ id: string } | null>(null)
   const [aim, setAim] = useState<string[]>([])
@@ -67,7 +82,8 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   return (
     <section className="col center batuta" aria-label={t('Batuta')}>
       <h1 className="sr-only">{t('Batuta')}</h1>
-      <div className="bt-stage">
+      <div className="bt-stage" {...drops}>
+        {listed && tray}
         {!listed ? null : shown.length === 0 ? (
           <div className="bt-none">
             <p>{t('Nothing in progress')}</p>
@@ -79,9 +95,9 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
             </button>
           </div>
         ) : (
-          <div className="bt-cols">
+          <div className="bt-cols" onPointerOver={look} onPointerLeave={() => setOver(null)} onFocus={look} onBlur={() => setOver(null)}>
             {shown.map((p) => (
-              <Column key={p.id} id={p.id} calm={p.works.every((w) => stateOf(states, w) !== 'needs-you')}>
+              <Column key={p.id} id={p.id} calm={p.works.every((w) => stateOf(states, w) !== 'needs-you')} can={takes(p.id)}>
                 <h2>
                   <button type="button" onClick={() => (setPressed({ id: p.id }), seen.press(p.works.map((w) => w.id)))}>
                     {p.id}
@@ -93,10 +109,15 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                   )}
                 </h2>
                 {p.works.map((w, i) => (
-                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} talks={talks.filter((x) => x.from.work === w.id)} />
+                  <Work key={w.id} w={w} many={p.works.length > 1} before={p.works.slice(0, i).reduce((n, x) => n + (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(stay).length), 0)} newest={newestOf(p.works.flatMap((x) => (isStopped(states, x) ? [] : (subs[x.id] ?? []))))} stay={stay} state={stateOf(states, w)} stopped={isStopped(states, w)} flow={flows[w.id]} act={latest[w.id]} subs={subs[w.id] ?? []} onOpen={() => onOpen(w.id)} onChanges={() => onChanges(w.id)} clash={clash.of(w, p.works)} number={numbers[w.id]} telling={telling} />
                 ))}
               </Column>
             ))}
+            {into !== undefined && !shown.some((p) => p.id === into) && (
+              <div className="bt-col bt-new can" data-col={into}>
+                {t('Leave it here to start it in {repo}', { repo: into })}
+              </div>
+            )}
           </div>
         )}
         {bot && (
@@ -130,7 +151,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
           )}
         </footer>
       )}
-      {says && <Threads chosen={aim} sent={sent} talks={talks} />}
+      {says && <Threads chosen={aim} sent={sent} talks={talks} before={heard(over ?? picked)} onHold={hold} onOpen={onOpen} />}
     </section>
   )
 }
@@ -171,10 +192,11 @@ function useOpenBot(openbot: Bots, talk: BotTalking) {
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827. */
-function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, onOpen, onChanges, clash, talks }: { w: WorkspaceView; many: boolean; before: number; newest: string | undefined; stay: Stay; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; talks: Talk[] }) {
+function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, onOpen, onChanges, clash, number, telling }: { w: WorkspaceView; many: boolean; before: number; newest: string | undefined; stay: Stay; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; number: number | undefined; telling: Told }) {
   const t = useT()
   const [asking, mark] = useAsking()
   const now = useNow(30_000)
+  const running = subs.filter((e) => e.endedAt === undefined).length
   const [question, setQuestion] = useState<Question | null | undefined>(undefined)
   // W1827: what has to change for the plan and the review to be read again; nothing is read before the step is known.
   const step = flow === undefined ? null : `${state} ${flow?.stage} ${flow?.change} ${flow?.checklist?.closed}/${flow?.checklist?.total}`
@@ -182,12 +204,17 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
   // While it asks something, the question has to be known first, or it would be read twice.
   const finished = step === null ? null : state === 'done' ? step : state === 'needs-you' && question !== undefined ? `${step} ${question?.key}` : null
   return (
-    <article className={`bt-work ${state}`} aria-label={nameOf(w)}>
-      <div className="bt-head" data-end={w.id}>
+    <article data-work={w.id} className={`bt-work ${state}`} aria-label={nameOf(w)}>
+      <div className={shines(telling, w.id, 'bt-head')} data-end={w.id}>
         <button type="button" className="bt-name" title={fullName(w)} onClick={onOpen}>
           {nameOf(w)}
         </button>
         <p className="bt-meta">
+          {number !== undefined && (
+            <span className="bt-nth" title={t('Press {n} to go to it', { n: number })}>
+              {number}
+            </span>
+          )}
           {w.jiraKey && <span className="bt-key">{w.jiraKey}</span>}
           <StateLabel state={state} />
           <Changed id={w.id} onOpen={onChanges} />
@@ -199,7 +226,7 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
           </p>
         )}
         {clash}
-        <Tells talks={talks.filter((x) => !x.from.sub)} />
+        <Tells {...telling} place={w.id} />
       </div>
       <div className="bt-note">
         {many && <p className="bt-of">{nameOf(w)}</p>}
@@ -207,6 +234,7 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
         {state === 'needs-you' && (
           <>
             <AgentCard workspaceId={w.id} activityAt={act?.at} onShown={(on) => mark(w.id, on)} onQuestion={setQuestion} skipMultiSelect named />
+            {question?.holds && <p className="bt-else">{running === 0 ? t("If you don't answer, it waits here and does nothing else.") : running === 1 ? t("If you don't answer, it waits here; its subagent goes on.") : t("If you don't answer, it waits here; its {n} subagents go on.", { n: running })}</p>}
             <button type="button" className="bt-see" onClick={onOpen}>
               {t('See its conversation')}
             </button>
@@ -226,18 +254,47 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
           </div>
         </div>
       ) : (
-        <Crew id={w.id} subs={subs} newest={newest} stay={stay} before={before} talks={talks} />
+        <Crew id={w.id} subs={subs} newest={newest} stay={stay} before={before} telling={telling} />
       )}
     </article>
   )
 }
 
-/** W1846: what it is telling another, for a moment. */
-function Tells({ talks }: { talks: Talk[] }) {
+/** What a card needs to say what its agent tells, and with whom it has talked. */
+interface Told {
+  talks: Talk[]
+  hold: (key: string, on: boolean) => void
+  /** Opens the work of who is told. */
+  onTold: (id: string) => void
+  picked: string | null
+  onPick: (place: string) => void
+  heard: (place: string) => Talk[]
+}
+
+/** W1846, W1853: what it is telling another, for a moment; it waits while it is looked at. */
+function Tells({ talks, place, hold, onTold }: Told & { place: string }) {
   const t = useT()
-  return talks.map((x) => (
-    <p className="bt-tells" key={x.key}>
-      <small>{t('to {name}@@talk', { name: x.name })}</small> {x.text}
+  return talks
+    .filter((x) => placeOf(x.from) === place)
+    .map((x) => (
+      <p className="bt-tells" key={x.key}>
+        <button type="button" onPointerEnter={() => hold(x.key, true)} onPointerLeave={() => hold(x.key, false)} onFocus={() => hold(x.key, true)} onBlur={() => hold(x.key, false)} onClick={() => onTold(x.to.work)}>
+          <small>{t('to {name}@@talk', { name: x.name })}</small> {x.text}
+        </button>
+      </p>
+    ))
+}
+
+/** W1852: the card of who is told something shines as it gets there. */
+const shines = ({ talks }: Told, place: string, name: string): string => (talks.some((x) => placeOf(x.to) === place) ? `${name} told` : name)
+
+/** W1854: whom it has talked with, and what they said last. */
+function With({ place, heard }: { place: string; heard: Talk[] }) {
+  const t = useT()
+  if (heard.length === 0) return <p className="bt-with">{t('It has not talked with anybody yet')}</p>
+  return heard.map((x) => (
+    <p className="bt-with" key={x.key}>
+      <small>{placeOf(x.from) === place ? t('to {name}@@talk', { name: x.name }) : t('from {name}@@talk', { name: x.by })}</small> {x.text}
     </p>
   ))
 }
@@ -248,7 +305,7 @@ const READ_MS = 10_000
 const side = (place: number, name: string): string => (place % 2 ? `${name} right` : name)
 
 /** W1806: who works for the agent now; the ones that ended are only counted. */
-function Crew({ id, subs, newest, stay, before, talks }: { id: string; subs: SubagentEntry[]; newest: string | undefined; stay: Stay; before: number; talks: Talk[] }) {
+function Crew({ id, subs, newest, stay, before, telling }: { id: string; subs: SubagentEntry[]; newest: string | undefined; stay: Stay; before: number; telling: Told }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const running = subs.filter((e) => e.endedAt === undefined)
@@ -259,25 +316,28 @@ function Crew({ id, subs, newest, stay, before, talks }: { id: string; subs: Sub
   return (
     <div className="bt-crew" ref={box}>
       {here.map((e, i) => {
+        const place = placeOf({ work: id, sub: e.id })
         if (e.endedAt !== undefined)
           return (
-            <div className={side(before + i, 'bt-sub over')} key={e.id} data-end={placeOf({ work: id, sub: e.id })} role="group" aria-label={subName(e)}>
+            <div className={side(before + i, 'bt-sub over')} key={e.id} data-end={place} role="group" aria-label={subName(e)}>
               <p className="bt-who">
                 <Icon name="done" size={14} />
                 <b title={subName(e)}>{subName(e)}</b>
                 <time title={t('finished in {time}@@subagent', { time: duration(t, e.endedAt - e.startedAt) })}>{t('finished@@card')}</time>
               </p>
-              <Tells talks={talks.filter((x) => x.from.sub === e.id)} />
+              <Tells {...telling} place={place} />
             </div>
           )
         const m = team[e.id]
         const step = m?.steps.at(-1)
         return (
-          <div className={side(before + i, e.id === newest ? 'bt-sub newest' : 'bt-sub')} key={e.id} data-end={placeOf({ work: id, sub: e.id })} role="group" aria-label={subName(e)}>
+          <div className={shines(telling, place, side(before + i, e.id === newest ? 'bt-sub newest' : 'bt-sub'))} key={e.id} data-end={place} role="group" aria-label={subName(e)}>
             <p className="bt-who">
               <Icon name="spark" size={14} />
               <span className="sr-only">{t('Subagent@@icon')} </span>
-              <b title={subName(e)}>{subName(e)}</b>
+              <button type="button" aria-pressed={telling.picked === place} title={t('{name}: see whom it has talked with', { name: subName(e) })} onClick={() => telling.onPick(place)}>
+                <b>{subName(e)}</b>
+              </button>
               <time>{duration(t, now / 1000 - e.startedAt)}</time>
             </p>
             {step && <p className="bt-act">{`${step.name} ${step.arg}`.trim()}</p>}
@@ -287,7 +347,8 @@ function Crew({ id, subs, newest, stay, before, talks }: { id: string; subs: Sub
                 <span>{m.branch}</span>
               </p>
             )}
-            <Tells talks={talks.filter((x) => x.from.sub === e.id)} />
+            {telling.picked === place && <With place={place} heard={telling.heard(place)} />}
+            <Tells {...telling} place={place} />
           </div>
         )
       })}

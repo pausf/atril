@@ -10,6 +10,8 @@ let calm = false
 let shift = 0
 /** What the last observer watches; `null` once it is let go. */
 let watched: Element[] | null = null
+const rest = { before: [], onHold: () => {}, onOpen: () => {} }
+
 beforeEach(() => {
   calm = false
   shift = 0
@@ -44,7 +46,7 @@ const stage = (chosen: string[] = [], sent: Sent | null = null, cols = ids, draw
       ))}
     </div>
     <form data-thread="box" />
-    {drawn && <Threads chosen={chosen} sent={sent} talks={[]} />}
+    {drawn && <Threads chosen={chosen} sent={sent} talks={[]} {...rest} />}
   </div>
 )
 const paths = (): [string | null, string | null, boolean][] => [...document.querySelectorAll('.bt-threads path[data-to]')].map((p) => [p.getAttribute('data-to'), p.getAttribute('d'), p.classList.contains('on')])
@@ -79,7 +81,7 @@ it('a thread goes to each project', () => {
   act(() => resized())
   expect(paths().map(([to]) => to)).toEqual(['api', 'far'])
   // Before anything is measured there is none.
-  expect(renderToStaticMarkup(<Threads chosen={[]} sent={null} talks={[]} />)).toBe('<svg class="bt-threads" aria-hidden="true"></svg><div class="bt-flights" aria-hidden="true"></div>')
+  expect(renderToStaticMarkup(<Threads chosen={[]} sent={null} talks={[]} {...rest} />)).toBe('<svg class="bt-threads" aria-hidden="true"></svg><div class="bt-flights" aria-hidden="true"></div>')
 })
 
 it('a thread goes on to each small card', () => {
@@ -102,7 +104,7 @@ it('a thread goes on to each small card', () => {
         </section>
       </div>
       <form id="box" data-thread="box" />
-      <Threads chosen={[]} sent={null} talks={[]} />
+      <Threads chosen={[]} sent={null} talks={[]} {...rest} />
     </div>
   )
   const twigs = (): (string | null)[] => [...document.querySelectorAll('.bt-threads path:not([data-to])')].map((p) => p.getAttribute('d'))
@@ -164,7 +166,7 @@ it('what a project gains is watched too', () => {
         {more && <div className="bt-crew" />}
       </section>
       <form data-thread="box" />
-      <Threads chosen={[]} sent={null} talks={[]} />
+      <Threads chosen={[]} sent={null} talks={[]} {...rest} />
     </div>
   )
   const { rerender } = render(crew(false))

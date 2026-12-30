@@ -36,6 +36,8 @@ interface Props {
 export interface Question {
   key: string
   stop: boolean
+  /** W1855: it stands still until it is answered. */
+  holds: boolean
 }
 
 /** Which workspaces have their card on screen right now. */
@@ -226,11 +228,12 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const which = wait && shown ? `${wait.since} ${wait.next} ${due?.question ?? wait.why ?? wait.kind}` : null
   const stopping = wait?.stop !== undefined
   const heard = wait !== undefined
+  const holds = due !== undefined || wait?.kind === 'permission'
   const report = useRef(onQuestion)
   report.current = onQuestion
   useEffect(() => {
-    if (heard) report.current?.(which === null ? null : { key: which, stop: stopping })
-  }, [heard, which, stopping])
+    if (heard) report.current?.(which === null ? null : { key: which, stop: stopping, holds })
+  }, [heard, which, stopping, holds])
   useEffect(() => () => report.current?.(undefined), [])
 
   useRefill(wait?.until)

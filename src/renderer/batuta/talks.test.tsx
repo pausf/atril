@@ -8,6 +8,8 @@ import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import { gist, TALK_MS, type Talk } from './talks'
 import { Threads } from './Threads'
 
+const rest = { before: [], onHold: () => {}, onOpen: () => {} }
+
 beforeEach(() => {
   mockSystemTheme(false, true)
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
@@ -82,7 +84,7 @@ it('what an agent tells another is seen for a while', async () => {
 })
 
 type Box = [number, number, number, number]
-const talk = (from: Talk['from'], to: Talk['to']): Talk => ({ key: `${from.work}${from.sub}${to.work}${to.sub}`, from, to, name: '', text: 'Hello' })
+const talk = (from: Talk['from'], to: Talk['to']): Talk => ({ key: `${from.work}${from.sub}${to.work}${to.sub}`, from, to, name: '', text: 'Hello', by: '', held: false })
 function draw(at: Record<string, Box>, talks: Talk[]) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const [x, y, w, h] = at[this.getAttribute('data-end') ?? this.getAttribute('data-col') ?? this.getAttribute('data-thread') ?? ''] ?? [0, 0, 0, 0]
@@ -97,12 +99,12 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
         </section>
       ))}
       <form data-thread="box" />
-      <Threads chosen={[]} sent={null} talks={talks} />
+      <Threads chosen={[]} sent={null} talks={talks} {...rest} />
     </div>
   )
   const lines = [...view.container.querySelectorAll('.bt-dashes')].map((p) => p.getAttribute('d'))
   // What is told goes along each, and in one column to the left of the gap.
-  const flights = [...view.container.querySelectorAll<HTMLElement>('.bt-flights span')]
+  const flights = [...view.container.querySelectorAll<HTMLElement>('.bt-flights button')]
   expect(flights.map((f) => [f.textContent, f.className])).toEqual(lines.map((_, i) => ['Hello', talks[i]!.from.work === talks[i]!.to.work ? 'edge' : '']))
   view.unmount()
   return lines
@@ -156,7 +158,7 @@ it('a column that does not fit is made to', () => {
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return needs[this.getAttribute('data-tight') ?? ''] ?? 0 })
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room)
   const { container, rerender } = render(<div />)
-  const show = (n: number): void => rerender(<div><section data-col="a" /><form data-thread="box" /><Threads chosen={[`${n}`]} sent={null} talks={[]} /></div>)
+  const show = (n: number): void => rerender(<div><section data-col="a" /><form data-thread="box" /><Threads chosen={[`${n}`]} sent={null} talks={[]} {...rest} /></div>)
   const tight = (at: number): string | null => { room = at; show(at); return container.querySelector('section')!.getAttribute('data-tight') }
   expect([600, 500, 499, 470, 469, 440, 439, 400, 399, 380, 379].map(tight)).toEqual(['', '', 'rows', 'rows', 'rows cards', 'rows cards', 'rows cards plan', 'rows cards plan', 'rows cards plan last', 'rows cards plan last', 'rows cards plan last over'])
   // With room again, all is back; and where it was scrolled to stays.
