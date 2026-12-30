@@ -506,3 +506,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/radar.ts | EqualityOperator | entry.length >= 300 — one character of a limit chosen by eye; an equivalent mutant
 - src/main/radar.ts | ArithmeticOperator | 2 - '[]()'.indexOf(c) — any four characters that no name holds do; an equivalent mutant
 - src/main/radar.ts | Regex | /\s/ — the empty words that it leaves are no entry; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | n - (isStopped(states, x) ? 1 : (subs[x.id] ?? []).filter(e => e.endedAt === undefined).length) — only odd or even is asked of it, and that is the same taking away; an equivalent mutant
+- src/renderer/batuta/Batuta.tsx | ArithmeticOperator | before - i — only odd or even is asked of it, and that is the same taking away; an equivalent mutant
