@@ -445,7 +445,8 @@ it('settings say whether anything was changed, and show the choices only in thei
 it('the word for when it works is said only of what is working', async () => {
   mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/cart')], states: { aaaaaaa1: 'done' } }, { ...BASE, look: undefined, own: { working: 'Currando' } })
   render(<App />)
-  await waitFor(() => expect(document.querySelector('.col.left [data-work=aaaaaaa1]')).toBeTruthy())
+  // Its state comes after the row.
+  await waitFor(() => expect(document.querySelector('.col.left [data-work=aaaaaaa1]')?.textContent).toContain('terminado'))
   expect(document.querySelector('.col.left [data-work=aaaaaaa1]')!.innerHTML).not.toContain('Currando')
 })
 
