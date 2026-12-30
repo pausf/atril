@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import type { RemoveResult } from '../preload/api'
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -69,6 +70,41 @@ describe('closing a work', () => {
     await user.click(within(row('PF-1')).getByRole('button', { name: 'Cerrar' }))
     expect(api.ws.remove).toHaveBeenCalledWith('aaaaaaa1')
     expect(api.ws.remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('closing a work leaves the one opened meanwhile', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ workspaces: ['1', '2'].map((n) => workspace(`aaaaaaa${n}`, `PF-${n}`, false)) })
+    render(createElement(App))
+    await screen.findByText('PF-2')
+    const open = (): (string | null)[] => screen.queryAllByRole('heading', { level: 1 }).map((h) => h.textContent)
+    const choose = (branch: string): Promise<void> => user.click(row(branch).querySelector('.ws-row')!)
+    let done: (r: RemoveResult) => void = () => undefined
+    const slow = (): Promise<RemoveResult> => new Promise((r) => (done = r))
+    // Opened while the other closes.
+    await choose('PF-1')
+    vi.mocked(api.ws.remove).mockImplementationOnce(slow)
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }))
+    await choose('PF-2')
+    await act(async () => done({ ok: true }))
+    expect(open()).toEqual(['PF-2'])
+    // And the other way round: the one that closes is opened meanwhile.
+    vi.mocked(api.ws.remove).mockImplementationOnce(slow)
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }))
+    await choose('PF-1')
+    expect(open()).toEqual(['PF-1'])
+    await act(async () => done({ ok: true }))
+    expect(open()).not.toContain('PF-1')
+    // Refused, nothing changes; forgotten is as closed.
+    await choose('PF-2')
+    vi.mocked(api.ws.remove).mockImplementationOnce(async () => ({ error: 'No folder.', fix: 'forget' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-2' }))
+    expect(open()).toEqual(['PF-2'])
+    vi.mocked(api.ws.forget).mockImplementationOnce(slow)
+    await user.click(await screen.findByRole('button', { name: 'Quitar de la lista igualmente' }))
+    await choose('PF-1')
+    await act(async () => done({ ok: true }))
+    expect(open()).toEqual(['PF-1'])
   })
 
   it('the close confirmation scrolls into view', async () => {

@@ -436,6 +436,31 @@ it('with nothing going on a task has where to be left, and what fails once it ru
   await waitFor(() => expect(document.activeElement!.className).toBe('bt-tray-top'))
 })
 
+it('a task started from Batuta leaves the open work open', async () => {
+  const rail = (name: string): void => void fireEvent.click(within(document.querySelector<HTMLElement>('.rail')!).getByRole('button', { name }))
+  const opened = (): string | null | undefined => document.querySelector('.one-work h1')?.textContent
+  for (const note of [undefined, 'That branch exists.']) {
+    const api = await open({ workspaces: [work('p', 'Payments', 'pay'), work('s', 'Sales', 'sales'), work('started1', 'Started', 'pay')], issues: [issue('PF-1', { repoId: 'pay' })], proposal: { command: 'claude', repoId: 'pay', branch: 'PF-1', ...(note && { note }) } } as Options)
+    fireEvent.click(within(screen.getByRole('article', { name: 'Sales' })).getByRole('button', { name: 'Sales' }))
+    expect(opened()).toBe('Sales')
+    rail('Batuta')
+    fireEvent.click(await screen.findByRole('button', { name: 'Por empezar 1' }))
+    const lists = vi.spyOn(window.atril.workspaces, 'list')
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar PF-1' }))
+    if (note) {
+      const go = await within(await screen.findByRole('dialog')).findByRole<HTMLButtonElement>('button', { name: /^Empezar/ })
+      await waitFor(() => expect(go.disabled).toBe(false))
+      fireEvent.click(go)
+    }
+    await waitFor(() => expect(api.jira.start).toHaveBeenCalled())
+    await waitFor(() => expect(lists).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1)))
+    expect([document.querySelector('.rail [aria-current]')!.textContent, opened()]).toEqual(['Batuta', 'Sales'])
+    cleanup()
+  }
+})
+
 const none = { issues: [], groups: [] }
 /** Tasks reads its list again, and finds nothing left to do. */
 const emptied = async (): Promise<void> => {

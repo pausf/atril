@@ -358,6 +358,34 @@ it('a start that asks first stays on the board too', async () => {
   expect(column('Tareas')).toBeTruthy()
 })
 
+it('a task started from the board leaves the open work open', async () => {
+  const opened = (): string | null | undefined => document.querySelector('.one-work h1')?.textContent
+  for (const note of [undefined, 'That branch exists.']) {
+    const { user } = await open({ workspaces: [work('a', 'Alone'), work('started1', 'Started')], issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1', ...(note && { note }) } })
+    await user.click(screen.getByRole('button', { name: 'Trabajo' }))
+    await user.click(await waitFor(() => [...document.querySelectorAll('.ws-row')].find((r) => r.textContent!.includes('Alone'))!))
+    expect(opened()).toBe('Alone')
+    const start = async (): Promise<void> => {
+      if (note) await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: /^Empezar/ }))
+    }
+    await user.click(screen.getByRole('button', { name: 'Tablero' }))
+    const lists = vi.spyOn(window.atril.workspaces, 'list')
+    await user.click(await waitFor(() => press('Resumen de PF-1', 'Empezar')))
+    await start()
+    // The new one is listed all the same.
+    await waitFor(() => expect(lists).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await act(async () => undefined)
+    expect([document.querySelector('.rail [aria-current]')!.textContent, opened()]).toEqual(['Tablero', 'Alone'])
+    // From Tareas, it opens.
+    await user.click(screen.getByRole('button', { name: /^Tareas/ }))
+    await user.click(await waitFor(() => within(document.querySelector<HTMLElement>('[data-task="PF-1"]')!).getByRole('button', { name: 'Empezar PF-1' })))
+    await start()
+    await waitFor(() => expect([document.querySelector('.rail [aria-current]')!.textContent, opened()]).toEqual(['Trabajo', 'Started']))
+    cleanup()
+  }
+})
+
 it('one step at a time', async () => {
   let done: (r: { ok: true }) => void = () => undefined
   const { user } = await open({ workspaces: [work('bad', 'Bad')], qaReports: { bad: report([entry('W2', 'fail')]) } }, () => {

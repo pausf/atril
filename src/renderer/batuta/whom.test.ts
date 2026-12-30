@@ -11,7 +11,7 @@ const prices = work('a', 'Price list', { jiraKey: 'AB-7' })
 const reports = work('b', 'Informe mensual')
 const all = () => sessionsOf(project(prices, reports), {}, {}, { a: [sub('s1', 'Migración de fechas'), sub('s2', 'Old one', { endedAt: 2 })], b: [sub('s3', 'Tests')] }, { 'b/s3': 'feat/canarias' })
 const latest = { a: at(10), b: at(20) }
-const to = (text: string, sessions = all(), when: Record<string, { at: number }> = latest): string => keyOf(whom(text, sessions, when)!)
+const to = (text: string, sessions = all(), when: Record<string, { at: number }> = latest, aimed?: string): string => keyOf(whom(text, sessions, when, aimed)!)
 const titled = (...titles: string[]) => sessionsOf(project(...titles.map((t, i) => work(`w${i}`, t))), {}, {}, {}, {})
 
 it('it goes to who its words are about', () => {
@@ -40,6 +40,15 @@ it('it goes to who its words are about', () => {
   // On a draw, the work with the latest activity of those drawn.
   expect(to('price mensual')).toBe('b')
   expect(to('price fechas')).toBe('a')
+  // Unless the box already said one of them, or the work of one.
+  const newer = { a: at(30), b: at(20) }
+  expect(['b', 'a', 'a/s1'].map((aimed) => to('migracion mensual', all(), latest, aimed))).toEqual(['b', 'a', 'a/s1'])
+  expect(to('migracion mensual', all(), newer, 'b')).toBe('b')
+  // Not one whose work draws and it does not, nor one of another, nor one that is gone.
+  expect(['b/s3', 'gone'].map((aimed) => to('migracion mensual', all(), newer, aimed))).toEqual(['a', 'a'])
+  expect(['b', 'b/s3'].map((aimed) => to('price fechas', all(), latest, aimed))).toEqual(['a', 'a'])
+  // More words in common go before what it said.
+  expect(to('change the prices', all(), latest, 'b')).toBe('a')
 })
 
 it('with nothing in common it goes to the work with the latest activity', () => {
@@ -48,6 +57,8 @@ it('with nothing in common it goes to the work with the latest activity', () => 
   expect(keyOf(whom('hello', all(), { a: at(30), b: at(20) })!)).toBe('a')
   expect(keyOf(whom('hello', all(), {})!)).toBe('a')
   expect(whom('hello', [], latest)).toBeUndefined()
+  // Already said, it stays: a subagent too.
+  expect(['a', 'a/s1', 'b/s3', 'gone'].map((aimed) => to('hello', all(), latest, aimed))).toEqual(['a', 'a/s1', 'b/s3', 'b'])
 })
 
 it('who waits for an answer is not written to', () => {

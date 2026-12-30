@@ -228,6 +228,70 @@ it('one that lets nobody in any more leaves the others', async () => {
   expect(bots(await b.get())[0]!.turns.at(-1)!.state).toBe('lost')
 })
 
+it('one answer that fails hides no bot', async () => {
+  let no: (url: string) => number | 'cut' | undefined = () => undefined
+  const f = await openbot((url) => no(url))
+  const { b, tell } = set()
+  const waits = async (from = b): Promise<string[][]> => bots(await from.get()).map((x) => x.waits.map((w) => w.id))
+  const states = async (): Promise<string[]> => bots(await b.get()).map((x) => x.turns.at(-1)!.state)
+  const [ada, otto] = ['agent-ada', 'agent-otto'].map((id) => f.pending.get(id)!) as [typeof f.pending extends Map<string, infer P> ? P : never, typeof f.pending extends Map<string, infer P> ? P : never]
+  ada.prompts.push(ASK)
+  await b.look()
+  // What it waits for: it keeps what was known, and the other is read.
+  for (const how of [500, 403, 'cut'] as const) {
+    no = (url) => (url.endsWith('agent-ada/pending') ? how : undefined)
+    otto.browserTakeovers.splice(0, 9, { requestId: `b-${how}`, requiresOpenBot: true })
+    await b.look()
+    expect(await waits()).toEqual([['p1'], [`b-${how}`]])
+  }
+  expect(tell).toHaveBeenCalledTimes(4)
+  // One never read well waits for nothing, and what it had told is not told again.
+  const later = set()
+  otto.browserTakeovers.splice(0, 9, { requestId: 'b9', requiresOpenBot: true })
+  await later.b.look()
+  expect([await waits(later.b), later.tell.mock.calls.length]).toEqual([[[], ['b9']], 1])
+  no = () => undefined
+  await later.b.look()
+  expect([await waits(later.b), later.tell.mock.calls.length]).toEqual([[['p1'], ['b9']], 1])
+  // Read again, what no longer waits goes.
+  ada.prompts.length = 0
+  await b.look()
+  expect(await waits()).toEqual([[], ['b9']])
+
+  // What came of a message.
+  await b.send('agent-ada', 'hola')
+  await b.send('agent-otto', 'hola')
+  const [first, second] = [...f.deliveries.values()]
+  Object.assign(first!, { status: 'completed', answer: 'uno' })
+  Object.assign(second!, { status: 'completed', answer: 'dos' })
+  for (const how of [500, 'cut'] as const) {
+    no = (url) => (url.endsWith(first!.id) ? how : undefined)
+    await b.look()
+    expect(await states()).toEqual(['queued', 'completed'])
+  }
+  no = () => undefined
+  await b.look()
+  expect(await states()).toEqual(['completed', 'completed'])
+
+  // The list of bots, or OpenBot away in the middle, go on as they were.
+  no = (url) => (url === '/v1/agents' ? 500 : undefined)
+  await b.look()
+  expect(await b.get()).toMatchObject({ state: 'error' })
+  no = () => undefined
+  await b.look()
+  await b.send('agent-ada', 'otra')
+  const real = globalThis.fetch
+  for (const end of ['/pending', '/deliveries/']) {
+    const away = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, o) => {
+      if (String(url).includes(end)) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } })
+      return real(url, o)
+    })
+    await b.look()
+    expect(await b.get()).toEqual({ state: 'off' })
+    away.mockRestore()
+  }
+})
+
 it('one that does not answer is not waited for', async () => {
   await openbot()
   const { b } = set()
@@ -863,7 +927,7 @@ it('what became of a message that cannot be asked is not made up', async () => {
   await b.send('agent-ada', 'hola')
   status = 500
   await b.look()
-  expect(await b.get()).toEqual({ state: 'error', detail: 'no •••' })
+  expect(bots(await b.get())[0]!.turns).toMatchObject([{ state: 'queued' }])
   status = undefined
   await b.look()
   expect(bots(await b.get())[0]!.turns).toMatchObject([{ state: 'queued' }])

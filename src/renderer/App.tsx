@@ -298,7 +298,7 @@ function Shell() {
     setScreen('mr')
   }, [])
   const mrLinks = useMemo(() => ({ openMr }), [mrs.result, inbox.issues, openMr])
-  const [starting, setStarting] = useState<JiraIssue | null>(null)
+  const [starting, setStarting] = useState<{ issue: JiraIssue; stay?: boolean } | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
   /** W1457: the project a new task was asked from. */
   const [newIn, setNewIn] = useState<string | undefined>(undefined)
@@ -361,7 +361,7 @@ function Shell() {
       if (v === 'start') {
         setScreen('tasks')
         // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=start opens the dialog on a fake issue so it can be photographed without Jira.
-        setStarting({ key: 'PF-4870', summary: 'Filtro de laboratorios en el listado', type: 'Story', status: 'To Do', statusId: '2', project: 'PF', components: [], group: 'todo' }) // i18n-ignore
+        setStarting({ issue: { key: 'PF-4870', summary: 'Filtro de laboratorios en el listado', type: 'Story', status: 'To Do', statusId: '2', project: 'PF', components: [], group: 'todo' } }) // i18n-ignore
       }
       const at = /^tour(\d+)$/.exec(v ?? '')
       if (at) setTourStart(Number(at[1]))
@@ -576,7 +576,7 @@ function Shell() {
     else if (item) {
       const issue = inbox.issues.find((i) => i.key === item.key)
       // Not loaded here yet: Tasks refetches on mount, so the task shows up there.
-      if (issue) setStarting(issue)
+      if (issue) setStarting({ issue })
       else setScreen('tasks')
     }
   }
@@ -640,9 +640,9 @@ function Shell() {
   useEffect(() => window.atril.menu.onAction((a) => onMenu(a)), [])
 
   // Start already created the workspace in main: only the list and the inbox links are stale.
-  const started = async (ws: WorkspaceView): Promise<void> => {
+  const started = async (ws: WorkspaceView, stay = false): Promise<void> => {
     await listWorkspaces()
-    setSelected(ws.id)
+    if (!stay) setSelected(ws.id)
   }
 
   const showProject = (id: string): void => {
@@ -662,7 +662,7 @@ function Shell() {
     setScreen('settings')
   }
 
-  /** `stay`: the board starts it without leaving, and tells what went wrong in the card. */
+  /** `stay`: the board and Batuta start it without leaving nor opening it (W1858), and tell what went wrong in the card. */
   const beginStart = async (issue: JiraIssue, optionClick: boolean, stay = false): Promise<string | Failed | null> => {
     if (quickBusy.current) return null
     quickBusy.current = true
@@ -674,11 +674,11 @@ function Shell() {
     try {
       const r = await startOrAsk(issue, optionClick)
       if (r.kind === 'dialog') {
-        setStarting(issue)
+        setStarting({ issue, stay })
         return null
       }
       if (r.kind === 'error') return say(r.error)
-      await started(r.workspace)
+      await started(r.workspace, stay)
       void inbox.refresh()
       if (r.transitionError) return say(t('It is running, but {detail}', { detail: `${r.transitionError.charAt(0).toLowerCase()}${r.transitionError.slice(1)}` }))
       if (!stay) openWorkspace(r.workspace.id)
@@ -698,7 +698,8 @@ function Shell() {
   const remove = async (id: string, forget = false): Promise<RemoveResult> => {
     const r = await (forget ? window.atril.workspaces.forget(id) : window.atril.workspaces.remove(id))
     if ('error' in r) return r
-    if (selected === id) setSelected(null)
+    // The one open now, not when it began to close.
+    setSelected((open) => (open === id ? null : open))
     await listWorkspaces()
     return r
   }
@@ -943,11 +944,11 @@ function Shell() {
       {newBot && <NewBot next={openbot.next} onClose={closeNewBot} />}
       {starting && (
         <StartDialog
-          issue={starting}
-          stay={screen === 'board'}
+          issue={starting.issue}
+          stay={starting.stay}
           onClose={() => setStarting(null)}
           onStarted={async (ws) => {
-            await started(ws)
+            await started(ws, starting.stay)
             void inbox.refresh()
           }}
           onOpenWorkspace={(id) => {

@@ -34,16 +34,18 @@ function words(text: string): string[] {
 /** A final «s» or «es» says nothing. */
 const same = (a: string, b: string): boolean => a === b || a === `${b}s` || a === `${b}es` || b === `${a}s` || b === `${a}es`
 
-/** W1812: who shares most words; on a draw, or with none, the work of those with the latest activity. */
-export function whom(text: string, sessions: Session[], latest: Record<string, { at: number }>): Session | undefined {
-  const said = words(text)
+/** W1812: who shares most words; on a draw, or with none, `aimed`, whom the box already said, and else the work with the latest activity. */
+export function whom(text: string, sessions: Session[], latest: Record<string, { at: number }>, aimed?: string): Session | undefined {
+  const written = words(text)
   const scored = sessions.map((s) => {
     const about = words(s.sub ? `${subName(s.sub)} ${s.branch ?? ''}` : `${nameOf(s.work)} ${s.work.branch} ${s.work.jiraKey ?? ''}`)
-    return { s, score: said.filter((w) => about.some((a) => same(w, a))).length }
+    return { s, score: written.filter((w) => about.some((a) => same(w, a))).length }
   })
   const most = Math.max(...scored.map((x) => x.score))
   const best = scored.filter((x) => x.score === most).map((x) => x.s)
   if (best.length < 2) return best[0]
+  const said = sessions.find((s) => keyOf(s) === aimed)
+  if (said && best.some((s) => s === said || (!said.sub && s.work === said.work))) return said
   const at = (s: Session): number => latest[s.work.id]?.at ?? 0
   const work = best.reduce((a, b) => (at(b) > at(a) ? b : a)).work
   return sessions.find((s) => s.work.id === work.id && !s.sub)

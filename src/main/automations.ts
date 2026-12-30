@@ -65,22 +65,28 @@ export function due(when: When, since: number, now: number): boolean {
   if (!('at' in when)) return 'every' in when && now - since >= HOUR
   if (when.every === 'days') {
     const next = new Date(since)
+    // At noon, that every day has.
+    next.setHours(12)
     next.setDate(next.getDate() + when.days)
     next.setHours(when.at, 0, 0, 0)
     return now >= next.getTime()
   }
-  const d = new Date(now)
-  d.setHours(when.at, 0, 0, 0)
-  const fits = (): boolean => (when.every === 'week' ? d.getDay() === when.day : d.getDay() % 6 !== 0)
-  // The last of its times up to now; the calendar, not 24 h, so that a change of hour does not move it.
-  while (d.getTime() > now || !fits()) d.setDate(d.getDate() - 1)
-  return d.getTime() > since
+  // The last of its times up to now; the calendar, not 24 h, and each day by itself: an hour that one does not have moves no other.
+  for (let back = 0; ; back++) {
+    const d = new Date(now)
+    d.setHours(12)
+    d.setDate(d.getDate() - back)
+    const fits = when.every === 'week' ? d.getDay() === when.day : d.getDay() % 6 !== 0
+    d.setHours(when.at, 0, 0, 0)
+    if (fits && d.getTime() <= now) return d.getTime() > since
+  }
 }
 
 /** AU7: a run of that automation that ended, and was not skipped. */
 const ofThe = (id: string) => (r: AutomationRun): boolean => r.automationId === id && r.state !== 'skipped' && r.state !== 'running'
 /** The forges answer in no fixed order. */
 const same = (lines: string[]): string => JSON.stringify([...lines].sort())
+const wordsOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 /** AU18: another bot, or another request, is another yes; none needs none. */
 const sameBot = (to: AutomationDraft, from: AutomationDraft): boolean => !to.bot || (to.bot.id === from.bot?.id && to.bot.ask === from.bot.ask)
@@ -133,6 +139,8 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return empty
       throw err
     }
+    let out: Stored
+    let cut: AutomationRun[]
     try {
       const s = JSON.parse(raw) as Partial<Stored>
       if (!Array.isArray(s.items)) throw new SyntaxError()
@@ -146,17 +154,17 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         }
         return r.state === 'running' ? { ...r, state: 'failed', lines: [t('Atril was closed while it ran.')] } : r
       })
-      const out = { items: s.items, runs, limit: LIMITS.includes(s.limit!) ? s.limit! : empty.limit }
-      const cut = runs.filter((r, i) => r !== s.runs![i])
-      // On disk before it is told, or the next Atril would tell it again.
-      if (cut.length > 0) await write(out)
-      cut.forEach(tell)
-      return out
+      out = { items: s.items, runs, limit: LIMITS.includes(s.limit!) ? s.limit! : empty.limit }
+      cut = runs.filter((r, i) => r !== s.runs![i])
     } catch {
       aside = `automations.damaged-${now()}.json`
       await rename(file(), join(atrilHome(), aside))
       return empty
     }
+    // On disk before it is told, or the next Atril would tell it again. AU36: a write that fails is no damaged file.
+    if (cut.length > 0) await write(out).catch(() => undefined)
+    cut.forEach(tell)
+    return out
   }
   const read = async (): Promise<Stored> => {
     // A failed read is not kept: the next one tries again.
@@ -173,8 +181,8 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       const out = fn(s)
       // The last one of each that did something stays whatever its age: it is what the next is compared with.
       s.runs = s.runs.filter((r, i) => i < KEEP || (s.items.some((a) => a.id === r.automationId) && s.runs.findIndex(ofThe(r.automationId)) === i))
-      await write(s)
-      changed()
+      // Written or not, it is what there is now.
+      await write(s).finally(changed)
       return out
     })
     queue = next.catch(() => undefined)
@@ -204,7 +212,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       // ponytail: a full disk, the very case, must not stop it: then only memory says it began.
       await change((s) => void ((may = allowed(s)) && put(s, { ...during, erasing: true }))).catch(() => undefined)
       if (!may) return undefined
-      const { freed, left } = await erase(lines, during.snapshots ?? []).catch((err: unknown) => ({ freed: null, left: [err instanceof Error ? err.message : String(err)] }))
+      const { freed, left } = await erase(lines, during.snapshots ?? []).catch((err: unknown) => ({ freed: null, left: [wordsOf(err)] }))
       const said = freed === null ? t('I could not measure what was freed.') : t('Freed {size}.', { size: sizeText(freed, getLang()) })
       // What it had besides what it found.
       const done = { freed, lines: [said, ...left, ...during.lines.slice(during.clean!.length)] }
@@ -219,8 +227,10 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     })
   }
 
-  async function outcome(a: Automation, url?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId' | 'botId' | 'clean' | 'snapshots'> & { sent?: string[] }> {
+  /** `unwritten`: why its beginning is not on disk (AU37), so nothing that spends is started. */
+  async function outcome(a: Automation, url?: string, unwritten?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId' | 'botId' | 'clean' | 'snapshots'> & { sent?: string[] }> {
     if (a.kind === 'ask') {
+      if (unwritten) return { state: 'failed', lines: [unwritten] }
       const why = await refusal(a)
       if (why) return { state: 'skipped', lines: [why] }
       const r = await open(a, url)
@@ -237,7 +247,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     // What went away is news when it is back; what could not be looked at may still be there.
     const still = unread.length ? sent : sent.filter((l) => keys.includes(l))
     if (keys.every((l) => sent.includes(l))) return { ...out, sent: still }
-    const r = await wake(a.bot.id, a.bot.ask, found)
+    const r = unwritten ? { error: unwritten } : await wake(a.bot.id, a.bot.ask, found)
     // Not sent is not told: the next run tries again.
     if ('error' in r) return { ...out, lines: [...lines, t('I could not tell {name}: {why}', { name: a.bot.name, why: r.error })], sent: still }
     return { ...out, botId: a.bot.id, sent: [...new Set([...still, ...keys])] }
@@ -250,11 +260,11 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     const at = now()
     const mine: AutomationRun = { id: randomUUID(), automationId: a.id, name: a.name, ...(a.repoId && { repoId: a.repoId }), at, state: 'running', lines: [] }
     try {
-      await change((s) => {
+      const unwritten = await change((s) => {
         s.items = s.items.map((i) => (i.id === a.id ? { ...i, since: at } : i))
         s.runs.unshift(mine)
-      })
-      const { sent, ...end } = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)], sent: undefined }))
+      }).then(() => undefined, (err: unknown) => `${t('I could not save the change.')} ${wordsOf(err)}`)
+      const { sent, ...end } = await outcome(a, url, unwritten).catch((err: unknown) => ({ state: 'failed' as const, lines: [wordsOf(err)], sent: undefined }))
       let done: AutomationRun = { ...mine, ...end, ms: now() - at }
       let erased = false
       if (timed && a.erase && done.state === 'found' && done.clean) {
@@ -268,14 +278,15 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
           erased = true
         }
       }
-      const news = await change((s) => {
+      let news = false
+      await change((s) => {
         const before = s.runs.find(ofThe(a.id))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
         // One edited meanwhile may name another bot.
         if (sent) s.items = s.items.map((i) => (i.id === a.id && sameBot(i, a) ? { ...i, sent } : i))
-        return before?.state !== done.state || same(before.lines) !== same(done.lines)
-      })
+        news = before?.state !== done.state || same(before.lines) !== same(done.lines)
+      }).catch(() => undefined)
       // AU31: one that deleted tells what it freed, in place of what it found.
       if (erased || (news && (done.state === 'found' || done.state === 'failed'))) tell(done)
     } finally {

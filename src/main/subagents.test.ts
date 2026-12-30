@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { closeSync, constants, existsSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SubagentEntry } from '../preload/api'
@@ -133,6 +134,43 @@ describe('subagents', () => {
     expect(last.find((e) => e.id === 'a3')?.description).toBe('del meta')
     expect(last.find((e) => e.id === 'a1')).toEqual({ ...expected[0], endedAt: 9 })
   }, 30000)
+
+  it('an older pass never comes after a newer one', async () => {
+    writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ id: 'aaaaaaa1', branch: 'b', session: 'atril-aaaaaaa1', path: '/x' }] }))
+    // Its description is a pipe: reading it lasts until the test writes in it.
+    const pipe = join(tmp(), 'agent-a1.meta.json')
+    execFileSync('mkfifo', [pipe])
+    write('atril-aaaaaaa1', { entries: [{ id: 'a1', type: 'explorer', transcript: pipe.replace('.meta.json', '.jsonl'), startedAt: 1 }] })
+    const told: string[][] = []
+    const emit = vi.fn((_id: string, entries: SubagentEntry[]) => void told.push(entries.map((e) => e.id)))
+    sub = createSubagents({ emit })
+    const older = sub.refresh()
+    // It opens once somebody reads at the other end.
+    const fd = await until(() => {
+      try {
+        return openSync(pipe, constants.O_WRONLY | constants.O_NONBLOCK)
+      } catch {
+        return 0
+      }
+    })
+    write('atril-aaaaaaa1', { entries: [{ id: 'a2', type: 'explorer', startedAt: 2 }] })
+    const newer = sub.refresh()
+    await Promise.race([newer, still(300, 'a pass that waits for the one before')])
+    writeSync(fd, '{"description":"x"}')
+    closeSync(fd)
+    await Promise.all([older, newer])
+    expect(told).toEqual([['a1'], ['a2']])
+
+    // One that breaks does not stop the next.
+    emit.mockImplementationOnce(() => {
+      throw new Error('closed')
+    })
+    write('atril-aaaaaaa1', { entries: [{ id: 'a3', type: 'explorer', startedAt: 3 }] })
+    await expect(sub.refresh()).rejects.toThrow('closed')
+    write('atril-aaaaaaa1', { entries: [{ id: 'a4', type: 'explorer', startedAt: 4 }] })
+    await sub.refresh()
+    expect(told.at(-1)).toEqual(['a4'])
+  })
 
   it('the log reads only the stored transcript', async () => {
     writeFileSync(

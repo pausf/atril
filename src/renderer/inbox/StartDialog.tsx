@@ -16,7 +16,7 @@ interface Props {
   /** The workspace exists: refresh lists. Returns once the app knows about it. */
   onStarted: (ws: WorkspaceView) => Promise<void>
   onOpenWorkspace: (id: string) => void
-  /** Asked from the board: it starts and the person stays there. */
+  /** Asked from the board or Batuta: it starts and the person stays there. */
   stay?: boolean
 }
 
