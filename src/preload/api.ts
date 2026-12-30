@@ -181,6 +181,8 @@ export interface AutomationDraft {
   erase?: boolean
   /** AU18: the bot a check wakes with what it finds, and what it is asked. */
   bot?: { id: string; name: string; ask: string }
+  /** AU46: of `script`, opens a Claude with what it finds. */
+  opens?: true
 }
 export interface Automation extends AutomationDraft {
   id: string
@@ -189,7 +191,7 @@ export interface Automation extends AutomationDraft {
   since: number
   /** AU6: the work of its last request; it waits while that is open. */
   workspaceId?: string
-  /** BT7: what its bot was last sent. */
+  /** BT7, AU46: what its bot, or a Claude, was last given. */
   sent?: string[]
   /** AU39: of a script, the person approved what is kept. On disk, the hash of what they saw. */
   approved?: string | true
@@ -448,6 +450,8 @@ export interface WorkspaceRecord {
   mode: Mode | 'review'
   /** W1556: a conversation with the project, that can only read; its `mode` is `review`. */
   talk?: true
+  /** AU46: its agent asks before each command, whatever the person starts with. */
+  asks?: true
   path: string
   baseCommit: string
   /** W300: origin's default branch the work started from (`origin/main`), or the branch below (`refs/heads/…`); a size is measured from where HEAD left it (W303). */

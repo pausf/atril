@@ -43,6 +43,8 @@ export interface OpenInput {
   review?: boolean
   /** W1556: with `review`, a conversation with the project that can only read. */
   talk?: true
+  /** AU46: asks before each command, whatever the person starts with. */
+  asks?: true
   /** W129: a worktree this once, even for an in-place repo; the repo keeps its mode. */
   worktree?: boolean
   /** W1760: a new branch starts from that local branch, the sub-task below. */
@@ -462,7 +464,7 @@ export async function openWorktree(
     await mkdir(join(home(), 'auto'), { recursive: true })
     await writeFile(autoMarker(id), '')
   }
-  const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path), talk: input.talk, tone: await toneOf() })
+  const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path), talk: input.talk, asks: input.asks, tone: await toneOf() })
   if (!prompt) await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
@@ -483,6 +485,7 @@ export async function openWorktree(
     ...(title && { title }),
     mode: review ? 'review' : inPlace ? 'in-place' : 'worktree',
     ...(input.talk && { talk: input.talk }),
+    ...(input.asks && { asks: input.asks }),
     path,
     baseCommit: head,
     ...(base && { baseRef: base.ref }),
@@ -653,7 +656,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
   await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
-    paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path), talk: rec.talk, tone: await toneOf() }), run)
+    paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path), talk: rec.talk, asks: rec.asks, tone: await toneOf() }), run)
   } catch (err) {
     await killSession(id, run)
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))

@@ -9,6 +9,8 @@ import { about, DAYS, diskEntries, every, hourText } from './when'
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const EVERY_DAYS = Array.from({ length: 60 }, (_, d) => d + 1)
 const FREE_GB = [10, 20, 50, 100]
+/** AU46: among the bots, the choice that is none of them. */
+const CLAUDE = '!claude'
 /** The select has one value for each kind of time; the hour goes apart. */
 const kindOf = (w: When): string => ('free' in w ? 'free' : 'on' in w ? w.on : w.every === 'week' ? `day-${w.day}` : w.every)
 
@@ -40,7 +42,7 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
   const [entries, setEntries] = useState(from.entries ?? [])
   const [erase, setErase] = useState(from.erase === true)
   const [bots, setBots] = useState<{ id: string; name: string }[]>(from.bot ? [from.bot] : [])
-  const [botId, setBotId] = useState(from.bot?.id ?? '')
+  const [botId, setBotId] = useState(from.opens ? CLAUDE : (from.bot?.id ?? ''))
   const [ask, setAsk] = useState(from.bot?.ask ?? t('Look at why this happens and tell me what you would do. Do not change anything.'))
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -65,7 +67,7 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
   const local = from.kind === 'repo' || from.kind === 'ask' || scripted
   const disk = from.kind === 'disk'
   const draftNow = (): AutomationDraft => {
-    return { ...(made.current && { id: made.current }), name, kind: from.kind, when: whenOf(kind, at, days, free), ...(local && repoId && { repoId }), ...((from.kind === 'ask' || scripted) && { text }), ...(scripted && { script }), ...(disk && { entries, erase }), ...(bot && { bot: { id: bot.id, name: bot.name, ask: ask.trim() } }) }
+    return { ...(made.current && { id: made.current }), name, kind: from.kind, when: whenOf(kind, at, days, free), ...(local && repoId && { repoId }), ...((from.kind === 'ask' || scripted) && { text }), ...(scripted && { script }), ...(disk && { entries, erase }), ...(bot && { bot: { id: bot.id, name: bot.name, ask: ask.trim() } }), ...(scripted && botId === CLAUDE && { opens: true as const }) }
   }
   const save = (andRun = false): Promise<void> => go(() => window.atril.automations.save(draftNow(), andRun))
   /** AU39: the yes is to what is in sight, kept first. */
@@ -196,14 +198,15 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
               {erase && <p>{t('It deletes only at its time.')}</p>}
             </>
           )}
-          {bots.length > 0 && (
+          {(scripted || bots.length > 0) && (
             <label>
-              {t('Tell a bot')}
+              {scripted ? t('If it finds something') : t('Tell a bot')}
               <select value={botId} onChange={(e) => setBotId(e.target.value)}>
-                <option value="">{t('None@@bot')}</option>
+                <option value="">{scripted ? t('Only tell me') : t('None@@bot')}</option>
+                {scripted && <option value={CLAUDE}>{t('Let Claude look at it')}</option>}
                 {bots.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name}
+                    {scripted ? t('Wake {name}', { name: b.name }) : b.name}
                   </option>
                 ))}
               </select>
@@ -220,9 +223,11 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
               ? t('The look is free. When it finds something new it wakes {name}, which uses its own plan.', { name: bot.name })
               : from.kind === 'ask'
                 ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.')
-                : scripted
-                  ? t('Free: the script looks by itself, without Claude. It does not run until you approve it, and if it changes it is approved again.')
-                  : t('Free: Atril does it by itself, without Claude.')}
+                : scripted && botId === CLAUDE
+                  ? t('The look is free. When it finds something new it opens a Claude, which uses your plan and asks you before each command.')
+                  : scripted
+                    ? t('Free: the script looks by itself, without Claude. It does not run until you approve it, and if it changes it is approved again.')
+                    : t('Free: Atril does it by itself, without Claude.')}
             {disk && ` ${t('It never touches your projects or your documents.')}`}
             {!scripted && (newYes || newErase) && ` ${t('It starts turned off.')}`}
           </p>

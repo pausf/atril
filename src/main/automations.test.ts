@@ -31,6 +31,7 @@ function set() {
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
+  const began: (string[] | undefined)[] = []
   const woken: unknown[][] = []
   const urls: (string | undefined)[] = []
   const changed = vi.fn()
@@ -40,7 +41,7 @@ function set() {
     erase: async () => ({ freed: 0, left: [] }),
     room: async () => (s.asked++, s.room),
     wake: async (...w) => (woken.push(w), s.wake),
-    open: async (x, url) => (opened.push(x), urls.push(url), s.work),
+    open: async (x, url, found) => (opened.push(x), urls.push(url), began.push(found), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
     week: () => s.week,
     tell: (r) => void told.push(r),
@@ -49,7 +50,7 @@ function set() {
   })
   const one = async (): Promise<Automation> => (await a.get()).items[0]!
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
-  return { s, a, told, checked, opened, urls, woken, changed, one, last }
+  return { s, a, told, checked, opened, began, urls, woken, changed, one, last }
 }
 const disk: AutomationDraft = { name: 'Disco', kind: 'disk', entries: ['packages'], when: { every: 'days', days: 7, at: 10 } }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
@@ -934,4 +935,56 @@ it('a run of the script there was counts nothing against the new one', async () 
   end({ found: [], unread: [], failed: ['mal'] })
   await settled(a)
   expect([(await one()).on, (await one()).fails]).toEqual([true, undefined])
+})
+
+it('what it finds opens a Claude once', async () => {
+  const x = set()
+  const { a, s, opened, began, last, told } = x
+  const opens: AutomationDraft = { ...script, opens: true }
+  // One thing or the other, and only of a script.
+  expect(await a.save({ ...opens, bot: { id: 'b1', name: 'Vigía', ask: 'Mira' } })).toEqual({ error: 'O avisa a un bot o abre un Claude, pero no las dos cosas.', field: 'bot' })
+  await a.save({ ...repo, opens: true })
+  expect((await a.get()).items[0]!.opens).toBeUndefined()
+  await a.remove((await a.get()).items[0]!.id)
+  const id = await approved(x, opens)
+  const go = async (...found: string[]): Promise<AutomationRun> => {
+    s.answer = async () => ({ found, unread: [] })
+    expect(await a.run(id)).toEqual({ ok: true })
+    await settled(a)
+    return last()
+  }
+  expect(await go()).toMatchObject({ state: 'fine', lines: [] })
+  expect(opened).toHaveLength(0)
+  // Why it does not start is said, and it stays news for the next time.
+  s.week = 60
+  expect(await go('uno')).toMatchObject({ state: 'found', lines: ['uno', 'No he abierto a Claude: Llevas gastado un 60 % de la semana y el límite es el 50 %.'] })
+  expect([opened, told.length]).toEqual([[], 1])
+  s.week = 10
+  s.work = { error: 'sin rama' }
+  expect((await go('uno')).lines).toEqual(['uno', 'No he abierto a Claude: sin rama'])
+  s.work = { id: 'ws1' }
+  expect(await go('uno')).toMatchObject({ state: 'found', lines: ['uno'], workspaceId: 'ws1' })
+  expect(began).toEqual([['uno'], ['uno']])
+  // The same, or less, opens nothing; something new waits for that work to be closed.
+  s.open = false
+  await go('uno')
+  expect(opened).toHaveLength(2)
+  s.open = true
+  expect((await go('uno', 'dos')).lines[2]).toMatch(/sigue abierto/)
+  s.open = false
+  expect(await go('uno', 'dos')).toMatchObject({ workspaceId: 'ws1' })
+  expect(began[2]).toEqual(['uno', 'dos'])
+  // It is another yes: what it does, and what is asked with it.
+  const yes = async (): Promise<unknown> => (await a.get()).items[0]!.approved
+  await a.save({ ...opens, id, name: 'Otra' })
+  expect(await yes()).toBe(true)
+  await a.save({ ...opens, id, text: 'Borra todo' })
+  expect(await yes()).toBeUndefined()
+  await a.save({ ...opens, id })
+  await a.approve(id, opens)
+  await a.save({ ...script, id })
+  expect(await yes()).toBeUndefined()
+  await a.approve(id, script)
+  await a.save({ ...script, id, text: 'Con otras palabras' })
+  expect(await yes()).toBe(true)
 })

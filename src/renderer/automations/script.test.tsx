@@ -44,7 +44,7 @@ const draft = { name: 'Pagos', kind: 'script', repoId: 'shop', when: { every: 'h
 it('it is read, tried and approved in order', async () => {
   const { user, a } = await open()
   await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
-  expect([...screen.getByRole('dialog').querySelectorAll('label')].map((l) => l.firstChild!.textContent)).toEqual(['Nombre', 'Qué hay que vigilar', 'El script', 'Proyecto', 'Cuándo'])
+  expect([...screen.getByRole('dialog').querySelectorAll('label')].map((l) => l.firstChild!.textContent)).toEqual(['Nombre', 'Qué hay que vigilar', 'El script', 'Proyecto', 'Cuándo', 'Si encuentra algo'])
   expect(form().getByText('Cada línea que escriba es un aviso; si no escribe nada, todo va bien. Se ejecuta en este Mac con tus permisos.')).toBeTruthy()
   expect(form().getByText('Gratis: el script mira solo, sin Claude. No se ejecuta hasta que lo apruebes, y si cambia hay que aprobarlo otra vez.')).toBeTruthy()
   expect([button('Probar ahora').disabled, button('Guardar').disabled, button('Aprobar y encender').disabled, form().queryByRole('button', { name: 'Guardar y probar ahora' })]).toEqual([true, true, true, null])
@@ -193,4 +193,29 @@ it('only a script that failed is mended', async () => {
   cleanup()
   await open([{ ...kept, kind: 'repo', on: true }], [{ ...run, state: 'failed' }])
   expect(screen.queryByRole('button', { name: 'Arreglarlo con Claude' })).toBeNull()
+})
+
+it('what is done with what it finds is chosen once', async () => {
+  const { user, a } = await open()
+  vi.mocked(window.atril.bots.get).mockResolvedValue({ state: 'ok', bots: [{ id: 'b1', name: 'Vigía' }] } as never)
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await fill(user)
+  const what = form().getByLabelText<HTMLSelectElement>('Si encuentra algo')
+  await waitFor(() => expect([...what.options].map((o) => o.text)).toEqual(['Solo avisarme', 'Que lo mire Claude', 'Despertar a Vigía']))
+  expect([what.value, form().queryByLabelText('Avisar a un bot')]).toEqual(['', null])
+  await user.selectOptions(what, 'Que lo mire Claude')
+  expect(form().getByText('Mirar es gratis. Cuando encuentra algo nuevo abre un Claude, que gasta de tu plan y te pide permiso antes de cada comando.')).toBeTruthy()
+  await user.click(button('Aprobar y encender'))
+  expect(a.approve).toHaveBeenLastCalledWith('new', { ...draft, opens: true })
+  // A bot in its place is not both.
+  cleanup()
+  const again = await open([{ ...kept, opens: true, approved: true }])
+  vi.mocked(window.atril.bots.get).mockResolvedValue({ state: 'ok', bots: [{ id: 'b1', name: 'Vigía' }] } as never)
+  expect(within(document.querySelector<HTMLElement>('.auto-pane')!).getByText('Usa tu plan si encuentra algo')).toBeTruthy()
+  await again.user.click(screen.getByRole('button', { name: 'Editar «Pagos»' }))
+  expect(form().getByLabelText<HTMLSelectElement>('Si encuentra algo').selectedOptions[0]!.text).toBe('Que lo mire Claude')
+  await again.user.selectOptions(form().getByLabelText('Si encuentra algo'), await form().findByRole('option', { name: 'Despertar a Vigía' }))
+  await again.user.click(button('Guardar'))
+  const [saved] = again.a.save.mock.lastCall!
+  expect([saved.opens, saved.bot?.id]).toEqual([undefined, 'b1'])
 })
