@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { homedir } from 'node:os'
-import { appDirs, atrilHome, automationDir, resourcesDir, userHome } from './paths'
+import { appDirs, atrilHome, automationDir, diskHome, resourcesDir, userHome } from './paths'
 import { claudeConfigPath } from './trust'
 
 const root = join(__dirname, '../..')
@@ -36,6 +36,13 @@ describe('paths', () => {
     expect(userHome()).toBe('/tmp/atril-some-home')
     process.env['HOME'] = ''
     expect(userHome()).toBe(homedir())
+  })
+
+  it('a clean looks at the home it is given, and under a test at no other', () => {
+    vi.stubEnv('ATRIL_DISK_HOME', '')
+    expect(() => diskHome()).toThrow(/ATRIL_DISK_HOME/)
+    vi.stubEnv('ATRIL_DISK_HOME', '/tmp/atril-some-disk')
+    expect(diskHome()).toBe('/tmp/atril-some-disk')
   })
 
   it('OpenBot is looked for where it writes', () => {

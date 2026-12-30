@@ -25,7 +25,7 @@ const ask: AutomationDraft = { name: 'Revisión', kind: 'ask', repoId: 'shop', w
 const fine: Findings = { found: [], unread: [] }
 
 function set() {
-  const s = { now: NOW, week: 10 as number | null, open: true, wake: { ok: true } as { ok: true } | { error: string }, answer: async (): Promise<Findings> => fine, work: { id: 'ws1' } as { id: string } | { error: string } }
+  const s = { now: NOW, week: 10 as number | null, open: true, wake: { ok: true } as { ok: true } | { error: string }, answer: async (): Promise<Findings> => fine, room: null as number | null, asked: 0, work: { id: 'ws1' } as { id: string } | { error: string } }
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
@@ -35,6 +35,8 @@ function set() {
   const a = createAutomations({
     repos: async () => ['shop', 'api'],
     check: async (x) => (checked.push(x.name), s.answer()),
+    erase: async () => ({ freed: 0, left: [] }),
+    room: async () => (s.asked++, s.room),
     wake: async (...w) => (woken.push(w), s.wake),
     open: async (x, url) => (opened.push(x), urls.push(url), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
@@ -47,6 +49,7 @@ function set() {
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
   return { s, a, told, checked, opened, urls, woken, changed, one, last }
 }
+const disk: AutomationDraft = { name: 'Disco', kind: 'disk', entries: ['packages'], when: { every: 'days', days: 7, at: 10 } }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
 
 it('an automation is kept only when it is whole', async () => {
@@ -489,4 +492,164 @@ it('what is read is already kept', async () => {
   }
   await settled(a)
   expect(checked).toHaveLength(20)
+})
+
+it('a clean of the disk is kept only when it is whole', async () => {
+  const { a, one } = set()
+  const field = async (raw: unknown): Promise<unknown> => {
+    const r = await a.save(raw)
+    return 'error' in r ? r.field : 'ok'
+  }
+  const bad = [undefined, 'packages', [], ['trash'], ['packages', 'trash'], ['packages', '/Users/x'], [1]].map((entries) => ({ ...disk, entries }))
+  expect(await Promise.all(bad.map(field))).toEqual(bad.map(() => 'entries'))
+  expect(await a.save({ ...disk, entries: [] })).toEqual({ error: 'Elige qué puede borrar.', field: 'entries' })
+  expect(await Promise.all([{ on: 'ci' }, { on: 'merged' }].map((when) => field({ ...disk, when })))).toEqual(['when', 'when'])
+  expect((await a.get()).items).toEqual([])
+  // No project; each entry once, in one order; deleting by itself only when it says so.
+  await a.save({ ...disk, repoId: 'shop', entries: ['emulators', 'packages', 'packages'], erase: 'yes', text: 'no' })
+  expect(await one()).toEqual({ id: expect.any(String), name: 'Disco', kind: 'disk', when: disk.when, entries: ['packages', 'emulators'], erase: false, on: true, since: NOW })
+  // The others are not given entries.
+  await a.save({ ...repo, entries: ['packages'], erase: true })
+  expect((await a.get()).items[1]).toEqual({ ...repo, id: expect.any(String), on: true, since: NOW })
+
+  // One that deletes by itself is off when made, and again when what it says changes.
+  await a.save({ ...disk, erase: true })
+  const { id } = (await a.get()).items[2]!
+  const after = async (more: object): Promise<boolean> => {
+    await a.turn(id, true)
+    await a.save({ ...disk, erase: true, id, ...more })
+    return (await a.get()).items[2]!.on
+  }
+  expect((await a.get()).items[2]!.on).toBe(false)
+  expect([await after({ name: 'Otra' }), await after({ entries: ['packages', 'builds'] }), await after({ entries: ['builds', 'packages'] }), await after({ erase: false }), await after({ erase: true })]).toEqual([true, false, true, true, false])
+  // It may tell a bot, as the other checks.
+  await a.save({ ...disk, bot: ADA })
+  expect((await a.get()).items[3]).toMatchObject({ on: false, bot: ADA })
+})
+
+it('it runs every so many days, or when little room is left', async () => {
+  const d = (days: number, since: string, now: string): boolean => due({ every: 'days', days, at: 10 }, at(since), at(now))
+  expect([
+    d(7, '2026-12-01T23:00:00', '2026-12-08T09:59:59'),
+    d(7, '2026-12-01T23:00:00', '2026-12-08T10:00:00'),
+    d(1, '2026-12-01T09:00:00', '2026-12-01T10:00:00'),
+    d(1, '2026-12-01T10:00:00', '2026-12-02T10:00:00'),
+    d(60, '2026-12-01T10:00:00', '2027-01-29T12:00:00'),
+    d(60, '2026-12-01T10:00:00', '2027-01-30T10:00:00'),
+    // Across the change of hour it is still days of the calendar.
+    d(1, '2027-03-27T10:00:00', '2027-03-28T10:00:00')
+  ]).toEqual([false, true, false, true, false, true, true])
+  expect(due({ free: 10 }, 0, NOW)).toBe(false)
+
+  const { s, a, checked } = set()
+  const field = async (raw: unknown): Promise<unknown> => {
+    const r = await a.save(raw)
+    return 'error' in r ? r.field : 'ok'
+  }
+  const never = [{ every: 'days' }, { every: 'day', days: 1, at: 9 }, { every: 'days', days: 0, at: 9 }, { every: 'days', days: 61, at: 9 }, { every: 'days', days: 1.5, at: 9 }, { every: 'days', days: 7, at: 24 }, { free: 30 }, { free: '10' }]
+  expect(await Promise.all(never.map((when) => field({ ...disk, when })))).toEqual(never.map(() => 'when'))
+  expect(await field({ ...repo, when: { free: 10 } })).toBe('when')
+  for (const when of [{ every: 'days', days: 1, at: 0 }, { every: 'days', days: 60, at: 23 }, { free: 10 }, { free: 100 }]) expect(await field({ ...disk, when })).toBe('ok')
+  expect(await field({ ...repo, when: { every: 'days', days: 3, at: 9 } })).toBe('ok')
+  for (const { id } of (await a.get()).items) await a.remove(id)
+
+  await a.save({ ...disk, when: { free: 20 } })
+  // Room that cannot be read, or enough of it, runs nothing.
+  for (const room of [null, 20e9, 50e9]) {
+    s.room = room
+    await a.tick()
+  }
+  expect(checked).toEqual([])
+  s.room = 19e9
+  await a.tick()
+  expect(checked).toEqual(['Disco'])
+  s.now += 24 * HOUR - 1
+  await a.tick()
+  expect(checked).toHaveLength(1)
+  s.now += 1
+  await a.tick()
+  expect(checked).toHaveLength(2)
+})
+
+it('the days are counted from its last run', async () => {
+  const { s, a, checked, one } = set()
+  const DAY = 24 * HOUR
+  const draft: AutomationDraft = { ...disk, when: { every: 'days', days: 7, at: 10 } }
+  await a.save(draft)
+  const { id } = await one()
+  const at = async (days: number): Promise<number> => {
+    s.now = NOW + days * DAY
+    await a.tick()
+    return checked.length
+  }
+  // With none, from when it was saved or turned on.
+  await a.turn(id, false)
+  s.now = NOW + DAY
+  await a.turn(id, true)
+  expect([await at(7), await at(8)]).toEqual([0, 1])
+  await settled(a)
+  // Renamed, or off and on: the days go on.
+  s.now = NOW + 11 * DAY
+  await a.save({ ...draft, id, name: 'Otro' })
+  await a.turn(id, false)
+  await a.turn(id, true)
+  expect([await at(14), await at(15)]).toEqual([1, 2])
+  await settled(a)
+  // Another number of days counts from the last run too.
+  s.now = NOW + 17 * DAY
+  await a.save({ ...draft, id, when: { every: 'days', days: 3, at: 10 } })
+  expect([await at(17), await at(18)]).toEqual([2, 3])
+  await settled(a)
+  // The other times are as they were.
+  await a.save({ ...repo, name: 'Semanal', when: { every: 'weekdays', at: 9 } })
+  const weekly = (await a.get()).items[1]!.id
+  await a.turn(id, false)
+  await a.run(weekly)
+  await settled(a)
+  s.now += 7 * DAY
+  await a.turn(weekly, false)
+  await a.turn(weekly, true)
+  await a.tick()
+  expect(checked).toHaveLength(4)
+})
+
+it('who is outside is refused as the change is made', async () => {
+  const { a, one } = set()
+  await a.save(disk)
+  const { id } = await one()
+  const steps = async (n: number): Promise<void> => {
+    for (let i = 0; i < n; i++) await null
+  }
+  const on: number[] = []
+  const lost: number[] = []
+  // The window makes it delete by itself while each thing from outside is on its way.
+  for (let n = 0; n < 12; n++) {
+    await a.save({ ...disk, id })
+    const window = a.save({ ...disk, id, erase: true })
+    await steps(n)
+    await Promise.all([window, a.turn(id, true, true)])
+    if ((await one()).on && (await one()).erase) on.push(n)
+    await a.save({ ...disk, id })
+    const again = a.save({ ...disk, id, erase: true })
+    await steps(n)
+    await Promise.all([again, a.save({ ...disk, id }, false, true)])
+    if (!(await one()).erase) lost.push(n)
+  }
+  expect([on, lost]).toEqual([[], []])
+})
+
+it('the room is asked only for one that waits for it, and counted from its own last run', async () => {
+  const { s, a, checked } = set()
+  await a.save({ ...disk, name: 'Poco', when: { free: 20 } })
+  await a.save({ ...disk, name: 'Semana' })
+  const [low, weekly] = (await a.get()).items.map((i) => i.id) as [string, string]
+  await a.turn(low, false)
+  await a.tick()
+  expect(s.asked).toBe(0)
+  await a.turn(low, true)
+  await a.run(weekly)
+  await settled(a)
+  s.room = 19e9
+  await a.tick()
+  expect(checked).toEqual(['Semana', 'Poco'])
 })

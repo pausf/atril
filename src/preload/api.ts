@@ -153,16 +153,29 @@ export interface OpenApi {
 }
 
 /** AU2, AU3: local time; `day` as Date's, 0 is Sunday. */
-export type When = { every: 'hour' } | { every: 'weekdays'; at: number } | { every: 'week'; day: number; at: number } | { on: 'merged' | 'ci' }
-/** AU1: what the form sends. `repo` and `stuck` are free; `ask` uses the person's plan. */
+/** AU28: `days` counts from the last run; `free`, fewer than so many GB free, only for `disk`. */
+export type When = { every: 'hour' } | { every: 'weekdays'; at: number } | { every: 'week'; day: number; at: number } | { every: 'days'; days: number; at: number } | { free: number } | { on: 'merged' | 'ci' }
+/** AU27: what a clean of the disk may look at; the closed list, never a path. */
+export type DiskEntry = 'packages' | 'builds' | 'downloads' | 'snapshots' | 'emulators'
+/** AU29: one thing it found; without `size`, known once done. */
+export interface CleanLine {
+  id: string
+  text: string
+  size?: number
+}
+/** AU1: what the form sends. `repo`, `stuck` and `disk` are free; `ask` uses the person's plan. */
 export interface AutomationDraft {
   /** Set when editing. */
   id?: string
   name: string
-  kind: 'repo' | 'stuck' | 'ask'
+  kind: 'repo' | 'stuck' | 'disk' | 'ask'
   repoId?: string
   when: When
   text?: string
+  /** AU27: of `disk`. */
+  entries?: DiskEntry[]
+  /** AU31: of `disk`, deletes by itself at its time. */
+  erase?: boolean
   /** AU18: the bot a check wakes with what it finds, and what it is asked. */
   bot?: { id: string; name: string; ask: string }
 }
@@ -189,6 +202,14 @@ export interface AutomationRun {
   workspaceId?: string
   /** BT7: the bot it woke. */
   botId?: string
+  /** AU29: what a clean found, in the order of its first `lines`. */
+  clean?: CleanLine[]
+  /** AU30: the dates of the snapshots it counted. */
+  snapshots?: string[]
+  /** AU31: bytes, once deleted; null when the disk did not tell. */
+  freed?: number | null
+  /** AU31: its deletion began and has not ended. */
+  erasing?: true
 }
 export interface Automations {
   items: Automation[]
@@ -200,9 +221,11 @@ export interface Automations {
   week: number | null
   /** The file was damaged and set aside with this name. */
   aside?: string
+  /** AU33: a deletion is under way, so no other can begin. */
+  deleting?: true
 }
 /** `id`: the one that `save` made. */
-export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' }
+export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' }
 
 /** AU11: a task left in line, as «Nueva tarea» would start it. */
 export interface LineDraft {
@@ -241,6 +264,8 @@ export interface AutomationsApi {
   /** Now, whatever its time. */
   run(id: string): Promise<AutomationResult>
   limit(percent: number): Promise<AutomationResult>
+  /** AU30: deletes those lines, by their ids, of what that run found. */
+  clean(run: string, ids: string[]): Promise<AutomationResult>
   line: {
     get(): Promise<Line>
     add(task: LineDraft): Promise<LineResult>

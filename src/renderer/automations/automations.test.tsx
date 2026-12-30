@@ -49,7 +49,7 @@ it('an automation is made from a template and turned on', async () => {
   const groups = [...document.querySelectorAll('#auto-panel section')].map((g) => [g.getAttribute('aria-label'), [...g.querySelectorAll('.auto-tpls b')].map((b) => b.textContent), new Set([...g.querySelectorAll('.tag')].map((x) => x.textContent))])
   const paid = new Set(['Usa tu plan'])
   expect(groups).toEqual([
-    ['Gratis', ['Salud del repo', 'Trabajos atascados'], new Set(['Gratis'])],
+    ['Gratis', ['Salud del repo', 'Trabajos atascados', 'Limpiar el disco'], new Set(['Gratis'])],
     ['Revisar el código', ['Revisión diaria', 'Revisión de seguridad', 'Qué no tiene prueba', 'Qué va lento'], paid],
     ['Publicar', ['Resumen para publicar', 'La semana en cinco líneas'], paid],
     ['Mantenerlo al día', ['Dependencias por actualizar', 'Documentación desfasada', 'Código que nadie usa', 'Pendientes olvidados'], paid],
@@ -188,6 +188,7 @@ it('each template says what it does', async () => {
   expect([...document.querySelectorAll('.auto-tpls button')].map((b) => b.querySelector('span')!.textContent)).toEqual([
     'Dependencias de npm y Composer con fallos de seguridad y MR tuyas en rojo, con conflictos o paradas',
     'Agentes que te esperan, commits que solo están en este Mac y carpetas olvidadas',
+    'Cachés, compilaciones viejas e instantáneas que las herramientas vuelven a hacer solas',
     'Busca fallos en lo fusionado desde el último día de trabajo',
     'Secretos, permisos y datos que entran sin comprobar',
     'Los tres sitios donde más vale una prueba',
@@ -212,7 +213,7 @@ it('the form says what is wrong and waits for its answer', async () => {
   expect(screen.getByRole('dialog').tabIndex).toBe(-1)
   expect(form().getByText(/Usa tu plan/).textContent).toBe('Usa tu plan de Claude: se abre un agente en un trabajo aparte, lee y te cuenta. Empieza apagada.')
   const days = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map((d) => `Cada ${d}`)
-  expect(texts(form().getByLabelText('Cuándo'))).toEqual(['Cada hora', 'De lunes a viernes', ...days, 'Al fusionar una MR', 'Cuando el CI pase a rojo'])
+  expect(texts(form().getByLabelText('Cuándo'))).toEqual(['Cada hora', 'De lunes a viernes', ...days, 'Cada varios días', 'Al fusionar una MR', 'Cuando el CI pase a rojo'])
   // Spaces are neither a name nor something to do.
   await user.type(form().getByLabelText('Nombre'), ' ')
   await user.type(form().getByLabelText('Qué tiene que hacer'), 'Mira')
@@ -251,7 +252,7 @@ it('the form says what is wrong and waits for its answer', async () => {
   expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a', repoId: 'api' }), false)
   await user.click(area.getByRole('button', { name: /^.?A s/ }))
   await user.click(area.getByRole('button', { name: 'Editar «A s»' }))
-  expect(texts(form().getByLabelText('Cuándo'))).toEqual(['Cada hora', 'De lunes a viernes', ...days])
+  expect(texts(form().getByLabelText('Cuándo'))).toEqual(['Cada hora', 'De lunes a viernes', ...days, 'Cada varios días'])
   await user.click(form().getByRole('button', { name: 'Borrar…' }))
   expect(form().getByRole('group', { name: '¿Borrar «A s»?' }).textContent).toContain('¿Borrarla? Lo que encontró se queda.')
   await user.keyboard('{Escape}')
@@ -287,7 +288,7 @@ it('every template can be kept and tried', async () => {
     if (d.kind === 'ask') expect(d.text!.length).toBeGreaterThan(40)
   }
   expect(drafts.map((d) => d.when)).toEqual([
-    { every: 'weekdays', at: 9 }, { every: 'hour' },
+    { every: 'weekdays', at: 9 }, { every: 'hour' }, { every: 'days', days: 7, at: 10 },
     { every: 'weekdays', at: 8 }, { every: 'week', day: 1, at: 9 }, { every: 'week', day: 3, at: 10 }, { every: 'week', day: 4, at: 10 },
     { every: 'week', day: 5, at: 10 }, { every: 'week', day: 5, at: 14 },
     { every: 'week', day: 1, at: 10 }, { every: 'week', day: 2, at: 10 }, { every: 'week', day: 4, at: 9 }, { every: 'week', day: 2, at: 9 },
@@ -425,6 +426,14 @@ it('a run leads to its task', async () => {
   await user.keyboard('{Escape}')
   await user.click(area.getByRole('button', { name: 'Abrir' }))
   await waitFor(() => expect(document.querySelector('.autos')).toBeNull())
+})
+
+it('a clean of the disk offers no task', async () => {
+  const clean = [{ id: 'npm', text: 'Caché de npm', size: 2e9 }]
+  const { user, area } = await open({ runs: [run('h', 'found', { repoId: undefined, clean, lines: ['Caché de npm: 2,0 GB'] })] })
+  await user.click(area.getByRole('button', { name: /Todas las ejecuciones$/ }))
+  expect((await area.findByRole('list', { name: 'Ejecuciones' })).textContent).toContain('Caché de npm: 2,0 GB')
+  expect(area.queryByRole('button', { name: 'Crear tarea' })).toBeNull()
 })
 
 it('a long run fits in a task and a filter with nothing says so', async () => {

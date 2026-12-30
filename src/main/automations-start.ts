@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import type { Automation, AutomationRun, Notice, ForgeId, MrLists, UsageResult } from '../preload/api'
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
+import { createDisk } from './automations-disk'
 import { remoteNaming, reposNaming } from './forge/openmr'
 import { t } from './lang'
+import { diskHome } from './paths'
 import { readRepos } from './repos'
 import { createLine, serveLine, type LineState } from './line'
 import type { Runner } from './run'
@@ -61,7 +63,10 @@ interface Deps {
 }
 
 export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usage, tell, changed, wake }: Deps) {
+  let made: ReturnType<typeof createDisk> | undefined
+  const disk = (): ReturnType<typeof createDisk> => (made ??= createDisk({ home: diskHome(), run }))
   const check = async (a: Automation) => {
+    if (a.kind === 'disk') return disk().look(a.entries!)
     if (a.kind === 'repo') {
       const repo = (await readRepos()).find((r) => r.id === a.repoId)
       if (!repo) throw new Error(t('Its project is no longer in Atril.'))
@@ -81,6 +86,8 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
   const autos = createAutomations({
     repos: async () => (await readRepos()).map((r) => r.id),
     check,
+    erase: (lines, counted) => disk().erase(lines, counted),
+    room: () => disk().room(),
     wake,
     open: async (a, url) => {
       const { startWith } = await readUi()

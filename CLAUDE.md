@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-talk` (W1845–W1850): messages between agents in Batuta
+`clean-disk` (AU27–AU35, AU1, AU7, AU9): clean the disk
 
 ## Next
 
