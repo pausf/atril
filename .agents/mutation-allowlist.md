@@ -538,3 +538,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/HeardPanel.tsx | ArithmeticOperator | (times.get(key) ?? 0) - 1 — `n` only tells equal lines apart, and counting down does that as well; an equivalent mutant
 - src/renderer/batuta/heard.ts | ArrayDeclaration | ["Stryker was here"] — a string in a list of lines has no kind told and in one of subagents no said, so both are left out; an equivalent mutant
 - src/renderer/batuta/heard.ts | StringLiteral | "Stryker was here!" — the speaker of a work's own lines only has to differ from 'me' and from a subagent's id; an equivalent mutant
+- src/renderer/chat/Seen.tsx | ArithmeticOperator | n - 1 — a counter that only has to change each time; an equivalent mutant

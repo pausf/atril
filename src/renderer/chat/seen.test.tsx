@@ -11,6 +11,7 @@ import { CodeLinks } from '../code/useCode'
 import { mockApi, mockSystemTheme } from '../mockApi'
 import { Chat } from './Chat'
 import { daysOf, turnsOf } from './turns'
+import { placesOf } from './Seen'
 
 const NOW = new Date(2026, 11, 26, 12, 0)
 beforeEach(() => {
@@ -248,6 +249,7 @@ it('a file of a turn unfolds its change', async () => {
   })
   expect(read).not.toHaveBeenCalled()
   expect(document.querySelector('.ch-changed s')).toBeNull()
+  expect(within(screen.getByRole('region', { name: 'Archivos cambiados' })).getAllByRole('button').map((b) => b.textContent)).toEqual(Array(5).fill('Abrir archivo'))
   const open = await unfold('a.ts')
   expect(read.mock.calls).toEqual([['w1', 'src/a.ts']])
   const region = within(open).getByRole('region', { name: 'Lo que la rama lleva cambiado en src/a.ts' })
@@ -282,14 +284,42 @@ it('a file of a turn unfolds its change', async () => {
   cleanup()
 
   const bad = await changed([file('src/a.ts')], { 'src/a.ts': { path: 'src/a.ts', lines: TEN } })
-  bad.read.mockRejectedValueOnce(new Error('EIO'))
+  bad.read.mockRejectedValueOnce(new Error('EIO')).mockRejectedValueOnce(new Error('EIO'))
   const el = await bad.unfold('a.ts')
+  await bad.user.click(within(el).getByRole('button', { name: 'Volver a intentar' }))
+  await vi.waitFor(() => expect(bad.read).toHaveBeenCalledTimes(2))
   expect(within(el).getByRole('alert').textContent).toContain('No he podido leer este fichero.')
   expect(el.querySelector('.ch-none')).toBeNull()
   await bad.user.click(within(el).getByRole('button', { name: 'Volver a intentar' }))
   expect(document.activeElement).toBe(el.querySelector('summary'))
   await vi.waitFor(() => expect(el.querySelectorAll('.code-l')).toHaveLength(6))
   expect(within(el).queryByRole('alert')).toBeNull()
+})
+
+it('a late answer about a file does not take the place of the newer one', async () => {
+  const a = file('src/a.ts', { at: 1 })
+  const { read, unfold, set } = await changed([a], {})
+  const go: ((f: WorkFile) => void)[] = []
+  read.mockImplementation(() => new Promise((r) => go.push(r)))
+  const el = await unfold('a.ts')
+  set({ files: [{ ...a, at: 2 }] })
+  await vi.waitFor(() => expect(go).toHaveLength(2))
+  const says = (text: string): WorkFile => ({ path: 'src/a.ts', lines: [line('added', text, { new: 1 })] })
+  await act(async () => go[1]!(says('new')))
+  await act(async () => go[0]!(says('old')))
+  expect(el.querySelector('.code-l')!.textContent).toBe('1+new')
+})
+
+it('the places of the changes in a file', () => {
+  const kinds = (...k: MrPageLine['kind'][]): MrPageLine[] => k.map((kind) => line(kind, '', {}))
+  expect(placesOf([])).toEqual([])
+  // From the very first line, and each run as long as it is.
+  expect(placesOf(kinds('added', 'context', 'removed', 'added', 'added', 'context', 'context', 'context', 'context', 'removed'))).toEqual([
+    { from: 0, long: 10, kind: 'added' },
+    { from: 20, long: 10, kind: 'removed' },
+    { from: 30, long: 20, kind: 'added' },
+    { from: 90, long: 10, kind: 'removed' }
+  ])
 })
 
 it('a file of a turn opens beside the chat', async () => {

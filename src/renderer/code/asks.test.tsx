@@ -211,8 +211,11 @@ it('a line come to with its box open is written at once', async () => {
     await screen.findByText('viejo')
   }
   point(id, 'src/a.ts', A, 14, 14)
+  const focus = vi.spyOn(HTMLTextAreaElement.prototype, 'focus')
   await come(14)
   expect(document.activeElement).toBe(words())
+  // Its line is already in the middle.
+  expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
   cleanup()
   // Come to another line, the box that was open does not take whoever comes.
   await come(16)

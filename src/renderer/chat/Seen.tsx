@@ -100,11 +100,11 @@ function FileRow({ work, f, summary }: { work: string; f: CodeChange; summary?: 
         {got?.failed !== undefined && <Problem what={t('I could not read this file.')} fix={t('Try again')} onFix={retry} detail={got.failed} />}
         {lines.length > 0 && (
           <div className="ch-diff" role="region" tabIndex={0} aria-label={t('What the branch has changed in {file}', { file: f.path })}>
-            {folded(lines).map((p) =>
+            {folded(lines).map((p, i) =>
               'hidden' in p ? (
-                <p key={`${p.hidden[0]!.old}-`}>{t('{n} lines the same', { n: p.hidden.length })}</p>
+                <p key={i}>{t('{n} lines the same', { n: p.hidden.length })}</p>
               ) : (
-                <div key={`${p.old ?? ''}.${p.new ?? ''}`} className={`code-l ${p.kind}`}>
+                <div key={i} className={`code-l ${p.kind}`}>
                   {p.new === undefined ? (
                     <i>{p.old}</i>
                   ) : (
