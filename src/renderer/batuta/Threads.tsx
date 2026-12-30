@@ -11,19 +11,20 @@ interface Thread {
   d: string
 }
 
-/** From the box to the foot of each column on screen, told from the boxes of the drawing's own parent. */
+/** From the box to the last card of each column on screen: together under the columns, then straight up its own, so none goes behind the cards of another. Told from the boxes of the drawing's own parent. */
 function measure(root: Element): Thread[] {
   // Say's form: the two are drawn together.
   const from = root.querySelector('[data-thread="box"]')!.getBoundingClientRect()
   const all = root.getBoundingClientRect()
   const x = Math.round(from.left + from.width / 2 - all.left)
   const y = Math.round(from.top - all.top)
+  const under = Math.round(root.querySelector('.bt-cols')!.getBoundingClientRect().bottom - all.top)
+  const mid = Math.round((y + under) / 2)
   return [...root.querySelectorAll<HTMLElement>('[data-col]')].flatMap((col) => {
     const c = col.getBoundingClientRect()
     const cx = Math.round(c.left + c.width / 2 - all.left)
     const cy = Math.round(c.bottom - all.top)
-    const mid = Math.round((y + cy) / 2)
-    return cx < 0 || cx > all.width ? [] : [{ to: col.dataset['col']!, d: `M${x} ${y}C${x} ${mid} ${cx} ${mid} ${cx} ${cy}` }]
+    return cx < 0 || cx > all.width ? [] : [{ to: col.dataset['col']!, d: `M${x} ${y}C${x} ${mid} ${cx} ${mid} ${cx} ${under}V${cy}` }]
   })
 }
 
