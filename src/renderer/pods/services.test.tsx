@@ -93,6 +93,11 @@ it('the open service names what fails', async () => {
   expect([fold.getAttribute('aria-expanded'), names('api').length]).toEqual(['true', 8])
   await user.click(fold)
   expect([fold.getAttribute('aria-expanded'), names('api').length]).toEqual(['false', 4])
+  // A square of the large card opens its own pod, and says which.
+  const square = card('api').querySelector<HTMLElement>('.svc-pods i')!
+  expect(square.title).toBe('api-x · Se reinicia sin parar')
+  await user.click(square)
+  expect(shown()).toBe('api-x')
   // Another one opens its newest, with the keyboard on it, and the first place.
   await user.click(card('web').querySelector<HTMLElement>('.svc-open')!)
   expect([shown(), cards(), document.activeElement]).toEqual(['web-2', ['web', 'api'], card('web')])
@@ -105,7 +110,11 @@ it('the open service names what fails', async () => {
 it('any service is found in the list', async () => {
   const user = await boot([down('api', 'x7k'), pod('api', 1), pod('mail', 1), pod('web', 1, { ns: 'front' }), pod('web', 2, { ns: 'front' }), pod('new', 1, { state: 'starting' })])
   await waitFor(() => expect(shown()).toBe('api-x7k'))
+  const sight = vi.spyOn(Element.prototype, 'scrollIntoView')
   await user.click(all())
+  expect(sight.mock.contexts.at(-1)).toBe(list())
+  expect(sight.mock.lastCall).toEqual([{ block: 'start' }])
+  sight.mockRestore()
   expect([all().getAttribute('aria-expanded'), shown(), rows()]).toEqual(['true', null, ['api', 'new', 'mail', 'web']])
   expect([...list()!.querySelectorAll('li')].map((r) => r.textContent)).toEqual(['apipaySe reinicia sin parar1 de 2 bien', 'newpayArrancando0 de 1 bien', 'mailpayBien1 de 1 bien', 'webfrontBien2 de 2 bien'])
   const states = within(list()!).getByRole('group', { name: 'Estado' })

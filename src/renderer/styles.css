@@ -12421,6 +12421,16 @@ p.ch-ev :is(span, code) {
 .tasks-screen.pods:not(.settings) > .svc-in:not(.screen-head, .modal, .skd, .skw-back, .sumup, .leave) {
   max-width: 1280px;
 }
+/* What is brought into sight goes under the head, that stays above; the search of the lines, with its title and its way back. */
+.tasks-screen.pods {
+  scroll-padding-top: 76px;
+}
+.tasks-screen.pods input[type='search'] {
+  scroll-margin-top: 90px;
+}
+.tasks-screen.pods .svc-list input {
+  scroll-margin-top: 0;
+}
 .svc-in {
   display: grid;
   gap: 18px;
@@ -12529,6 +12539,9 @@ button.svc-open,
   border-radius: 3px;
   background: var(--sub);
 }
+.svc.on .svc-pods i {
+  cursor: pointer;
+}
 .svc-pods i.down {
   background: var(--bad);
 }
@@ -12539,6 +12552,9 @@ button.svc-open,
   background: var(--run);
 }
 .svc.on ul {
+  /* What is under the card stays near, however many pods it has. */
+  max-height: 268px;
+  overflow-y: auto;
   margin: 0;
   padding: 0 6px 6px;
   list-style: none;
