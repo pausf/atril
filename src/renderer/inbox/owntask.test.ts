@@ -52,14 +52,63 @@ describe('own task', () => {
   })
 
   it('own task needs a repo', async () => {
-    mockApi({ repos: [] })
-    const { user, dialog, text, go } = await openDialog()
-    await user.type(text, 'algo')
-    expect(within(dialog).getByText('Añade un repo en Ajustes → Repos')).toBeTruthy()
-    expect(go.hasAttribute('disabled')).toBe(true)
-    await user.click(within(dialog).getByRole('button', { name: 'Ir a Ajustes' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(rail(/Ajustes/).getAttribute('aria-current')).toBe('page')
+    const o: Parameters<typeof mockApi>[0] = { repos: [] }
+    mockApi(o)
+    window.atril.repos.add = async () => ((o.repos = [{ ...repos[0]!, id: 'api', path: '/a' }, ...repos]), { repo: repos[0]!, path: '/w' })
+    const user = userEvent.setup()
+    render(createElement(App))
+    const opening = (): Promise<HTMLElement> => screen.findByRole('dialog', { name: 'Abrir proyecto' })
+    // From Trabajo, where the text is optional, and from Tareas, where it is not.
+    for (const [from, label] of [[/Tareas/, '¿Qué hay que hacer?'], [/Trabajo/, '¿Qué hay que hacer? (opcional)']] as const) {
+      o.repos = []
+      await user.click(rail(from))
+      await user.click(screen.getAllByRole('button', { name: 'Nueva tarea' })[0]!)
+      const dialog = await screen.findByRole('dialog', { name: 'Nueva tarea' })
+      await user.type(within(dialog).getByLabelText(label), 'algo')
+      expect((await within(dialog).findByText(/Una tarea necesita un proyecto\./)).textContent).toBe('Una tarea necesita un proyecto. Abrir proyecto')
+      expect(within(dialog).getByRole('button', { name: 'Empezar' }).hasAttribute('disabled')).toBe(true)
+
+      // Closed without one, or cloning: the dialog does not come back, and the next has what was written.
+      await user.click(within(dialog).getByRole('button', { name: 'Abrir proyecto' }))
+      await opening()
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      if (from.test('Tareas')) await user.keyboard('{Escape}')
+      else {
+        vi.mocked(window.atril.open.address).mockResolvedValueOnce({ name: 'acme/api' })
+        vi.mocked(window.atril.open.clone).mockResolvedValueOnce({ id: 'web' })
+        await user.click(screen.getByRole('tab', { name: 'Pegar URL' }))
+        await user.type(screen.getByLabelText('URL de un repo de git'), 'https://github.com/acme/api{Enter}')
+        await screen.findByText(/está listo/)
+      }
+      expect(screen.queryByRole('dialog')).toBeNull()
+
+      await user.click(screen.getAllByRole('button', { name: 'Nueva tarea' })[0]!)
+      const again = await screen.findByRole('dialog', { name: 'Nueva tarea' })
+      expect(within(again).getByLabelText<HTMLTextAreaElement>(label).value).toBe('algo')
+      await user.type(within(again).getByLabelText(label), ' mejor')
+      // From Tareas with what must stay fixed written too, from Trabajo without.
+      const more = from.test('Tareas')
+      if (more) {
+        await user.click(within(again).getByText(/Afinar la petición/))
+        await user.type(within(again).getByLabelText('¿Qué no entra?'), 'la app')
+        await user.clear(within(again).getByLabelText('Rama'))
+        await user.type(within(again).getByLabelText('Rama'), 'pay')
+      }
+      await user.click(await within(again).findByRole('button', { name: 'Abrir proyecto' }))
+      await user.click(within(await opening()).getByRole('button', { name: 'Elegir una carpeta…' }))
+      const back = await screen.findByRole('dialog', { name: 'Nueva tarea' })
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      await vi.waitFor(() => expect(within(back).getByLabelText<HTMLSelectElement>('Repo').value).toBe('web'))
+      expect(within(back).getByLabelText<HTMLTextAreaElement>(label).value).toBe('algo mejor')
+      expect([within(back).getByLabelText<HTMLInputElement>('¿Qué no entra?').value, within(back).getByLabelText<HTMLInputElement>('Rama').value, back.querySelector('details')!.open]).toEqual(more ? ['la app', 'pay', true] : ['', 'algo-mejor', false])
+      expect(within(back).queryByText(/Una tarea necesita un proyecto/)).toBeNull()
+      expect(within(back).getByRole('button', { name: 'Empezar' }).hasAttribute('disabled')).toBe(false)
+      // Closed by the person, it is let go.
+      await user.keyboard('{Escape}')
+      await user.click(screen.getAllByRole('button', { name: 'Nueva tarea' })[0]!)
+      expect(within(await screen.findByRole('dialog', { name: 'Nueva tarea' })).getByLabelText<HTMLTextAreaElement>(label).value).toBe('')
+      await user.keyboard('{Escape}')
+    }
   })
 
   it('own task works without jira', async () => {
@@ -93,7 +142,8 @@ describe('own task', () => {
     const user = userEvent.setup()
     render(createElement(App))
     const start = async (text: string) => {
-      await user.click(await screen.findByRole('button', { name: 'Nueva tarea' }))
+      // The sidebar's; the first steps have theirs.
+      await user.click((await screen.findAllByRole('button', { name: 'Nueva tarea' }))[0]!)
       const dialog = await screen.findByRole('dialog', { name: 'Nueva tarea' })
       if (text) await user.type(within(dialog).getByLabelText(/¿Qué hay que hacer\?/), text)
       const branch = within(dialog).getByLabelText('Rama')
@@ -115,7 +165,7 @@ describe('own task', () => {
     const list = vi.fn().mockRejectedValueOnce(remote('EACCES: no')).mockResolvedValue(repos)
     const api = mockApi({ repos }, undefined, { repos: { list } })
     const user = userEvent.setup()
-    render(createElement(OwnTaskDialog, { onClose: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { onOpenProject: () => undefined, onClose: () => undefined, onStarted: async () => undefined }))
     const dialog = await screen.findByRole('dialog')
     const listed = await within(dialog).findByRole('alert')
     expect(listed.querySelector('b')!.textContent).toBe('No he podido leer tus repos.')

@@ -269,10 +269,11 @@ describe('the chat in its work', () => {
     expect(pane()).toEqual(['pane', `terminaltmux · ${works[0]!.session}`])
   })
 
-  it('with no work there is only where its terminal will be', async () => {
+  it('with no work there is only where its conversation will be', async () => {
     mockApi({ workspaces: [], chat: {} })
     render(<App />)
-    await waitFor(() => expect(center().querySelector('.ph')?.textContent).toBe('terminal'))
+    await waitFor(() => expect(center().querySelector('.term')?.textContent).toBe('Aquí saldrá la conversación con tu agente.'))
+    expect(center().querySelector('.ph')).toBeNull()
     expect(center().querySelector('.wtools')).toBeNull()
   })
 })

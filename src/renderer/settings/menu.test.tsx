@@ -138,14 +138,6 @@ it('what is asked for from outside opens its section', async () => {
   await user.click(await screen.findByRole('button', { name: 'Abrir Ajustes' }))
   expect([screen.queryByRole('dialog'), chosen()]).toEqual([null, ['Repos']])
 
-  // A task of one's own with no repo to put it in.
-  cleanup()
-  mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
-  render(<App />)
-  await user.click(rail(/Tareas/))
-  await user.click(await screen.findByRole('button', { name: 'Nueva tarea' }))
-  await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: /Ajustes/ }))
-  expect([screen.queryByRole('dialog'), chosen()]).toEqual([null, ['Repos']])
   cleanup()
 
   // The tutorial's last three steps point at a card each, on screen.

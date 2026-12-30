@@ -349,10 +349,10 @@ export function Workspace({
       {big}
       <div className="panes" hidden={Boolean(big)} ref={panes}>
         <div className={ws && chat ? 'pane talk' : 'pane'} data-tour="terminal">
-          {!(ws && chat) && (
+          {ws && !chat && (
             <div className="ph">
               <b>{t('terminal')}</b>
-              {ws && <span>tmux · {ws.session}</span>}
+              <span>tmux · {ws.session}</span>
             </div>
           )}
           {stopped && (
@@ -376,7 +376,7 @@ export function Workspace({
           ) : (
             !ws && (
               <div className="term">
-                <div className="s">{t("Your agent's terminal will show up here, inside tmux.")}</div>
+                <div className="s">{t("The conversation with your agent will show up here.")}</div>
               </div>
             )
           )}

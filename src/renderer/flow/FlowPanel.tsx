@@ -227,7 +227,7 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub,
   if (flow?.stage === 'no-libretto')
     return (
       <>
-        <div className="empty">{t('no Libretto: this work has no .agents folder')}</div>
+        <div className="empty">{t('Libretto has not started in this work yet: its steps will show up here.')}</div>
         {subs && <Branches view={subs} onOpen={onSub} />}
       </>
     )

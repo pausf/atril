@@ -311,8 +311,8 @@ function Shell() {
     setNewIn(undefined)
     setOwnSeed(undefined)
   }
-  // What else to do with the one opened, when a task asked for it; null, nothing is being opened.
-  const [openingProject, setOpeningProject] = useState<{ then?: (id: string) => void } | null>(null)
+  // What else to do with the one opened, when a task asked for it; `opened`, only with a folder: a clone never takes the screen. Null, nothing is being opened.
+  const [openingProject, setOpeningProject] = useState<{ then?: (id: string) => void; opened?: (id: string) => void } | null>(null)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
   const taskIn = (repoId: string | undefined, text: string): void => {
     setNewIn(repoId)
@@ -806,7 +806,9 @@ function Shell() {
                   <Setup
                     report={report}
                     active={screen === 'work'}
+                    projects={repos?.length}
                     onTools={() => setOpenDoctor((n) => n + 1)}
+                    onOpenProject={() => setOpeningProject({})}
                     onNewWork={() => newWork()}
                     onDismiss={dismissSetup}
                   />
@@ -963,6 +965,17 @@ function Shell() {
           repo={newIn}
           seed={ownSeed}
           onClose={closeTask}
+          onOpenProject={(seed) => {
+            closeTask()
+            // Kept until a task's dialog closes: without a project now, the next «New task» has it.
+            setOwnSeed(seed)
+            setOpeningProject({
+              opened: (id) => {
+                setNewIn(id)
+                setDialog(dialog)
+              }
+            })
+          }}
           onStarted={async (ws) => {
             await started(ws)
             closeTask()
@@ -979,7 +992,7 @@ function Shell() {
           onOpened={(id) => {
             void listRepos().then(() => {
               flushSync(() => setOpeningProject(null))
-              ;(openingProject.then ?? showProject)(id)
+              ;(openingProject.opened ?? openingProject.then ?? showProject)(id)
             })
           }}
         />

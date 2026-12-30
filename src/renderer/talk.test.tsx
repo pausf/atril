@@ -127,7 +127,7 @@ it('a talk that dies as it opens says that it stopped', async () => {
 
 it('a task that brings its answers opens showing them', async () => {
   mockApi({ repos: [repo('shop')] })
-  render(<OwnTaskDialog seed={{ text: 'Pagar', fixed: ['Se paga', '', '', ''] }} onClose={() => undefined} onStarted={async () => undefined} />)
+  render(<OwnTaskDialog seed={{ text: 'Pagar', fixed: ['Se paga', '', '', ''] }} onOpenProject={() => undefined} onClose={() => undefined} onStarted={async () => undefined} />)
   const dialog = await screen.findByRole('dialog')
   expect(dialog.querySelector<HTMLDetailsElement>('.refine')!.open).toBe(true)
 })

@@ -146,7 +146,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }
             ))}
           </select>
         </div>
-        {repos?.length === 0 && <div className="f-note">{t('Register a repo with “Add repo…” in Work and start again.')}</div>}
+        {repos?.length === 0 && <div className="f-note">{t('Open its project with “Open project” in Work and start again.')}</div>}
         {repos && repos.length > 0 && !proposal?.repoId && repoId === '' && (
           <div className="f-note">{t('This is the first task for {project}: pick a repo and Atril will remember it.', { project: `${issue.key.slice(0, issue.key.lastIndexOf('-'))}${issue.components[0] ? ` / ${issue.components[0]}` : ''}` })}</div>
         )}

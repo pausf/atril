@@ -4153,3 +4153,10 @@ Class: should-fix · always · sticks
 «Taken out everywhere» was said after a search that missed a file. A promise about every file is kept by a check that reads every file, not by a list of the places known.
 
 Check: scripts/libretto-own.test.ts «a bundle that still names the other app is refused»
+
+## 2026-12-30 · first-steps · 6→7
+Class: should-fix · sometimes · sticks
+
+A dialog that gives way to another kept what was written on the one way back that was tried, and lost it on the others. When a form closes for something else, every way out of that something is a case.
+
+Check: src/renderer/inbox/owntask.test.ts «own task needs a repo»

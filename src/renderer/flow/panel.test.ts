@@ -108,7 +108,7 @@ describe('libretto panel', () => {
     expect(screen.queryByRole('group', { name: 'Pasos de Libretto' })).toBeNull()
     cleanup()
     await boot({ stage: 'no-libretto', others: [] })
-    await screen.findByText(/sin Libretto/)
+    await screen.findByText('Libretto aún no ha empezado en este trabajo: aquí saldrán sus pasos.')
     expect(screen.queryByRole('group', { name: 'Pasos de Libretto' })).toBeNull()
   })
 

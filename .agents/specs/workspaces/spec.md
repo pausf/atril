@@ -1073,6 +1073,11 @@ As in `proposal.md`: «Automations» has a list of its own.
 - Starting a task from Batuta or the board, or closing a work, never takes the person out of the work they are in.
 - Automations and bots are not lost to one failed write or one failed answer.
 
+### First steps by project (first-steps, 30 dic 2026)
+
+- From a new Atril, a project is opened and a task started without going through Settings.
+- Each step ticks itself wherever it was done.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2257,6 +2262,11 @@ In: the card of the turn, on the Mac. Out: the phone, other apps to open the fil
 
 In: the faults below. Out: the numbers of the questions changing after each answer, and the top strip leaving Batuta: they come with the sketch for ten projects, that waits for a choice.
 
+### First steps by project (first-steps, 30 dic 2026)
+
+In: the first steps, the open-project dialog, «New task» without projects, and the texts named below.
+Out: the length of the tour; the words of Settings; the dialog coming back by itself after a clone.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3238,6 +3248,10 @@ None of its own.
 ### Each message to its agent, each work in its place (right-place, 30 dic 2026)
 
 - No new text where one there says it. No new dependency. `src/main/index.ts` untouched.
+
+### First steps by project (first-steps, 30 dic 2026)
+
+- W444 and W445 hold in Settings as they are.
 
 ## Prior decisions
 
@@ -7865,6 +7879,23 @@ None of its own.
 - Q: what does «@» and the name of a project that cannot be written to do? → A: it chooses it and says why nothing can be sent (assumed). If wrong: one line of `type()`
 - Q: a request to Claude whose run cannot be written to disk? → A: it does not start: without a record, the next Atril could spend the plan on it again (assumed)
 
+### First steps by project (first-steps, 30 dic 2026)
+
+- A task's dialog and the open-project one are never both open: the first closes, and comes back with its text and the project; without one, the next has the text (assumed, 30 Dec 2026).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Both dialogs open, one over the other | two traps for the focus and two Escapes |
+| The task coming back after a clone | it would take the screen minutes later (W1549) |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: what to call a repo in the first steps? → A: a project, as the button beside it does; Settings keeps «repo» (assumed)
+- Q: what is kept of a task being written when a project is opened from it? → A: its text, the branch if it was written by hand, what must stay fixed and the questions; model, effort and mode go back to the usual ones (assumed)
+- Q: and when the project is cloned instead, or none is opened? → A: the dialog does not come back, as a clone never takes the screen (W1549), and what was written is in the next «New task» (assumed; found by the cold review, it was lost)
+- Q: shorten the tour of 20 steps? → A: not here; only what it says wrongly (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8322,14 +8353,10 @@ None of its own.
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
 ### First steps (first-run-setup, 10 nov 2026)
 
-- **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the
-  tutorial is not open, it shall show «Primeros pasos» with six steps — 1 «Herramientas listas»: git, tmux and claude without a doctor
-  problem («Comprobando…» until the report arrives; while undone it names the missing ones and its button «Instalar lo que falta» asks for `missing`, then shows «Instalando en Terminal…» until the next report, or main's error; when the doctor itself failed its button is «Ver qué falta», which opens W32's list), 2 «Inicia sesión en Claude Code»: claude's `signedIn` (while claude is missing, «primero, las herramientas» and no button; unknown, «no puedo comprobarlo» and no button; no mark, text or button while the report has not arrived or the doctor failed; signed out, «Iniciar sesión» asks for `claude-login`, then shows «Sigue en Terminal…» until the next report, or main's error), 3 at least one repo, 4 a saved
-  Jira token («opcional»), 5 a saved GitHub or GitLab token («opcional»), 6 «Nuevo trabajo» (a button, never
-  marked) — each of 1–5 marked done from the live state, with a button where it is done while undone; the first undone step that is not optional has the only primary button; «Ya lo
-  tengo» shall set `setupDismissed`, kept across restarts. Ceiling: two tests hold a case per clause.
+- **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the tutorial is not open, it shall show «Primeros pasos» with six steps — 1 «Herramientas listas»: git, tmux and claude without a doctor problem («Comprobando…» until the report arrives; while undone it names the missing ones and its button «Instalar lo que falta» asks for `missing`, then shows «Instalando en Terminal…» until the next report, or main's error; when the doctor itself failed its button is «Ver qué falta», which opens W32's list), 2 «Inicia sesión en Claude Code»: claude's `signedIn` (while claude is missing, «primero, las herramientas» and no button; unknown, «no puedo comprobarlo» and no button; no mark, text or button while the report has not arrived or the doctor failed; signed out, «Iniciar sesión» asks for `claude-login`, then shows «Sigue en Terminal…» until the next report, or main's error), 3 «Abre un proyecto»: at least one repo, its button «Abrir proyecto» opening W1548's dialog, 4 a saved Jira token («opcional»), 5 a saved GitHub or GitLab token («opcional»), 6 «Empieza tu primera tarea», its button «Nueva tarea» (never marked) — each of 1–5 marked done from the live state, with a button where it is done while undone; the first undone step that is not optional has the only primary button; «Ya lo tengo» shall set `setupDismissed`, kept across restarts. Ceiling: three tests hold a case per clause.
   Proof: src/renderer/setup.test.ts a new person sees what is left to start
   Proof: src/renderer/setup.test.ts signing in ticks its step on the way back
+  Proof: src/renderer/openproject.test.tsx a project opened from the first steps ticks its step
 ### Packaging (package-and-sign, 10 nov 2026)
 
 - **W98** The repository shall hold an `electron-builder.config.cjs` asking for `dmg` and `zip` for `arm64` with
@@ -9193,9 +9220,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
 - **W822** Trabajo shall show no line of shortcuts under the composer; the keys stay in the «Trabajo» menu.
   Proof: src/renderer/look.test.ts no line of shortcuts sits under the message box
-- **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
+- **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente trabajando → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente trabajando», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
-
 ### Stop approval card (stop-approval-card, 9 dic 2026)
 
 - **W870** When main answers `atril:status:wait` for a work whose wait is a `question`, it shall add `stop: { question, approve, halt }` exactly when the question due now (`next`) exists, is not multiSelect, has an option whose label — without W205's «(Recommended)/(Recomendado)» mark, trimmed — starts with `stop`, `halt`, `parar`, `para`, `detener` or `detente` (case ignored, then a non-letter or the end) — `halt` is the first such option's index —, `approve` is the index of the first option with the mark, else 0, and differs from `halt`, and that work's flow stage (`stageOf`) is `build` with a checklist of at least one box and none closed. Otherwise the wait has no `stop`. `question` is `next`. Ceiling: one test holds a case per clause.
@@ -9696,7 +9722,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/radar.test.ts clashes are told in the work header
 - **W1457** When the «+» of a group, named «New task in {repo}», is pressed, the new-task dialog shall open with that repo chosen; a group whose folder is missing, that is not a git repo or whose repo is not in `repos.json` shall show no «+» and, beside its name, «Folder not found», «Not a git repo» or «Not in your repos». Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a project makes its own tasks
-- **W1458** When «Open project» is pressed, the sidebar shall open a dialog with the path field and the folder picker of Settings (W440–W446), and once the repo is added shall close it, list its group unfolded and put the focus on its heading; a refusal shall show in the dialog with its fix; Escape shall close it. Ceiling: one test holds a case per clause.
+- **W1458** When «Open project» is pressed, the sidebar shall open a dialog with the path field and the folder picker of Settings (W440–W446), laid out as W1867 says, and once the repo is added shall close it, list its group unfolded and put the focus on its heading; a refusal shall show in the dialog with its fix; Escape shall close it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a folder opens as a project from the sidebar
 - **W1459** While 8 works or more are not merged, the sidebar shall show a field «Filter tasks» that leaves the rows whose name, branch or repo contains its text whatever the case, only the groups that hold one, unfolded, and «Nothing with that name» when none does; ⌘1–9 shall keep the unfiltered order; below 8 it shall show no field. Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a long list can be filtered
@@ -10750,3 +10776,12 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/closework.test.ts closing a work leaves the one opened meanwhile
 - **W1860** Main shall read the subagents' records one pass after another, so that what it tells last is what was read last.
   Proof: src/main/subagents.test.ts an older pass never comes after a newer one
+
+### First steps by project (first-steps, 30 dic 2026)
+
+- **W1867** The «Carpeta» tab of «Abrir proyecto» shall hold first the button «Elegir una carpeta…», the only primary one of the dialog, which opens the folder picker, and under it W1458's path field; it shall show no «＋ Añadir repo…», which stays in Settings, and a path refused because of its folder shall say so with no second button for the picker. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/openproject.test.tsx the folder picker comes first
+- **W1868** While no work is chosen, the centre shall say «Aquí saldrá la conversación con tu agente.» under no title; while the chosen work's stage is `no-libretto`, the Libretto tab shall say «Libretto aún no ha empezado en este trabajo: aquí saldrán sus pasos.». Ceiling: one test holds both.
+  Proof: src/renderer/openproject.test.tsx nothing chosen and nothing begun say what will be there
+- **W1869** The row of buttons at the end of a dialog shall stay in view while what is above it scrolls: `.dlg .btns` shall be `position: sticky` at the dialog's lower edge, over its padding, on its own background, and a field reached with Tab shall stop over them (`scroll-padding-bottom`). Ceiling: jsdom has no layout; the test reads the rule, and «Empezar» on screen is seen in the drive.
+  Proof: src/renderer/newwork.test.ts the buttons of a dialog stay in view

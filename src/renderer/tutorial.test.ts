@@ -226,7 +226,7 @@ describe('tutorial', () => {
     expect(parts.length).toBeGreaterThan(0)
     const items = Array.from(chain.querySelectorAll(':scope > li'))
     const words = (li: Element) => Array.from(li.childNodes).filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim()
-    expect(items.map(words)).toEqual(['Jira', 'Empezar', 'agente en su terminal', 'flujo Libretto', 'te avisa si te necesita'])
+    expect(items.map(words)).toEqual(['Jira', 'Empezar', 'agente trabajando', 'flujo Libretto', 'te avisa si te necesita'])
     expect(items[0]!.querySelector('[aria-hidden="true"]')).toBeNull()
     for (const li of items.slice(1)) {
       const arrow = li.firstElementChild!

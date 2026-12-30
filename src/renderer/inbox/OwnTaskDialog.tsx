@@ -16,6 +16,8 @@ import { SuggestLine } from './SuggestLine'
 /** Dev snapshot only: what the dialog opens with, its refine section open. */
 export interface OwnSeed {
   text: string
+  /** The branch, when the person wrote it. */
+  branch?: string | null
   fixed?: string[]
   asked?: Asked[]
 }
@@ -27,13 +29,15 @@ interface Props {
   /** W1457: the project it was asked from. */
   repo?: string
   onClose: () => void
+  /** I25: there is no project yet; what is written comes back with the one opened. */
+  onOpenProject: (seed: OwnSeed) => void
   onStarted: (ws: WorkspaceView) => Promise<void>
 }
 
 const MAX_TEXT = 2000
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled)'
 
-export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, onStarted }: Props) {
+export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, onOpenProject, onStarted }: Props) {
   const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const toRepos = (): void => (onClose(), openRepos())
   const t = useT()
@@ -41,7 +45,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
   const [repos, setRepos] = useState<RepoView[] | null>(null)
   const [text, setText] = useState(seed?.text ?? '')
   const [repoId, setRepoId] = useState(repo)
-  const [edited, setEdited] = useState<string | null>(null)
+  const [edited, setEdited] = useState(seed?.branch ?? null)
   const [model, setModel] = useState<Model>('default')
   const [effort, setEffort] = useState<Effort>('default')
   useStartWith((s) => {
@@ -171,7 +175,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
           <SavedAsks text={text} onText={setText} box={() => dialog.current!.querySelector('textarea')!} />
         </div>
 
-        {!blank && <Refine startOpen={seed?.fixed !== undefined} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
+        {!blank && <Refine startOpen={Boolean(seed?.fixed?.some(Boolean))} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
 
         <div className="f">
           <label htmlFor="own-repo">{t('Repo')}</label>
@@ -187,9 +191,9 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         </div>
         {repos?.length === 0 && (
           <div className="f-note">
-            {t('Add a repo in Settings → Repos')}{' '}
-            <button type="button" className="linklike" onClick={toRepos}>
-              {t('Go to Settings')}
+            {t('A task needs a project.')}{' '}
+            <button type="button" className="linklike" onClick={() => onOpenProject({ text, branch: edited, fixed, asked })}>
+              {t('Open project')}
             </button>
           </div>
         )}

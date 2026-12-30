@@ -145,7 +145,7 @@ export function OpenProject({ clones: { clones, start, drop }, then, onSettings,
                   detail={problem.detail}
                 />
               ) : (
-                <AddRepo near={places.near} onAdded={onOpened} onProblem={setProblem} />
+                <AddRepo first near={places.near} onAdded={onOpened} onProblem={setProblem} />
               )}
             </>
           )}

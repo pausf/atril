@@ -382,7 +382,7 @@ it('a damaged list of repos says so when opening a project', async () => {
   expect(await screen.findByText('Abre un proyecto y sus tareas colgarán de él aquí.')).toBeTruthy()
   expect(screen.queryByText('Nada con ese nombre')).toBeNull()
 
-  await user.click(await screen.findByRole('button', { name: 'Abrir proyecto' }))
+  await user.click((await screen.findAllByRole('button', { name: 'Abrir proyecto' }))[0]!)
   const box = await screen.findByRole('dialog', { name: 'Abrir proyecto' })
   expect([box.tabIndex, box.className]).toEqual([-1, 'dlg open'])
   expect(within(box).getByText('La carpeta de un repo de git. Sus tareas colgarán de él en la barra.')).toBeTruthy()

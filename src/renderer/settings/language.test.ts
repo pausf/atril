@@ -51,12 +51,12 @@ describe('language', () => {
     expect(screen.getByRole('heading', { name: 'Appearance' })).toBeTruthy()
     await user.click(rail(/^Tasks/))
     expect(await screen.findByRole('heading', { name: /^Tasks/ })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'New task' }))
+    await user.click(screen.getAllByRole('button', { name: 'New task' })[0]!)
     const dialog = await screen.findByRole('dialog', { name: 'New task' })
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeTruthy()
     await user.keyboard('{Escape}')
     await user.click(rail(/^Work/))
-    expect(await screen.findByRole('button', { name: 'New task' })).toBeTruthy()
+    expect((await screen.findAllByRole('button', { name: 'New task' }))[0]!).toBeTruthy()
   })
 
   it('the window shows spanish after the flip', async () => {
@@ -70,12 +70,12 @@ describe('language', () => {
     expect(rail(/^Tareas/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Apariencia' })).toBeTruthy()
     await user.click(rail(/^Tareas/))
-    await user.click(await screen.findByRole('button', { name: 'Nueva tarea' }))
+    await user.click((await screen.findAllByRole('button', { name: 'Nueva tarea' }))[0]!)
     const dialog = await screen.findByRole('dialog', { name: 'Nueva tarea' })
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeTruthy()
     await user.keyboard('{Escape}')
     await user.click(rail(/^Trabajo/))
-    expect(await screen.findByRole('button', { name: 'Nueva tarea' })).toBeTruthy()
+    expect((await screen.findAllByRole('button', { name: 'Nueva tarea' }))[0]!).toBeTruthy()
   })
 
   it('claude and jira text stay as written', async () => {
