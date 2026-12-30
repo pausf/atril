@@ -1525,6 +1525,8 @@ export type QaPrepared = { rows: QaPictureRow[]; token: string | null } | { erro
 export interface QaLive {
   /** One QA of the work, told from the one before. */
   run: string
+  /** W1828: when this run was launched, in ms. */
+  since: number
   held: boolean
   screens: QaScreen[]
 }

@@ -26,7 +26,7 @@ afterEach(() => {
 })
 
 /** A QA on one device. */
-const one = ({ run, held, ...screen }: { run: string; held: boolean } & QaScreen): QaLive => ({ run, held, screens: [screen] })
+const one = ({ run, held, ...screen }: { run: string; held: boolean } & QaScreen): QaLive => ({ run, since: 1, held, screens: [screen] })
 async function open(first: QaLive | null) {
   const { qaApi } = mockApi({ workspaces: [workspace('w1', 'PF-1'), workspace('w2', 'PF-2')], chat: { w1: { messages: MESSAGES, more: false, cursor: '' }, w2: { messages: MESSAGES, more: false, cursor: '' } } })
   const live = vi.mocked(qaApi.live).mockResolvedValue(first)
@@ -209,7 +209,7 @@ it('the person takes the device and gives it back', async () => {
 it('the three devices are seen side by side and used one at a time', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   const [web, and, ios]: QaScreen[] = [{ platform: 'chrome' }, { platform: 'android', device: 'Pixel 8' }, { platform: 'ios', device: 'iPhone 17' }]
-  const s = await open({ run: '%1', held: false, screens: [web!, and!, ios!] })
+  const s = await open({ run: '%1', since: 1, held: false, screens: [web!, and!, ios!] })
   const names = () => within(card()!).getAllByRole('figure').map((x) => x.textContent)
   const tab = (name: string) => within(card()!).getByRole('tab', { name })
   const shown = () => within(card()!).queryAllByRole('img').map((x) => x.getAttribute('src'))
@@ -219,15 +219,15 @@ it('the three devices are seen side by side and used one at a time', async () =>
   expect(button('Tomar el control')).toBeNull()
 
   // One is enough to take them; each keeps its last.
-  s.live.mockResolvedValue({ run: '%1', held: false, screens: [web!, { ...and!, src: 'data:a' }, ios!] })
+  s.live.mockResolvedValue({ run: '%1', since: 1, held: false, screens: [web!, { ...and!, src: 'data:a' }, ios!] })
   await later(1000)
   expect([shown(), button('Tomar el control') !== null]).toEqual([['data:a'], true])
-  s.live.mockResolvedValue({ run: '%1', held: false, screens: [{ ...web!, src: 'data:w' }, and!, { ...ios!, src: 'data:i' }] })
+  s.live.mockResolvedValue({ run: '%1', since: 1, held: false, screens: [{ ...web!, src: 'data:w' }, and!, { ...ios!, src: 'data:i' }] })
   await later(1000)
   expect(shown()).toEqual(['data:w', 'data:a', 'data:i'])
 
   // One alone: only that one is asked for, at once.
-  s.live.mockResolvedValue({ run: '%1', held: false, screens: [web!, { ...and!, src: 'data:a2' }, ios!] })
+  s.live.mockResolvedValue({ run: '%1', since: 1, held: false, screens: [web!, { ...and!, src: 'data:a2' }, ios!] })
   expect(within(card()!).getByRole('tablist', { name: 'Dispositivos' })).toBeTruthy()
   expect(within(card()!).getByRole('tabpanel', { name: 'Los tres' })).toBeTruthy()
   tab('Los tres').focus()
@@ -246,7 +246,7 @@ it('the three devices are seen side by side and used one at a time', async () =>
   await user.click(tab('Los tres'))
 
   // Held: a press goes to its own, and the box to the last one pressed that can be written on.
-  s.live.mockResolvedValue({ run: '%1', held: true, screens: [web!, and!, ios!] })
+  s.live.mockResolvedValue({ run: '%1', since: 1, held: true, screens: [web!, and!, ios!] })
   await user.click(button('Tomar el control')!)
   await later(0)
   const box = () => within(card()!).queryByRole<HTMLInputElement>('textbox')
@@ -278,7 +278,7 @@ it('the three devices are seen side by side and used one at a time', async () =>
   expect([box(), button('Abrir el simulador') !== null]).toEqual([null, true])
 
   // The next QA has two, and none of the pictures of this one; the tab that is gone is not kept.
-  s.live.mockResolvedValue({ run: '%2', held: false, screens: [and!, web!] })
+  s.live.mockResolvedValue({ run: '%2', since: 1, held: false, screens: [and!, web!] })
   await later(1000)
   expect([shown(), tab('Los dos').getAttribute('aria-selected')]).toEqual([[], 'true'])
   await later(1000)

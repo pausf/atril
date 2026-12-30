@@ -12,38 +12,27 @@ const BUSY_MS = 500
 /** What is known of one run of a work's QA. */
 interface Run {
   id: string
+  since: number
   screens: QaScreen[]
   /** Which screen is asked for its picture. */
   turn: number
-  /** The report's `at` when this run was first seen, and the last one read. */
-  base?: number
-  at?: number
-  changed: boolean
+  /** The `at` of the last report read. */
+  at: number
   done: number
   passed: number
   total: number
   /** Its pane is gone. */
   dead: boolean
-  /** How it ended is not said any more. */
-  gone: boolean
-  was?: AgentState
 }
 
-const over = (r: Run): boolean => r.dead || (r.changed && r.total > 0 && r.done === r.total)
+/** W1828: written after the run began. */
+const own = (r: Run): boolean => r.at >= r.since
+const over = (r: Run): boolean => r.dead || (own(r) && r.total > 0 && r.done === r.total)
 
-function counted(r: Run, report: QaReport): Run {
-  const base = r.base ?? report.at
+function counted(r: Run, report: QaReport | null): Run {
+  if (!report) return r
   const found = report.criteria.map((c) => report.entries.find((e) => e.id === c.id)?.status)
-  return {
-    ...r,
-    base,
-    at: report.at,
-    changed: r.changed || report.at !== base,
-    done: found.filter(Boolean).length,
-    passed: found.filter((s) => s === 'pass').length,
-    total: found.length,
-    gone: r.gone && report.at === r.at
-  }
+  return { ...r, at: report.at, done: found.filter((s) => s === 'pass' || s === 'fail').length, passed: found.filter((s) => s === 'pass').length, total: found.length }
 }
 
 /** W1833: kept by App, so that it outlives the screen. */
@@ -51,6 +40,9 @@ export function newQaSeen() {
   const runs = new Map<string, Run>()
   /** The works pressed on Batuta, the last one first. */
   let pressed: string[] = []
+  const states = new Map<string, AgentState>()
+  /** When each agent last went back to work. */
+  const back = new Map<string, number>()
   let version = 0
   const heard = new Set<() => void>()
   const say = (): void => {
@@ -59,6 +51,17 @@ export function newQaSeen() {
   }
   return {
     runs,
+    back,
+    /** W1829: told on every screen; the first state seen of a work is no change. */
+    states(now: Record<string, AgentState>): void {
+      for (const [id, state] of Object.entries(now)) {
+        const was = states.get(id)
+        states.set(id, state)
+        if (was === undefined || was === 'working' || state !== 'working') continue
+        back.set(id, Date.now())
+        say()
+      }
+    },
     asking: new Set<string>(),
     version: (): number => version,
     subscribe(tell: () => void): () => void {
@@ -90,10 +93,10 @@ export const QaOnBatuta = createContext<{
 }>({ seen: newQaSeen(), order: [], open: () => undefined })
 
 /** W1828–W1831: the QA of one work, inside its card. */
-export function Testing({ w, state }: { w: WorkspaceView; state: AgentState }) {
+export function Testing({ w }: { w: WorkspaceView }) {
   const t = useT()
   const { seen, order, open } = useContext(QaOnBatuta)
-  const version = useSyncExternalStore(seen.subscribe, seen.version)
+  useSyncExternalStore(seen.subscribe, seen.version)
   const [pictures, setPictures] = useState<{ run: string; of: Partial<Record<QaPlatform, string>> }>()
   const { id } = w
 
@@ -101,23 +104,17 @@ export function Testing({ w, state }: { w: WorkspaceView; state: AgentState }) {
     const had = seen.runs.get(id)
     const device = had && seen.picked(order) === id ? had.screens[had.turn % had.screens.length]?.platform : undefined
     const now: QaLive | null | undefined = await window.atril.qa.live(id, device ?? 'none').catch(() => undefined)
-    if (now === undefined) return
-    const report = (): Promise<QaReport | null> => window.atril.qa.report(id).catch(() => null)
-    let run = seen.runs.get(id)
-    if (now === null) {
-      if (!run || run.dead || !here()) return
-      // It may have been rewritten since it was last read.
-      const last = await report()
-      return seen.put(id, { ...(last ? counted(run, last) : run), dead: true })
-    }
-    // A dead pane does not come back: tmux gives its id again after a restart.
-    if (!run || run.dead || run.id !== now.run) run = { id: now.run, screens: [], turn: 0, changed: false, done: 0, passed: 0, total: 0, dead: false, gone: false }
+    if (now === undefined || !here()) return
+    const run = seen.runs.get(id)
+    if (now === null && (!run || run.dead)) return
+    // Read once more when its pane goes: it may have been rewritten since.
+    const report = await window.atril.qa.report(id).catch(() => null)
+    if (now === null) return seen.put(id, { ...counted(run!, report), dead: true })
+    const same = run?.id === now.run && run.since === now.since
+    const next: Run = same ? run : { id: now.run, since: now.since, screens: [], turn: 0, at: 0, done: 0, passed: 0, total: 0, dead: false }
     const src = now.screens.find((s) => s.platform === device)?.src
-    seen.put(id, { ...run, screens: now.screens.map(({ platform, device }) => ({ platform, device })), turn: run.turn + (device && !src && had?.id === run.id ? 1 : 0) })
-    if (!here()) return
+    seen.put(id, counted({ ...next, dead: false, screens: now.screens.map(({ platform, device }) => ({ platform, device })), turn: next.turn + (same && device && !src ? 1 : 0) }, report))
     if (src) setPictures((was) => ({ run: now.run, of: { ...(was?.run === now.run && was.of), [device!]: src } }))
-    const read = await report()
-    if (read) seen.put(id, counted(seen.runs.get(id)!, read))
   })
   const delay = useEffectEvent((): number => (seen.picked(order) === id ? PICKED_MS : OTHER_MS))
 
@@ -139,28 +136,24 @@ export function Testing({ w, state }: { w: WorkspaceView; state: AgentState }) {
     }
   }, [seen, id])
 
-  // W1829: how it ended goes when the agent goes back to work.
-  // ponytail: a turn that starts and ends while Batuta is away is not seen.
-  useEffect(() => {
-    const run = seen.runs.get(id)
-    if (run && run.was !== state) seen.put(id, { ...run, was: state, gone: run.gone || (over(run) && state === 'working') })
-  }, [seen, id, state, version])
-
   const run = seen.runs.get(id)
-  if (!run || (over(run) && (!run.changed || run.total === 0 || run.gone))) return null
+  // W1829: how it ended goes once the agent has gone back to work.
+  if (!run || (over(run) && (!own(run) || run.total === 0 || (seen.back.get(id) ?? 0) > run.at))) return null
   const failed = run.total - run.passed
   const words = over(run)
     ? [failed === 0 ? (run.total === 1 ? t('QA passed · 1 check') : t('QA passed · {n} checks', { n: run.total })) : failed === 1 ? t('QA: 1 does not pass') : t('QA: {n} do not pass', { n: failed })]
-    : [t('Testing'), ...run.screens.map(deviceOf), ...(run.changed ? [t('{n} of {m}', { n: run.done, m: run.total })] : [])]
+    : [t('Testing'), ...run.screens.map(deviceOf), ...(own(run) ? [t('{n} of {m}', { n: run.done, m: run.total })] : [])]
   const picked = !over(run) && seen.picked(order) === id
   const src = pictures?.run === run.id ? pictures.of[run.screens[run.turn % run.screens.length]!.platform] : undefined
+  const waiting = picked && !src ? t('Starting up…') : null
   const press = (): void => {
     seen.press([id])
     open(id)
   }
   return (
-    <button type="button" className={over(run) ? `bt-qa ${failed === 0 ? 'pass' : 'fail'}` : 'bt-qa'} aria-label={[nameOf(w), ...words].join(' ')} onClick={press}>
-      {picked && (src ? <img src={src} alt="" draggable={false} /> : <span className="bt-qa-wait">{t('Starting up…')}</span>)}
+    <button type="button" className={over(run) ? `bt-qa ${failed === 0 ? 'pass' : 'fail'}` : 'bt-qa'} aria-label={[nameOf(w), ...(waiting ? [waiting] : []), ...words].join(' ')} onClick={press}>
+      {waiting && <span className="bt-qa-wait">{waiting}</span>}
+      {picked && src && <img src={src} alt="" draggable={false} />}
       <span className="bt-qa-side">
         {words.map((line, i) => (
           <span className="bt-qa-words" key={i}>

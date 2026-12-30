@@ -24,13 +24,14 @@ const repos = ['shop', 'api'].map((id) => ({ id, path: `/r/${id}`, mode: 'worktr
 
 interface Qa {
   run: string
+  since: number
   screens: QaScreen[]
   /** The pictures that can be taken, by platform. */
   pictures?: Partial<Record<QaPlatform, string>>
 }
 const chrome: QaScreen = { platform: 'chrome' }
 const android: QaScreen = { platform: 'android', device: 'Pixel 8' }
-const qaOf = (more: Partial<Qa> = {}): Qa => ({ run: '%7', screens: [chrome], pictures: { chrome: 'data:,chrome' }, ...more })
+const qaOf = (more: Partial<Qa> = {}): Qa => ({ run: '%7', since: Date.now() - 1000, screens: [chrome], pictures: { chrome: 'data:,chrome' }, ...more })
 const entry = (id: string, status: QaEntry['status'] = 'pass'): QaEntry => ({ id, status, note: '', steps: [] })
 const report = (at: number, entries: QaEntry[], ids = ['W1', 'W2', 'W3']): QaReport => ({ change: 'c', criteria: ids.map((id) => ({ id, text: id })), entries, at, target: null, targets: [], note: null, branch: 'b', head: '' })
 const all = (status: QaEntry['status'] = 'pass'): QaEntry[] => ['W1', 'W2', 'W3'].map((id) => entry(id, status))
@@ -45,7 +46,7 @@ function open(o: Options = {}, qa: Record<string, Qa | null> = {}, reports: Reco
     asked.push({ id, only, at: Date.now() })
     const q = qa[id]
     if (!q) return null
-    return { run: q.run, held: false, screens: q.screens.map((s) => ({ ...s, ...(only === s.platform && q.pictures?.[s.platform] && { src: q.pictures[s.platform] }) })) }
+    return { run: q.run, since: q.since, held: false, screens: q.screens.map((s) => ({ ...s, ...(only === s.platform && q.pictures?.[s.platform] && { src: q.pictures[s.platform] }) })) }
   })
   vi.mocked(window.atril.qa.report).mockImplementation(async (id: string) => (read.push(id), structuredClone(reports[id] ?? report(0, []))))
   render(<App />)
@@ -69,8 +70,8 @@ it('a work being tested shows its device', async () => {
       activity: { a: [{ kind: 'edit', text: 'cart.ts', at: Math.floor(Date.now() / 1000) }] }
     },
     { a: qaOf({ screens: [chrome, android], pictures: {} }), b: qaOf() },
-    // A report from another run: nothing of it is counted.
-    { a: report(100, all()) }
+    // Written before this run began: nothing of it is counted.
+    { a: report(Date.now() - 60_000, all()) }
   )
   const [a, b, c] = [await card('Prices'), await card('Rates'), await card('Guide')]
   await until(() => says(a), ['Probando', 'Chrome', 'Android · Pixel 8'])
@@ -86,55 +87,81 @@ it('a work being tested shows its device', async () => {
   // Chrome gave none, so Android is asked, that gives none either, and Chrome again.
   await pass(9000)
   await until(() => picture(a), 'data:,chrome')
-  s.reports['a'] = report(200, [entry('W1', 'fail')])
+  // What was not tried is not a result: it goes on being tested.
+  s.reports['a'] = report(Date.now(), [entry('W1', 'fail'), entry('W2', 'untested')])
   await pass(5000)
   await until(() => says(a), ['Probando', 'Chrome', 'Android · Pixel 8', '1 de 3'])
 })
 
 it('a QA that ends says how it went', async () => {
-  const s = open({ states: { a: 'idle' } }, { a: qaOf() }, {})
-  const a = await card('Prices')
+  const s = open(
+    { workspaces: [work('a', 'Prices'), work('b', 'Rates')], states: { a: 'idle', b: 'working' } },
+    { a: qaOf(), b: qaOf() },
+    // It had ended before Batuta was opened.
+    { b: report(Date.now(), all()) }
+  )
+  const [a, b] = [await card('Prices'), await card('Rates')]
+  await until(() => says(b), ['QA pasada · 3 pruebas'])
   await until(() => says(a), ['Probando', 'Chrome'])
-  s.reports['a'] = report(200, all())
-  await pass(3000)
+  s.reports['a'] = report(Date.now(), all())
+  await pass(5000)
   await until(() => says(a), ['QA pasada · 3 pruebas'])
   expect([picture(a), box(a)!.className]).toEqual([null, 'bt-qa pass'])
+  expect(s.of('b').every((x) => x.only === 'none')).toBe(true)
   // Tested again in the same pane: the card follows its report.
-  s.reports['a'] = report(300, [entry('W1')])
+  s.reports['a'] = report(Date.now() + 1, [entry('W1')])
   await pass(5000)
   await until(() => says(a), ['Probando', 'Chrome', '1 de 3'])
-  s.reports['a'] = report(400, [entry('W1'), entry('W2', 'fail'), entry('W3', 'untested')])
-  await pass(3000)
+  s.reports['a'] = report(Date.now(), [entry('W1'), entry('W2', 'fail'), entry('W3', 'fail')])
+  await pass(5000)
   await until(() => says(a), ['QA: 2 no pasan'])
   expect(box(a)!.className).toBe('bt-qa fail')
-  s.reports['a'] = report(450, [entry('W1'), entry('W2'), entry('W3', 'fail')])
+  s.reports['a'] = report(Date.now(), [entry('W1'), entry('W2'), entry('W3', 'fail')])
   await pass(5000)
   await until(() => says(a), ['QA: 1 no pasa'])
+  // The agent goes back to work while the person is elsewhere, and ends its turn there.
+  await s.user.click(screen.getByRole('button', { name: 'Tareas' }))
+  await pass(1000)
   act(() => s.api.pushState('a', 'working'))
-  await until(() => box(a), null)
-  // Another run takes its place.
-  s.qa['a'] = qaOf({ run: '%8' })
+  act(() => s.api.pushState('a', 'idle'))
+  await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
+  const back = await card('Prices')
+  expect(box(back)).toBeNull()
+  await pass(6000)
+  expect(box(back)).toBeNull()
+  // One that was working all along has not gone back.
+  expect(says(await card('Rates'))).toEqual(['QA pasada · 3 pruebas'])
+  // Tested again after that work, it says its result again.
+  s.reports['a'] = report(Date.now(), all())
   await pass(5000)
-  await until(() => says(a), ['Probando', 'Chrome'])
+  await until(() => says(back), ['QA pasada · 3 pruebas'])
+  act(() => s.api.pushState('a', 'working'))
+  await until(() => box(back), null)
+  // Another run takes its place, the pane's id the same.
+  await pass(1000)
+  s.qa['a'] = qaOf()
+  await pass(5000)
+  await until(() => says(back), ['Probando', 'Chrome'])
   // Its pane dies before all were tried, the report rewritten since it was last read.
-  s.reports['a'] = report(500, [entry('W1')])
-  await pass(3000)
-  await until(() => says(a), ['Probando', 'Chrome', '1 de 3'])
-  s.reports['a'] = report(600, [entry('W1'), entry('W2')])
-  s.qa['a'] = null
-  await pass(3000)
-  await until(() => says(a), ['QA: 1 no pasa'])
-  const reads = s.read.length
-  await pass(15_000)
-  expect(s.read.length).toBe(reads)
-  expect(says(a)).toEqual(['QA: 1 no pasa'])
-  // One whose report never changed says nothing when it dies, even with the pane's id back.
-  s.qa['a'] = qaOf({ run: '%8' })
+  s.reports['a'] = report(Date.now(), [entry('W1')])
   await pass(5000)
-  await until(() => says(a), ['Probando', 'Chrome'])
+  await until(() => says(back), ['Probando', 'Chrome', '1 de 3'])
+  s.reports['a'] = report(Date.now() + 1, [entry('W1'), entry('W2'), entry('W3', 'untested')])
   s.qa['a'] = null
-  await pass(3000)
-  await until(() => box(a), null)
+  await pass(5000)
+  await until(() => says(back), ['QA: 1 no pasa'])
+  const reads = s.read.filter((id) => id === 'a').length
+  await pass(15_000)
+  expect(s.read.filter((id) => id === 'a').length).toBe(reads)
+  expect(says(back)).toEqual(['QA: 1 no pasa'])
+  // One with no report of its own says nothing when it dies.
+  await pass(1000)
+  s.qa['a'] = qaOf()
+  await pass(5000)
+  await until(() => says(back), ['Probando', 'Chrome'])
+  s.qa['a'] = null
+  await pass(5000)
+  await until(() => box(back), null)
 })
 
 it('one device live at a time', async () => {
@@ -161,6 +188,19 @@ it('one device live at a time', async () => {
   await pass(9000)
   await until(() => picture(b), 'data:,chrome')
   expect([picture(a), last('a')]).toEqual([null, 'none'])
+  // A run that is over gives the picture up, though pressed, and is asked every 5 s without one.
+  s.reports['b'] = report(Date.now(), all())
+  await pass(5000)
+  await until(() => says(b), ['QA pasada · 3 pruebas'])
+  await pass(5000)
+  await until(() => picture(a), 'data:,android')
+  const from = s.of('b').length
+  const read = s.read.filter((id) => id === 'b').length
+  await pass(15_000)
+  await waitFor(() => expect(s.of('b').length).toBeGreaterThanOrEqual(from + 3))
+  expect(s.of('b').slice(from).every((x) => x.only === 'none')).toBe(true)
+  expect(gaps('b').slice(from).every((g) => g >= 5000 && g < 5500)).toBe(true)
+  expect(s.read.filter((id) => id === 'b').length).toBeGreaterThan(read)
   // Hidden, nothing is asked.
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
   const n = s.asked.length
@@ -186,17 +226,17 @@ it('one device live at a time', async () => {
 })
 
 it('what it knew is there on coming back', async () => {
-  const s = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide')] }, { a: qaOf(), b: qaOf(), c: qaOf() })
+  const s = open({ workspaces: [work('a', 'Prices'), work('b', 'Rates'), work('c', 'Guide')], states: { b: 'needs-you' } }, { a: qaOf(), b: qaOf(), c: qaOf() })
   let b = await card('Rates')
   await until(() => says(b), ['Probando', 'Chrome'])
-  s.reports['c'] = report(200, all())
+  s.reports['c'] = report(Date.now(), all())
   await pass(5000)
   const c = await card('Guide')
   await until(() => says(c), ['QA pasada · 3 pruebas'])
-  await s.user.click(within(b).getByRole('button', { name: 'Rates' }))
+  await s.user.click(within(b).getByRole('button', { name: 'Ver su conversación' }))
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Batuta' })).toBeNull())
   // Its report changed while away, and main is not asked before the card says what it knew.
-  s.reports['a'] = report(300, [entry('W1')])
+  s.reports['a'] = report(Date.now(), [entry('W1')])
   await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
   expect(says(await card('Guide'))).toEqual(['QA pasada · 3 pruebas'])
   b = await card('Rates')
@@ -204,6 +244,12 @@ it('what it knew is there on coming back', async () => {
   expect(picture(await card('Prices'))).toBeNull()
   const a = await card('Prices')
   await until(() => says(a), ['Probando', 'Chrome', '1 de 3'])
+  // By its name, another is the one pressed last.
+  await s.user.click(within(a).getByRole('button', { name: 'Prices' }))
+  await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
+  const prices = await card('Prices')
+  await until(() => picture(prices), 'data:,chrome')
+  expect(picture(await card('Rates'))).toBeNull()
 })
 
 it('its QA opens from the card', async () => {
@@ -211,17 +257,22 @@ it('its QA opens from the card', async () => {
   const b = await card('Rates')
   await until(() => says(b), ['Probando', 'Chrome'])
   const live = within(b).getByRole('button', { name: 'Rates Probando Chrome' })
+  // The one that is seen says that it is starting up, until it has its picture.
+  s.qa['a'] = qaOf({ pictures: {} })
+  expect(await within(await card('Prices')).findByRole('button', { name: 'Prices Arrancando… Probando Chrome' })).toBeTruthy()
   expect(box(b)).toBe(live)
   await s.user.click(live)
   await screen.findByRole('heading', { level: 1, name: /QA/ })
   await waitFor(() => expect(document.querySelector('.qa-bar')).not.toBeNull())
   expect(screen.queryByRole('region', { name: 'Batuta' })).toBeNull()
   expect(vi.mocked(window.atril.qa.status).mock.calls.at(-1)).toEqual(['b'])
+  // Its button went away with Batuta.
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'QA' }))
   await s.user.click(screen.getByRole('button', { name: 'Batuta' }))
   // Pressing it made it the one that is seen.
   const again = await card('Rates')
   await until(() => picture(again), 'data:,chrome')
-  s.reports['b'] = report(300, all())
+  s.reports['b'] = report(Date.now(), all())
   await pass(5000)
   const over = await within(again).findByRole('button', { name: 'Rates QA pasada · 3 pruebas' })
   await s.user.click(over)

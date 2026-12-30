@@ -182,7 +182,7 @@ function Work({ w, state, stopped, flow, act, subs, onOpen }: { w: WorkspaceView
           </button>
         </>
       )}
-      <Testing w={w} state={state} />
+      <Testing w={w} />
       {stopped ? (
         <>
           <p className="tm-branch">

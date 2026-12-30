@@ -143,6 +143,7 @@ function Shell() {
   const [saying, setSaying] = useState(SILENT)
   /** W1833: what Batuta knows of each QA. */
   const [qaSeen] = useState(newQaSeen)
+  useEffect(() => qaSeen.states(states), [qaSeen, states])
   // «Conecta Jira» in Tasks lands on Settings with the Jira row open; any other way out of Settings forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
@@ -457,6 +458,11 @@ function Shell() {
   const openFromBatuta = (id: string): void => {
     flushSync(() => openWorkspace(id))
     ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
+  }
+  /** W1831: the card's button goes away too, so the focus goes to QA. */
+  const openQaFromBatuta = (id: string): void => {
+    flushSync(() => showQa(id))
+    document.querySelector<HTMLElement>('.rail [aria-current]')!.focus()
   }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
@@ -842,7 +848,7 @@ function Shell() {
             </div>
           </div>
           {screen === 'batuta' && (
-            <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: showQa }}>
+            <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: openQaFromBatuta }}>
               <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
             </QaOnBatuta.Provider>
           )}

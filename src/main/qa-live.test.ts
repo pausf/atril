@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { join } from 'node:path'
@@ -37,8 +37,10 @@ const seed = (...ids: string[]): void =>
   writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: ids.map((id) => ({ id, repoId: 'demo', branch: 'feat/x', mode: 'worktree', path: home, baseCommit: 'abc123', agent: 'claude', session: `atril-${id}`, paneId: '%1' })) }))
 const DEVICE = { android: { id: 'Pixel_8', name: 'Pixel 8' }, ios: { id: 'UDID-17', name: 'iPhone 17' } } as const
 const on = (platform: QaPlatform): object => ({ platform, ...(platform in DEVICE && { device: DEVICE[platform as 'ios'] }) })
+const SINCE = 1_700_000_000_000
 function launched(id: string, platform: QaPlatform | QaPlatform[], pane = '%7'): void {
   writeFileSync(join(home, 'qa', `${id}.pane`), `${pane}\n`)
+  utimesSync(join(home, 'qa', `${id}.pane`), new Date(SINCE), new Date(SINCE))
   writeFileSync(join(home, 'qa', `${id}.live`), JSON.stringify([platform].flat().map(on)))
 }
 /** For a QA on one device: its only screen, and what is done goes to it. */
@@ -152,7 +154,7 @@ describe('a device under test, live', () => {
     const page = await browser('web')
     const f = mac()
     const q = createQaLive({ run: f.run, shrink })
-    expect(await q.live('web')).toEqual({ platform: 'chrome', run: '%7', held: false, src: seen('page') })
+    expect(await q.live('web')).toEqual({ platform: 'chrome', run: '%7', since: SINCE, held: false, src: seen('page') })
     // The page in front, and the socket goes after it.
     expect(page.asked).toEqual([
       { method: 'Target.getTargets', params: {} },
@@ -161,7 +163,7 @@ describe('a device under test, live', () => {
     ])
     await vi.waitFor(() => expect(page.open.size).toBe(0))
 
-    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', held: false, src: seen('android') })
+    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', since: SINCE, held: false, src: seen('android') })
     const there = f.calls.find((c) => c.includes('screencap'))!.at(-1)!
     expect(f.calls.find((c) => c.includes('screencap'))![0]).toBe('adb')
     expect(f.files[0]).toMatch(/\/atril-live-\w+\/screen\.png$/)
@@ -171,7 +173,7 @@ describe('a device under test, live', () => {
       ['-s', 'emulator-5556', 'pull', there],
       ['-s', 'emulator-5556', 'shell', 'rm', '-f']
     ])
-    expect(await q.live('ios')).toEqual({ platform: 'ios', device: 'iPhone 17', run: '%7', held: false, src: seen('iphone') })
+    expect(await q.live('ios')).toEqual({ platform: 'ios', device: 'iPhone 17', run: '%7', since: SINCE, held: false, src: seen('iphone') })
     expect(f.calls.at(-1)!.slice(0, -1)).toEqual(['xcrun', 'simctl', 'io', 'UDID-17', 'screenshot', '--type=png'])
     expect(f.opts.filter((o) => o?.timeoutMs === 5000).length).toBeGreaterThan(4)
 
@@ -196,7 +198,7 @@ describe('a device under test, live', () => {
     launched('and', 'android')
     const f = mac()
     const q = createQaLive({ run: f.run, shrink, limitMs: 80 })
-    const none = { platform: 'chrome', run: '%7', held: false }
+    const none = { platform: 'chrome', run: '%7', since: SINCE, held: false }
     // Not open yet; another browser on that port; what is no address; one that does not answer; one with no page.
     expect(await q.live('web')).toEqual(none)
     const other = await browser('web', { path: '/devtools/browser/another' })
@@ -221,7 +223,7 @@ describe('a device under test, live', () => {
     // An order that does not end by its own limit does not hold the answer.
     let go = (): void => undefined
     f.held = new Promise((done) => (go = done))
-    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', held: false })
+    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', since: SINCE, held: false })
     go()
     await vi.waitFor(() => expect(f.calls.at(-1)).toContain('rm'))
     f.held = null
@@ -231,7 +233,7 @@ describe('a device under test, live', () => {
     f.calls = []
 
     // No emulator of that name, two of them, and one that only starts like it.
-    const phone = { platform: 'android', device: 'Pixel 8', run: '%7', held: false }
+    const phone = { platform: 'android', device: 'Pixel 8', run: '%7', since: SINCE, held: false }
     for (const emulators of [{} as Record<string, string>, { 'emulator-5554': 'Pixel_8', 'emulator-5556': 'Pixel_8' }, { 'emulator-5554': 'Pixel_8a' }]) {
       f.emulators = emulators
       expect(await q.live('and')).toEqual(phone)
@@ -276,6 +278,21 @@ describe('a device under test, live', () => {
     expect([existsSync(profile), existsSync(join(home, 'qa', 'web.live'))]).toEqual([false, false])
   })
 
+  it('it says since when it is being tested', async () => {
+    seed('web')
+    launched('web', 'chrome')
+    const pane = join(home, 'qa', 'web.pane')
+    const f = mac()
+    const q = create({ run: f.run, shrink })
+    expect((await q.live('web', 'none'))!.since).toBe(SINCE)
+    // Tested again in the same pane: it is the same run.
+    expect(await qaRetest('web', null, f.run)).toEqual({ ok: true })
+    expect([(await q.live('web'))!.since, statSync(pane).mtimeMs]).toEqual([SINCE, SINCE])
+    // Another launch.
+    utimesSync(pane, new Date(SINCE + 5000), new Date(SINCE + 5000))
+    expect((await q.live('web', 'none'))!.since).toBe(SINCE + 5000)
+  })
+
   it('it can be asked who is being tested without a picture', async () => {
     seed('web', 'and', 'ios')
     launched('web', 'chrome')
@@ -285,7 +302,7 @@ describe('a device under test, live', () => {
     const f = mac()
     const q = create({ run: f.run, shrink })
     for (const [id, screens] of [['web', [{ platform: 'chrome' }]], ['and', [{ platform: 'android', device: 'Pixel 8' }]], ['ios', [{ platform: 'ios', device: 'iPhone 17' }]]] as const) {
-      expect(await q.live(id, 'none')).toEqual({ run: '%7', held: false, screens })
+      expect(await q.live(id, 'none')).toEqual({ run: '%7', since: SINCE, held: false, screens })
     }
     expect([asked, f.files]).toEqual([[], []])
     expect(f.calls.flat().filter((a) => /devices|screencap|screenshot/.test(a))).toEqual([])
@@ -462,12 +479,12 @@ describe('a device under test, live', () => {
     const q = create({ run: f.run, shrink, limitMs: 500 })
     const [web, and, ios] = [{ platform: 'chrome' }, { platform: 'android', device: 'Pixel 8' }, { platform: 'ios', device: 'iPhone 17' }]
     const all = [{ ...web, src: seen('page') }, { ...and, src: seen('android') }, { ...ios, src: seen('iphone') }]
-    expect(await q.live('all')).toEqual({ run: '%7', held: false, screens: all })
+    expect(await q.live('all')).toEqual({ run: '%7', since: SINCE, held: false, screens: all })
 
     // Only one, and nothing is asked of the others; what is no platform has none.
     f.calls = []
     page.asked.length = 0
-    expect(await q.live('all', 'ios')).toEqual({ run: '%7', held: false, screens: [web, and, all[2]] })
+    expect(await q.live('all', 'ios')).toEqual({ run: '%7', since: SINCE, held: false, screens: [web, and, all[2]] })
     expect([f.calls.map((c) => c[0]), page.asked]).toEqual([['xcrun'], []])
     expect((await q.live('all', 'safari'))!.screens).toEqual([web, and, ios])
 
