@@ -65,6 +65,7 @@ describe('libretto screen', () => {
     render(createElement(App))
     await user.click(rail(/Libretto/))
     await screen.findByText('add-discounts')
+    expect(document.querySelector('.blank')).toBeNull()
 
     // The queue, oldest first, with Empezar only where nothing started.
     expect(within(row('add-discounts')).getByText('01/11 · Descuentos relativos')).toBeTruthy()
