@@ -3,6 +3,10 @@
 
 const TRACKER = 'skills/find-work/tracker.md'
 const REVIEW_WORK = 'skills/review-work/SKILL.md'
+const CLEANUP = 'skills/record-work/worktree-cleanup'
+const FORGE = 'skills/record-work/forge.md'
+const BUILD = 'skills/build-and-check/SKILL.md'
+const THIRD_PARTY = 'THIRD-PARTY.md'
 
 /**
  * W1405: upstream's examples use a real project key, a work identifier the public repo must never carry. The key is
@@ -38,4 +42,62 @@ export function patchReviewWork(text) {
   return text.slice(0, i) + FINDINGS + text.slice(i)
 }
 
-export const OWN = { [TRACKER]: patchTracker, [REVIEW_WORK]: patchReviewWork }
+/** Takes out the one place that `re` matches, or refuses. */
+function without(file, text, re) {
+  const found = text.match(new RegExp(re, 'gm')) ?? []
+  if (found.length !== 1) throw new Error(`${file}: expected one place like ${re}, found ${found.length}`)
+  return text.replace(found[0], () => '')
+}
+
+/** W1864: the name of the app that upstream asks for its worktrees, read from the script that asks it. */
+export function otherApp(text) {
+  const app = /^(\w+)_cmd\(\) \{/m.exec(text)?.[1]
+  if (!app) throw new Error(`${CLEANUP}: no other app to take out`)
+  return app
+}
+
+/** W1864: refuses a payload in which any file, given as [path, text], still names it. */
+export function refuseApp(app, files) {
+  const at = files.filter(([, text]) => new RegExp(`\\b${app}`, 'i').test(text)).map(([path]) => path)
+  if (at.length > 0) throw new Error(`the other app is still named in ${at.join(', ')}`)
+}
+
+/**
+ * W1864: upstream knows another app that keeps worktrees, and asks it first. Atril keeps its own, and its repository
+ * names no other: the name is read from the text, as W1405 does with the key.
+ */
+export function patchCleanup(text) {
+  const app = otherApp(text)
+  const cut = (from, re) => without(CLEANUP, from, re)
+  let out = cut(text, `^${app}_cmd\\(\\) \\{[\\s\\S]*?^\\}\\n\\n`)
+  out = cut(out, `^${app}_knows\\(\\) \\{[\\s\\S]*?^\\}\\n\\n`)
+  // Its branch of the `if` goes, and git's stays.
+  out = cut(out, `^ {4}if ${app}_knows [\\s\\S]*?^ {4}else\\n`)
+  out = out.replace(/^ {6}(git worktree remove "\$path" .*)\n {6}(removed_git=1)\n {4}fi\n/m, '    $1\n    $2\n')
+  out = cut(out, `^ *wt via${app} .*\\n`)
+  out = cut(out, ` task-${app}$`)
+  out = cut(out, `^ {2}# A fake [\\s\\S]*?^ {2}export .*\\n`)
+  out = cut(out, `^ {2}expect '.*via${app}.*\\n`)
+  out = cut(out, `^#   branch-gone .*\\n`)
+  out = out.replace(/^(# {3}removed <path>).*$/m, '$1        removed')
+  if (new RegExp(app, 'i').test(out)) throw new Error(`${CLEANUP}: the other app still appears`)
+  return out
+}
+
+/** W1864: the section that makes a worktree in that app. */
+export const patchBuild = (text) => without(BUILD, text, "^### Inside [\\s\\S]*?worktree create[\\s\\S]*?(?=^#{2,3} )")
+
+/** W1864: what the cleanup does, told without that app. */
+export function patchForge(text) {
+  let out = without(FORGE, text, " — in \\w+'s sidebar or(?= on disk)")
+  out = without(FORGE, out, '(?<=^It )asks \\w+ about each path[\\s\\S]*?and (?=removes through)')
+  out = without(FORGE, out, '`\\w+ worktree rm` when \\w+ knows it, through (?=`git worktree remove`\\notherwise)')
+  out = out.replace('`git worktree remove`\notherwise, then', '`git worktree remove`, then')
+  out = out.replace(/`, (`left <path>`) and\n`branch-gone <branch>` — [^—]*— and the report$/m, '` and $1, and the report')
+  return without(FORGE, out, ' — `\\w+ worktree rm` stops the session[^.]*(?=\\.)')
+}
+
+/** W1864: what upstream names and does not bring. Nothing of it is in the bundle, so no licence asks for it. */
+export const patchThirdParty = (text) => without(THIRD_PARTY, text, '^## Not vendored\\n[\\s\\S]*?(?=^## )')
+
+export const OWN = { [TRACKER]: patchTracker, [REVIEW_WORK]: patchReviewWork, [CLEANUP]: patchCleanup, [FORGE]: patchForge, [BUILD]: patchBuild, [THIRD_PARTY]: patchThirdParty }

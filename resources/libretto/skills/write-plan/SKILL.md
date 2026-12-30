@@ -4,7 +4,7 @@ description: "Trigger: the spec is written and the work needs an approach before
 license: MIT
 metadata:
   author: pausf
-  version: "3.0"
+  version: "3.2"
 ---
 
 ## What this does
@@ -35,7 +35,8 @@ while a fork with named costs must be decided, and deciding it is the user's.
 
 Two or three means real ones. An approach nobody could have chosen is a strawman
 propping up the recommendation, and a change with genuinely one way to build it says so
-in one line and asks nothing — zero is as legitimate here as it is in phase 2.
+in one line and asks nothing — zero is as legitimate here as it is in phase 2. So does a
+fork that `.agents/principles.md` settles, as its first lines say, logged as `→ A: … (principle: <heading>)`.
 
 **The chosen and the rejected go under `## Decision log`** — the choice verbatim, each
 rejected approach with why it lost. That is what makes the alternatives table below
@@ -82,6 +83,13 @@ generated rather than written.
 
 **And the blast radius** — which files, how many. A change that names its own edges is
 a change whose review can be scoped.
+
+Phase 5 writes it again as one line a tool can read, so that whoever watches the work can
+tell when it leaves its plan. It goes at the top of `proposal.md` beside `Targets:`, at column 0,
+outside any fence, on one line: `Touches: <globs>`. The syntax is
+a spec's `Governs:`: space-separated globs, a leading `!` excludes. As narrow as is known:
+files, or `dir/**` for a folder where new files go; never `**` alone. The change's own folder, the specs,
+tests, lock files and what is generated need no entry. An old-layout change writes it in `plan.md`.
 
 Vague context is worse than none. "Uses the existing test setup" tells a reader nothing
 they could contradict.

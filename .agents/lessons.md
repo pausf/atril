@@ -4132,3 +4132,10 @@ Class: should-fix · sometimes · self-heals
 One flag for «the held one» with several that can be held, and by the pointer and the focus at once. What several can hold is counted for each and by whom.
 
 Check: src/renderer/batuta/touch.test.tsx «each message is held by itself, for as long as anything looks at it»
+
+## 2026-12-30 · last-names · 7→6
+Class: should-fix · always · sticks
+
+«Taken out everywhere» was said after a search that missed a file. A promise about every file is kept by a check that reads every file, not by a list of the places known.
+
+Check: scripts/libretto-own.test.ts «a bundle that still names the other app is refused»
