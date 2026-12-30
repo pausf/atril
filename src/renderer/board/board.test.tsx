@@ -695,6 +695,19 @@ it('Tareas starts a task once and opens its work', async () => {
   expect(screen.queryByText('That folder is gone.')).toBeNull()
 })
 
+it('one that starts from Tareas but is not moved in Jira is the one that Work opens', async () => {
+  const { user } = await open({ workspaces: [work('old', 'Old')], issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } })
+  window.atril.jira.start = vi.fn(async () => {
+    window.atril.workspaces.list = async () => [work('old', 'Old'), work('n', 'New')]
+    return { workspace: work('n', 'New'), transitionError: 'Jira did not move it.' }
+  })
+  await user.click(screen.getByRole('button', { name: /^Tareas/ }))
+  await user.click(await waitFor(() => within(document.querySelector<HTMLElement>('[data-task="PF-1"]')!).getByRole('button', { name: 'Empezar PF-1' })))
+  await screen.findByText(/jira did not move it/)
+  await user.click(screen.getByRole('button', { name: 'Trabajo' }))
+  expect(await screen.findByRole('heading', { name: 'New', level: 1 })).toBeTruthy()
+})
+
 it('a start that asks first opens its work from Tareas', async () => {
   const { user } = await open({ workspaces: [work('started1', 'Started')], issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1', note: 'That branch exists.' } })
   await user.click(screen.getByRole('button', { name: /^Tareas/ }))

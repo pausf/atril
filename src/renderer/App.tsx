@@ -298,7 +298,7 @@ function Shell() {
     setScreen('mr')
   }, [])
   const mrLinks = useMemo(() => ({ openMr }), [mrs.result, inbox.issues, openMr])
-  const [starting, setStarting] = useState<{ issue: JiraIssue; stay?: boolean } | null>(null)
+  const [starting, setStarting] = useState<(JiraIssue & { stay?: boolean }) | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
   /** W1457: the project a new task was asked from. */
   const [newIn, setNewIn] = useState<string | undefined>(undefined)
@@ -361,7 +361,7 @@ function Shell() {
       if (v === 'start') {
         setScreen('tasks')
         // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=start opens the dialog on a fake issue so it can be photographed without Jira.
-        setStarting({ issue: { key: 'PF-4870', summary: 'Filtro de laboratorios en el listado', type: 'Story', status: 'To Do', statusId: '2', project: 'PF', components: [], group: 'todo' } }) // i18n-ignore
+        setStarting({ key: 'PF-4870', summary: 'Filtro de laboratorios en el listado', type: 'Story', status: 'To Do', statusId: '2', project: 'PF', components: [], group: 'todo' }) // i18n-ignore
       }
       const at = /^tour(\d+)$/.exec(v ?? '')
       if (at) setTourStart(Number(at[1]))
@@ -576,7 +576,7 @@ function Shell() {
     else if (item) {
       const issue = inbox.issues.find((i) => i.key === item.key)
       // Not loaded here yet: Tasks refetches on mount, so the task shows up there.
-      if (issue) setStarting({ issue })
+      if (issue) setStarting(issue)
       else setScreen('tasks')
     }
   }
@@ -640,7 +640,7 @@ function Shell() {
   useEffect(() => window.atril.menu.onAction((a) => onMenu(a)), [])
 
   // Start already created the workspace in main: only the list and the inbox links are stale.
-  const started = async (ws: WorkspaceView, stay = false): Promise<void> => {
+  const started = async (ws: WorkspaceView, stay?: boolean): Promise<void> => {
     await listWorkspaces()
     if (!stay) setSelected(ws.id)
   }
@@ -674,7 +674,7 @@ function Shell() {
     try {
       const r = await startOrAsk(issue, optionClick)
       if (r.kind === 'dialog') {
-        setStarting({ issue, stay })
+        setStarting({ ...issue, stay })
         return null
       }
       if (r.kind === 'error') return say(r.error)
@@ -944,7 +944,7 @@ function Shell() {
       {newBot && <NewBot next={openbot.next} onClose={closeNewBot} />}
       {starting && (
         <StartDialog
-          issue={starting.issue}
+          issue={starting}
           stay={starting.stay}
           onClose={() => setStarting(null)}
           onStarted={async (ws) => {

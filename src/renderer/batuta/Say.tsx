@@ -69,7 +69,7 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
   const first = [...(open.length ? open : projects)].sort((a, b) => newest(b) - newest(a))[0]
 
   const { picked, forced } = said
-  const chosen = picked === null || picked === ALL ? undefined : (projects.find((p) => p.id === picked) ?? { id: picked, works: [] })
+  const chosen = picked === null ? undefined : (projects.find((p) => p.id === picked) ?? { id: picked, works: [] })
   // With something written, one that nobody works in any more keeps it: it is not for another.
   const project = picked === ALL ? undefined : chosen?.works.length || said.text ? (chosen ?? first) : first
   const all = picked === ALL

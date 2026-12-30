@@ -447,6 +447,7 @@ it('what others do does not change whom a draw goes to', async () => {
   // One pressed is what the box said, though another project was looked at.
   pick('Prices')
   write('bye')
+  expect(s.said().aimed).toEqual({ shop: 'a', api: 'c' })
   await busy(70, 90)
   menu()
   fireEvent.click(item('api'))
