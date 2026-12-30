@@ -31,6 +31,10 @@ The person opens «Editar», chooses «Dibújalo», writes «un búho con gafas�
 
 One writes «tell me if a payment fails», presses «Create bot», makes it in OpenBot with two presses, and finds it in Atril with its name, its instructions, its face, «Payments» and a card as icon.
 
+### Your bots in Batuta (batuta-bots, 30 dic 2026)
+
+With Batuta open the person sees their bots, which of them needs them, and talks to one without leaving the screen that shows every project.
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -58,6 +62,10 @@ Out: realistic pictures; touching up a drawing; keeping the ones not chosen afte
 In: `src/main/bots.ts`, `src/main/bots-label.ts`, `src/preload/{api,bot-labels,phone}.ts`, `src/renderer/bots/`, `src/renderer/phone/`, the phone's `ops.ts`, the MCP tools, their styles, `THIRD-PARTY.md`, the user map.
 Lands after `permission-facts`.
 Out: deleting or duplicating a bot; choosing its model; OpenBot's MCP server, that would need another key; labels for works.
+
+### Your bots in Batuta (batuta-bots, 30 dic 2026)
+
+In: the faces, the conversation at the right, on the Mac's Batuta. Out: making, editing or removing a bot, its routines, a bubble over the face with what it saw, handing something to a project, the phone, MCP (it can already list and write to the bots).
 
 ## Constraints
 
@@ -92,6 +100,12 @@ Out: deleting or duplicating a bot; choosing its model; OpenBot's MCP server, th
 - What the person wrote goes as data and not as orders, through `oneShot`.
 - The drawings are of Lucide (ISC): their notice goes beside them.
 - A label never leaves its row: it is cut with «…», its whole text in the title. No grey pills.
+
+### Your bots in Batuta (batuta-bots, 30 dic 2026)
+
+- A subagent never wears a bot's face.
+- Watching OpenBot spends no tokens: the readings are those of `openbot` in `App.tsx`; Batuta adds none, and asks for the faster one of Bots only while a conversation is open (BT4).
+- Below 1240 px the conversation covers the columns instead of squeezing them under 220 px.
 
 ## Prior decisions
 
@@ -207,6 +221,28 @@ After the cold reading, all (assumed):
 - Q: Spec reviewer, 27 Dec: the first bot, and an old one that lets Atril in just then → A: Atril keeps which bots it has ever met; one it has not, with the name it was given, is the one, and with another name Atril asks (assumed).
 - Q: Same: when is Claude asked → A: once, on leaving the field where one says what the bot is for, or with «Choose again» (assumed).
 
+### Your bots in Batuta (batuta-bots, 30 dic 2026)
+
+- The conversation with a bot is one component, drawn by «Bots» and by Batuta (2026-12-29, assumed).
+- Four faces at most in Batuta, those that wait first (2026-12-29, assumed).
+- A bot is made and edited in Bots only (2026-12-29).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a second, smaller conversation | two places for the same rules |
+| opening the Bots screen | it hides the projects, which is what Batuta is for |
+
+#### Decision log, answers as given (2026-12-30)
+- Q: where are the bots in Batuta? → A: at the bottom left; pressing one opens its whole conversation at the right, with its face on each answer, and what is written there goes only to it (the sketch)
+- Q: a conversation of its own for Batuta? → A: no, the one of «Bots», taken out to a component both draw (assumed); if wrong: it is one component to split
+- Q: how many faces? → A: four, those that wait for the person first; the rest behind «+N», which opens Bots (assumed); if wrong: a number to change
+- Q: a bot's finding handed to a project from here? → A: later, with the single conversation (assumed)
+- Q: ⌘↩ with the focus in the bot's box? → A: it sends; elsewhere on Batuta it goes to what comes next (W1809) (assumed)
+- Q: the open bot falls out of the four, or OpenBot goes quiet? → A: its face and its conversation stay (assumed)
+- Q: is a bot made from here? → A: no, that stays in Bots
+
 ## Task breakdown
 
 ## Verification criteria
@@ -220,8 +256,9 @@ After the cold reading, all (assumed):
 - **BT3** When the person writes to a bot, main shall send the text (1 to 100,000 characters) with a key of its own, sending it once more with the same key if the connection falls, and ask for its delivery until it ends; the window shall show it as queued, working, answered, or, with OpenBot's reason if it gives one, failed, stopped (`interrupted`, `cancelled`) or lost (its delivery answers 404, which ends it); whatever answer came shall be shown in any of them, and a completed one with none as «Ha terminado sin decir nada». What was said from Atril shall be kept, the newest 200 for each bot, and a delivery that had not ended goes on being asked for after opening Atril again. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts a message is followed to its answer
   Proof: src/renderer/bots/bots.test.tsx a bot is talked to
-- **BT4** While «Bots» is on screen, or something sent from Atril has not ended, main shall ask every 5 s what waits for the person (`pending`) in each bot; otherwise every 60 s, and not at all with no bots. A bot with something waiting shall show it in its list and in the count of «Bots» in the rail, and leave one notice (V27) for each request, told once however often it is asked; the bot on screen shall stay there when another begins or stops waiting. Ceiling: one test holds a case per clause.
+- **BT4** While «Bots» is on screen, a bot's conversation is open in Batuta (BT28), or something sent from Atril has not ended, main shall ask every 5 s what waits for the person (`pending`) in each bot; otherwise every 60 s, and not at all with no bots. A bot with something waiting shall show it in its list and in the count of «Bots» in the rail, and leave one notice (V27) for each request, told once however often it is asked; the bot on screen shall stay there when another begins or stops waiting. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts what waits for the person is asked for
+  Proof: src/renderer/batuta/bots.test.tsx an open conversation is asked about more often
 - **BT5** When a bot asks, the screen shall show its question with its options (several where it says so) or a box, and send the labels chosen, each as a value, or the text; one with the id `choice` and its options written as a `- ` list inside the question shall show that list as several options; when it wants a permission, everything it came with (kind, whole command, folder, reason, the place it writes to and the permissions it asks for), with «Permitir» and «Denegar». One OpenBot keeps for itself shall say «Contéstalo en OpenBot» with a button that opens it, as shall one refused (403) while its bot is still among the bots; if it no longer is, the screen shall say that bot no longer lets Atril in. One that is gone (409) shall say so and read again. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/bots.test.tsx what a bot asks is answered
   Proof: src/main/bots.test.ts an answer reaches the right request
@@ -295,3 +332,23 @@ After the cold reading, all (assumed):
 - **BT26** Main shall keep the id of every bot it has met. While one waits, when a look (BT4) finds one never met before with that name, whatever its capitals and spaces around, main shall give it the face, the label and the icon, write the instructions only if it has none, stop waiting, and leave one notice «{name} is ready»; what OpenBot refuses shall be said in it and the rest shall stay done, and the instructions shall be kept and tried again at each look until OpenBot has them, or some of its own. Never met but with another name, the one that waits shall ask «Is it {name}?», with «Yes», that does the same and sends its name, and «No», that is remembered for that bot. A bot already met shall never be touched. Looks shall be every 5 s while one waits, for an hour at most, then as usual. It shall survive closing Atril.
   Proof: src/main/bots.test.ts the new bot is recognised and dressed, once
   Proof: src/main/bots.test.ts what it already had is not gone over, nor a bot that was there
+
+### Your bots in Batuta (batuta-bots, 30 dic 2026)
+
+- **BT27** While Batuta is open and OpenBot answers with one bot or more, Batuta shall have at its bottom left a group «Your bots» with a button for each, holding its face, its name, and «Needs you» when it waits for the person, else «Working…» while it has a turn queued or running. There shall be at most four, those that wait first and then in OpenBot's order; past four, a button «+{n}» named «See all the bots» shall open Bots. With no bots, or OpenBot not answering, there shall be no group, unless a conversation is open (BT28). The bot whose conversation is open shall keep its button, in the last place if it is not among the four.
+  Proof: src/renderer/batuta/bots.test.tsx the bots are at hand in batuta
+- **BT28** When the person presses a bot in Batuta, its conversation shall open at the right, in a region with its name and the focus in its box: what was said to it, each answer with its face beside it, what it waits for with its buttons, «Create task» under each answer (BT8), and the box to write, whose text goes only to that bot; ⌘↩ with the focus in it shall send it. The button shall say it is pressed. «Close», Escape with the focus in the conversation or on its button, or pressing the bot again shall close it and give the focus back to the button; another bot shall take its place. While it is open and OpenBot does not answer, it shall stay with what it last had and say so as Bots does. If its bot no longer exists, it shall close.
+  Proof: src/renderer/batuta/bots.test.tsx a bot's conversation opens beside the projects
+  Proof: src/renderer/batuta/bots.test.tsx what is written goes only to that bot
+  Proof: src/renderer/batuta/bots.test.tsx the send shortcut is the bot's while its box has the focus
+  Proof: src/renderer/batuta/bots.test.tsx the conversation stays while openbot is quiet
+- **BT29** What is half written to each bot in Batuta shall be kept when another is opened, when its conversation is closed and when Batuta is left, until it is sent or Atril closes. If a message cannot be sent, then the conversation shall say what happened as Bots does, and keep the text; opening another bot shall clear what it said, not the text; what fails with its conversation closed, or with another open, shall be said on opening it, and in no other.
+  Proof: src/renderer/batuta/bots.test.tsx a half-written message is kept
+  Proof: src/renderer/batuta/bots.test.tsx a message that does not leave says so
+- **BT30** «Bots» shall look and act as before: the same conversation, with no face on any answer.
+  Proof: src/renderer/bots/bots.test.tsx a bot is talked to
+  Proof: src/renderer/bots/bots.test.tsx what a bot asks is answered
+  Proof: src/renderer/bots/bots.test.tsx the last thing said is in sight
+  Proof: src/renderer/bots/bots.test.tsx no answer wears a face in bots
+- **BT31** While the window is under 1240 px wide, a bot's conversation in Batuta shall lie over the columns, which keep their width; from there up it shall be beside them. Ceiling: jsdom has no layout; the test reads the rules in `styles.css` and the photos show it.
+  Proof: src/renderer/batuta/bots.test.tsx the conversation covers the columns in a narrow window

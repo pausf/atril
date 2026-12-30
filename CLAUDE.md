@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-say` (W1810–W1818): writing from Batuta
+`batuta-bots` (BT27–BT31): bots in Batuta
 
 ## Next
 
