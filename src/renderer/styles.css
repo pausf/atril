@@ -15902,7 +15902,7 @@ p.ch-ev :is(span, code) {
   box-shadow: 0 14px 44px var(--shadow-lg);
 }
 /* Each of the other sections is a sheet of its own. */
-.docked .shell > :not(.work, .deck, .works, .batuta) {
+.docked .shell > :not(.work, .deck, .works, .batuta, .qa-desk:not(.tasks-screen)) {
   margin: 0 18px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -16039,4 +16039,143 @@ p.ch-ev :is(span, code) {
   border-radius: 18px 18px 5px;
   background: color-mix(in srgb, var(--run) 17%, var(--card));
   color: var(--text);
+}
+/* QA with the dock (W1883–W1885): the works, what is tested live, what it promises. */
+.docked .qa-desk:not(.tasks-screen) {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / clamp(250px, 24vw, 340px) minmax(0, 1fr) clamp(290px, 27vw, 400px);
+  gap: 14px;
+  padding-right: 18px;
+}
+.qa-desk > .works .qrun-chips {
+  flex: none;
+}
+.wk.qa-fail:not(.on) {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+.wk.qa-fail .wk-foot b {
+  color: var(--bad-text);
+}
+.wk.qa-pass .wk-foot b {
+  color: var(--ok-text);
+}
+.wk.qa-run .wk-foot b {
+  color: var(--run-text);
+}
+.qa-mid,
+.qa-says {
+  min-width: 0;
+  overflow: auto;
+}
+.qa-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qa-mid > * {
+  flex: none;
+  margin-block: 0;
+}
+.qa-rest {
+  display: grid;
+  place-items: center;
+  min-height: clamp(180px, 38vh, 380px);
+  border-radius: 18px;
+  background: var(--term-bg);
+  color: var(--term-sub);
+}
+.qa-says {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+.qa-says h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.qa-says .qrun-in > .btn {
+  margin-right: 6px;
+}
+/* The stage is dark in both themes: what is tested stands out. */
+.qa-mid .on-air {
+  --sub: var(--term-sub);
+  --line: var(--term-line);
+  border-radius: 20px;
+  background: var(--term-bg);
+  color: var(--term-fg);
+}
+.wk-on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.wk-on span {
+  padding: 2px 8px 2px 6px;
+  border-radius: 7px;
+  background: var(--hover);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wk-on span,
+.live-on,
+.live-all figcaption {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* A phone looks like one: tall, round and with its edge. */
+.qa-mid .live-all :is([data-on='android'], [data-on='ios']) img {
+  border: 5px solid var(--term-line);
+  border-radius: 22px;
+}
+.qa-mid .live-all {
+  align-items: center;
+}
+.qa-mid .live-all figure {
+  flex: 0 1 21%;
+}
+.qa-mid .live-all :is([data-on='chrome'], [data-on='safari']) {
+  flex: 1 1 50%;
+}
+.qa-mid .on-air > header {
+  background: none;
+}
+.qa-mid .on-air .seg button {
+  color: var(--text);
+}
+.wk .qrun-bar {
+  margin: 8px 0 0;
+  padding: 0;
+}
+.qa-says .qrun {
+  border: 0;
+  background: none;
+}
+.qa-says :is(.qrun-h, .qrun-f, .qrun-row summary) {
+  padding-inline: 0;
+}
+.qa-says .qrun-bar {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.qa-says .qrun-in {
+  padding-right: 0;
+}
+.qa-desk > .works .qrun-chips {
+  gap: 4px;
+}
+.qa-desk > .works .chip {
+  padding-inline: 8px;
+}
+@media (max-width: 1180px) {
+  .docked .qa-desk:not(.tasks-screen) {
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / clamp(230px, 27vw, 300px) minmax(0, 1fr);
+  }
+  .qa-desk > .works {
+    grid-row: 1 / -1;
+  }
 }

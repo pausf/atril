@@ -3,6 +3,7 @@ import type { QaLive, QaPlatform, QaPointed, QaResult, QaScreen, QaTouch } from 
 import { Icon } from '../components/Icon'
 import { useT, type T } from '../ui'
 import { OpenTab } from '../components/Tabs'
+import { placeIcon } from '../qa/kinds'
 import { BoxTakes, toBox } from './Again'
 
 const AGAIN_MS = 1000
@@ -158,9 +159,12 @@ export function LiveCard({ id, live, only, setOnly, onHeld, onPointed }: Omit<Li
   const pictures = several ? (
     <div className="live-all">
       {shown.map((s) => (
-        <figure key={s.platform}>
+        <figure key={s.platform} data-on={s.platform}>
           <Screen s={s} t={t} onPress={pressOn(s)} />
-          <figcaption>{nameOf(s)}</figcaption>
+          <figcaption>
+            <Icon name={placeIcon(s.platform)} size={13} />
+            {nameOf(s)}
+          </figcaption>
         </figure>
       ))}
     </div>
@@ -174,7 +178,10 @@ export function LiveCard({ id, live, only, setOnly, onHeld, onPointed }: Omit<Li
         <i className="live-dot" aria-hidden="true" />
         <b>{t('Live')}</b>
         {screens.length === 1 ? (
-          <span>{nameOf(screens[0]!)}</span>
+          <span className="live-on">
+            <Icon name={placeIcon(screens[0]!.platform)} size={13} />
+            {nameOf(screens[0]!)}
+          </span>
         ) : (
           <div className="seg" role="tablist" aria-label={t('Devices')} onKeyDown={onTabKey}>
             {tabs.map((p) => (

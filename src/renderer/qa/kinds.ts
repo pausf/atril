@@ -19,6 +19,16 @@ export function platformLabel(t: T, platform: QaPlatform | null | undefined): st
   }
 }
 
+/** W1886: where a work is tested, as people call it. */
+export function placeLabel(t: T, platform: QaPlatform): string {
+  return { chrome: t('Web'), safari: t('Web, in Safari'), android: 'Android', ios: 'iPhone' }[platform]
+}
+
+/** W1886: the chosen target and the phones tested along with it. */
+export const placesOf = (target: QaTarget | null | undefined): QaPlatform[] => (target ? [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)] : [])
+
+export const placeIcon = (platform: QaPlatform): 'web' | 'phone' => (platform === 'android' || platform === 'ios' ? 'phone' : 'web')
+
 /** W123: a tab's name, with its folder after «·» when it is not the root. */
 export const targetLabel = (t: T, x: QaTarget): string => (x.dir ? `${platformLabel(t, x.platform)} · ${x.dir}` : platformLabel(t, x.platform))
 

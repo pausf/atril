@@ -10,8 +10,7 @@ import { ago } from '../flow/ActivityFeed'
 import { StepLine } from '../flow/Steps'
 import { fullName, nameOf, waysOf } from '../projects'
 import { useFolded, useT, useUi } from '../ui'
-
-const TREES = 3
+import { WorkTrees } from './WorkTrees'
 
 interface Props {
   /** The ones not merged, in the sidebar's order. */
@@ -49,7 +48,6 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
           const state = stateOf(states, w)
           const mark = markOf(state, flows[w.id], ui?.reviewed?.[w.id])
           const act = latest[w.id]
-          const mine = (trees[w.id] ?? []).toSorted((a, b) => b.at - a.at)
           const sum = (key: 'added' | 'removed'): number => (files ?? []).reduce((n, f) => n + f[key], 0)
           return (
             <li key={w.id} ref={on ? open : undefined} className={`wk ${mark}${on ? ' on' : ''}`} data-work={w.id}>
@@ -80,19 +78,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   </button>
                 )}
               </div>
-              {!slim && mine.length > 0 && (
-                <div className="wk-trees">
-                  <p>{mine.length === 1 ? t('1 worktree') : t('{n} worktrees', { n: mine.length })}</p>
-                  {mine.slice(0, TREES).map((x) => (
-                    <button key={x.path} type="button" className="wk-tree" title={x.path} onClick={() => void window.atril.workspaces.revealTree(w.id, x.path).then((there) => there || look(), look)}>
-                      <Icon name="worktree" size={13} />
-                      <b>{x.name}</b>
-                      <small>{x.finished ? t('Finished@@worktree') : x.total ? t('{closed} of {total} parts', { closed: x.closed!, total: x.total }) : ago(t, x.at, now)}</small>
-                    </button>
-                  ))}
-                  {mine.length > TREES && <small>{t('{n} more', { n: mine.length - TREES })}</small>}
-                </div>
-              )}
+              {!slim && <WorkTrees of={w.id} trees={trees[w.id]} now={now} onGone={look} />}
             </li>
           )
         })}

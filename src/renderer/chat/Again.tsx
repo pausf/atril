@@ -51,7 +51,9 @@ async function pictureOf(text: Element): Promise<{ whole: boolean } | null> {
 /** After what the box holds, with the caret at its end. */
 export function toBox(work: string, words: string, paths: string[], t: T): void {
   flushSync(() => addWords(work, words, paths, t))
-  const box = document.getElementById(composerId(work)) as HTMLTextAreaElement
+  const box = document.getElementById(composerId(work)) as HTMLTextAreaElement | null
+  // From QA the conversation is still to be opened: it keeps the words.
+  if (!box) return
   box.focus()
   box.scrollTop = box.scrollHeight
 }

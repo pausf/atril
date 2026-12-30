@@ -50,9 +50,10 @@ interface RowProps {
   waiting: boolean
   held: boolean
   onRepeat: () => void
+  more: ReactNode
 }
 
-function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, onRepeat }: RowProps) {
+function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, onRepeat, more }: RowProps) {
   const t = useT()
   const locale = useLocale()
   const [large, setLarge] = useState<number | null>(null)
@@ -107,6 +108,7 @@ function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, o
             {waiting ? t('Testing…') : t('Test this one again')}
           </button>
         )}
+        {more}
         {large !== null && srcs[large] !== undefined && <Large srcs={srcs} at={large} onMove={setLarge} onClose={() => setLarge(null)} />}
       </div>
     </details>
@@ -114,7 +116,7 @@ function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, o
 }
 
 /** W1510: what QA tested of one work and how it went; the same in the conversation and in the list. */
-export function QaRun({ id, report, only, onWork, pending, setPending, children }: { id: string; report: QaReport; /** That work's own QA, where a launch that fails has its fix. */ onWork: (id: string) => void; /** W1512: the rows shown; all when absent. */ only?: Status | undefined; children?: ReactNode } & Pending) {
+export function QaRun({ id, report, only, onWork, pending, setPending, more, children }: { id: string; report: QaReport; /** That work's own QA, where a launch that fails has its fix. */ onWork: (id: string) => void; /** W1512: the rows shown; all when absent. */ only?: Status | undefined; /** W1885: more buttons of a criterion. */ more?: (it: Tested) => ReactNode; children?: ReactNode } & Pending) {
   const t = useT()
   const [shots, setShots] = useState(new Map<string, string>())
   const { busy = false, error, sentFor } = useSyncExternalStore(onAsked, () => asked.get(id) ?? NOTHING)
@@ -169,7 +171,7 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
         ))}
       </div>
       {rows.map((x) => (
-        <Row key={x.c.id} id={id} at={report.at} it={x} shots={shots} onOpen={() => hasShots(x) && setWanted(true)} waiting={`${id}:${x.c.id}` in pending} held={busy || testing} onRepeat={() => void retest(x.c.id)} />
+        <Row key={x.c.id} id={id} at={report.at} it={x} shots={shots} onOpen={() => hasShots(x) && setWanted(true)} waiting={`${id}:${x.c.id}` in pending} held={busy || testing} onRepeat={() => void retest(x.c.id)} more={more?.(x)} />
       ))}
       {error && (
         <p className="qrun-err" role="alert">

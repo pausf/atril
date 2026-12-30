@@ -4,6 +4,8 @@ import { Blank } from '../components/Blank'
 import { fixLabel as netFixLabel, Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
+import { LiveCard, useLive } from '../chat/Live'
+import { byFailing, QaWorks } from '../dock/QaWorks'
 import { useModalKeys } from '../flow/modalKeys'
 import { Also } from './Also'
 import { QaAll } from './QaAll'
@@ -11,20 +13,30 @@ import { QaBug } from './QaBug'
 import { QaHow } from './QaHow'
 import { fixLabel, platformLabel, targetLabel } from './kinds'
 import { QaPick } from './QaPick'
+import { QaRun } from './QaRun'
 import { QaSheet } from './QaSheet'
 import { settled, TESTING_MS, type QaPending } from './pending'
+import { useReports } from './useReports'
 
 const POLL_MS = 3000
 
 /** W113: the QA screen; it asks main only while it is shown. «Probando…» lives in the App (`pending`), so it survives a visit elsewhere. */
-export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings, onNewTask, known }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void; /** W1822: what the sidebar's «New task» does. */ onNewTask: () => void; /** False while the works are not listed, or their file is damaged. */ known: boolean }) {
+export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings, onNewTask, known, dock = false }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void; /** W1822: what the sidebar's «New task» does. */ onNewTask: () => void; /** False while the works are not listed, or their file is damaged. */ known: boolean; /** W1883: in three columns. */ dock?: boolean }) {
   const t = useT()
   const list = workspaces.filter((w) => w.mode !== 'review')
   const [picked, setPicked] = useState<string | null>(start.id)
   useEffect(() => {
     setPicked(start.id)
   }, [start])
-  const id = list.some((w) => w.id === picked) ? picked : null
+  const every = useReports(dock ? list.map((w) => w.id) : [], { pending, setPending }, dock)
+  // Not before all are known, and then it stays: the open one never changes by itself.
+  const first = dock && list.length > 0 && list.every((w) => w.id in every) ? byFailing(list, every)[0]!.id : null
+  const there = list.some((w) => w.id === picked)
+  useEffect(() => {
+    if (!there && first) setPicked(first)
+  }, [there, first])
+  const id = there ? picked : null
+  const air = useLive(id ?? '', dock && id !== null)
   const [reports, setReports] = useState<Record<string, QaReport | null>>({})
   const [statuses, setStatuses] = useState<Record<string, QaStatus | null>>({})
   const [busy, setBusy] = useState(false)
@@ -226,10 +238,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     if (was?.fromHow) setTimeout(() => document.querySelector<HTMLElement>(`[data-qa="${was.id}-bug"]`)?.focus(), 0)
   }
 
-  return (
-    <section className="tasks-screen qa-screen" data-tour="qa">
-      <ScreenHeader title={t('QA')} lead={t('Test live what each work builds, in a browser or an emulator.')} />
-      {known && list.length === 0 && (
+  const blank = known && list.length === 0 && (
         <Blank
           icon="qa"
           title={t('Try what each work builds')}
@@ -244,22 +253,9 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
             {t('New task')}
           </button>
         </Blank>
-      )}
-      {id !== null && (
-        <div className="qa-cards" role="group" aria-label={t('Works')}>
-          <button type="button" className="qa-card" aria-pressed={false} onClick={() => setPicked(null)}>
-            <b>{t('All the tests')}</b>
-          </button>
-          {list.map((w) => (
-            <button key={w.id} type="button" className={`qa-card${reports[w.id] && !reports[w.id]!.target ? ' off' : ''}`} aria-pressed={w.id === id} onClick={() => setPicked(w.id)}>
-              <b>{w.jiraKey ?? w.branch}</b> <span>{w.id in reports ? platformLabel(t, reports[w.id]?.target?.platform) : ''}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {id === null && list.length > 0 && <QaAll works={list} onChat={onChat} onWork={setPicked} pending={pending} setPending={setPending} />}
-      {ws && report && (
-        <>
+  )
+  const targets = report && ws && (
+    <>
           {report.targets.length > 1 && (
             <div className="qat-tabs" role="group" aria-label={t('Targets')}>
               {report.targets.map((x) => (
@@ -308,6 +304,10 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               }}
             />
           )}
+    </>
+  )
+  const bar = report && ws && (
+    <>
           <div className="qa-bar">
             <div className="qa-grow">
               {/* W1189: with no target the bar names the work; the missing target is said in the box above. */}
@@ -315,7 +315,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               <span>{report.change ? t('Change: {change}', { change: report.change }) : t('No open change')}</span>
             </div>
             {status?.live && <span className="qa-live">● {t('live')}</span>}
-            {report.criteria.length > 0 && (
+            {!dock && report.criteria.length > 0 && (
               <button type="button" className="btn" disabled={busy} onClick={() => void retest(null)}>
                 {report.entries.length > 0 ? t('Test all again') : t('Test all')}
               </button>
@@ -326,6 +326,10 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               </button>
             )}
           </div>
+    </>
+  )
+  const mr = (
+    <>
           {id && id in mrs && (
             <div className="qa-mr">
               {mrs[id] ? (
@@ -344,6 +348,10 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               )}
             </div>
           )}
+    </>
+  )
+  const trouble = (
+    <>
           {sheet && report && (
             <QaSheet
               rows={sheet.rows}
@@ -374,6 +382,128 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               {error}
             </p>
           )}
+    </>
+  )
+  const captures = report && (
+    <>
+          <section className="qa-all" aria-labelledby="qa-all-h">
+            <h2 id="qa-all-h">{t('All screenshots')}</h2>
+            {status && status.shots.length > 0 ? (
+              <ul className="qa-shots">
+                {status.shots.map((s) => (
+                  <li key={s.name}>
+                    <button type="button" title={s.name} aria-label={t('View {name} large', { name: s.name })} onClick={() => setBig(s)}>
+                      <img src={s.src} alt={s.name} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="fmeta">{t('No screenshots yet')}</p>
+            )}
+          </section>
+    </>
+  )
+  const modals = (
+    <>
+      {big && <ShotModal shot={big} onClose={() => setBig(null)} />}
+      {how && crit(how) && entryOf(how) && (
+        <QaHow
+          criterion={crit(how)!}
+          entry={entryOf(how)!}
+          shots={shots}
+          onClose={() => setHow(null)}
+          onBug={() => {
+            setBug({ id: how, fromHow: true })
+            setHow(null)
+          }}
+        />
+      )}
+      {bug && id && report && crit(bug.id) && entryOf(bug.id) && <QaBug workspaceId={id} report={report} criterion={crit(bug.id)!} entry={entryOf(bug.id)!} onClose={closeBug} />}
+    </>
+  )
+
+  if (dock)
+    return (
+      <section className={`qa-desk${list.length === 0 ? ' tasks-screen' : ''}`} data-tour="qa" aria-label={t('QA')}>
+        {blank}
+        {list.length > 0 && <QaWorks works={list} reports={every} pending={pending} selected={id} onOpen={setPicked} />}
+        {ws && report && (
+          <>
+            <div className="qa-mid">
+              {air.live ? (
+                <LiveCard key={id} id={ws.id} live={air.live} only={air.only} setOnly={air.setOnly} onHeld={air.onHeld} onPointed={() => onChat(ws.id)} />
+              ) : (
+                <p className="qa-rest">{status?.live ? t('Starting up…') : t('Nothing is being tested now')}</p>
+              )}
+              {bar}
+              {trouble}
+              {targets}
+              {captures}
+            </div>
+            <div className="qa-says">
+              <h2>{t('What it promises')}</h2>
+              {report.criteria.length === 0 ? (
+                <div className="empty">{t('This work has no criteria to test')}</div>
+              ) : (
+                <QaRun
+                  key={id}
+                  id={ws.id}
+                  report={report}
+                  onWork={setPicked}
+                  pending={pending}
+                  setPending={setPending}
+                  more={({ c, entry, status: went }) => (
+                    <>
+                      {entry && entry.steps.length > 0 && (
+                        <button type="button" className="btn" data-qa={`${c.id}-how`} onClick={() => setHow(c.id)}>
+                          {t('See how')}
+                        </button>
+                      )}
+                      {went === 'fail' && (
+                        <button type="button" className="btn" data-qa={`${c.id}-bug`} onClick={() => setBug({ id: c.id, fromHow: false })}>
+                          {t('Mark as bug')}
+                        </button>
+                      )}
+                    </>
+                  )}
+                >
+                  <button type="button" className="btn" onClick={() => onChat(ws.id)}>
+                    {t('Open the chat')}
+                  </button>
+                </QaRun>
+              )}
+              {mr}
+            </div>
+          </>
+        )}
+        {modals}
+      </section>
+    )
+
+  return (
+    <section className="tasks-screen qa-screen" data-tour="qa">
+      <ScreenHeader title={t('QA')} lead={t('Test live what each work builds, in a browser or an emulator.')} />
+      {blank}
+      {id !== null && (
+        <div className="qa-cards" role="group" aria-label={t('Works')}>
+          <button type="button" className="qa-card" aria-pressed={false} onClick={() => setPicked(null)}>
+            <b>{t('All the tests')}</b>
+          </button>
+          {list.map((w) => (
+            <button key={w.id} type="button" className={`qa-card${reports[w.id] && !reports[w.id]!.target ? ' off' : ''}`} aria-pressed={w.id === id} onClick={() => setPicked(w.id)}>
+              <b>{w.jiraKey ?? w.branch}</b> <span>{w.id in reports ? platformLabel(t, reports[w.id]?.target?.platform) : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {id === null && list.length > 0 && <QaAll works={list} onChat={onChat} onWork={setPicked} pending={pending} setPending={setPending} />}
+      {ws && report && (
+        <>
+          {targets}
+          {bar}
+          {mr}
+          {trouble}
           {report.criteria.length === 0 ? (
             <div className="empty">{t('This work has no criteria to test')}</div>
           ) : (
@@ -396,38 +526,10 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               </ul>
             </>
           )}
-          <section className="qa-all" aria-labelledby="qa-all-h">
-            <h2 id="qa-all-h">{t('All screenshots')}</h2>
-            {status && status.shots.length > 0 ? (
-              <ul className="qa-shots">
-                {status.shots.map((s) => (
-                  <li key={s.name}>
-                    <button type="button" title={s.name} aria-label={t('View {name} large', { name: s.name })} onClick={() => setBig(s)}>
-                      <img src={s.src} alt={s.name} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="fmeta">{t('No screenshots yet')}</p>
-            )}
-          </section>
+          {captures}
         </>
       )}
-      {big && <ShotModal shot={big} onClose={() => setBig(null)} />}
-      {how && crit(how) && entryOf(how) && (
-        <QaHow
-          criterion={crit(how)!}
-          entry={entryOf(how)!}
-          shots={shots}
-          onClose={() => setHow(null)}
-          onBug={() => {
-            setBug({ id: how, fromHow: true })
-            setHow(null)
-          }}
-        />
-      )}
-      {bug && id && report && crit(bug.id) && entryOf(bug.id) && <QaBug workspaceId={id} report={report} criterion={crit(bug.id)!} entry={entryOf(bug.id)!} onClose={closeBug} />}
+      {modals}
     </section>
   )
 }
