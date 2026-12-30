@@ -97,5 +97,7 @@ None.
 
 ## Checklist
 
-- [ ] the piece, and MR with its two buttons · Closes: W1821, M7
-- [ ] Tasks, QA, Notices and Libretto · waits on the first · Closes: W726, W729, W1822, W1823, W1824, V28, I61
+- [x] the piece, and MR with its two buttons · Closes: W1821, M7
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: App.tsx 100.0% (23/23), Blank.tsx 100.0% (12/12), Inbox.tsx 100.0% (18/18), Libretto.tsx 100.0% (18/18), MrScreen.tsx 100.0% (36/36), Notices.tsx 100.0% (38/38), QaScreen.tsx 100.0% (28/28); survivors justified in the allowlist
+- [x] Tasks, QA, Notices and Libretto · waits on the first · Closes: W726, W729, W1822, W1823, W1824, V28, I61
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: App.tsx 100.0% (23/23), Blank.tsx 100.0% (12/12), Inbox.tsx 100.0% (18/18), Libretto.tsx 100.0% (18/18), MrScreen.tsx 100.0% (36/36), Notices.tsx 100.0% (38/38), QaScreen.tsx 100.0% (28/28); survivors justified in the allowlist
