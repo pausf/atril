@@ -46,11 +46,11 @@ In: the cards of Batuta on the Mac. Out: works of different projects, joining th
 
 ## Verification criteria
 
-- **W1834** Of two works that change the same file, the first to merge shall be: the one that the other started from (`on`, W1760); otherwise the one further on, by its state `done`, then by the step of its flow, then by the share of its boxes closed; and on a draw the one made earlier, then the one whose id sorts first. What is not known counts as the least. Ceiling: one test holds a case per clause.
+- **W1834** Of two works that change the same file, the first to merge shall be: the one that the other started from, straight or through others (`on`, W1760); otherwise the one further on, by the step of its flow and then by the share of its boxes closed, a flow not known being the least; and on a draw the one made earlier, one with no date (W95) before any other, then the one whose id sorts first. The state of its agent shall not count: it changes with every turn. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/order.test.ts the one further on goes first
-- **W1835** While `radar.get` answers that a work on Batuta changes files that another on Batuta changes too, its card shall show, under what its agent does, one line per such work, two at most and «+{n}» after them: «Also changes {file}: {work}», the file by its last segment and «+{n}» with the rest, whole in the `title`; followed by «this one goes first» or «goes after». Those it goes after shall come first, then the order of the columns. With no file in common, or a work that is not on Batuta, nothing. It shall be asked as W168 asks, only while Batuta is on screen. Ceiling: one test holds a case per clause.
+- **W1835** While `radar.get` answers that a work on Batuta changes files that another on Batuta changes too, its card shall show, at its foot, after its subagents or whatever it has in their place, one line per such work, two at most and then «+{n}» for the other works: «Also changes {file}: {work}», the file by its last segment, with «+{n}» for the other files, followed by «this one goes first» or «goes after». The `title` of a line shall have the whole paths of all the shared files; that of the last «+{n}», the names of its works. Those it goes after shall come first, then as the works are ordered in the column. With no file in common, or a work that is not on Batuta, nothing. It shall be asked as W168 asks, only while Batuta is on screen. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-clash.test.tsx a card says whom it clashes with and who goes first
-- **W1836** Where a work goes after another and can be written to (W1812), its line shall have the button «Leave it for last», that chooses that work in the box (W1813) and writes there «Another work, «{work}», changes {file} too and will be merged first. Leave that file for last.», on a line of its own after what was already written, with the focus at its end; nothing shall be sent until the person sends it. Ceiling: one test holds a case per clause.
+- **W1836** Where a work goes after another and can be written to (W1812), its line shall have the button «Leave it for last», named with the work it goes after, that chooses its work in the box (W1813) and writes there «Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.», with the paths from the repository's root, five at most and then «and {n} more»; on a line of its own after what was already written, unless that very text is there already; with the focus at its end. Nothing shall be sent until the person sends it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/batuta/batuta-clash.test.tsx its message waits in the box
 
 ## Approach
@@ -65,7 +65,7 @@ A pure function for the order, one line in the card and one press that fills the
 
 ### The approach
 
-`first(a, b)` in `order.ts` compares two works with their state and flow. The steps are those of the bar of W1804, in its order. The box gets the text through `onSaid`, as it gets it back when a message is undone.
+`first(a, b)` in `order.ts` compares two works with their flow. The steps are those of the bar of W1804, in its order. The box gets the text through `onSaid`, as it gets it back when a message is undone.
 
 ### The alternatives it beat
 
@@ -79,7 +79,7 @@ A pure function for the order, one line in the card and one press that fills the
 
 | Risk | What catches it |
 |---|---|
-| Two works at the same point swap places at each look | the last ties are the date and the id, that do not move |
+| Two works swap places at each look | the agent's state does not count, and the last ties are the date and the id, that do not move |
 | A repository where all touch one file (a changelog) fills the cards | two lines at most |
 
 ### Validation and rollback
