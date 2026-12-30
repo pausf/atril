@@ -50,7 +50,6 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
           const mark = markOf(state, flows[w.id], ui?.reviewed?.[w.id])
           const act = latest[w.id]
           const mine = (trees[w.id] ?? []).toSorted((a, b) => b.at - a.at)
-          const sum = (key: 'added' | 'removed'): number => (files ?? []).reduce((n, f) => n + f[key], 0)
           return (
             <li key={w.id} ref={on ? open : undefined} className={`wk ${mark}${on ? ' on' : ''}`} data-work={w.id}>
               <div className="wk-main">
@@ -68,7 +67,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   <b>{mark === 'unseen' ? t('To review@@work') : stateWords(t, state)}</b>
                   {!slim && on && files && files.length > 0 && (
                     <span className="wk-lines">
-                      +{sum('added')} −{sum('removed')}
+                      +{files.reduce((n, f) => n + f.added, 0)} −{files.reduce((n, f) => n + f.removed, 0)}
                     </span>
                   )}
                   {on && waysOf(t, w).length > 0 && <span className="wk-ways">{waysOf(t, w).join(' · ')}</span>}

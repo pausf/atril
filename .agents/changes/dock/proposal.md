@@ -54,6 +54,8 @@ Without the choice, nothing changes on screen.
 - **W1878** While the dock is chosen, the sections shall be in one bar below with their names in sight, the works that wait and the tasks to start counted on theirs; notices, the search and the usage shall be in the title bar with how many works wait, work and are to be reviewed, as their cards say it, and pressing it goes to what comes next.
   Proof: src/renderer/dock/dock.test.tsx the sections are below with their names
   Proof: src/renderer/dock/dock.test.tsx the title bar says who waits
+  Proof: src/renderer/dock/status.test.tsx how the works go is said in words
+  Proof: src/renderer/dock/status.test.tsx the sections count what waits
 - **W1879** While the dock is chosen, Work shall have its works not merged in sight, in the sidebar's order: each with its project, name, branch, step, state and since when, what it asks when it needs the person, and its worktrees. The open one shall also have its key, how it was started when it is not the usual way (review, model, auto), and the lines it adds and takes. Pressing one opens it.
   Proof: src/renderer/dock/works.test.tsx each work says what it is and how it goes
   Proof: src/renderer/dock/works.test.tsx the open one has its changes and worktrees

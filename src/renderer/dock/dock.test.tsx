@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { UiState } from '../../preload/api'
+import type { Bot, UiState } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -35,6 +35,7 @@ it('the dock is chosen in settings', async () => {
   expect(await pressed()).toEqual(['El de siempre'])
   await user.click(within(await usual()).getByRole('button', { name: 'Muelle' }))
   expect(await pressed()).toEqual(['Muelle'])
+  expect(screen.getByText('Con el muelle, las secciones van abajo y tus trabajos arriba, sin barras a los lados.')).toBeTruthy()
   expect(api.ui.set).toHaveBeenLastCalledWith({ look: 'dock' })
   expect(document.querySelector('.docked .deck .rail')).toBeTruthy()
   await user.click(within(await usual()).getByRole('button', { name: 'El de siempre' }))
@@ -46,6 +47,8 @@ it('the sections are below with their names', async () => {
   expect([...rail().querySelectorAll('.rname')].map((n) => n.textContent)).toEqual(['Trabajo', 'Tareas', 'Tablero', 'MR', 'Libretto', 'QA', 'Automatizaciones', 'Pods', 'Bots', 'Skills', 'Ajustes'])
   expect(rail().querySelector('.rbadge')!.textContent).toBe('1')
   expect(within(rail()).getByRole('button', { name: 'Trabajo: 1 te espera' })).toBeTruthy()
+  expect(document.querySelector('.bell i')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Buscar' }).title).toBe('Buscar ⌘K')
   await user.click(screen.getByRole('button', { name: 'Avisos' }))
   expect(screen.getByRole('button', { name: 'Avisos' }).getAttribute('aria-current')).toBe('page')
   await user.click(screen.getByRole('button', { name: 'Buscar' }))
@@ -54,16 +57,15 @@ it('the sections are below with their names', async () => {
 
 it('the title bar says who waits', async () => {
   // As its card says it: landed and not accepted is to be reviewed; a finished turn is not.
-  const { user } = await open(undefined, { next: [{ kind: 'agent', id: 'aaaaaaa2' }], flows: { aaaaaaa3: { stage: 'landed' } } } as never)
+  const { user } = await open(undefined, { nextup: [{ kind: 'agent', id: 'aaaaaaa2' }, { kind: 'task', key: 'WEB-1' }], flows: { aaaaaaa3: { stage: 'landed' } } } as never)
   await waitFor(() => expect(document.querySelector('.bar-status span')!.textContent).toContain('listo'))
   const said = document.querySelector<HTMLButtonElement>('.bar-status')!
   expect(said.textContent).toBe('1 te espera1 trabaja solo · 1 listo para ver')
   expect(document.querySelector('.bar .in-bar')).toBeTruthy()
   expect(document.querySelector('footer.foot')).toBeNull()
-  if (!said.disabled) {
-    await user.click(said)
-    expect(document.querySelector('.wk.on')!.getAttribute('data-work')).toBe('aaaaaaa2')
-  }
+  expect(within(rail()).getByRole('button', { name: 'Tareas: 1 por empezar' })).toBeTruthy()
+  await user.click(said)
+  expect(document.querySelector('.wk.on')!.getAttribute('data-work')).toBe('aaaaaaa2')
 })
 
 it('the works are above only in work', async () => {
@@ -85,8 +87,17 @@ it('the projects open over the window', async () => {
   await user.click(button())
   expect(side()).toBeTruthy()
   expect(button().getAttribute('aria-expanded')).toBe('true')
+  await user.keyboard('a')
+  expect(side()).toBeTruthy()
+  // An Escape that something else took is not for it.
+  const taken = (e: KeyboardEvent): void => e.preventDefault()
+  document.addEventListener('keydown', taken, true)
+  await user.keyboard('{Escape}')
+  document.removeEventListener('keydown', taken, true)
+  expect(side()).toBeTruthy()
   await user.keyboard('{Escape}')
   expect(side()).toBeNull()
+  expect(document.activeElement).toBe(button())
   await user.click(button())
   await user.click(side()!.querySelector<HTMLElement>('[data-work=aaaaaaa2] .ws-row')!)
   expect(side()).toBeNull()
@@ -97,12 +108,14 @@ it('the conversation has the whole width', async () => {
   const { user, api } = await open()
   const body = (): string => document.querySelector('.work > .body')!.className
   expect(body()).toContain('no-panel')
+  expect(body()).toContain('no-side')
   await user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
   expect(body()).not.toContain('no-panel')
   expect(api.ui.set).toHaveBeenLastCalledWith({ folded: { 'dock-panel': false } })
   cleanup()
   await open({})
-  expect(document.querySelector('.work > .body')!.className).not.toContain('no-panel')
+  expect(document.querySelector('.work > .body')!.className).toBe('body')
+  expect(document.querySelector('footer.foot')).toBeTruthy()
 })
 
 it('a close asked from outside opens the projects', async () => {
@@ -134,4 +147,22 @@ it('without works the projects are still there', async () => {
   expect(screen.queryByRole('button', { name: 'Trabajos con detalle' })).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: 'Proyectos' }))
   expect(document.querySelector('.col.left')).toBeTruthy()
+})
+
+it('the bell and the bots are beside the bar', async () => {
+  const bots = (n: number): Bot[] => [...Array(n).keys()].map((i) => ({ id: `b${i}`, name: `Bot ${i}`, waits: i < 2 ? [{ id: `w${i}`, kind: 'allow', what: 'Crear una tarea' }] : [], turns: [] }))
+  const show = (n: number) => open(undefined, { notices: [{ id: 'n1', kind: 'done', at: 1, read: false, title: 'x' }] }, () => void vi.mocked(window.atril.bots.get).mockResolvedValue({ state: 'ok', bots: bots(n) }))
+  const { user } = await show(5)
+  expect(await screen.findByRole('button', { name: 'Avisos: 1 sin leer' })).toBeTruthy()
+  expect(document.querySelector('.bell i')).toBeTruthy()
+  // Only the ones that wait are counted.
+  await waitFor(() => expect(within(rail()).getByRole('button', { name: 'Bots: 2 te necesitan' })).toBeTruthy())
+  await user.click(screen.getByRole('button', { name: 'Proyectos' }))
+  expect(document.querySelector('.col.left')!.textContent).not.toContain('Bot 0')
+  await user.click(screen.getByRole('button', { name: 'Ver todos los bots' }))
+  expect(within(rail()).getByRole('button', { name: /^Bots/ }).getAttribute('aria-current')).toBe('page')
+  cleanup()
+  const few = await show(1)
+  await few.user.click(await screen.findByRole('button', { name: 'Nuevo bot' }))
+  expect(await screen.findByRole('dialog')).toBeTruthy()
 })
