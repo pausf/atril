@@ -103,9 +103,9 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
     </div>
   )
   const lines = [...view.container.querySelectorAll('.bt-dashes')].map((p) => p.getAttribute('d'))
-  // What is told goes along each, and in one column to the left of the gap.
+  // What is told stands on each between two works; within one, only its card says it.
   const flights = [...view.container.querySelectorAll<HTMLElement>('.bt-flights button')]
-  expect(flights.map((f) => [f.textContent, f.className])).toEqual(lines.map((_, i) => ['Hello', talks[i]!.from.work === talks[i]!.to.work ? 'edge' : '']))
+  expect(flights.map((f) => [f.textContent, f.className])).toEqual(talks.filter((x) => x.from.work !== x.to.work).slice(0, lines.length).map(() => ['Hello', '']))
   view.unmount()
   return lines
 }

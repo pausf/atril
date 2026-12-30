@@ -15026,9 +15026,6 @@ p.ch-ev :is(span, code) {
   opacity: 0;
   animation: bt-fly 8s linear 0.5s;
 }
-.bt-flights .edge {
-  offset-anchor: 100% 0;
-}
 @keyframes bt-fly {
   4%,
   96% {

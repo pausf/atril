@@ -143,7 +143,7 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
   const [podium, setPodium] = useState<Podium | null>(null)
-  const [lines, setLines] = useState<{ key: string; d: string; text: string; edge: boolean; held: boolean; to: string }[]>([])
+  const [lines, setLines] = useState<{ key: string; d: string; text: string; own: boolean; held: boolean; to: string }[]>([])
   const [old, setOld] = useState<string[]>([])
   const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const read = useCallback(() => {
@@ -154,7 +154,7 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
     const told = talks.flatMap((talk) => {
       const d = between(svg.current!.parentElement!, talk)
       // Along the last gap there is only room at its left.
-      return d ? [{ key: talk.key, d, text: talk.text, edge: talk.from.work === talk.to.work, held: talk.held, to: talk.to.work }] : []
+      return d ? [{ key: talk.key, d, text: talk.text, own: talk.from.work === talk.to.work, held: talk.held, to: talk.to.work }] : []
     })
     setLines((was) => (JSON.stringify(was) === JSON.stringify(told) ? was : told))
     const were = before.flatMap((talk) => between(svg.current!.parentElement!, talk) ?? [])
@@ -237,10 +237,10 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
           </g>
         )}
       </svg>
-      {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. */}
+      {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. Within one work it would stand on that very card. */}
       <div className="bt-flights" aria-hidden="true">
-        {lines.map((l) => (
-          <button key={l.key} type="button" tabIndex={-1} className={[l.edge && 'edge', l.held && 'held'].filter(Boolean).join(' ')} style={{ offsetPath: `path('${l.d}')` }} onPointerEnter={() => onHold(l.key, 'pointer', true)} onPointerLeave={() => onHold(l.key, 'pointer', false)} onClick={() => onOpen(l.to)}>
+        {lines.filter((l) => !l.own).map((l) => (
+          <button key={l.key} type="button" tabIndex={-1} className={l.held ? 'held' : ''} style={{ offsetPath: `path('${l.d}')` }} onPointerEnter={() => onHold(l.key, 'pointer', true)} onPointerLeave={() => onHold(l.key, 'pointer', false)} onClick={() => onOpen(l.to)}>
             {l.text}
           </button>
         ))}
