@@ -82,7 +82,7 @@ it('what an agent tells another is seen for a while', async () => {
 })
 
 type Box = [number, number, number, number]
-const talk = (from: Talk['from'], to: Talk['to']): Talk => ({ key: `${from.work}${from.sub}${to.work}${to.sub}`, from, to, name: '', text: '' })
+const talk = (from: Talk['from'], to: Talk['to']): Talk => ({ key: `${from.work}${from.sub}${to.work}${to.sub}`, from, to, name: '', text: 'Hello' })
 function draw(at: Record<string, Box>, talks: Talk[]) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const [x, y, w, h] = at[this.getAttribute('data-end') ?? this.getAttribute('data-col') ?? this.getAttribute('data-thread') ?? ''] ?? [0, 0, 0, 0]
@@ -101,6 +101,9 @@ function draw(at: Record<string, Box>, talks: Talk[]) {
     </div>
   )
   const lines = [...view.container.querySelectorAll('.bt-dashes')].map((p) => p.getAttribute('d'))
+  // What is told goes along each, and in one column to the left of the gap.
+  const flights = [...view.container.querySelectorAll<HTMLElement>('.bt-flights span')]
+  expect(flights.map((f) => [f.textContent, f.className])).toEqual(lines.map((_, i) => ['Hello', talks[i]!.from.work === talks[i]!.to.work ? 'edge' : '']))
   view.unmount()
   return lines
 }
@@ -130,7 +133,7 @@ it('a dashed line goes from one to the other', () => {
   expect(draw(at, [talk(a, { work: 'b', sub: '9' })])).toEqual([])
   const css = readFileSync('src/renderer/styles.css', 'utf8')
   expect(css).toMatch(/\.bt-talk \.bt-dashes \{[^}]*stroke-dasharray: 5 5;/)
-  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk \.bt-dashes,\s*\.bt-talk \.bt-draw,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-talk circle \{\s*display: none;/)
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.bt-talk,\s*\.bt-talk \.bt-dashes,\s*\.bt-talk \.bt-draw,\s*\.bt-work \.bt-tells \{\s*animation: none;\s*\}\s*\.bt-flights \{\s*display: none;/)
 })
 
 it('a column that does not fit is made to', () => {

@@ -120,14 +120,15 @@ interface Side {
 export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent | null; talks: Talk[] }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
-  const [lines, setLines] = useState<{ key: string; d: string }[]>([])
+  const [lines, setLines] = useState<{ key: string; d: string; text: string; edge: boolean }[]>([])
   const [dots, setDots] = useState<{ key: string; to: string }[]>([])
   const read = useCallback(() => {
     const next = measure(svg.current!.parentElement!)
     setThreads((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next))
     const told = talks.flatMap((talk) => {
       const d = between(svg.current!.parentElement!, talk)
-      return d ? [{ key: talk.key, d }] : []
+      // Along the last gap there is only room at its left.
+      return d ? [{ key: talk.key, d, text: talk.text, edge: talk.from.work === talk.to.work }] : []
     })
     setLines((was) => (JSON.stringify(was) === JSON.stringify(told) ? was : told))
     // One whose column has left the screen would never end, and run when it came back.
@@ -160,34 +161,43 @@ export function Threads({ chosen, sent, talks }: { chosen: string[]; sent: Sent 
   }, [sent])
 
   return (
-    <svg className="bt-threads" ref={svg} aria-hidden="true">
-      {threads.map((t) => (
-        <g key={t.to} data-kind={t.kind}>
-          <path data-to={t.to} className={chosen.includes(t.to) ? 'on' : undefined} d={t.d} />
-          {t.twigs.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
-          {t.nodes.map(([x, y], i) => (
-            <circle key={i} className="bt-node" cx={x} cy={y} r="2.5" />
-          ))}
-        </g>
-      ))}
-      {lines.map((l) => (
-        <g key={l.key} className="bt-talk">
-          {/* A dashed line cannot be drawn little by little: what is, is what lets it be seen. */}
-          <mask id={`bt-${l.key}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-            <path className="bt-draw" d={l.d} pathLength={1} />
-          </mask>
-          <path className="bt-dashes" d={l.d} mask={`url("#bt-${CSS.escape(l.key)}")`} />
-          <circle r="3" style={{ offsetPath: `path('${l.d}')` }} />
-        </g>
-      ))}
-      {dots.map((dot) => {
-        const path = threads.find((t) => t.to === dot.to)?.d
-        return (
-          path && <circle key={dot.key} data-to={dot.to} className="bt-pulse" r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
-        )
-      })}
-    </svg>
+    <>
+      <svg className="bt-threads" ref={svg} aria-hidden="true">
+        {threads.map((t) => (
+          <g key={t.to} data-kind={t.kind}>
+            <path data-to={t.to} className={chosen.includes(t.to) ? 'on' : undefined} d={t.d} />
+            {t.twigs.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+            {t.nodes.map(([x, y], i) => (
+              <circle key={i} className="bt-node" cx={x} cy={y} r="2.5" />
+            ))}
+          </g>
+        ))}
+        {lines.map((l) => (
+          <g key={l.key} className="bt-talk">
+            {/* A dashed line cannot be drawn little by little: what is, is what lets it be seen. */}
+            <mask id={`bt-${l.key}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+              <path className="bt-draw" d={l.d} pathLength={1} />
+            </mask>
+            <path className="bt-dashes" d={l.d} mask={`url("#bt-${CSS.escape(l.key)}")`} />
+          </g>
+        ))}
+        {dots.map((dot) => {
+          const path = threads.find((t) => t.to === dot.to)?.d
+          return (
+            path && <circle key={dot.key} data-to={dot.to} className="bt-pulse" r="3.5" style={{ offsetPath: `path('${path}')` }} onAnimationEnd={() => setDots((was) => was.filter((d) => d.key !== dot.key))} />
+          )
+        })}
+      </svg>
+      {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. */}
+      <div className="bt-flights" aria-hidden="true">
+        {lines.map((l) => (
+          <span key={l.key} className={l.edge ? 'edge' : undefined} style={{ offsetPath: `path('${l.d}')` }}>
+            {l.text}
+          </span>
+        ))}
+      </div>
+    </>
   )
 }

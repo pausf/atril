@@ -79,7 +79,7 @@ it('a thread goes to each project', () => {
   act(() => resized())
   expect(paths().map(([to]) => to)).toEqual(['api', 'far'])
   // Before anything is measured there is none.
-  expect(renderToStaticMarkup(<Threads chosen={[]} sent={null} talks={[]} />)).toBe('<svg class="bt-threads" aria-hidden="true"></svg>')
+  expect(renderToStaticMarkup(<Threads chosen={[]} sent={null} talks={[]} />)).toBe('<svg class="bt-threads" aria-hidden="true"></svg><div class="bt-flights" aria-hidden="true"></div>')
 })
 
 it('a thread goes on to each small card', () => {
