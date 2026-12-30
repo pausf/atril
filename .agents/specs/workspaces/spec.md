@@ -1067,6 +1067,12 @@ As in `proposal.md`: «Automations» has a list of its own.
 - Under what the agent said, one card lists the files of the turn; pressing one unfolds its change there.
 - «Open file» takes the file to its tab beside the chat.
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- What is written in Batuta goes to whom the box said when the person looked, also after undoing.
+- Starting a task from Batuta or the board, or closing a work, never takes the person out of the work they are in.
+- Automations and bots are not lost to one failed write or one failed answer.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2247,6 +2253,10 @@ In: the five polls below. Out: the 2 s check of the agents, the logs of activity
 
 In: the card of the turn, on the Mac. Out: the phone, other apps to open the file with, colouring the code by language.
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+In: the faults below. Out: the numbers of the questions changing after each answer, and the top strip leaving Batuta: they come with the sketch for ten projects, that waits for a choice.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3224,6 +3234,10 @@ None of its own.
 ### The files a turn changed, with their code (files-card, 30 dic 2026)
 
 - A file is asked for only when somebody unfolds it. The figures are the whole branch's, as today, and the card says so.
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- No new text where one there says it. No new dependency. `src/main/index.ts` untouched.
 
 ## Prior decisions
 
@@ -7832,6 +7846,25 @@ None of its own.
 - Q: the box of a note inside the card too? → A: no: pressing a line's number opens the file at that line with the box ready, the one there is (assumed). If wrong: the box is drawn under the line
 - Q: and on the phone? → A: its «Changes» tab already unfolds each file and takes notes (PH40); nothing here (assumed)
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- **On a draw the latest activity only chooses the first time**, 2026-12-30. It went on choosing while the person wrote, and Enter reached another agent.
+- **Claude Code asks for each repo**, 2026-12-30, tried with 2.1.358: that the folder above is trusted no longer counts, and a conversation with a project waited for ever behind that question.
+- **A failed write is not a damaged file**, 2026-12-30. Only what cannot be read as automations is set aside.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| To force the first session, as a press does | the words written after would no longer move it, and W1812 asks that they do |
+| To warn that whom it goes to has changed | one more thing to read, for something that should not happen |
+
+#### Decision log, answers as given (2026-12-30)
+
+- Q: with a draw, who gets a message while it is written? → A: whoever the box said when the last letter was written; what others do meanwhile does not move it (assumed)
+- Q: what does «@» and the name of a project that cannot be written to do? → A: it chooses it and says why nothing can be sent (assumed). If wrong: one line of `type()`
+- Q: a request to Claude whose run cannot be written to disk? → A: it does not start: without a record, the next Atril could spend the plan on it again (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10182,7 +10215,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 ### A project can be talked with, reading only (project-talk, 27 dic 2026)
 
-- **W1556** When the window asks to talk with a repo, main shall answer the repo's record with `talk` if there is one, started again as W141 does when it is stopped, and otherwise open a review session (W90) in the repo's folder with `talk`, the title «Conversation» and the branch it is on, or the short commit when on none, running no git that writes; Claude shall start with `--tools Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion`, `--strict-mcp-config`, `--no-chrome` and a note that says it can only read and where a change goes, joined to the lessons' note (W169) when the repo has them. Two requests at once shall open one. An unknown repo or a broken folder shall be refused as W155 does, and a folder that neither itself nor one above is trusted in Claude Code's own file, with that reason and `fix: 'trust'`. Ceiling: one test holds a case per clause.
+- **W1556** When the window asks to talk with a repo, main shall answer the repo's record with `talk` if there is one, started again as W141 does when it is stopped, and otherwise open a review session (W90) in the repo's folder with `talk`, the title «Conversation» and the branch it is on, or the short commit when on none, running no git that writes; Claude shall start with `--tools Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion`, `--strict-mcp-config`, `--no-chrome` and a note that says it can only read and where a change goes, joined to the lessons' note (W169) when the repo has them. Two requests at once shall open one. An unknown repo or a broken folder shall be refused as W155 does, and a folder that is not itself trusted, whatever is said of those above it, in Claude Code's own file, with that reason and `fix: 'trust'`. Ceiling: one test holds a case per clause.
   Proof: src/main/talk.test.ts a talk opens once and can only read
 - **W1557** When a session with `talk` is reopened, main shall start it with W1556's flags. When the window asks to open Claude in a repo's folder, main shall open Terminal there running `claude`, and refuse an unknown repo.
   Proof: src/main/talk.test.ts a session in the person's folder goes on with its own conversation
@@ -10526,20 +10559,25 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/tell-hook.test.ts one about to end goes on with it
   Proof: src/main/tell-hook.test.ts what a cut subagent never read reaches the agent
   Proof: src/main/tell-hook.test.ts one cut without a word is known by its own log, or by a session older than this one
-- **W1812** While text is written in Batuta's box to a project, the box shall say whom it goes to, among the works of that project that can be written to and their running subagents: a work can when it is not stopped and does not wait with a question or a permission, and a subagent when its work can. It shall be the one that shares most words with the text, counted once each, of four letters or more, without accents, case or a final «s» or «es», against the subagent's name and branch and the work's name and branch; a Jira key written whole counts as a word, whatever its length. On a draw, or with none, it shall be the work with the latest activity. A subagent shall be named «{subagent} · {work}».
+- **W1812** While text is written in Batuta's box to a project, the box shall say whom it goes to, among the works of that project that can be written to and their running subagents: a work can when it is not stopped and does not wait with a question or a permission, and a subagent when its work can. It shall be the one that shares most words with the text, counted once each, of four letters or more, without accents, case or a final «s» or «es», against the subagent's name and branch and the work's name and branch; a Jira key written whole counts as a word, whatever its length. On a draw, or with none, it shall be the one the box said for this text when its last letter was written, while it can be written to and is one of those that draw or the work of one of them, and else the work with the latest activity. A subagent shall be named «{subagent} · {work}».
   Proof: src/renderer/batuta/whom.test.ts it goes to who its words are about
   Proof: src/renderer/batuta/whom.test.ts with nothing in common it goes to the work with the latest activity
   Proof: src/renderer/batuta/whom.test.ts who waits for an answer is not written to
-- **W1813** Batuta shall have, at the bottom, a box «Write to your agents» with whom it is for: a button with the project, that opens the list of projects and «All the projects»; and, for one project, one button for each session it can go to (W1812), the one of W1812 pressed. One pressed by the person shall stay chosen whatever is written after, until the message is sent, the project changes or that session can no longer be written to, also while Batuta is left and come back to; while it is not known yet whether it can, nothing is sent to another. Pressing a project's name, or writing «@» and the start of one, shall choose it, the one of that very name first. At the start it is the project with the latest activity. A project none of whose works can be written to shall be off in the list, saying why.
+  Proof: src/renderer/batuta/say.test.tsx what others do does not change whom a draw goes to
+- **W1813** Batuta shall have, at the bottom, a box «Write to your agents» with whom it is for: a button with the project, that opens the list of projects and «All the projects»; and, for one project, one button for each session it can go to (W1812), the one of W1812 pressed. One pressed by the person shall stay chosen whatever is written after, until the message is sent, the project changes or that session can no longer be written to, also while Batuta is left and come back to; while it is not known yet whether it can, nothing is sent to another. Pressing a project's name, also of one that cannot be written to, or writing «@» and the start of one, shall choose it, the one of that very name first and, with the same likeness, one that can be written to before one that cannot; with one that cannot chosen, also one with no work, or whose last work closes with something written, the box shall say why, as the list does, and nothing shall be sent. At the start it is the project with the latest activity. A project none of whose works can be written to shall be off in the list, saying why.
   Proof: src/renderer/batuta/say.test.tsx the box says whom it goes to
   Proof: src/renderer/batuta/say.test.tsx a project is chosen by its name
   Proof: src/renderer/batuta/say.test.tsx the one pressed is not lost on the way
   Proof: src/renderer/batuta/say.test.tsx a project of that very name goes before a longer one
-- **W1814** When the person sends (Enter, the button, or ⌘↩ with the focus in the box, which elsewhere on Batuta keeps W1809; ⇧Enter is a new line), the box shall empty and say «To {whom}» with «Undo» for 4.5 s, whom fixed at that moment; undoing shall bring the text back before what was written since, and send nothing; after them it shall send it, to a work with `status.compose`, to a subagent by W1810. A second message sent within them shall make the first leave at once. Text that starts with `/` or `!` shall not be sent, saying that those go in its conversation. Leaving Batuta, or closing the window, before then shall send it at once.
+  Proof: src/renderer/batuta/say.test.tsx a project that cannot be written to is chosen and says why
+  Proof: src/renderer/batuta/say.test.tsx a project with nobody working takes no message to another
+- **W1814** When the person sends (Enter, the button, or ⌘↩ with the focus in the box, which elsewhere on Batuta keeps W1809; ⇧Enter is a new line), the box shall empty and say «To {whom}» with «Undo» for 4.5 s, whom fixed at that moment; undoing shall bring back the text, before what was written since, with the project and the session it was for, or with «All the projects», and send nothing; undoing one that came from «Try again» or «Give it to {work}» shall bring its card back as it was, and leave the box as it is; after them it shall send it, to a work with `status.compose`, to a subagent by W1810. A second message sent within them shall make the first leave at once. Text that starts with `/` or `!` shall not be sent, saying that those go in its conversation. Leaving Batuta, or closing the window, before then shall send it at once.
   Proof: src/renderer/batuta/say.test.tsx nothing leaves until it can no longer be undone
   Proof: src/renderer/batuta/say.test.tsx a second message lets the first go
   Proof: src/renderer/batuta/say.test.tsx leaving sends it
   Proof: src/renderer/batuta/batuta.test.tsx the send shortcut is the box's while it has the focus
+  Proof: src/renderer/batuta/say.test.tsx undoing brings back whom it was for
+  Proof: src/renderer/batuta/say.test.tsx undoing another try brings its card back
 - **W1815** When the person sends to «All the projects», each project shall get it in one session, the one W1812 says, and those that cannot take it shall be left out and named.
   Proof: src/renderer/batuta/say.test.tsx to all is one of each project
 - **W1816** If a message cannot be delivered, or by the time it leaves its work waits with a question or a permission or is stopped, then nothing shall be typed there and the box shall say to whom and why, with the text and «Try again», which sends only to those it did not reach. When it was for a subagent that had finished, it shall offer «Give it to {work}» too. It shall stay until it is sent or discarded, also when the person had left Batuta and comes back.
@@ -10702,3 +10740,13 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1866** When the person presses «Open file» of a row, the file's tab shall open (W1499); when they press the number of a line that the file has now, it shall open at that line with the box to ask for something about it (W1503) open and the focus in it. Ceiling: one test holds what is pressed.
   Proof: src/renderer/chat/seen.test.tsx a file of a turn opens beside the chat
   Proof: src/renderer/code/asks.test.tsx a line come to with its box open is written at once
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- **W1858** When a task is started from Batuta's tray or from the board, the work that is open in Work shall go on being it; started from anywhere else, the new one shall open as until now; also when it goes through the start dialog. Ceiling: one test per place it is started from.
+  Proof: src/renderer/board/board.test.tsx a task started from the board leaves the open work open
+  Proof: src/renderer/batuta/touch.test.tsx a task started from Batuta leaves the open work open
+- **W1859** When a work has been closed or forgotten, Work shall be left with none open only if the one open then is that one.
+  Proof: src/renderer/closework.test.ts closing a work leaves the one opened meanwhile
+- **W1860** Main shall read the subagents' records one pass after another, so that what it tells last is what was read last.
+  Proof: src/main/subagents.test.ts an older pass never comes after a newer one

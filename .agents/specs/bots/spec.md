@@ -35,6 +35,10 @@ One writes «tell me if a payment fails», presses «Create bot», makes it in O
 
 With Batuta open the person sees their bots, which of them needs them, and talks to one without leaving the screen that shows every project.
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- One answer that fails does not take the other bots off the screen.
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -66,6 +70,10 @@ Out: deleting or duplicating a bot; choosing its model; OpenBot's MCP server, th
 ### Your bots in Batuta (batuta-bots, 30 dic 2026)
 
 In: the faces, the conversation at the right, on the Mac's Batuta. Out: making, editing or removing a bot, its routines, a bubble over the face with what it saw, handing something to a project, the phone, MCP (it can already list and write to the bots).
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+In: what each look asks bot by bot. Out: OpenBot closed or away, that goes on saying so.
 
 ## Constraints
 
@@ -106,6 +114,10 @@ In: the faces, the conversation at the right, on the Mac's Batuta. Out: making, 
 - A subagent never wears a bot's face.
 - Watching OpenBot spends no tokens: the readings are those of `openbot` in `App.tsx`; Batuta adds none, and asks for the faster one of Bots only while a conversation is open (BT4).
 - Below 1240 px the conversation covers the columns instead of squeezing them under 220 px.
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- No more requests than today.
 
 ## Prior decisions
 
@@ -243,6 +255,10 @@ After the cold reading, all (assumed):
 - Q: the open bot falls out of the four, or OpenBot goes quiet? → A: its face and its conversation stay (assumed)
 - Q: is a bot made from here? → A: no, that stays in Bots
 
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- **Only the list of bots decides who there is**, 2026-12-30.
+
 ## Task breakdown
 
 ## Verification criteria
@@ -352,3 +368,9 @@ After the cold reading, all (assumed):
   Proof: src/renderer/bots/bots.test.tsx no answer wears a face in bots
 - **BT31** While the window is under 1240 px wide, a bot's conversation in Batuta shall lie over the columns, which keep their width; from there up it shall be beside them. Ceiling: jsdom has no layout; the test reads the rules in `styles.css` and the photos show it.
   Proof: src/renderer/batuta/bots.test.tsx the conversation covers the columns in a narrow window
+
+### Each message to its agent, each work in its place (right-place, 30 dic 2026)
+
+- **BT32** If what a bot waits for, or what came of a message to it, cannot be read in a look, then that bot shall keep what was known of it, the others shall be read as always, and the next look shall ask again; one never read well is listed as waiting for nothing. If what a look found cannot be written, it shall be shown and told all the same, once. When the list of bots or Atril's own record of them cannot be read, or OpenBot is away, it goes on as BT1 and BT4 say. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts one answer that fails hides no bot
+  Proof: src/main/bots.test.ts a write that fails in a look hides no bot and loses no notice
