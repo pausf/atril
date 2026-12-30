@@ -286,7 +286,10 @@ function Tells({ talks, place, hold, onTold }: Told & { place: string }) {
 }
 
 /** W1852: the card of who is told something shines as it gets there. */
-const shines = ({ talks }: Told, place: string, name: string): string => (talks.some((x) => placeOf(x.to) === place) ? `${name} told` : name)
+const shines = ({ talks }: Told, place: string, name: string): string => {
+  const its = talks.filter((x) => placeOf(x.to) === place)
+  return [name, its.length > 0 && 'told', its.some((x) => x.held) && 'held'].filter(Boolean).join(' ')
+}
 
 /** W1854: whom it has talked with, and what they said last. */
 function With({ place, heard }: { place: string; heard: Talk[] }) {

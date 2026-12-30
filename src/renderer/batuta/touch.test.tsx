@@ -70,7 +70,7 @@ it('a message waits while it is looked at and opens who has it', async () => {
   act(() => api.pushActivity('p', [told('The tax goes apart.', { work: 's' })]))
   act(() => vi.advanceTimersByTime(TALK_MS - 2000))
   fireEvent.pointerEnter(bubble()!)
-  expect([bubble()!.className, document.querySelector('.bt-talk')!.getAttribute('class')]).toEqual(['held', 'bt-talk held'])
+  expect([bubble()!.className, document.querySelector('.bt-talk')!.getAttribute('class'), at('s').className]).toEqual(['held', 'bt-talk held', 'bt-head told held'])
   act(() => vi.advanceTimersByTime(TALK_MS))
   expect(bubble()).toBeTruthy()
   // Let go, it has what it had left.
@@ -98,7 +98,7 @@ it('a message waits while it is looked at and opens who has it', async () => {
   fireEvent.click(bubble()!)
   expect(document.querySelector('.rail [aria-current]')!.textContent).toBe('Trabajo')
   expect(await screen.findByRole('heading', { name: /Sales/ })).toBeTruthy()
-  expect(css).toMatch(/\.bt-flights \.held,\s*\.bt-talk\.held,\s*\.bt-talk\.held path \{\s*animation-play-state: paused;/)
+  expect(css).toMatch(/\.bt-flights \.held,\s*\.bt-work \.told\.held,\s*\.bt-talk\.held,\s*\.bt-talk\.held path \{\s*animation-play-state: paused;/)
 })
 
 it('a card says whom it has talked with', async () => {
@@ -139,7 +139,7 @@ it('a card says whom it has talked with', async () => {
 it('a number goes to what each one asks', async () => {
   const waits: Record<string, AgentWait> = { p: asks('Which tax?', 9), s: asks('Which price?', 5) }
   await open({ states: { p: 'needs-you', s: 'needs-you' }, nextup: [{ kind: 'agent', id: 's' }, { kind: 'agent', id: 'p' }] as Options['nextup'], waits } as Options)
-  await screen.findByText('Which price?')
+  await screen.findAllByText('Which price?')
   await screen.findAllByText('Which tax?')
   const numbers = (): (string | null | undefined)[] => ['Payments', 'Sales'].map((n) => screen.getByRole('article', { name: n }).querySelector('.bt-nth')?.textContent)
   // The one that has waited longest is the first, wherever its column is.
@@ -154,12 +154,18 @@ it('a number goes to what each one asks', async () => {
   expect(where()).toBeUndefined()
   press('1')
   expect([where(), document.activeElement!.closest('.ask') !== null]).toEqual(['Sales', true])
-  // Still down, it answers nothing; pressed again, it is an answer.
+  expect(document.activeElement!.getAttribute('aria-label')).toBe('Yes')
+  // Still down, or pressed again, it answers nothing; the next number goes on, and one of nobody does nothing.
   press('1', { repeat: true })
   expect(window.atril.status.answer).not.toHaveBeenCalled()
-  act(() => (document.activeElement as HTMLElement).blur())
+  press('1')
+  press('3')
+  expect(where()).toBe('Sales')
   press('2')
   expect(where()).toBe('Payments')
+  expect(window.atril.status.answer).not.toHaveBeenCalled()
+  // Once another key moves in it, a digit is an answer, as it always was.
+  press('Tab')
   press('2')
   expect(window.atril.status.answer).toHaveBeenCalledWith('p', { option: 1, question: 0 })
   // In the box it is a word.
@@ -172,7 +178,7 @@ it('a number goes to what each one asks', async () => {
 it('a question says what happens without an answer', async () => {
   const waits: Record<string, AgentWait> = { p: asks('Which tax?', 9), s: { kind: 'done', since: 5, next: 0, idle: false, questions: [] } as unknown as AgentWait }
   const api = await open({ states: { p: 'needs-you', s: 'needs-you' }, waits } as Options)
-  await screen.findByText('Which tax?')
+  await screen.findAllByText('Which tax?')
   const says = (): (string | null)[] => all('.bt-else').map((e) => e.textContent)
   // One that has finished waits for nothing.
   await waitFor(() => expect(says()).toEqual(['Si no contestas, se queda esperando; su subagente sigue.']))

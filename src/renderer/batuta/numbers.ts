@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 
 /** Where keys are words, or already mean something. */
-const BUSY = 'input, textarea, select, [contenteditable="true"], .ask'
+const FIELDS = 'input, textarea, select, [contenteditable="true"]'
+const BUSY = `${FIELDS}, .ask`
 
 /** W1851: a number for each work that waits, the one that has waited longest first; its key goes to what it asks. */
 export function useNumbers(needing: string[], waiting: string[]): Record<string, number> {
@@ -10,23 +11,20 @@ export function useNumbers(needing: string[], waiting: string[]): Record<string,
   const latest = useRef(order)
   latest.current = order
   useEffect(() => {
-    let went: string | null = null
+    // The card a number went to: there a digit still goes to another, and answers nothing.
+    let there: Element | null = null
     const onKey = (e: KeyboardEvent): void => {
-      // Still down after going there, it would answer what it went to.
-      if (e.repeat && e.key === went) {
-        e.preventDefault()
-        return e.stopPropagation()
-      }
-      went = null
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.(BUSY) || document.querySelector('[aria-modal="true"]')) return
-      const id = latest.current[Number(e.key) - 1]
-      if (id === undefined) return
-      const work = [...document.querySelectorAll<HTMLElement>('.bt-work')].find((e) => e.dataset['work'] === id)!
-      const to = work.querySelector<HTMLElement>('.ask button:not(:disabled)') ?? work.querySelector<HTMLElement>('.bt-see')
-      if (!to) return
+      const at = e.target as Element
+      const digit = /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey
+      if (!digit || !there?.contains(at) || at.matches(FIELDS)) there = null
+      if (!digit || (!there && at.closest?.(BUSY)) || document.querySelector('[aria-modal="true"]')) return
+      const work = [...document.querySelectorAll<HTMLElement>('.bt-work')].find((w) => w.dataset['work'] === latest.current[Number(e.key) - 1])
+      const to = work?.querySelector<HTMLElement>('.ask-opt.rec:not(:disabled)') ?? work?.querySelector<HTMLElement>('.ask-list button:not(:disabled)') ?? work?.querySelector<HTMLElement>('.bt-see')
+      if (!to && !there) return
       e.preventDefault()
       e.stopPropagation()
-      went = e.key
+      if (!to || e.repeat) return
+      there = to.closest('.bt-work')
       to.focus()
     }
     window.addEventListener('keydown', onKey, true)
