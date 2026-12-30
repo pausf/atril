@@ -151,7 +151,7 @@ it('each message is held by itself, for as long as anything looks at it', async 
   fireEvent.click(words('K')!)
   expect(await screen.findByRole('heading', { name: /Sales/ })).toBeTruthy()
   // It takes the pointer only while it is seen.
-  expect(css).toMatch(/88% \{\s*opacity: 1;\s*pointer-events: auto;/)
+  expect(css).toMatch(/96% \{\s*opacity: 1;\s*pointer-events: auto;/)
 })
 
 it('a pointer that leaves just as its message ends breaks nothing', async () => {
