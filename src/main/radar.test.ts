@@ -187,8 +187,9 @@ describe('the radar', () => {
     put(a, '.agents/changes/a/proposal.md', doc(['W5', 'W10', 'W9', 'F18', 'W99']) + '- **W7** (amended) shall\n')
     const b = worktree(shop.root, 'feat/b')
     put(b, '.agents/changes/b/proposal.md', doc(['W5', 'W9', 'W10', 'F18']) + '- **W7** (amended) shall\n')
-    // A huge document is skipped; a link is not followed.
+    // A huge document is skipped, and what is not one; a link is not followed.
     put(b, '.agents/changes/b/huge.md', doc(['W99']) + 'x'.repeat(1024 * 1024))
+    put(b, '.agents/changes/b/notes.txt', doc(['W99']))
     const c = worktree(shop.root, 'feat/c')
     mkdirSync(join(c, '.agents/changes/c'), { recursive: true })
     symlinkSync(join(a, '.agents/changes/a/proposal.md'), join(c, '.agents/changes/c/proposal.md'))
@@ -259,6 +260,10 @@ describe('the radar', () => {
     put(d, '.agents/changes/huge/proposal.md', 'Touches: huge.ts\n' + 'x'.repeat(1024 * 1024))
     mkdirSync(join(d, '.agents/changes/linked'), { recursive: true })
     symlinkSync(join(a, '.agents/changes/one/proposal.md'), join(d, '.agents/changes/linked/proposal.md'))
+    // Nor a link where a folder was, nor a folder with no proposal.
+    rmSync(join(d, '.agents/changes/gone'), { recursive: true })
+    symlinkSync(join(a, '.agents/changes/one'), join(d, '.agents/changes/gone'))
+    put(d, '.agents/changes/none/notes.md', 'Touches: **\n')
     put(d, 'd.ts', 'x\n')
 
     writeFileSync(
@@ -312,11 +317,14 @@ describe('the radar', () => {
     put(
       a,
       '.agents/changes/one/proposal.md',
-      ['./dot.ts /root.ts ./under/ !./under/out.ts', '"quoted.ts"; ended.ts.', 'app/[id]/** app/(shop)/*.tsx pair/{a,b}.ts', `${stars} a{1..3000000} {a,b}{a,b}{a,b} ${'y'.repeat(70_000)} ../up.ts`].map((l) => `Touches: ${l}`).join('\n')
+      ['./dot.ts /root.ts ./under/ !./under/out.ts !other.ts', '"quoted.ts"; ended.ts. "``twice.ts``";; .//deep//', 'kind/[x].ts', 'app/[id]/** app/(shop)/*.tsx pair/{a,b}.ts', `${stars} a{1..3000000} {a,b}{a,b}{a,b} ${'y'.repeat(70_000)} ../up.ts x${'*bb'.repeat(10)}`]
+        .map((l) => `Touches: ${l}`)
+        .concat('  ```', 'Touches: inside.ts', '  ```', 'Not a fence: ```', 'Touches: after.ts')
+        .join('\n')
     )
-    const covered = ['dot.ts', 'root.ts', 'under/in.ts', 'quoted.ts', 'ended.ts', 'app/[id]/page.tsx', 'app/[id]/deep/page.tsx', 'app/(shop)/page.tsx', 'pair/a.ts', 'pair/b.ts']
+    const covered = ['dot.ts', 'root.ts', 'under/in.ts', 'quoted.ts', 'ended.ts', 'app/[id]/page.tsx', 'app/[id]/deep/page.tsx', 'app/(shop)/page.tsx', 'pair/a.ts', 'pair/b.ts', 'twice.ts', 'deep/in.ts', 'after.ts']
     // A wild entry is left aside; it neither holds the others up nor covers anything.
-    const left = ['a1', 'app/i/page.tsx', 'aaa', `x${'a'.repeat(60)}`, 'under/out.ts']
+    const left = ['a1', 'app/i/page.tsx', 'aaa', 'inside.ts', 'kind/(x).ts', `x${'bb'.repeat(10)}`, `x${'a'.repeat(60)}`, 'under/out.ts']
     for (const file of [...covered, ...left]) put(a, file, 'x\n')
     // A repository inside the work is no file of it.
     mkdirSync(join(a, 'inner'))
@@ -326,7 +334,7 @@ describe('the radar', () => {
     const handlers = new Map<string, () => Promise<unknown>>()
     serveRadar({ handle: (name, fn) => void handlers.set(name, fn as never) }, run, () => undefined)
     const from = Date.now()
-    expect(await handlers.get('atril:radar:outside')!()).toEqual({ aaaa0001: left.sort() })
+    expect(await handlers.get('atril:radar:outside')!()).toEqual({ aaaa0001: left.sort((x, y) => x.localeCompare(y)) })
     expect(Date.now() - from).toBeLessThan(15_000)
   }, 90_000)
 
