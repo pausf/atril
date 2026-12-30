@@ -88,4 +88,5 @@ The copy is made twice, for the token.
 
 ## Checklist
 
-- [ ] a new version comes in through the gates, or an issue says why · Closes: D2, D6, D7
+- [x] a new version comes in through the gates, or an issue says why · Closes: D2, D6, D7
+  Evidence: delivery.test.ts 6 of 6, actionlint clean, the comparison asked to the real repository · Mutation: not run — a workflow and its test, no source
