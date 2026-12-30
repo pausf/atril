@@ -13729,7 +13729,7 @@ p.ch-ev :is(span, code) {
   display: flex;
   gap: 9px;
   width: 100%;
-  margin-top: 8px;
+  margin: 8px 0;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--kind) 35%, transparent);
   border-radius: 10px;
