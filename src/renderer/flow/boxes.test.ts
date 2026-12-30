@@ -45,6 +45,7 @@ const timeline = (): HTMLElement => screen.getByRole('list', { name: 'Casillas d
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   cleanup()
 })
@@ -185,6 +186,53 @@ describe('boxes timeline', () => {
     // One second at a time: each poll lands before the diff answers.
     for (let i = 0; i < 20; i++) await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(now.querySelector('.dadd')?.textContent).toBe('+DOS <script>alert(1)</script>')
+  })
+
+  it('hidden, nobody asks for the boxes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const look = (hidden: boolean): Promise<void> => {
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+      return act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    }
+    // Hidden from the start: not even once.
+    await look(true)
+    const { api } = await boot(building)
+    const asked = vi.mocked(api.flowApi.boxes)
+    const calls = async (ms: number): Promise<number> => {
+      asked.mockClear()
+      await act(() => vi.advanceTimersByTimeAsync(ms))
+      return asked.mock.calls.length
+    }
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(asked).not.toHaveBeenCalled()
+    await look(false)
+    expect(asked).toHaveBeenCalledTimes(1)
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
+    expect(await calls(9000)).toBeGreaterThanOrEqual(3)
+    await look(true)
+    expect(await calls(30_000)).toBe(0)
+    // What was shown stays, and what is new is there at once.
+    timeline()
+    asked.mockResolvedValue({ total: 1, boxes: [{ index: 0, text: 'a new one', state: 'current', files: [] }] })
+    await look(false)
+    expect(asked).toHaveBeenCalledTimes(1)
+    await screen.findByText('a new one')
+    // One that has not answered holds the coming back too.
+    asked.mockReturnValue(new Promise(() => undefined))
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    asked.mockClear()
+    await look(true)
+    await look(false)
+    expect(asked).not.toHaveBeenCalled()
+    cleanup()
+
+    const again = await boot(building)
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
+    cleanup()
+    vi.mocked(again.api.flowApi.boxes).mockClear()
+    await look(false)
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(again.api.flowApi.boxes).not.toHaveBeenCalled()
   })
 
   it('a diff that could not be read says so and is asked again on a press', async () => {

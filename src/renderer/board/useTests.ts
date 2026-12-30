@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AgentState, QaReport } from '../../preload/api'
+import { poll } from '../poll'
 
 const EVERY_MS = 5000
 
@@ -9,7 +10,7 @@ export interface Tests {
 }
 
 /**
- * W1587: QA pushes nothing, so each work is read once, again when its state changes, and every 5 s while its test is live.
+ * W1587: QA pushes nothing, so each work is read once, again when its state changes, and every 5 s while its test is live and the window in sight (W1863).
  * ponytail: `status` brings the screenshots along; a call of its own for `live` if a board of many works feels slow.
  */
 export function useTests(states: Record<string, AgentState>): [Record<string, Tests>, (id: string) => Promise<void>] {
@@ -30,8 +31,7 @@ export function useTests(states: Record<string, AgentState>): [Record<string, Te
   const live = Object.keys(states).filter((id) => tests[id]?.live).join()
   useEffect(() => {
     if (!live) return
-    const timer = setInterval(() => live.split(',').forEach((id) => void read(id)), EVERY_MS)
-    return () => clearInterval(timer)
+    return poll(() => live.split(',').forEach((id) => void read(id)), EVERY_MS)
   }, [live])
   return [tests, read]
 }

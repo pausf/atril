@@ -1,5 +1,5 @@
 import { watch, type FSWatcher } from 'node:fs'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SubagentEntry, SubagentLine, TeamMember } from '../preload/api'
 import { parseSubagentLog } from './subagent-log'
@@ -58,11 +58,20 @@ export interface SubagentsOptions {
   emit: (id: string, entries: SubagentEntry[]) => void
 }
 
+interface Told {
+  path: string
+  size: number
+  at: number
+  member: ReturnType<typeof memberOf>
+}
+
 export function createSubagents({ emit }: SubagentsOptions) {
   // Compared by content: an endedAt flip changes neither the length nor the ids.
   const known = new Map<string, string>()
   // A description never changes once written; a missing meta is not cached, so it is read again.
   const descriptions = new Map<string, string>()
+  /** W1861: by work and subagent, what its transcript told and what it was read from. */
+  const told = new Map<string, Map<string, Told>>()
   let watcher: FSWatcher | undefined
 
   async function toWindow(entries: StoredSubagent[]): Promise<SubagentEntry[]> {
@@ -112,19 +121,35 @@ export function createSubagents({ emit }: SubagentsOptions) {
       }
     },
     /** W1522: every listed subagent, told whole. */
-    // ponytail: rereads each transcript every time; read only what was added once one weighs several MB.
+    // ponytail: one that grew is reread whole; read only what was added once one weighs several MB.
     team: async (id: string): Promise<TeamMember[]> => {
-      const ws = (await readRecordsOrNone()).find((w) => w.id === id)
+      const works = await readRecordsOrNone()
+      for (const work of told.keys()) if (!works.some((w) => w.id === work)) told.delete(work)
+      const ws = works.find((w) => w.id === id)
       if (!ws) return []
       const entries = (await readSubagents(ws.session)) ?? []
-      // No path rejects too, as a file that is gone does.
-      return Promise.all(
+      const before = told.get(id)
+      const after = new Map<string, Told>()
+      const read = async (e: StoredSubagent): Promise<Told['member']> => {
+        const path = e.transcript!
+        const now = await stat(path)
+        const kept = before?.get(e.id)
+        const same = kept?.path === path && kept.size === now.size && kept.at === now.mtimeMs
+        const member = same ? kept.member : memberOf(e.id, await readFile(path, 'utf8'), ws.path)
+        after.set(e.id, { path, size: now.size, at: now.mtimeMs, member })
+        return member
+      }
+      const team = await Promise.all(
         entries.map(async (e) => {
-          const { own, ...m } = memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''), ws.path)
+          // No path rejects too, as a file that is gone does.
+          const { own, ...m } = await read(e).catch(() => memberOf(e.id, '', ws.path))
           const branch = m.branch ?? (own && (await branchIn(own)))
           return { ...m, ...(branch && { branch }) }
         })
       )
+      // Only now: the card and the tab ask at once, and an empty one would have the second read them all.
+      told.set(id, after)
+      return team
     },
     async start(): Promise<void> {
       await mkdir(subagentsDir(), { recursive: true })

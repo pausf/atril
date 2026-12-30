@@ -8,7 +8,9 @@ import { pool } from './forge/mrs'
 import { AT_ONCE, oneRound, reading, TooSlow, type Runner } from './run'
 import { readRecordsOrNone, workBase } from './workspaces'
 
-type Footprint = { files: Set<string>; ids: Set<string>; off: string[] }
+type Footprint = { files: Set<string>; ids: Set<string>; off: string[]; /** Its key in `BaseIds`. */ base: string }
+/** W1862: by project and base commit; null when git failed. */
+type BaseIds = Map<string, Promise<Set<string> | null>>
 
 const CRITERION = /^- \*\*([A-Z]+\d+)\*\*/
 const MAX_DOC = 1024 * 1024
@@ -78,21 +80,32 @@ async function changeIds(path: string): Promise<Set<string>> {
 }
 
 /** W310: the ids already defined anywhere under `.agents/` at `base`: nobody's to clash on. */
-async function idsAt(path: string, base: string, run: Runner): Promise<Set<string>> {
-  const r = await run('git', ['-C', path, 'grep', '-h', '-E', '^- \\*\\*[A-Z]+[0-9]+\\*\\*', base, '--', '.agents'])
-  return new Set(r.stdout.split('\n').flatMap((l) => CRITERION.exec(l)?.[1] ?? []))
+async function idsAt(path: string, base: string, run: Runner, key: string, known: BaseIds): Promise<Set<string>> {
+  // Awaited only when there is one: works of one round ask at the same moment.
+  const before = known.get(key)
+  // An answer that failed is the asker's alone, its folder gone say: the next one asks for itself and takes its place.
+  const kept = before && (await before.catch(() => null))
+  if (kept) return kept
+  const asked = run('git', ['-C', path, 'grep', '-h', '-E', '^- \\*\\*[A-Z]+[0-9]+\\*\\*', base, '--', '.agents']).then((r) =>
+    // 1 is that it found none.
+    r.code > 1 ? null : new Set(r.stdout.split('\n').flatMap((l) => CRITERION.exec(l)?.[1] ?? []))
+  )
+  // A name may be of another commit the next time.
+  if (/^[0-9a-f]{40}$/.test(base)) known.set(key, asked)
+  return (await asked) ?? new Set()
 }
 
 /** What a work changes, the criterion ids it owns and what left its plan, against W303's base. */
-async function footprint(r: { path: string; baseCommit: string; baseRef?: string }, run: Runner): Promise<Footprint> {
+async function footprint(r: WorkspaceRecord, run: Runner, known: BaseIds): Promise<Footprint> {
   const base = await workBase(r, run)
-  const [changes, mine, old] = await Promise.all([listChanges(r.path, base, run), changeIds(r.path), idsAt(r.path, base, run)])
+  const key = `${r.repoId} ${base}`
+  const [changes, mine, old] = await Promise.all([listChanges(r.path, base, run), changeIds(r.path), idsAt(r.path, base, run, key, known)])
   const files = changes.map((f) => f.path)
-  return { files: new Set(files), ids: new Set([...mine].filter((i) => !old.has(i))), off: await offPlan(r.path, files) }
+  return { files: new Set(files), ids: new Set([...mine].filter((i) => !old.has(i))), off: await offPlan(r.path, files), base: key }
 }
 
 /** W166: per non-review work, the other works of its repo that change a file it changes too. */
-export async function radar(run: Runner, last = new Map<string, Footprint>()): Promise<Record<string, RadarHit[]>> {
+export async function radar(run: Runner, last = new Map<string, Footprint>(), known: BaseIds = new Map()): Promise<Record<string, RadarHit[]>> {
   const read = reading(run)
   // W308: a merged work is out on both sides.
   const recs = (await readRecordsOrNone()).filter((r) => r.mode !== 'review' && !r.merged)
@@ -100,13 +113,14 @@ export async function radar(run: Runner, last = new Map<string, Footprint>()): P
   for (const id of last.keys()) if (!recs.some((r) => r.id === id)) last.delete(id)
   await pool(recs, AT_ONCE, async (r) => {
     try {
-      last.set(r.id, await quietly(r.path, `radar:${r.baseCommit}`, read, () => footprint(r, read)))
+      last.set(r.id, await quietly(r.path, `radar:${r.baseCommit}`, read, () => footprint(r, read, known)))
     } catch (err) {
       // W1792: what was known of it stays.
       if (!(err instanceof TooSlow)) throw err
     }
   })
-  const prints = recs.map((r) => last.get(r.id) ?? { files: new Set<string>(), ids: new Set<string>(), off: [] })
+  const prints = recs.map((r) => last.get(r.id) ?? { files: new Set<string>(), ids: new Set<string>(), off: [], base: '' })
+  for (const key of known.keys()) if (!prints.some((p) => p.base === key)) known.delete(key)
   const out: Record<string, RadarHit[]> = {}
   recs.forEach((r, i) => {
     out[r.id] = recs.flatMap((o, j) => {
@@ -143,9 +157,10 @@ export function createClashWatch(): (answer: Record<string, RadarHit[]>) => Clas
 export function serveRadar(ipc: Pick<IpcMain, 'handle'>, run: Runner, clash: (a: WorkspaceRecord, b: WorkspaceRecord, c: Clash) => void): void {
   const clashes = createClashWatch()
   const last = new Map<string, Footprint>()
+  const known: BaseIds = new Map()
   // Both channels answer from one round.
   const look = oneRound(async () => {
-    const hits = await radar(run, last)
+    const hits = await radar(run, last, known)
     return { hits, outside: Object.fromEntries(Object.keys(hits).map((id) => [id, last.get(id)?.off ?? []])) }
   })
   ipc.handle('atril:radar:outside', async () => (await look()).outside)

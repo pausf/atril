@@ -12,6 +12,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   cleanup()
 })
@@ -52,6 +53,35 @@ describe('the collision radar', () => {
     expect(line('PF-2')!.textContent).toBe('Choca en cart.ts +1 · PF-1')
     expect(line('PF-3')!.textContent).toBe('Choca en cart.ts · PF-1')
     expect(line('PF-3')!.title).toBe('feat/PF-1: src/cart.ts')
+  })
+
+  it('hidden, it asks once a minute and at once on coming back', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1')] })
+    const asked = vi.mocked(api.radarApi.get)
+    /** How many times it is asked in that long. */
+    const calls = (ms: number): number => {
+      asked.mockClear()
+      act(() => void vi.advanceTimersByTime(ms))
+      return asked.mock.calls.length
+    }
+    const look = (hidden: boolean): number => {
+      asked.mockClear()
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      return asked.mock.calls.length
+    }
+    render(createElement(App))
+    await screen.findByText('PF-1')
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1))
+    expect([calls(9999), calls(1), calls(20_000)]).toEqual([0, 1, 2])
+    expect([look(true), calls(59_999), calls(1), calls(120_000)]).toEqual([0, 0, 1, 2])
+    // Back in sight: at once, and then as before.
+    expect([look(false), calls(9999), calls(1), calls(20_000)]).toEqual([1, 0, 1, 2])
+    expect([look(true), look(false), calls(10_000)]).toEqual([0, 1, 1])
+    // With nobody there, nothing is left asking.
+    cleanup()
+    expect([calls(120_000), look(true), look(false), calls(120_000)]).toEqual([0, 0, 0, 0])
   })
 
   it('a merged work reads Merged with no agent card', async () => {

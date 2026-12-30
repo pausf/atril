@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCost } from './cost'
@@ -130,5 +130,58 @@ describe('context', () => {
     appendFileSync(t, answer({ read: 185_000 }))
     expect(await c.context('aaaaaaa1')).toEqual({ percent: 92, window: 200_000 })
     expect(await c.context('nope')).toBeNull()
+  })
+
+  it('a conversation with nothing new is not read again', async () => {
+    const dir = tmp()
+    const [a, b] = [join(dir, 'a.jsonl'), join(dir, 'b.jsonl')]
+    /** As long as any other of six figures: only the date tells them apart. */
+    const put = (file: string, read: number, at = 1000): void => {
+      writeFileSync(file, answer({ read }))
+      utimesSync(file, at, at)
+    }
+    put(a, 100_000)
+    listed('s1', a)
+    records({ id: 'aaaaaaa1', session: 's1' })
+    const pushed: unknown[] = []
+    const c = createCost({ emit: () => {}, emitContext: (_id, r) => pushed.push(r?.percent) })
+    await c.refresh()
+    put(a, 120_000)
+    // Neither the poll nor who asks reads it.
+    await c.refresh()
+    expect([pushed, await c.context('aaaaaaa1')]).toEqual([[50], { percent: 50, window: 200_000 }])
+    // Another date, with the same size.
+    put(a, 120_000, 2000)
+    await c.refresh()
+    expect([pushed, await c.context('aaaaaaa1')]).toEqual([[50, 60], { percent: 60, window: 200_000 }])
+    // Another size, with the same date.
+    writeFileSync(a, answer({ read: 90_000 }))
+    utimesSync(a, 2000, 2000)
+    expect((await c.contextFor('s1'))?.percent).toBe(45)
+    // Another file, with the same size and date.
+    put(a, 100_000)
+    expect((await c.contextFor('s1'))?.percent).toBe(50)
+    put(b, 140_000)
+    listed('s1', a, b)
+    expect((await c.contextFor('s1'))?.percent).toBe(70)
+    // Another conversation keeps its own.
+    listed('s2', a)
+    expect((await c.contextFor('s2'))?.percent).toBe(50)
+    expect((await c.contextFor('s1'))?.percent).toBe(70)
+
+    // That there is no answer is kept too.
+    const none = '\n'.repeat(answer({ read: 100_000 }).length)
+    writeFileSync(b, none)
+    utimesSync(b, 3000, 3000)
+    expect(await c.contextFor('s1')).toBeNull()
+    put(b, 100_000, 3000)
+    expect(await c.contextFor('s1')).toBeNull()
+
+    // One that could not be read is read as soon as it can, with nothing new in it.
+    put(b, 160_000, 4000)
+    chmodSync(b, 0)
+    expect(await c.contextFor('s1')).toBeNull()
+    chmodSync(b, 0o644)
+    expect((await c.contextFor('s1'))?.percent).toBe(80)
   })
 })

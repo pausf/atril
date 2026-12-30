@@ -204,6 +204,74 @@ describe('the radar', () => {
     expect(hits['aaaa0003']).toEqual([])
   })
 
+  it('the ids of a base are asked once', async () => {
+    const shop = repo()
+    put(shop.root, '.agents/specs/x/spec.md', '- **W5** old\n')
+    git(shop.root, 'add', '.')
+    git(shop.root, 'commit', '-q', '-m', 'spec')
+    const base = git(shop.root, 'rev-parse', 'HEAD').trim()
+    const works = ['a', 'b', 'c'].map((n) => {
+      const path = worktree(shop.root, `feat/${n}`)
+      put(path, `.agents/changes/${n}/proposal.md`, '- **W5** shall\n- **W9** shall\n')
+      return rec(`aaaa000${n}`, 'shop', `feat/${n}`, path, base)
+    })
+    const save = (...all: object[]): void => writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: all }))
+    const greps: string[] = []
+    let answer: () => { code: number } | undefined = () => undefined
+    const runner: Runner = async (cmd, args, opts) => {
+      if (!args.includes('grep')) return run(cmd, args, opts)
+      greps.push(args.find((a) => a === '--' || a === base || a === shop.base || a === 'HEAD')!)
+      const r = answer()
+      return r ? { stdout: '', stderr: '', ...r } : run(cmd, args, opts)
+    }
+    let t = 1_000_000
+    clock.now = () => t
+    let ask: () => Promise<Record<string, RadarHit[]>> = async () => ({})
+    serveRadar({ handle: (name, fn) => void (name === 'atril:radar:get' && (ask = fn as never)) }, runner, () => undefined)
+    /** What each work shares, and what git was asked for it, with every footprint worked out again. */
+    const round = async (): Promise<[string[][], string[]]> => {
+      t += 31_000
+      greps.length = 0
+      const hits = await ask()
+      return [Object.values(hits).map((h) => [...new Set(h.flatMap((x) => x.ids ?? []))]), [...greps]]
+    }
+    const W9 = [['W9'], ['W9'], ['W9']]
+
+    // An answer that failed, or ran out of time, is not kept.
+    save(works[0]!)
+    for (const code of [128, 124]) {
+      answer = () => ({ code })
+      expect((await round())[1]).toEqual([base])
+      expect((await round())[1]).toEqual([base])
+    }
+    // Nor is it the others': they ask for themselves.
+    save(...works)
+    answer = () => (greps.length === 1 ? { code: 128 } : undefined)
+    expect((await round())[0]).toEqual(W9)
+    answer = () => undefined
+
+    // Kept from one round to the next, for all of them.
+    expect(await round()).toEqual([W9, []])
+    // Another base, that defines none, is asked once too; the one that nobody has any more is dropped.
+    save(...works.map((w) => ({ ...w, baseCommit: shop.base })))
+    expect(await round()).toEqual([[['W5', 'W9'], ['W5', 'W9'], ['W5', 'W9']], [shop.base]])
+    expect((await round())[1]).toEqual([])
+    save(...works)
+    expect(await round()).toEqual([W9, [base]])
+    // While one work has it, it stays.
+    save(works[0]!)
+    expect((await round())[1]).toEqual([])
+    save(...works)
+    expect(await round()).toEqual([W9, []])
+    // Another project asks for itself.
+    save(...works, { ...works[2]!, id: 'oooo0001', repoId: 'other' })
+    expect((await round())[1]).toEqual([base])
+    // A name moves, and so does what it defines: it is asked each time, for each.
+    save(...works.map((w) => ({ ...w, baseCommit: 'HEAD' })))
+    expect((await round())[1]).toEqual(['HEAD', 'HEAD', 'HEAD'])
+    expect((await round())[1]).toEqual(['HEAD', 'HEAD', 'HEAD'])
+  }, 90_000)
+
   it('the radar costs nothing while nothing changes', async () => {
     three()
     let t = 1_000_000
