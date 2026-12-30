@@ -4216,3 +4216,13 @@ Class: nit · always · sticks
 Hiding a header hid the only place that said auto, model and review. Before hiding a line, each thing it says is given another place.
 
 Check: src/renderer/dock/works.test.tsx «the open one says how it was started»
+
+## 2026-12-30 · dock-qa · 6→7
+Class: should-fix · sometimes · sticks
+An ask that replaces what runs stopped it before knowing whether the new one could start: check everything that can refuse first, end the old one last.
+Check: src/main/qa.test.ts «a test opens only the places asked for»
+
+## 2026-12-30 · dock-qa · 6→7
+Class: should-fix · sometimes · sticks
+A screen rebuilt from another's piece lost what the old one did by itself: one that passes tried again, the box with the fix, the filter by project.
+Check: src/renderer/dock/qa.test.tsx «what keeps a test from starting is said with its fix»

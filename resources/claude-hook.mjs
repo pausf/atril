@@ -302,6 +302,8 @@ async function testLive(home, session, asked) {
     }
     await sleep(200)
   }
+  // Taken and not answered yet: it is still opening it.
+  if (!existsSync(file)) return 'Atril is still opening it: the person will see it live in Atril. Do not ask for it again.'
   rmSync(file, { force: true })
   return closed
 }

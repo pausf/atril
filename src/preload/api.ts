@@ -1605,7 +1605,7 @@ export interface QaApi {
   /** null: no such workspace. */
   report(workspaceId: string): Promise<QaReport | null>
   /** `criterion` null: test them all again (W116). */
-  retest(workspaceId: string, criterion: string | null): Promise<QaResult>
+  retest(workspaceId: string, criterion: string | null): Promise<QaLaunchResult>
   /** null: that criterion ends on no screen that changed. */
   before(workspaceId: string, criterion: string): Promise<QaPair | null>
   bug(workspaceId: string, req: QaBugRequest): Promise<QaBugResult>

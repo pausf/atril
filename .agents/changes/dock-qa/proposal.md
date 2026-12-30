@@ -50,6 +50,8 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
   Proof: src/renderer/dock/qa.test.tsx with nothing live there is a button to start
 - **W1885** While the dock is chosen, the right of QA shall say what the change promises and how each point went, with its steps, before and after, trying it again, seeing how and marking it as a bug, and buttons to have it fixed, to test all again, to open the chat and to publish on the MR.
   Proof: src/renderer/dock/qa.test.tsx each promise has its buttons
+  Proof: src/renderer/dock/qa.test.tsx what keeps a test from starting is said with its fix
+  Proof: src/renderer/dock/qa.test.tsx a work with no criteria has its chat at hand
 
 - **W1886** While the dock is chosen, each work of QA shall say where it is tested, Web, Android or iPhone, by its chosen target and the phones tested along with it, and each device seen live shall have its name and its shape.
   Proof: src/renderer/dock/qa.test.tsx each work says where it is tested
@@ -59,17 +61,18 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
   Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
 - **W1889** While there are notices not read, the icon of Atril in the Mac's Dock shall carry how many; with none, no number.
   Proof: src/main/notices.test.ts the icon counts what is not read
-- **W1890** While the dock is chosen, the right panel shall open on the code and have a tab with what QA tested of the work and how it went, from which it is tested again, sent to be fixed and opened in QA; in the usual look the panel stays as it was.
+- **W1890** While the dock is chosen, the right panel shall open on the code and have a tab with what QA tested of the work and how it went, from which it is tested again, sent to be fixed and opened in QA; until something is asked for about a line, the code shall say how one or several are pointed at to tell Claude; in the usual look the panel stays as it was.
   Proof: src/renderer/dock/panel.test.tsx the panel opens on the code and has its tests
   Proof: src/renderer/dock/panel.test.tsx the usual panel is as it was
+  Proof: src/renderer/code/asks.test.tsx a line takes a request
 - **F18** (amended) The change list shall contain every file that differs from the workspace's base commit — committed, uncommitted, and untracked-but-not-ignored — each with its status (A, M or D; a rename as D of the old path and A of the new) and its added and removed line counts (0 and 0 for a binary file, tracked or untracked), and never another worktree that lives inside it.
   Proof: src/main/flow/changes.test.ts lists committed, uncommitted and untracked changes
   Proof: src/main/flow/changes.test.ts another worktree inside is not a changed file
-- **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall end what that work was testing and open just those: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
+- **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall open just those, ending what that work was testing once nothing refuses them: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
   Proof: src/main/qa.test.ts a test opens only the places asked for
   Proof: src/main/qa.test.ts a place the project has not is said
   Proof: src/main/qa-ask.test.ts only places are taken
-  Proof: src/main/qa-ask.test.ts what was tested elsewhere ends first
+  Proof: src/main/qa-ask.test.ts the places go with the launch
   Proof: src/main/mcp/tools.test.ts a test can be asked for on some devices only
 - **W1888** When the agent of a work runs `atril-test` with `web`, `android` or `iphone`, or none, its hook shall ask Atril for that work's test on those, wait at most 40 s and give the agent what Atril says instead of running a command, with no permission asked; and when the person's message names a device, a browser or QA, it shall tell the agent of that order. A review and a talk are not told.
   Proof: src/main/qa-ask.test.ts the agent is answered

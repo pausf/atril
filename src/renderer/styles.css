@@ -15909,6 +15909,18 @@ p.ch-ev :is(span, code) {
   background: var(--card);
   --win: var(--card);
 }
+.code-tip {
+  display: none;
+  margin: 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+.docked .code-tip {
+  display: block;
+}
+.docked .code-head {
+  background: var(--win);
+}
 .corner {
   position: relative;
   display: flex;

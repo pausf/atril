@@ -4,11 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { QaLaunchResult } from '../preload/api'
 import { until } from '../../test/wait'
 import { tmp } from './test-helpers'
-import { launchQa, stopQa } from './qa'
+import { launchQa } from './qa'
 import { createQaAsk, placesIn, testOn } from './qa-ask'
 import type { Runner } from './run'
 
-vi.mock('./qa', () => ({ launchQa: vi.fn(async () => ({ ok: true })), stopQa: vi.fn(async () => ({ ok: true })) }))
+vi.mock('./qa', () => ({ launchQa: vi.fn(async () => ({ ok: true })) }))
 const run = vi.fn() as unknown as Runner
 let home: string
 let ask: ReturnType<typeof createQaAsk> | undefined
@@ -29,16 +29,11 @@ it('only places are taken', () => {
   for (const bad of [undefined, [], 'ios', ['ios', 'tv']]) expect(placesIn(bad)).toBeUndefined()
 })
 
-it('what was tested elsewhere ends first', async () => {
+it('the places go with the launch', async () => {
   expect(await testOn('w1', 'ios:', ['ios'], run)).toEqual({ ok: true })
-  expect(stopQa).toHaveBeenCalledExactlyOnceWith('w1', run)
   expect(launchQa).toHaveBeenLastCalledWith('w1', run, undefined, 'ios:', null, ['ios'])
   await testOn('w1', 7, undefined, run)
-  expect(stopQa).toHaveBeenCalledOnce()
   expect(launchQa).toHaveBeenLastCalledWith('w1', run, undefined, undefined, null, undefined)
-  vi.mocked(stopQa).mockResolvedValueOnce({ error: 'gone' })
-  expect(await testOn('w1', undefined, ['ios'], run)).toEqual({ error: 'gone' })
-  expect(launchQa).toHaveBeenCalledTimes(2)
 })
 
 it('the agent is answered', async () => {

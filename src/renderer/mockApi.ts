@@ -706,7 +706,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return { ok: true }
       }),
       report: vi.fn(async (id: string) => reports.get(id) ?? null),
-      retest: vi.fn(async (): Promise<QaResult> => o.qaRetest ?? { ok: true }),
+      retest: vi.fn(async (): Promise<QaLaunchResult> => o.qaRetest ?? { ok: true }),
       before: vi.fn(async (): Promise<QaPair | null> => null),
       bug: vi.fn(async (): Promise<QaBugResult> => o.qaBug ?? { key: 'QA-1' }),
       // The choice is the repo's: every report listing that key opens on it.

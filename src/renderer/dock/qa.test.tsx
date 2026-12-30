@@ -19,7 +19,8 @@ const reports = (): Record<string, QaReport> => ({
   w1: report(['Entra'], [pass('W1')], 30, web),
   w2: report(['La foto se ve', 'Se compra', 'La talla'], [pass('W1'), { id: 'W2', status: 'fail', note: 'El aviso tapa el botón', steps: [{ text: 'Pulsa Añadir', shot: 'a.png', shotAt: 1 }] }], 4, web),
   w3: report(['Avisa', 'Espera'], [pass('W1')], 2, ios),
-  w4: report(['Se lee'], [], 0, null)
+  w4: report(['Se lee'], [], 0, null),
+  w9: report([], [], 0, null)
 })
 const live = (...on: Array<'chrome' | 'android' | 'ios'>): QaLive => ({ run: 'r', since: 1, held: false, screens: on.map((platform) => ({ platform, src: png(platform), ...(platform !== 'chrome' && { device: platform === 'ios' ? 'iPhone 16' : 'Pixel 8' }) })) })
 
@@ -84,6 +85,10 @@ it('only those that fail are left', async () => {
   expect(shown()).toEqual(['w3', 'w4'])
   await user.click(button('Todas 4'))
   expect(shown()).toHaveLength(4)
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Proyecto' }), 'phone-app')
+  expect([shown(), button('Todas 1').getAttribute('aria-pressed')]).toEqual([['w3'], 'true'])
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Proyecto' }), 'Todos los proyectos')
+  expect(shown()).toHaveLength(4)
 })
 
 it('each work says where it is tested', async () => {
@@ -114,6 +119,23 @@ it('with nothing live there is a button to start', async () => {
   expect(qaApi.launch).toHaveBeenCalledExactlyOnceWith('w2', 'chrome:')
 })
 
+it('what keeps a test from starting is said with its fix', async () => {
+  const { user, qaApi } = await open()
+  vi.mocked(qaApi.retest).mockResolvedValueOnce({ error: 'x', problem: { what: 'Falta Xcode', cant: 'No puedes probar en iOS', fix: 'open-xcode', detail: 'd' } })
+  const again = within(document.querySelector<HTMLElement>('.qa-says')!).getAllByRole('button', { name: 'Repetir esta prueba' })
+  // One that passes is tried again too.
+  expect(again).toHaveLength(3)
+  await user.click(again[0]!)
+  expect(await screen.findByText(/No puedes probar en iOS/)).toBeTruthy()
+  expect(document.querySelector('.qrun-err')).toBeNull()
+})
+
+it('a work with no criteria has its chat at hand', async () => {
+  const { user, onChat } = await open({ list: [work('w9', 'Vacío')] })
+  await user.click(button('Abrir el chat'))
+  expect(onChat).toHaveBeenCalledExactlyOnceWith('w9')
+})
+
 it('each promise has its buttons', async () => {
   const { user, qaApi, onChat } = await open()
   const right = within(document.querySelector<HTMLElement>('.qa-says')!)
@@ -123,7 +145,7 @@ it('each promise has its buttons', async () => {
   await user.click(right.getByRole('button', { name: 'Marcar como bug' }))
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).toBeNull()
-  await user.click(right.getAllByRole('button', { name: 'Repetir esta prueba' })[0]!)
+  await user.click(right.getAllByRole('button', { name: 'Repetir esta prueba' })[1]!)
   expect(qaApi.retest).toHaveBeenLastCalledWith('w2', 'W2')
   await user.click(right.getByRole('button', { name: 'Que lo arregle' }))
   expect(qaApi.bug).toHaveBeenCalledOnce()

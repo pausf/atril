@@ -61,7 +61,11 @@ it('a line takes a request', async () => {
   const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
   const { user, code, codeFiles } = await boot()
   await screen.findByText('viejo')
+  const tip = (): Element | null => document.querySelector('.code-tip')
+  expect(tip()?.textContent).toContain('arrastra por los números de varias')
   await shift(user, 13)
+  // Whoever is writing one already knows.
+  expect(tip()).toBeNull()
   expect([document.activeElement === words(), marked(), above(box('a.ts, línea 13')), words().placeholder]).toEqual([true, ['usa ```` y `x`'], expect.stringContaining('usa'), 'Pídele a Claude qué cambiar aquí'])
   // Nothing written: Escape closes it without a word, back on its line.
   await user.type(words(), '  ')

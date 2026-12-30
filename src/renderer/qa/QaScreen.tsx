@@ -423,6 +423,12 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     </>
   )
 
+  const chat = ws && (
+    <button type="button" className="btn" onClick={() => onChat(ws.id)}>
+      {t('Open the chat')}
+    </button>
+  )
+
   if (dock)
     return (
       <section className={`qa-desk${list.length === 0 ? ' tasks-screen' : ''}`} data-tour="qa" aria-label={t('QA')}>
@@ -444,13 +450,17 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
             <div className="qa-says">
               <h2>{t('What it promises')}</h2>
               {report.criteria.length === 0 ? (
-                <div className="empty">{t('This work has no criteria to test')}</div>
+                <div className="empty">
+                  <p>{t('This work has no criteria to test')}</p>
+                  {chat}
+                </div>
               ) : (
                 <QaRun
                   key={id}
                   id={ws.id}
                   report={report}
                   onWork={setPicked}
+                  onProblem={setProblem}
                   pending={pending}
                   setPending={setPending}
                   more={({ c, entry, status: went }) => (
@@ -468,9 +478,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
                     </>
                   )}
                 >
-                  <button type="button" className="btn" onClick={() => onChat(ws.id)}>
-                    {t('Open the chat')}
-                  </button>
+                  {chat}
                 </QaRun>
               )}
               {mr}

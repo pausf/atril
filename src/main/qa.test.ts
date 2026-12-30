@@ -154,8 +154,12 @@ describe('launchQa', () => {
     const prompt = promptOf(f.splits[0]!)
     for (const part of ['iOS', 'localhost', 'npm run dev']) expect(prompt).toContain(part)
     expect(prompt).not.toMatch(/Playwright|Chrome/)
-    await stopQa('webqa001', f.run)
+    // Another ask takes its place, with no stop between them; one that cannot be leaves it alone.
+    const before = [...f.panes]
+    expect(await launchQa('webqa001', f.run, undefined, 'nope', null, ['ios'])).toHaveProperty('error')
+    expect(f.panes).toEqual(before)
     expect(await launchQa('webqa001', f.run, undefined, undefined, null, ['android', 'ios'])).toEqual({ ok: true })
+    expect([f.panes.length, f.panes[0] === before[0], f.panes[1] === before[1]]).toEqual([2, true, false])
     expect(where('webqa001')).toEqual(['android', 'ios'])
     await stopQa('webqa001', f.run)
     // One with its own app opens it, though the page is what is chosen.

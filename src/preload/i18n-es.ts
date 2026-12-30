@@ -844,6 +844,7 @@ export const ES: Record<string, string> = {
   '{n} on': '{n} activas',
   'The file of your automations was damaged: I kept it as {file} and began a new one.': 'El fichero de tus automatizaciones estaba dañado: lo he guardado como {file} y he empezado otro.',
   'All the projects': 'Todos los proyectos',
+  'Something you do not like? Press + on its line, or drag over the numbers of several, and tell Claude.': '¿Algo no te gusta? Pulsa + en su línea, o arrastra por los números de varias, y díselo a Claude.',
   'Not run yet': 'Sin estrenar',
   'Off@@switch': 'Apagada',
   'Run «{name}» now': 'Ejecutar «{name}» ahora',

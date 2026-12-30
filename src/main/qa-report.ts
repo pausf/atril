@@ -1,4 +1,4 @@
-import type { QaBugRequest, QaBugResult, QaReport, QaResult } from '../preload/api'
+import type { QaBugRequest, QaBugResult, QaReport, QaLaunchResult } from '../preload/api'
 import type { JiraBoard } from '../preload/api'
 import type { JiraCreds } from './credentials/check'
 import { t } from './lang'
@@ -33,7 +33,7 @@ export async function qaReport(id: string, run: Runner): Promise<QaReport | null
 }
 
 /** W116: types the request into the live QA pane, or launches QA with it at the end of its prompt. */
-export async function qaRetest(id: string, criterion: string | null, run: Runner): Promise<QaResult> {
+export async function qaRetest(id: string, criterion: string | null, run: Runner): Promise<QaLaunchResult> {
   const ws = await recordOf(id)
   if (!ws) return { error: t('That work no longer exists') }
   const { criteria } = await readCriteria(ws.path)

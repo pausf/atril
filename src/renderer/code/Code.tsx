@@ -289,6 +289,7 @@ export function Code({ workspaceId, files, working, pick, onPick, inTab = false 
             </button>
           )}
         </div>
+        {kept.length === 0 && !open && <p className="code-tip">{t('Something you do not like? Press + on its line, or drag over the numbers of several, and tell Claude.')}</p>}
         {refused === now.path && <p role="status">{t('I could not open it in the editor.')}</p>}
       </div>
       {note && <p className="empty">{note}</p>}

@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import type { QaLaunchResult, QaPlatform } from '../preload/api'
 import { atrilHome } from './paths'
-import { launchQa, stopQa } from './qa'
+import { launchQa } from './qa'
 import { PLATFORMS } from './qa-targets'
 import { readRecordsOrNone } from './workspaces'
 import type { Runner } from './run'
@@ -16,15 +16,8 @@ export function placesIn(raw: unknown): QaPlatform[] | undefined {
   return PLATFORMS.filter((p) => raw.includes(p))
 }
 
-/** W1887: tests a work just there; what was being tested elsewhere ends, as another thing was asked for. */
-export async function testOn(id: string, key: unknown, places: unknown, run: Runner): Promise<QaLaunchResult> {
-  const on = placesIn(places)
-  if (on) {
-    const ended = await stopQa(id, run)
-    if ('error' in ended) return ended
-  }
-  return launchQa(id, run, undefined, typeof key === 'string' ? key : undefined, null, on)
-}
+/** W1887: tests a work where it is set, or just on these places. */
+export const testOn = (id: string, key: unknown, places: unknown, run: Runner): Promise<QaLaunchResult> => launchQa(id, run, undefined, typeof key === 'string' ? key : undefined, null, placesIn(places))
 
 const askDir = (): string => join(atrilHome(), 'test-ask')
 

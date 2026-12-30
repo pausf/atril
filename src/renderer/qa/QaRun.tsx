@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import type { QaCriterion, QaEntry, QaReport } from '../../preload/api'
+import type { QaCriterion, QaEntry, QaProblem, QaReport } from '../../preload/api'
 import { Large } from '../chat/Shots'
 import { ago } from '../flow/ActivityFeed'
 import { useLocale, useT } from '../ui'
@@ -99,7 +99,7 @@ function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, o
           </div>
         )}
         {/* One that was asked again keeps its button when it passes: the focus is on it. */}
-        {(status !== 'pass' || repeated) && (
+        {(status !== 'pass' || repeated || more) && (
           <button type="button" className="btn" aria-disabled={held} onClick={() => {
             if (held) return
             setRepeated(true)
@@ -116,7 +116,7 @@ function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, o
 }
 
 /** W1510: what QA tested of one work and how it went; the same in the conversation and in the list. */
-export function QaRun({ id, report, only, onWork, pending, setPending, more, children }: { id: string; report: QaReport; /** That work's own QA, where a launch that fails has its fix. */ onWork: (id: string) => void; /** W1512: the rows shown; all when absent. */ only?: Status | undefined; /** W1885: more buttons of a criterion. */ more?: (it: Tested) => ReactNode; children?: ReactNode } & Pending) {
+export function QaRun({ id, report, only, onWork, onProblem, pending, setPending, more, children }: { id: string; report: QaReport; /** That work's own QA, where a launch that fails has its fix. */ onWork: (id: string) => void; /** Told of what keeps a launch from starting, instead of that. */ onProblem?: (p: QaProblem) => void; /** W1512: the rows shown; all when absent. */ only?: Status | undefined; /** W1885: more buttons of a criterion; with them, one that passes is tried again too. */ more?: (it: Tested) => ReactNode; children?: ReactNode } & Pending) {
   const t = useT()
   const [shots, setShots] = useState(new Map<string, string>())
   const { busy = false, error, sentFor } = useSyncExternalStore(onAsked, () => asked.get(id) ?? NOTHING)
@@ -142,7 +142,9 @@ export function QaRun({ id, report, only, onWork, pending, setPending, more, chi
     setAsked(id, { busy: true, error: null })
     const r = await send().catch((e: unknown) => ({ error: String(e) }))
     if (!('error' in r)) done()
-    setAsked(id, { busy: false, error: 'error' in r ? String(r.error) : null })
+    const problem = onProblem && 'problem' in r ? (r.problem as QaProblem) : null
+    if (problem) onProblem!(problem)
+    setAsked(id, { busy: false, error: 'error' in r && !problem ? String(r.error) : null })
   }
   const fix = (): Promise<void> => {
     const body = failing.map(({ c, entry }) => [`${c.id}: ${c.text}`, entry!.note, ...entry!.steps.map((s, i) => `${i + 1}. ${s.text}`)].filter(Boolean).join('\n')).join('\n\n')

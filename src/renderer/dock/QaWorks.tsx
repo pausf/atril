@@ -26,6 +26,7 @@ export const byFailing = (works: WorkspaceView[], reports: Reports): WorkspaceVi
 export function QaWorks({ works, reports, pending, selected, onOpen }: { works: WorkspaceView[]; reports: Reports; pending: Pending['pending']; selected: string | null; onOpen: (id: string) => void }) {
   const t = useT()
   const [only, setOnly] = useState<Status | null>(null)
+  const [of, setOf] = useState<string | null>(null)
   const [trees, look] = useTrees(String(works.map((w) => w.id)))
   const now = Date.now()
   const names: Record<Status, string> = { fail: t('Failing@@filter'), untested: t('Untested'), pass: t('Passing@@filter') }
@@ -34,12 +35,24 @@ export function QaWorks({ works, reports, pending, selected, onOpen }: { works: 
       {label} {n}
     </button>
   )
-  const shown = byFailing(works, reports).filter((w) => !only || wentOf(reports[w.id]) === only)
+  const repos = [...new Set(works.map((w) => w.repoId))]
+  // Its last work can leave with the filter on.
+  const repo = of !== null && repos.includes(of) ? of : null
+  const mine = works.filter((w) => !repo || w.repoId === repo)
+  const shown = byFailing(mine, reports).filter((w) => !only || wentOf(reports[w.id]) === only)
   return (
     <div className="works">
       <div className="qrun-chips" role="group" aria-label={t('Filter the tests')}>
-        {chip(t('All@@tests'), null, works.length)}
-        {ORDER.map((s) => chip(names[s], s, works.filter((w) => wentOf(reports[w.id]) === s).length))}
+        {chip(t('All@@tests'), null, mine.length)}
+        {ORDER.map((s) => chip(names[s], s, mine.filter((w) => wentOf(reports[w.id]) === s).length))}
+        {repos.length > 1 && (
+          <select aria-label={t('Project')} value={repo ?? ''} onChange={(e) => setOf(e.target.value || null)}>
+            <option value="">{t('All the projects')}</option>
+            {repos.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        )}
       </div>
       {shown.length === 0 && <p className="empty">{t('No tests like that')}</p>}
       <ul aria-label={t('Works')}>

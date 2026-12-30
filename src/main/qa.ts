@@ -343,7 +343,7 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
   if (starting.has(id)) return { error: t('A QA is already running in this work') }
   starting.add(id)
   try {
-    if (await qaLive(id, run)) return { error: t('A QA is already running in this work') }
+    if (!on && (await qaLive(id, run))) return { error: t('A QA is already running in this work') }
     const platforms = on ?? platformsOf(target)
     const phones = platforms.filter(isPhone)
     const lists: QaDevice[][] = []
@@ -376,6 +376,8 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
         t('{branch} is using {device}', { device: lists[got.taken]![0]!.name, branch })
       )
     }
+    // What was being tested elsewhere ends only now, when nothing is left that could refuse the new places.
+    if (on) await endPane(id, run)
     const places: Place[] = platforms.map((platform) => (isPhone(platform) ? { platform, device: got[phones.indexOf(platform)]! } : { platform }))
     const shots = shotsDir(id)
     await mkdir(shots, { recursive: true })
@@ -415,12 +417,16 @@ export async function deviceHolder(id: string, run: Runner): Promise<string | nu
 }
 
 /** Kills only the QA pane and frees its device; its MCP file and screenshots stay. */
-export async function stopQa(id: string, run: Runner): Promise<QaResult> {
-  // The id names files under qa/: only a recorded workspace's id gets that far.
-  if (!(await readRecords()).some((r) => r.id === id)) return { error: t('That work no longer exists') }
+async function endPane(id: string, run: Runner): Promise<void> {
   const pane = (await text(paneFile(id)))?.trim()
   if (pane && (await hasPane(id, pane, run))) await killPane(pane, run)
   await rm(paneFile(id), { force: true })
+}
+
+export async function stopQa(id: string, run: Runner): Promise<QaResult> {
+  // The id names files under qa/: only a recorded workspace's id gets that far.
+  if (!(await readRecords()).some((r) => r.id === id)) return { error: t('That work no longer exists') }
+  await endPane(id, run)
   await forgetQa(id)
   await release(id)
   return { ok: true }
