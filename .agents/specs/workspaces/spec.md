@@ -1091,6 +1091,10 @@ Wherever the person or another AI chooses the model of a work, they can also cho
 
 With the dock chosen there is no bar at the sides: the sections are below, with their names; in Work, the works are above, the open one wide with its worktrees; the bots are beside the dock, each with what it does, and the one that needs the person says so in a bubble.
 
+### The baton over the box (baton, 30 dic 2026)
+
+In Batuta, over the box, a baton in a disc from which every thread leaves, dotted; it turns to whom the person writes to. What one agent tells another can be read without following it with the eyes.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2293,6 +2297,10 @@ In: the box's card, «Start», «New work», the line of tasks and MCP. Out: Fab
 
 In: the window's frame. Out: what each section draws inside, the chat, the phone, the tutorial's pointing (each its own change). The number of tests that pass is not in the wide card: Atril does not count them.
 
+### The baton over the box (baton, 30 dic 2026)
+
+In: the desktop. Out: the phone, and ten projects at once.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3290,6 +3298,10 @@ What is stored from before (`opus`, `sonnet`, `haiku`) is still valid.
 ### A second look: the dock (dock, 30 dic 2026)
 
 Without the choice, nothing changes on screen.
+
+### The baton over the box (baton, 30 dic 2026)
+
+Only `transform` and `opacity` move, but for the dots of a line, as before.
 
 ## Prior decisions
 
@@ -7975,6 +7987,16 @@ Fable is not offered (W34).
 - Q: and the works? → A: «No los trabajo los necesito grande con la info del.worktrww etc»: a column beside the chat, which gives width for height
 - Q: how big is the chat? → A: «el chat es muy estrecho» · «Como podemos hacer que el chat sea más grande»: the whole width, the panel hidden at first, the works in one line when asked
 
+### The baton over the box (baton, 30 dic 2026)
+
+Everything else of Batuta stays as it was (the person, 30 Dec).
+
+#### Decision log, answers as given (2026-12-30)
+- Q: where does it point when nobody is written to? → A: at the project the box would write to, which is always one unless it is all of them: then, up (assumed)
+- Q: does it move when a message leaves? → A: it points at who gets it and beats once (assumed)
+
+- Q: and when it is for all of them? → A: «Cuando vas avisar a todos los agentes vamos hacer una animación chula ya que la batuta no puede señalar a todos» · «Que hagas como un movimiento de los oesquetradores de música de verdad es decir lo dirdctoriess con su batuta»
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10689,7 +10711,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/batuta/say.test.tsx what does not arrive is told
   Proof: src/renderer/batuta/say.test.tsx trying again leaves out who got it
   Proof: src/renderer/batuta/say.test.tsx what failed after leaving is there on coming back
-- **W1817** From the box a thread shall go to the foot of each project's column that is on screen, brighter to those chosen, and on from there to each small card (W1844) in sight and from each to what is over the first of them; with no card, straight to it; and in a column scrolled past that, to the column's top. Those of a project shall have the colour of a failure if one of its works has stopped so, else of a question, else of a permission; when a message leaves, a dot shall run along the thread of each on screen that gets it, once. They shall be hidden from a screen reader, take no press, follow the columns as they scroll or resize, and stand still for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
+- **W1817** From the baton (W1874) a dotted thread shall go to the foot of each project's column that is on screen, brighter to those chosen, and on from there to each small card (W1844) in sight and from each to what is over the first of them; with no card, straight to it; and in a column scrolled past that, to the column's top. Those of a project shall have the colour of a failure if one of its works has stopped so, else of a question, else of a permission; when a message leaves, a dot shall run along the thread of each on screen that gets it, once. They shall be hidden from a screen reader, take no press, follow the columns as they scroll or resize, and stand still for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
   Proof: src/renderer/batuta/threads.test.tsx a thread goes to each project
   Proof: src/renderer/batuta/threads.test.tsx a dot runs once to each that gets it
   Proof: src/renderer/batuta/threads.test.tsx with less motion nothing runs
@@ -10774,9 +10796,10 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/activity.test.ts a new line is told though the first stays and there are as many
 - **W1846** When a line of kind `tells` less than 4 s old comes from a work on Batuta to another there, or between two of the same work, the card of who tells it (its small card, or the head of its work) shall say «to {name}» («a {name}») and what is told, in short as W1847 says, for 9 s, and a dashed line shall go from that card to the other's for as long. Who tells it and finishes meanwhile shall still say it, in the card of W1850. The subagent told is found by its id or its name; with none running that is so, it is the work's own agent. A line already seen shall not come back, there shall be four at most, the last ones, and nothing for one that would go to itself or to a work that is not there. Ceiling: a message sent while Batuta is not on screen is not shown later; one test holds a case per clause.
   Proof: src/renderer/batuta/talks.test.tsx what an agent tells another is seen for a while
-- **W1847** The dashed line shall go between the sides of the two cards that face each other; in one column, over the two when they are side by side, and otherwise out by the right, along the gap and back; and past other columns, by the gaps between them and over their names, so that it crosses no words. Of a card that its column cuts, it shall go to the part in sight; with one of the two out of sight there shall be no line. It shall draw itself from who tells to who is told, and fade when it goes; along it, over the cards, what is told shall go twice, in one column to the left of the gap, short and with no word cut: the `brief` of who tells it, else the text; whole up to 56 characters, else its first sentences that fit and have 15 or more, else its first words and «…». It shall be hidden from a screen reader, which reads the text in the card, and stand still, with nothing going along it, for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
+- **W1847** The dotted line shall go between the sides of the two cards that face each other; in one column, over the two when they are side by side, and otherwise out by the right, along the gap and back; and past other columns, by the gaps between them and over their names, so that it crosses no words. Of a card that its column cuts, it shall go to the part in sight; with one of the two out of sight there shall be no line. It shall draw itself from who tells to who is told, and fade when it goes; its dots shall run towards who is told, and in its middle, over the cards, what is told shall stand still until the line goes, but between two of one project, whose card already says it, and several between the same two one under the other, each in its place: short and with no word cut: the `brief` of who tells it, else the text; whole up to 56 characters, else its first sentences that fit and have 15 or more, else its first words and «…». It shall be hidden from a screen reader, which reads the text in the card, and stand still, with nothing over it, for who prefers less motion. Ceiling: jsdom has no layout; the paths are proved from given boxes and the look by the photos.
   Proof: src/renderer/batuta/talks.test.tsx a dashed line goes from one to the other
   Proof: src/renderer/batuta/talks.test.tsx what goes along the line is short and whole
+  Proof: src/renderer/batuta/talks.test.tsx what two tell each other stands one under the other, and none moves
   Proof: src/main/mcp/tools.test.ts another ai writes to a subagent
 - **W1848** While a column of Batuta does not fit in its height, it shall take the least of these that makes it fit: its small cards one beside another; then with only their name and time, but for the one that began last; then the plan with only its last line; then that one too; and then, still without room, it shall scroll and fade at its foot. What is taken off shall stay for a screen reader, a question shall never be made smaller, and with room again all shall come back, scrolled to where it was.
   Proof: src/renderer/batuta/talks.test.tsx a column that does not fit is made to
@@ -10909,3 +10932,8 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1882** While the dock is chosen, the conversation shall have the height first: the works beside it with all they say, or in one line above, each with its name and state, by a button; the box to write in one line until its words need more, and a line to read never wider than 1080 px; the panel at the right being hidden until it is asked for and then kept as it was left, and so the works.
   Proof: src/renderer/dock/dock.test.tsx the conversation has the whole width
   Proof: src/renderer/dock/works.test.tsx the works fold into one line
+
+### The baton over the box (baton, 30 dic 2026)
+
+- **W1874** Over Batuta's box, in its middle, a baton shall stand in a disc, drawn with the threads (W1817) and hidden from a screen reader, turned to the foot of the column of the project the box writes to; straight up when that is none, several or one with no thread. While a message runs to one project it shall be turned to that one and beat once, and then go back; to several, on screen or not, it shall conduct a bar of four (down, left, right, up) with its tip drawing it, and the dots shall leave with the last beat. It shall follow the last message to leave and the window's size, and turn at once and not beat for who prefers less motion. One test holds a case per clause.
+  Proof: src/renderer/batuta/threads.test.tsx the baton points at whom it is written to

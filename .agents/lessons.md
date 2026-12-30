@@ -4175,6 +4175,25 @@ A criterion with two halves had a test for one: deleting the rule of the colour 
 
 Check: src/renderer/look.test.ts «a project without Libretto is read, and «Copiar» can be pressed»
 
+## 2026-12-30 · baton · 6→7
+Class: should-fix · sometimes · sticks
+Two works of one project were taken for two projects, since only their ids were compared.
+Check: src/renderer/batuta/talks.test.tsx «a dashed line goes from one to the other»
+
+## 2026-12-30 · baton · 6→7
+Class: nit · sometimes · self-heals
+What had stopped moving fell on top of what stood in the same place.
+Check: src/renderer/batuta/talks.test.tsx «what two tell each other stands one under the other, and none moves»
+
+## 2026-12-30 · baton · 6→7
+Class: nit · rare · self-heals
+How a message leaves was told from how many dots there were, and not from the message.
+Check: src/renderer/batuta/threads.test.tsx «the baton points at whom it is written to»
+
+## 2026-12-30 · baton · 6→7
+Class: nit · always · sticks
+The drawn trace did not pass where the tip of the baton did at its lowest.
+Check: none — a drawing against an animation; it is looked at in the video
 ## 2026-12-30 · dock · 6→7
 Class: blocks · sometimes · sticks
 

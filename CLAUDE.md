@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`dock` (W1876): a second look, the dock
+`baton` (W1874): the baton over the box
 
 ## Next
 

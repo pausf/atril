@@ -142,16 +142,14 @@ it('each message is held by itself, for as long as anything looks at it', async 
   act(() => vi.advanceTimersByTime(TALK_MS - 100))
   act(() => (api.pushActivity('p', [told('K', { work: 's' })]), void vi.advanceTimersByTime(200)))
   expect(all('.bt-flights button').map((e) => e.textContent)).toEqual(['K'])
-  // Within one work its line goes by the edge, held or not.
+  // Within one work only the card says it.
   act(() => api.pushActivity('p', [told('Mine.', { work: 'p' }, { by: 'p1' })]))
-  const mine = all('.bt-flights button').at(-1)!
-  fireEvent.pointerEnter(mine)
-  expect(mine.className).toBe('edge held')
+  expect([all('.bt-flights button').map((e) => [e.textContent, e.className]), all('.bt-talk').length]).toEqual([[['K', '']], 2])
   // The words on the card open who has it too.
   fireEvent.click(words('K')!)
   expect(await screen.findByRole('heading', { name: /Sales/ })).toBeTruthy()
   // It takes the pointer only while it is seen.
-  expect(css).toMatch(/88% \{\s*opacity: 1;\s*pointer-events: auto;/)
+  expect(css).toMatch(/96% \{\s*opacity: 1;\s*pointer-events: auto;/)
 })
 
 it('a pointer that leaves just as its message ends breaks nothing', async () => {

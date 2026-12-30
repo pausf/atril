@@ -530,9 +530,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/Tray.tsx | ArrayDeclaration | ["Stryker was here"] — a list with no groups has no issues either, so whatever is looked for in them is not found; an equivalent mutant
 - src/renderer/batuta/talks.ts | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener is still set once; an equivalent mutant
 - src/renderer/batuta/Threads.tsx | EqualityOperator | a.l <= b.l — by then the two cards are in different columns, so their left sides are never equal; an equivalent mutant
-- src/renderer/batuta/Threads.tsx | EqualityOperator | way >= 0 — `way` is 1 or -1, never 0; an equivalent mutant
-- src/renderer/batuta/Threads.tsx | ArithmeticOperator | GAP / way — `way` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
-- src/renderer/batuta/Threads.tsx | ArithmeticOperator | TURN / way — `way` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | EqualityOperator | on >= 0 — `on` is 1 or -1, never 0; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArithmeticOperator | GAP / on — `on` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArithmeticOperator | TURN / on — `on` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
 - src/renderer/batuta/HeardPanel.tsx | ArrayDeclaration | ["Stryker was here"] — a string in place of an empty list has no `endedAt` nor `kind`, so it is left out as nothing is, and a constant dependency never changes; an equivalent mutant
 - src/renderer/batuta/HeardPanel.tsx | StringLiteral | "Stryker was here!" — a work never asked about with none ended is kept as '' or not kept, and both read as none; an equivalent mutant
 - src/renderer/batuta/HeardPanel.tsx | ArithmeticOperator | (times.get(key) ?? 0) - 1 — `n` only tells equal lines apart, and counting down does that as well; an equivalent mutant
