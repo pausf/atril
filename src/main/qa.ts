@@ -136,7 +136,8 @@ async function listDevices(platform: QaPlatform, run: Runner): Promise<QaDevice[
 }
 
 const qaDir = (): string => join(atrilHome(), 'qa')
-const paneFile = (id: string): string => join(qaDir(), `${id}.pane`)
+/** Written at each launch: W1828 reads when it was. */
+export const paneFile = (id: string): string => join(qaDir(), `${id}.pane`)
 function browserFile(id: string): string {
   return join(qaDir(), `${id}.browser.json`)
 }

@@ -1525,6 +1525,8 @@ export type QaPrepared = { rows: QaPictureRow[]; token: string | null } | { erro
 export interface QaLive {
   /** One QA of the work, told from the one before. */
   run: string
+  /** W1828: when this run was launched, in ms. */
+  since: number
   held: boolean
   screens: QaScreen[]
 }
@@ -1557,7 +1559,8 @@ export interface QaPair {
 
 export interface QaApi {
   /** null: nothing of that work can be seen live. */
-  live(workspaceId: string, only?: QaPlatform): Promise<QaLive | null>
+  /** W1830: `none` says who is being tested without looking at any device. */
+  live(workspaceId: string, only?: QaPlatform | 'none'): Promise<QaLive | null>
   take(workspaceId: string): Promise<QaResult>
   give(workspaceId: string): Promise<QaResult>
   touch(workspaceId: string, platform: QaPlatform, act: QaTouch): Promise<QaResult>

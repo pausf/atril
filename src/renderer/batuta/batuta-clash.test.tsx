@@ -86,17 +86,17 @@ it('its message waits in the box', async () => {
     activity: { x: [{ kind: 'edit', text: 'x', at: 9 }] },
     radar: { a: [hit('b', ...files)], b: [hit('a', ...files)], c: [hit('b', 'src/a.ts')], d: [hit('b', 'src/a.ts')], e: [hit('a', 'src/a.ts'), hit('b', 'src/a.ts')] }
   })
-  const button = { name: 'Dejarlo para el final: después de Rates' }
+  const button = { name: 'Dejarlo para lo último: después de Rates' }
   const a = await card('Prices')
   const press = await within(a).findByRole('button', button)
-  expect(press.textContent).toBe('Dejarlo para el final')
+  expect(press.textContent).toBe('Dejarlo para lo último')
   // None for the one that goes first, one that asks or one where nobody works.
   for (const name of ['Guide', 'Mail']) await waitFor(async () => expect(lines(await card(name))).toHaveLength(1))
   for (const name of ['Rates', 'Guide', 'Mail']) expect(within(await card(name)).queryByRole('button', { name: /^Dejarlo/ })).toBeNull()
   const box = screen.getByRole('textbox', { name: 'Escribe a tus agentes' }) as HTMLTextAreaElement
   const project = (): string | null => document.querySelector('.bt-project')!.textContent
   expect(project()).toBe('@api')
-  const message = 'Otro trabajo, «Rates», también cambia estos archivos y se fusionará antes: src/a.ts, src/b.ts, src/c.ts, src/d.ts, src/e.ts y 2 más. Déjalos para el final.'
+  const message = 'Otro trabajo, «Rates», también cambia estos archivos y se fusionará antes: src/a.ts, src/b.ts, src/c.ts, src/d.ts, src/e.ts y 2 más. Déjalos para lo último.'
   fireEvent.click(press)
   expect([box.value, project(), document.activeElement, box.selectionStart]).toEqual([message, '@shop', box, message.length])
   expect(within(screen.getByRole('group', { name: 'Va a' })).getByRole('button', { name: 'Prices' }).getAttribute('aria-pressed')).toBe('true')
@@ -111,8 +111,8 @@ it('its message waits in the box', async () => {
   expect([box.value, document.activeElement, box.selectionStart]).toEqual([`First this.\n${message}`, box, box.value.length])
   // To another work, without what was for the first; what the person wrote stays.
   const late = await card('Late')
-  fireEvent.click(await within(late).findByRole('button', { name: 'Dejarlo para el final: después de Prices' }))
-  const forLate = (of: string): string => `Otro trabajo, «${of}», también cambia estos archivos y se fusionará antes: src/a.ts. Déjalos para el final.`
+  fireEvent.click(await within(late).findByRole('button', { name: 'Dejarlo para lo último: después de Prices' }))
+  const forLate = (of: string): string => `Otro trabajo, «${of}», también cambia estos archivos y se fusionará antes: src/a.ts. Déjalos para lo último.`
   fireEvent.click(within(late).getByRole('button', button))
   expect(box.value).toBe(`First this.\n${forLate('Prices')}\n${forLate('Rates')}`)
   fireEvent.click(press)

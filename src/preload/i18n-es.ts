@@ -1438,6 +1438,12 @@ export const ES: Record<string, string> = {
   'On {name}, at {x} % from the left and {y} % from the top': 'En {name}, a un {x} % desde la izquierda y un {y} % desde arriba',
   'What {name} shows now': 'Lo que se ve ahora en {name}',
   'Starting up…': 'Arrancando…',
+  Testing: 'Probando',
+  'QA passed · 1 check': 'QA pasada · 1 prueba',
+  'QA passed · {n} checks': 'QA pasada · {n} pruebas',
+  'QA: 1 does not pass': 'QA: 1 no pasa',
+  'QA: {n} do not pass': 'QA: {n} no pasan',
+  '{n} of {m}': '{n} de {m}',
   'An iPhone can only be pressed in its own window: look for “{device}”.': 'Un iPhone solo se puede tocar en su propia ventana: busca «{device}».',
   'Open the simulator': 'Abrir el simulador',
   'Write on the screen': 'Escribir en la pantalla',
@@ -3090,7 +3096,7 @@ export const ES: Record<string, string> = {
   'Also changes {file}: {work}': 'También cambia {file}: {work}',
   'this one goes first': 'este va primero',
   'goes after': 'va después',
-  'Leave it for last': 'Dejarlo para el final',
-  'Leave it for last: after {work}': 'Dejarlo para el final: después de {work}',
-  'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para el final.'
+  'Leave it for last': 'Dejarlo para lo último',
+  'Leave it for last: after {work}': 'Dejarlo para lo último: después de {work}',
+  'Another work, «{work}», changes these files too and will be merged first: {files}. Leave them for last.': 'Otro trabajo, «{work}», también cambia estos archivos y se fusionará antes: {files}. Déjalos para lo último.'
 }

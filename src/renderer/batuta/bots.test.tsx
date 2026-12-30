@@ -262,7 +262,7 @@ it('a bot that is gone does not come back open', async () => {
   expect([talk('Ada'), face('Ada').getAttribute('aria-pressed')]).toEqual([null, 'false'])
 })
 
-it('escape is the conversation\'s only while one is open', async () => {
+it('escape closes the conversation only while one is open', async () => {
   const { press, face } = await open(ok(bot('Ada')))
   const ada = await waitFor(() => face('Ada'))
   // `fireEvent` answers false when the key was taken.

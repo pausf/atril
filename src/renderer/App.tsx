@@ -48,6 +48,7 @@ import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
 import { Batuta } from './batuta/Batuta'
+import { newQaSeen, QaOnBatuta } from './batuta/Testing'
 import { useBotTalk } from './bots/BotTalk'
 import { SILENT } from './batuta/Say'
 import { Board, type BoardKept } from './board/Board'
@@ -140,6 +141,9 @@ function Shell() {
   const screen = asked === null ? (batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
   /** W1816: Batuta's box; what did not arrive is there on coming back. */
   const [saying, setSaying] = useState(SILENT)
+  /** W1833: what Batuta knows of each QA. */
+  const [qaSeen] = useState(newQaSeen)
+  useEffect(() => qaSeen.states(states), [qaSeen, states])
   // «Conecta Jira» in Tasks lands on Settings with the Jira row open; any other way out of Settings forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
@@ -454,6 +458,11 @@ function Shell() {
   const openFromBatuta = (id: string): void => {
     flushSync(() => openWorkspace(id))
     ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
+  }
+  /** W1831: the card's button goes away too, so the focus goes to QA. */
+  const openQaFromBatuta = (id: string): void => {
+    flushSync(() => showQa(id))
+    document.querySelector<HTMLElement>('.rail [aria-current]')!.focus()
   }
   /** W1820: the same, with its code in the panel. */
   const changesFromBatuta = (id: string): void => {
@@ -844,7 +853,9 @@ function Shell() {
             </div>
           </div>
           {screen === 'batuta' && (
-            <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={openFromBatuta} onChanges={changesFromBatuta} onNewTask={() => newWork()} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
+            <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: openQaFromBatuta }}>
+              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
+            </QaOnBatuta.Provider>
           )}
           {screen === 'tasks' && (
             <Inbox
