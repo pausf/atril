@@ -624,6 +624,8 @@ export const ES: Record<string, string> = {
   'Wake {name}': 'Despertar a {name}',
   'Uses your plan when it finds something': 'Usa tu plan si encuentra algo',
   'The look is free. When it finds something new it opens a Claude, which uses your plan and asks you before each command you have not already allowed.': 'Mirar es gratis. Cuando encuentra algo nuevo abre un Claude, que gasta de tu plan y te pide permiso antes de cada comando que no hayas permitido ya.',
+  'Line {n}': 'Línea {n}',
+  'Trying it…': 'Probándolo…',
   'It runs on this Mac with your rights.': 'Se ejecuta en este Mac con tus permisos.',
   'Either it tells a bot or it opens a Claude, not both.': 'O avisa a un bot o abre un Claude, pero no las dos cosas.',
   'I did not open Claude: {why}': 'No he abierto a Claude: {why}',

@@ -356,6 +356,7 @@ it('an automation names a bot', async () => {
   await user.selectOptions(dialog().getByLabelText('Avisar a un bot'), 'Ada')
   expect(off()).toBe(true)
   await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  await user.click(dialog().getByRole('button', { name: 'Descartar cambios' }))
   // One that asked nobody.
   set({ items: [auto('b')] })
   await pushed(a)
@@ -363,6 +364,7 @@ it('an automation names a bot', async () => {
   await user.selectOptions(await dialog().findByLabelText('Avisar a un bot'), 'Ada')
   expect(off()).toBe(true)
   await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  await user.click(dialog().getByRole('button', { name: 'Descartar cambios' }))
   set({ items: [auto('a', { bot: { id: 'otto', name: 'Otto', ask: 'Mira' } })], runs: [run('a', 'found', { lines: ['CI'], botId: 'ada' })] })
   await pushed(a)
   // One that is still there is not said twice, and goes by its name of now.

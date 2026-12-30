@@ -4438,6 +4438,9 @@ div.auto-rows {
 }
 .auto-try > div {
   min-width: 0;
+  overflow-wrap: anywhere;
+  /* Not under the buttons. */
+  scroll-margin-bottom: 80px;
   padding-top: 6px;
   font-size: 13px;
 }
@@ -4449,6 +4452,9 @@ div.auto-rows {
   margin: 4px 0 0;
   padding-left: 16px;
   overflow: auto;
+}
+.auto-pane:focus {
+  outline: none;
 }
 .auto-dlg [aria-invalid] {
   border-color: var(--bad);
@@ -4477,7 +4483,11 @@ div.auto-rows {
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
-  /* In sight however long the form is. */
+}
+/* In sight however long the form is, with what went wrong. */
+.auto-foot {
+  display: grid;
+  gap: 10px;
   position: sticky;
   bottom: -26px;
   margin: 6px -28px -26px;

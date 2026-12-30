@@ -36,6 +36,8 @@ it('what it prints is what it found', async () => {
   expect((await run('seq 1 50')).found).toHaveLength(50)
   const bad = await run('echo visto; for i in 1 2 3 4 5 6; do echo "e$i" >&2; done; exit 3')
   expect(bad).toEqual({ found: [], unread: [], failed: ['e2', 'e3', 'e4', 'e5', 'e6'] })
+  // Where in the text, not in the pipe it came by.
+  expect((await run('true\nif then')).failed?.[0]).toMatch(/^Línea 2: syntax error/)
   expect(await run('exit 4')).toEqual({ found: [], unread: [], failed: ['Terminó con el código 4 y sin decir por qué.'] })
 })
 

@@ -24,11 +24,11 @@ function whenOf(kind: string, at: number, days: number, free: number): When {
 }
 
 /** AU8: one form for a new one, a template and an old one. */
-export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved }: { from: AutomationDraft | Automation; /** AU47: what a script to be mended failed with. */ mend?: string | undefined; repos: RepoView[]; onClose: () => void; /** AU45: to the form of a request, from a new script. */ onAgent: () => void; /** With the id of one just made. */ onSaved: (id?: string) => void }) {
+export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved }: { from: AutomationDraft | Automation; /** AU47: what a script to be mended failed with. */ mend?: string | undefined; repos: RepoView[]; onClose: () => void; /** AU45: to the form of a request, from a new script. */ onAgent: (typed: { name: string; text: string }) => void; /** With the id of one just made. */ onSaved: (id?: string) => void }) {
   const t = useT()
   const locale = useLocale()
   const dialog = useRef<HTMLDivElement>(null)
-  const keys = useModalKeys(dialog, onClose)
+  const keys = useModalKeys(dialog, () => leave())
   const [name, setName] = useState(from.name)
   const [text, setText] = useState(from.text!)
   const [script, setScript] = useState(from.script ?? '')
@@ -45,6 +45,7 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
   const [botId, setBotId] = useState(from.opens ? CLAUDE : (from.bot?.id ?? ''))
   const [ask, setAsk] = useState(from.bot?.ask ?? t('Look at why this happens and tell me what you would do. Do not change anything.'))
   const [asking, setAsking] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<{ error: string; field?: string; detail?: string } | null>(null)
 
@@ -69,6 +70,15 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
   const draftNow = (): AutomationDraft => {
     return { ...(made.current && { id: made.current }), name, kind: from.kind, when: whenOf(kind, at, days, free), ...(local && repoId && { repoId }), ...((from.kind === 'ask' || scripted) && { text: text.trim() }), ...(scripted && { script }), ...(disk && { entries, erase }), ...(bot && { bot: { id: bot.id, name: bot.name, ask: ask.trim() } }), ...(scripted && botId === CLAUDE && { opens: true as const }) }
   }
+  /** What there was as it opened. */
+  const first = useRef<string>(undefined)
+  // A bot goes by its name of now: that is no change of the person's.
+  const typed = (): string => {
+    const { bot: told, ...rest } = draftNow()
+    return JSON.stringify([rest, told?.id, told?.ask])
+  }
+  first.current ??= typed()
+  const leave = (): void => (typed() === first.current ? onClose() : setLeaving(!leaving))
   const save = (andRun = false): Promise<void> => go(() => window.atril.automations.save(draftNow(), andRun))
   /** AU39: the yes is to what is in sight, kept first. */
   const approve = (): Promise<void> =>
@@ -245,13 +255,24 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
           {scripted && !from.id && (
             <p>
               {t('For what a script cannot judge. It spends your plan each time it runs.')}{' '}
-              <button type="button" className="linklike" onClick={onAgent}>
+              <button type="button" className="linklike" onClick={() => onAgent({ name, text })}>
                 {t('Ask an agent instead')}
               </button>
             </p>
           )}
+          <div className="auto-foot">
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
-          {asking ? (
+          {leaving ? (
+            <div key="leaving" className="acts" role="group" aria-label={t('Discard changes')}>
+              <span>{t('You have unsaved changes. Discard them?')}</span>
+              <button autoFocus type="button" className="btn" onClick={() => setLeaving(false)}>
+                {t('Keep editing')}
+              </button>
+              <button type="button" className="btn p" onClick={onClose}>
+                {t('Discard changes')}
+              </button>
+            </div>
+          ) : asking ? (
             <div key="asking" className="acts" role="group" aria-label={t('Delete «{name}»?', { name: from.name })}>
               <span>{t('Delete it? What it found stays.')}</span>
               <button autoFocus type="button" className="btn" onClick={() => setAsking(false)}>
@@ -268,7 +289,7 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
                   {t('Delete…')}
                 </button>
               )}
-              <button type="button" className="btn" onClick={onClose}>
+              <button type="button" className="btn" onClick={leave}>
                 {t('Cancel')}
               </button>
               {!scripted && (
@@ -286,6 +307,7 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
               )}
             </div>
           )}
+          </div>
         </form>
       </div>
     </div>

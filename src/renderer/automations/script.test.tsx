@@ -227,3 +227,53 @@ it('what is done with what it finds is chosen once', async () => {
   const [saved] = again.a.save.mock.lastCall!
   expect([saved.opens, saved.bot?.id]).toEqual([undefined, 'b1'])
 })
+
+it('what went wrong is beside the buttons, and a try says it is under way', async () => {
+  const { user, a } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await fill(user)
+  let end!: (r: { ok: true; lines: string[] }) => void
+  a.tryScript.mockReturnValueOnce(new Promise((r) => (end = r)))
+  await user.click(button('Probar ahora'))
+  expect(button('Probándolo…').disabled).toBe(true)
+  end({ ok: true, lines: [] })
+  await waitFor(() => expect(button('Probar ahora').disabled).toBe(false))
+  a.writeScript.mockResolvedValueOnce({ error: 'Claude ha fallado', detail: 'x' })
+  await user.click(button('Escribirlo con Claude'))
+  expect((await form().findByText('Claude ha fallado')).closest('.auto-foot')).toBe(button('Guardar').closest('.auto-foot'))
+})
+
+it('what is typed is not lost without asking', async () => {
+  const { user } = await open()
+  const start = (): Promise<void> => user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await start()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await start()
+  await fill(user)
+  await user.keyboard('{Escape}')
+  expect(form().getByText('Tienes cambios sin guardar. ¿Descartarlos?')).toBeTruthy()
+  expect(document.activeElement).toBe(button('Seguir editando'))
+  await user.keyboard('{Escape}')
+  expect(form().queryByText('Tienes cambios sin guardar. ¿Descartarlos?')).toBeNull()
+  await user.keyboard('{Escape}')
+  await user.click(button('Seguir editando'))
+  expect(form().getByLabelText<HTMLTextAreaElement>('El script').value).toBe('echo hola')
+  // To an agent, with what was already said.
+  await user.click(button('Mejor pedírselo a un agente'))
+  expect([form().getByLabelText<HTMLInputElement>('Nombre').value, form().getByLabelText<HTMLTextAreaElement>('Qué tiene que hacer').value]).toEqual(['Pagos', 'Avisa si falla'])
+  await user.type(form().getByLabelText('Nombre'), '!')
+  await user.click(button('Cancelar'))
+  await user.click(button('Descartar cambios'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('once kept, the keyboard is on it', async () => {
+  const { user, a } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await fill(user)
+  a.get.mockResolvedValue({ items: [{ ...kept, id: 'new', approved: true, on: true }], runs: [], limit: 50, week: 10 })
+  await user.click(button('Aprobar y encender'))
+  await waitFor(() => expect(document.activeElement).toBe(document.querySelector('.auto-pane')))
+  expect(screen.getByRole('button', { name: 'Ejecutar «Pagos» ahora' })).toBeTruthy()
+})

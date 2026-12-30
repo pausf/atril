@@ -24,6 +24,9 @@ export function ScriptFields({ repoId, text, onText, script, onScript, mend, bus
   /** What came of trying, and of which text. */
   const [tried, setTried] = useState<{ of: string; got: Exclude<ScriptTried, { error: string }> }>()
   const [writing, setWriting] = useState(false)
+  const [trying, setTrying] = useState(false)
+  const answer = useRef<HTMLDivElement>(null)
+  useEffect(() => void answer.current?.scrollIntoView({ block: 'nearest' }), [tried])
   /** What there was before Claude's, for as long as the form is open. */
   const [before, setBefore] = useState<string>()
   const bad = (field: string): true | undefined => (wrong === field ? true : undefined)
@@ -39,7 +42,9 @@ export function ScriptFields({ repoId, text, onText, script, onScript, mend, bus
   }
   const attempt = async (): Promise<void> => {
     setTried(undefined)
+    setTrying(true)
     const got = await call(() => window.atril.automations.tryScript(repoId!, script), t('I could not try the script.'))
+    setTrying(false)
     if (got) setTried({ of: script, got: got as Exclude<ScriptTried, { error: string }> })
   }
   const write = async (error?: string): Promise<void> => {
@@ -85,10 +90,10 @@ export function ScriptFields({ repoId, text, onText, script, onScript, mend, bus
       <p>{t('Each line it prints is news; if it prints nothing, all is well. It runs on this Mac with your rights.')}</p>
       <div className="auto-try">
         <button type="button" className="btn" disabled={busy || script.trim() === '' || !repoId} onClick={() => void attempt()}>
-          {t('Try it now')}
+          {trying ? t('Trying it…') : t('Try it now')}
         </button>
         {tried?.of === script && (
-          <div role="status" className={failed && 'wrong'}>
+          <div ref={answer} role="status" className={failed && 'wrong'}>
             {failed ? t('It failed:') : tried.got.lines.length ? t('It works and would tell you this:') : t('It works and found nothing.')}
             {tried.got.lines.length > 0 && (
               <ul>

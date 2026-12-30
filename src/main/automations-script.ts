@@ -80,7 +80,7 @@ export function runScript({ cwd, text, url, limitMs = LIMIT_MS }: { cwd: string;
       take(rest)
       if (late) return failed([t('It took more than 5 minutes and I stopped it.')])
       if (code === 0) return resolve({ found: more ? [...found, t('and {n} more', { n: more })] : found, unread: [] })
-      const said = errors.split('\n').map(clean).filter(Boolean).slice(-5).map((l) => l.slice(0, WIDTH))
+      const said = errors.split('\n').map((l) => clean(l).replace(/^\/dev\/fd\/3: line (\d+): /, (_, n: string) => `${t('Line {n}', { n })}: `)).filter(Boolean).slice(-5).map((l) => l.slice(0, WIDTH))
       failed(said.length ? said : [t('It ended with code {code} and did not say why.', { code: code ?? '—' })])
     })
   })

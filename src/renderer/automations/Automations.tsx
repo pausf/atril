@@ -91,7 +91,16 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
     pressed.current = false
   }, [pick])
 
+  /** Once one is kept, what opened its form may be gone, and the focus with it. */
+  const kept = useRef(false)
+  useEffect(() => {
+    if (!kept.current || form || document.activeElement !== document.body) return
+    kept.current = false
+    pane.current!.focus()
+  }, [pick, data, form])
+
   const go = (to: Pick): void => {
+    kept.current = false
     pressed.current = true
     setPick(to)
     setLit(undefined)
@@ -148,7 +157,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   return (
     <div className={sidebar ? 'autos' : 'autos flat'}>
       <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} />
-      <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} className="tasks-screen auto-pane">
+      <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} tabIndex={-1} className="tasks-screen auto-pane">
         {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
         {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
         <div id="auto-panel">
@@ -257,7 +266,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
           )}
         </div>
       </section>
-      {form && <AutomationDialog key={form.kind} from={form} mend={mend} repos={repos} onAgent={() => setForm(ASK)} onClose={close} onSaved={(id = form.id) => (close(), load(id))} />}
+      {form && <AutomationDialog key={form.kind} from={form} mend={mend} repos={repos} onAgent={(typed) => setForm({ ...ASK, ...typed })} onClose={close} onSaved={(id = form.id) => ((kept.current = true), close(), load(id))} />}
     </div>
   )
 }
