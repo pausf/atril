@@ -61,11 +61,12 @@ Each agent is a real Claude Code session in tmux: it goes on if you close Atril,
 ## What it does
 
 - **Work.** One row per work with its state in words: working, waiting for you, done. You talk to the agent in a chat that shows its pictures, code and test runs, and open files, pages and code in tabs beside it. Before it runs something that needs your leave, it says what that does.
+- **Batuta.** Every project on one screen, once you turn it on in Settings → Appearance: a column for each, with its works and its subagents, what they tell each other, and what they ask, answered right there. Drag a task onto a project to start it, and read what matters of all of them in one panel.
 - **Tasks and board.** Start from a Jira task, from an idea of your own, or from a project you open from disk, GitHub or GitLab. The board shows every task in four columns.
 - **Merge requests.** GitHub and GitLab together: what waits for you, threads, checks, code, a score of how critical each one is, review drafts, and merging.
 - **QA.** Each work's criteria tried in a browser, an iOS simulator or an Android emulator, with its screenshots.
 - **Pods.** What is down in a Kubernetes cluster and what it last said. Atril tells you when one that you watch falls and, if you want, Claude looks at why. It only reads: it changes nothing in the cluster.
-- **Automations and bots.** Routines that run at their time, and your [OpenBot](https://openbot.run) bots if you have it installed, each with what it takes care of at a glance; say what you want a new one for and Atril gets it ready.
+- **Automations and bots.** Routines that run at their time, one of them to clean caches and unused simulators off your disk, and your [OpenBot](https://openbot.run) bots if you have it installed, each with what it takes care of at a glance; say what you want a new one for and Atril gets it ready.
 - **Skills.** Read, turn on and off, edit and install the Claude Code skills, commands and plugins on your Mac.
 - **Dictation.** Say a message instead of typing it. The voice is turned into text on your Mac, with a model that you choose and download once.
 - **Phone.** Scan a code and follow the works, answer questions, allow or refuse what an agent asks and start new tasks, over your own network.
@@ -80,6 +81,13 @@ In English and Spanish, light and dark, with ten colour themes.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/question-dark.png">
   <img alt="The chat with an agent that asks a question with three options, one of them recommended" src="docs/question-light.png">
+</picture>
+
+**Every project at once.** Batuta: what each agent is doing, what waits for you and what matters of what they said.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/batuta-dark.png">
+  <img alt="Batuta: five projects in columns, a question and a permission to answer, and a panel with what the agents have said" src="docs/batuta-light.png">
 </picture>
 
 **Who is doing what.** The subagents of a work, with their time, their branch and what each was asked.
