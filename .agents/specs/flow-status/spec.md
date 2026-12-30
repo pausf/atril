@@ -177,6 +177,10 @@ An accepted finding (review-work 1.4's `nit · rare · self-heals`, accepted wit
 
 The person's words, from a message of the agent, are in the work's Jira task as a comment that reads well there.
 
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- With the window hidden nobody asks for the boxes, and coming back shows them at once.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -376,6 +380,10 @@ In: what pressing a branch does. Out: the branches themselves (F27) and their pe
 
 - Out: editing or deleting that comment; pictures; mentions.
 
+### Atril at rest costs little (calm, 30 dic 2026)
+
+In: when they are asked. Out: how they are worked out (F46).
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -531,6 +539,10 @@ Colours only as tokens; texts through `t()`.
 ### Taking a message out of the conversation (chat-out, 26 dic 2026)
 
 - The task is the one in the work's record, never one the window names.
+
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- In sight, everything as until now.
 
 ## Prior decisions
 
@@ -1165,6 +1177,10 @@ Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 
 
 - The contract's own comment (F56) is never touched by this one.
 
+### Atril at rest costs little (calm, 30 dic 2026)
+
+- **Hidden, the panel asks nothing**, 2026-12-30: no notice comes from it.
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1262,10 +1278,11 @@ Aterrizado**.
 - **F21** A box's code shall be seen only in the panel (F38) and large in the centre (F39); no diff modal
   shall open from the panel.
   Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
-- **F22** While the stage is Construir or later, Atril shall ask for the boxes (F36) every 3 seconds,
+- **F22** While the stage is Construir or later, Atril shall ask for the boxes (F36) every 3 seconds with the window in sight, not while it is hidden and at once on coming back,
   skipping a tick while the previous request has not answered, and keep a slower answer for the same workspace, box
   and file instead of dropping it.
   Proof: src/renderer/flow/boxes.test.ts the live diff shows even when it answers slower than the 3 s poll
+  Proof: src/renderer/flow/boxes.test.ts hidden, nobody asks for the boxes
 ### Large branches (add-split-large-branch, 9 nov 2026)
 
 - **F25** While the branch totals more than the hook's threshold (400) and the person has not chosen «Dejarla así» for that threshold, the top of the Libretto panel shall show a warning element (class `fbig`) reading «⚠ N líneas: rama grande (más de 400).» with «Separar en MRs encadenadas», which sends the agent «Separa esta rama en MRs encadenadas.» through the composer's path (W204), and «Dejarla así», which stores `bigDismissed[workspaceId] = k` in `ui.json` and hides the warning until the branch passes the next threshold.
@@ -1336,8 +1353,8 @@ Aterrizado**.
   Proof: src/main/flow/boxes.test.ts a box's file diff covers only its range
 - **F38** While the stage is Construir or later and there is a checklist, the panel shall show it as a timeline:
   when there are closed boxes, first one button «✓ {n} casillas hechas» («✓ 1 casilla hecha» for one), folded by default with `aria-expanded`, which when pressed shows the closed boxes under it — each a button, folded, that opens its files and diff — and when pressed again hides them; then the current box open with its files and the
-  diff of its first file; the first 3 pending boxes greyed and «+{n} más» for the rest; the timeline asked again every
-  3 seconds while it shows, skipping a tick while one is pending. Ceiling: the fold's clauses (singular, plural, folded, open, folded again, absent with no closed box) are one test.
+  diff of its first file; the first 3 pending boxes greyed and «+{n} más» for the rest; the timeline asked again as
+  F22 says while it shows. Ceiling: the fold's clauses (singular, plural, folded, open, folded again, absent with no closed box) are one test.
   Proof: src/renderer/flow/boxes.test.ts the checklist shows each box with its code
   Proof: src/renderer/flow/boxes.test.ts done boxes fold into one line
 - **F39** When the person presses «⤢ Ampliar» on a box's code, the centre shall show that box's files and the chosen

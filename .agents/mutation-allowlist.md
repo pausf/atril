@@ -539,3 +539,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/heard.ts | ArrayDeclaration | ["Stryker was here"] — a string in a list of lines has no kind told and in one of subagents no said, so both are left out; an equivalent mutant
 - src/renderer/batuta/heard.ts | StringLiteral | "Stryker was here!" — the speaker of a work's own lines only has to differ from 'me' and from a subagent's id; an equivalent mutant
 - src/renderer/chat/Seen.tsx | ArithmeticOperator | n - 1 — a counter that only has to change each time; an equivalent mutant
+- src/main/cost.ts | StringLiteral | "Stryker was here!" — a list of transcripts that cannot be read has no line ending in `.jsonl`, as the empty one; an equivalent mutant
+- src/main/cost.ts | ConditionalExpression | false — line 219, for the types: with no path `stat` refuses and the next line gives the same null; an equivalent mutant
+- src/main/radar.ts | StringLiteral | "" — git then gives every line and `CRITERION` keeps the same ones; it only asks less of git; an equivalent mutant

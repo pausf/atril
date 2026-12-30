@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FlowBoxes, FlowStage, StageName } from '../../preload/api'
+import { poll } from '../poll'
 
 /** The selected workspace's stage; also tells main which workspace to watch. `undefined` until main answers (F49). */
 export function useFlow(workspaceId: string | null): FlowStage | null | undefined {
@@ -25,7 +26,7 @@ export interface BoxesState extends FlowBoxes {
 }
 const NONE: BoxesState = { boxes: [], total: 0, tick: 0 }
 
-/** F38: from Construir on, the boxes asked again every 3 s, never twice at once. */
+/** F38: from Construir on, the boxes asked again every 3 s while the window is in sight (F22), never twice at once. */
 export function useBoxes(workspaceId: string | null, flow: FlowStage | null): BoxesState {
   const [state, setState] = useState<BoxesState>(NONE)
   const building = flow !== null && BUILDING.includes(flow.stage)
@@ -46,11 +47,11 @@ export function useBoxes(workspaceId: string | null, flow: FlowStage | null): Bo
         )
         .finally(() => (busy = false))
     }
-    load()
-    const timer = setInterval(load, 3000)
+    if (!document.hidden) load()
+    const stop = poll(load, 3000)
     return () => {
       live = false
-      clearInterval(timer)
+      stop()
     }
   }, [workspaceId, building])
   return state

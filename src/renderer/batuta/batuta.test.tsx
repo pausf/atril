@@ -271,6 +271,16 @@ it('a subagent says its own branch', async () => {
   const n = read.mock.calls.length
   await act(() => vi.advanceTimersByTimeAsync(9000))
   expect(read.mock.calls.length).toBe(n)
+  // Not with the window hidden, and at once on coming back.
+  const look = (hidden: boolean): Promise<void> => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+    return act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+  }
+  await look(true)
+  await act(() => vi.advanceTimersByTimeAsync(30_000))
+  expect(read.mock.calls.length).toBe(n)
+  await look(false)
+  expect(read.mock.calls.length).toBe(n + 1)
 })
 
 it('the clocks tick, the second one only while a subagent runs', async () => {

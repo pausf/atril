@@ -23,6 +23,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -264,6 +265,53 @@ describe('the subagents', () => {
     bad.asked.mockRejectedValue(new Error('gone'))
     await settle(2000)
     expect(rows()[0]![2]).toBe('Grep cookie')
+  })
+
+  it('nobody asks for the team with the window hidden', async () => {
+    const { user, api, asked } = await open()
+    const calls = async (ms: number): Promise<number> => {
+      asked.mockClear()
+      await settle(ms)
+      return asked.mock.calls.length
+    }
+    /** How many times it is asked as the window hides or comes back. */
+    const look = async (hidden: boolean): Promise<number> => {
+      asked.mockClear()
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+      await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+      return asked.mock.calls.length
+    }
+    expect([await look(true), await calls(10_000)]).toEqual([0, 0])
+    expect(await look(false)).toBe(1)
+    expect(await calls(6000)).toBeGreaterThanOrEqual(3)
+    // One ends, and then the last one, with nobody there: once on coming back, and no more.
+    await look(true)
+    for (const now of [[E[0]!, ended(E[1]!), ...E.slice(2)], E.map(ended)]) {
+      act(() => api.pushSubagents('aaaaaaa1', now))
+      await settle(6000)
+    }
+    expect(asked).not.toHaveBeenCalled()
+    asked.mockResolvedValue([member('a1', { said: 'Listo' })])
+    expect(await look(false)).toBe(1)
+    expect(rows()[0]![2]).toBe('Listo')
+    expect(await calls(6000)).toBe(0)
+    // With another screen in front nobody looks, back or not.
+    await user.click(screen.getByRole('button', { name: 'Skills' }))
+    expect([await look(true), await look(false)]).toEqual([0, 0])
+    await user.click(screen.getByRole('button', { name: 'Trabajo' }))
+    cleanup()
+    expect([await look(true), await look(false), await calls(6000)]).toEqual([0, 0, 0])
+
+    // Behind the large code the coming back is asked too: with none running nothing else would ask.
+    const under = await open({ entries: E.map(ended) })
+    Element.prototype.checkVisibility = () => false
+    under.asked.mockClear()
+    await look(true)
+    expect(under.asked).not.toHaveBeenCalled()
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    Reflect.deleteProperty(Element.prototype, 'checkVisibility')
+    expect(under.asked).toHaveBeenCalledTimes(1)
   })
 
   it('the tab tells one subagent whole', async () => {

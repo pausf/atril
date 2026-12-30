@@ -1,4 +1,4 @@
-import { open, readdir, readFile } from 'node:fs/promises'
+import { open, readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ContextReading, DaySpend, WorkCost } from '../preload/api'
 import { readNew } from './jsonl'
@@ -140,6 +140,8 @@ async function readTail(file: string): Promise<string> {
   }
 }
 
+type Answer = { tokens: number; model: string } | null
+
 export interface CostOptions {
   emit: (id: string, cost: WorkCost | null) => void
   /** W912: a workspace's context reading, pushed only when it changed. */
@@ -153,6 +155,8 @@ export function createCost({ emit, emitContext }: CostOptions) {
   const knownContext = new Map<string, string>()
   /** W911: sessions whose context went past 200k since Atril started: their window is 1M. */
   const big = new Set<string>()
+  /** W912: each session's last answer, with what it was read from. */
+  const answers = new Map<string, { path: string; size: number; at: number; last: Answer }>()
   let timer: NodeJS.Timeout | undefined
   // One read at a time: the poll and a window's `get` must not both read from the same offset.
   let queue: Promise<unknown> = Promise.resolve()
@@ -185,13 +189,8 @@ export function createCost({ emit, emitContext }: CostOptions) {
     return total(work)
   }
 
-  /** W910, W911: the newest answer's input tokens in the newest transcript's tail. */
-  async function contextFor(session: string): Promise<ContextUse | null> {
-    const raw = await readFile(transcriptsFile(session), 'utf8').catch(() => '')
-    const transcript = raw.split('\n').filter((p) => p.endsWith('.jsonl')).at(-1)
-    if (!transcript) return null
-    const text = await readTail(transcript).catch(() => '')
-    let last: { tokens: number; model: string } | null = null
+  function lastAnswer(session: string, text: string): Answer {
+    let last: Answer = null
     for (const line of text.split('\n')) {
       let entry: { type?: unknown; subtype?: unknown; message?: { model?: unknown; usage?: Record<string, unknown> } } | undefined
       try {
@@ -210,6 +209,24 @@ export function createCost({ emit, emitContext }: CostOptions) {
       if (tokens > WINDOW) big.add(session)
       last = { tokens, model: typeof entry?.message?.model === 'string' ? entry.message.model : '' }
     }
+    return last
+  }
+
+  /** W910, W911: the newest answer's input tokens in the newest transcript's tail. */
+  async function contextFor(session: string): Promise<ContextUse | null> {
+    const raw = await readFile(transcriptsFile(session), 'utf8').catch(() => '')
+    const path = raw.split('\n').filter((p) => p.endsWith('.jsonl')).at(-1)
+    if (!path) return null
+    // Asked before reading: what is written meanwhile is read the next time.
+    const now = await stat(path).catch(() => null)
+    if (!now) return null
+    let kept = answers.get(session)
+    if (kept?.path !== path || kept.size !== now.size || kept.at !== now.mtimeMs) {
+      const text = await readTail(path).catch(() => null)
+      if (text === null) return null
+      answers.set(session, (kept = { path, size: now.size, at: now.mtimeMs, last: lastAnswer(session, text) }))
+    }
+    const { last } = kept
     if (!last) return null
     const window = last.model.endsWith('[1m]') || big.has(session) ? WINDOW_1M : WINDOW
     return { tokens: last.tokens, window, percent: Math.min(100, Math.floor((100 * last.tokens) / window)) }
@@ -227,7 +244,9 @@ export function createCost({ emit, emitContext }: CostOptions) {
       emit(ws.id, cost)
     }
     if (!emitContext) return
-    for (const ws of await readRecordsOrNone()) {
+    const all = await readRecordsOrNone()
+    for (const session of answers.keys()) if (!all.some((w) => w.session === session)) answers.delete(session)
+    for (const ws of all) {
       const r = reading(await contextFor(ws.session))
       const body = JSON.stringify(r)
       if (body === (knownContext.get(ws.id) ?? 'null')) continue
