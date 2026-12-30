@@ -60,3 +60,14 @@ it('comparing two environments is a press', async () => {
   await atril().pods.compare({ cluster: 'test' }, { cluster: 'live', ns: 'pay' })
   expect(invoke.mock.lastCall).toEqual(['atril:pods:compare', { cluster: 'test' }, { cluster: 'live', ns: 'pay' }, true])
 })
+
+it('a script crosses with what was in sight', async () => {
+  const { automations } = atril()
+  const shown = { name: 'Pagos', kind: 'script' as const, when: { every: 'hour' as const }, script: 'true' }
+  await automations.approve('a1', shown)
+  expect(invoke.mock.lastCall).toEqual(['atril:auto:approve', 'a1', shown])
+  await automations.tryScript('shop', 'true')
+  expect(invoke.mock.lastCall).toEqual(['atril:auto:try', 'shop', 'true'])
+  await automations.writeScript({ repoId: 'shop', text: 'x' })
+  expect(invoke.mock.lastCall).toEqual(['atril:auto:write', { repoId: 'shop', text: 'x' }])
+})
