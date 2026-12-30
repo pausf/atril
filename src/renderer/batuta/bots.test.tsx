@@ -241,7 +241,7 @@ it('the conversation covers the columns in a narrow window', () => {
   // From there up it takes its own room, and the columns keep their least width either way.
   expect(css).toMatch(/\n\.bt-side \{(?![^}]*position:)[^}]*flex: none;/)
   expect(css).toMatch(/\.bt-stage \{[^}]*position: relative;/)
-  expect(css).toMatch(/\.bt-cols \{[^}]*grid-auto-columns: minmax\(220px, 1fr\);/)
+  expect(css).toMatch(/\.bt-col \{[^}]*min-width: 220px;/)
 })
 
 it('with nothing in progress the foot holds only the bots, and nothing without them', async () => {
@@ -262,7 +262,7 @@ it('a bot that is gone does not come back open', async () => {
   expect([talk('Ada'), face('Ada').getAttribute('aria-pressed')]).toEqual([null, 'false'])
 })
 
-it('escape is the conversation\'s only while one is open', async () => {
+it('escape closes the conversation only while one is open', async () => {
   const { press, face } = await open(ok(bot('Ada')))
   const ada = await waitFor(() => face('Ada'))
   // `fireEvent` answers false when the key was taken.

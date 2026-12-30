@@ -464,6 +464,11 @@ function Shell() {
     flushSync(() => showQa(id))
     document.querySelector<HTMLElement>('.rail [aria-current]')!.focus()
   }
+  /** W1820: the same, with its code in the panel. */
+  const changesFromBatuta = (id: string): void => {
+    openFromBatuta(id)
+    showCode({})
+  }
   /** W1559: the project's conversation, ready to write in. */
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
     const r = await window.atril.open.talk(repoId)
@@ -849,7 +854,7 @@ function Shell() {
           </div>
           {screen === 'batuta' && (
             <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: openQaFromBatuta }}>
-              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
+              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} />
             </QaOnBatuta.Provider>
           )}
           {screen === 'tasks' && (

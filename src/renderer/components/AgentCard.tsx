@@ -29,6 +29,13 @@ interface Props {
   named?: boolean
   /** W800: the sidebar row says what it waits for in one line; the card itself shows in the strip. */
   compact?: boolean
+  /** W1825, W1827: which question it shows and whether it is the stop before code; null when it shows none, undefined until it is read. */
+  onQuestion?: (question: Question | null | undefined) => void
+}
+
+export interface Question {
+  key: string
+  stop: boolean
 }
 
 /** Which workspaces have their card on screen right now. */
@@ -144,11 +151,11 @@ const KIND_ICON = { question: 'needs-you', permission: 'lock', failed: 'warning'
 const toBox = (workspaceId: string): void => document.getElementById(composerId(workspaceId))?.focus()
 
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
-export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, told, compact, named }: Props) {
+export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, told, compact, named, onQuestion }: Props) {
   const t = useT()
   const locale = useLocale()
   const id = useId()
-  const [wait, setWait] = useState<AgentWait | null>(null)
+  const [wait, setWait] = useState<AgentWait | null | undefined>(undefined)
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
   // W644: the text of the open «Other…» field, null while it is closed.
   const [other, setOther] = useState<string | null>(null)
@@ -190,7 +197,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const tell = useRef(onShown)
   tell.current = onShown
   const multi = wait?.kind === 'question' && wait.questions[wait.next]?.multiSelect === true
-  const shown = wait !== null && !(skipMultiSelect && multi)
+  const shown = !!wait && !(skipMultiSelect && multi)
   useEffect(() => {
     tell.current?.(shown)
     return () => tell.current?.(false)
@@ -204,7 +211,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   }, [failed, result])
 
   const over = onAsks !== undefined
-  const turnEnd = wait !== null && wait.kind !== 'question' && wait.kind !== 'permission'
+  const turnEnd = !!wait && wait.kind !== 'question' && wait.kind !== 'permission'
   useEffect(() => {
     if (turnEnd && over) toBox(workspaceId)
   }, [turnEnd, over, workspaceId])
@@ -215,6 +222,16 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     onAsks?.(asks)
     return () => onAsks?.(null)
   }, [asks, onAsks])
+
+  const which = wait && shown ? `${wait.since} ${wait.next} ${due?.question ?? wait.why ?? wait.kind}` : null
+  const stopping = shown && due !== undefined && wait?.stop !== undefined
+  const heard = wait !== undefined
+  const report = useRef(onQuestion)
+  report.current = onQuestion
+  useEffect(() => {
+    if (heard) report.current?.(which === null ? null : { key: which, stop: stopping })
+  }, [heard, which, stopping])
+  useEffect(() => () => report.current?.(undefined), [])
 
   useRefill(wait?.until)
   // Short, for a row of the sidebar.
