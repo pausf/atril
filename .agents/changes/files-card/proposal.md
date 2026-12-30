@@ -90,4 +90,5 @@ None.
 
 ## Checklist
 
-- [ ] the card of the files, unfolded and opened · Closes: W1600, W1490, W1865, W1866
+- [x] the card of the files, unfolded and opened · Closes: W1600, W1490, W1865, W1866
+  Evidence: seen.test.tsx and asks.test.tsx red, then green; driven in the real app in both themes · Mutation: Chat.tsx 100.0% (3/3), Seen.tsx 99.4% (175/176), Code.tsx 96.7% (29/30); survivors justified in the allowlist
