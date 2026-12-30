@@ -70,10 +70,10 @@ it('a task is left in line and the line started', async () => {
   expect([form().getByLabelText('¿Qué hay que hacer?') !== null, leave().textContent]).toEqual([true, 'Dejar en fila'])
   await user.click(form().getByRole('button', { name: 'Cancelar' }))
 
-  // The tab, empty: nothing to start.
+  // The row, empty: nothing to start.
   await user.click(screen.getByRole('button', { name: 'Automatizaciones' }))
   const area = within(await waitFor(() => document.querySelector<HTMLElement>('.autos')!))
-  await user.click(await area.findByRole('tab', { name: 'En fila' }))
+  await user.click(await area.findByRole('button', { name: /En fila$/ }))
   expect(await area.findByText(/^No espera ninguna/)).toBeTruthy()
   expect(area.getByRole('button', { name: 'Empezar la fila' })).toHaveProperty('disabled', true)
   // Nothing had its turn, and no file was set aside.
@@ -123,18 +123,14 @@ it('a task is left in line and the line started', async () => {
   await press('Empezar la fila')
   expect(await area.findByText('No he podido cambiar la fila.')).toBeTruthy()
 
-  // Its notice opens the tab; the arrows go round the three.
-  await user.click(area.getByRole('tab', { name: 'Ejecuciones' }))
+  // Its notice opens the row.
+  await user.click(area.getByRole('button', { name: /Todas las ejecuciones$/ }))
   await notice('line')
-  const on = (): string | null => area.getByRole('tab', { selected: true }).textContent
+  const on = (): string | null | undefined => document.querySelector('.auto-rows [aria-current] b')?.textContent
   expect(on()).toBe('En fila')
-  area.getByRole('tab', { name: 'En fila' }).focus()
-  await user.keyboard('{ArrowRight}')
-  expect(on()).toBe('Automatizaciones')
-  await user.keyboard('{ArrowLeft}{ArrowLeft}')
-  expect(on()).toBe('Ejecuciones')
+  await user.click(area.getByRole('button', { name: /Todas las ejecuciones$/ }))
   line.get.mockRejectedValueOnce(new Error('EACCES'))
-  await user.keyboard('{ArrowRight}')
+  await user.click(area.getByRole('button', { name: /En fila$/ }))
   expect(await area.findByText('No he podido leer tu fila de tareas.')).toBeTruthy()
   await press('Volver a intentar')
   await waitFor(() => expect(area.queryByText('No he podido leer tu fila de tareas.')).toBeNull())
@@ -193,7 +189,7 @@ it('a task put back keeps its mode', async () => {
   const { user, line, show } = await open()
   await user.click(screen.getByRole('button', { name: 'Automatizaciones' }))
   const area = within(await waitFor(() => document.querySelector<HTMLElement>('.autos')!))
-  await user.click(area.getByRole('tab', { name: 'En fila' }))
+  await user.click(area.getByRole('button', { name: /En fila$/ }))
   await show({ tasks: [task('a', { at: 1, error: 'x' }), task('b', { at: 2, error: 'x', auto: true })] })
   await user.click(area.getByRole('button', { name: 'Volver a poner «Haz a» en la fila' }))
   expect(line.add).toHaveBeenLastCalledWith(expect.objectContaining({ branch: 'feat/a', auto: false }))

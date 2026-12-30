@@ -151,6 +151,19 @@ describe('ui store', () => {
     }
   })
 
+  it('the forge the mrs open on is kept', async () => {
+    for (const forge of ['github', 'gitlab'] as const) {
+      await patchUi({ mrForge: forge })
+      await patchUi({ theme: 'dark' })
+      expect((await readUi()).mrForge).toBe(forge)
+    }
+    // «All» is the absence of it.
+    await patchUi({ mrForge: undefined })
+    expect('mrForge' in (await readUi())).toBe(false)
+    writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), '{"mrForge":"bitbucket"}')
+    expect('mrForge' in (await readUi())).toBe(false)
+  })
+
   it('the environments compared are kept', async () => {
     const podsCompare = { from: { cluster: 'test', ns: 'pay' }, to: { cluster: 'live' } }
     await patchUi({ podsCompare })

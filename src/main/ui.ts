@@ -76,6 +76,7 @@ function clean(raw: unknown): UiState {
     // W1653: its name before.
     palette: r['palette'] === 'grafito' ? 'graphite' : PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
     ...(r['view'] === 'batuta' && { view: 'batuta' as const }),
+    ...((r['mrForge'] === 'github' || r['mrForge'] === 'gitlab') && { mrForge: r['mrForge'] }),
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),
     ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] && { librettoRepo: r['librettoRepo'] }),

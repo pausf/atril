@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { InboxResult, JiraIssue, StateProblem } from '../../preload/api'
 import { NavigationContext } from '../settings/navigation'
+import { Blank } from '../components/Blank'
 import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -214,15 +215,28 @@ function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: Inbo
         />
       )
     return (
-      <div className="empty" role="alert">
-        <p>{t('Connect Jira to see your open tasks here and start each one with its own branch and Libretto. “New task” works without Jira too.')}</p>
-        <button className="btn p" onClick={openJiraSettings ?? openSettings}>
+      <Blank
+        icon="tasks"
+        title={t('Your Jira tasks, one press from starting')}
+        example={[
+          { title: t('Show the delivery date in the cart'), sub: 'WEB-12 · shop-web' },
+          { title: t('Save the address for next time'), sub: 'WEB-15 · shop-web' },
+          { title: t('Fix the discount that rounds wrong'), sub: 'WEB-18 · shop-web' }
+        ]}
+      >
+        <p>{t('Each one starts with its own branch and Libretto. “New task” works without Jira too.')}</p>
+        <button type="button" className="btn p" onClick={openJiraSettings ?? openSettings}>
           {t('Connect Jira')}
         </button>
-      </div>
+      </Blank>
     )
   }
-  if (issues.length === 0) return <div className="empty">{t('You have no open tasks.')}</div>
+  if (issues.length === 0)
+    return (
+      <Blank icon="tasks" title={t('You have no open tasks')}>
+        <p>{t('Those assigned to you in Jira will be here.')}</p>
+      </Blank>
+    )
   const goes = [...new Set(issues.map((i) => i.repoId ?? NONE))].sort()
   const byKey = new Map(issues.filter((i) => only === null || (i.repoId ?? NONE) === only).map((i) => [i.key, i]))
   const none = issues.filter((i) => !i.repoId).length
