@@ -3877,6 +3877,7 @@ Check: src/renderer/batuta/batuta-heard.test.tsx «what matters opens beside the
 Class: nit · rare · self-heals
 A log that is filled at once after being on screen tells everything that was already there. It is quiet until then.
 Check: src/renderer/batuta/batuta-heard.test.tsx «it follows what is said only from the end»
+
 ## 2026-12-30 · empty-screens · 6→7
 Class: should-fix · sometimes · sticks
 
