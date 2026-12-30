@@ -124,4 +124,5 @@ None.
 
 ## Checklist
 
-- [ ] one agent tells another and Batuta draws it, in columns that fit · Closes: W1806, W1845, W1846, W1847, W1848, W1849, W1850
+- [x] one agent tells another and Batuta draws it, in columns that fit · Closes: W1806, W1845, W1846, W1847, W1848, W1849, W1850
+  Evidence: gates green in the terminal video; the review's findings seen red · Mutation: activity.ts 100.0% (38/38), tools.ts 100.0% (13/13), ui.ts 100.0% (17/17), activity-i18n.ts 100.0% (6/6), Batuta.tsx 94.5% (121/128), Grip.tsx 96.9% (62/64), Threads.tsx 95.0% (152/160), talks.ts 99.1% (108/109), ActivityFeed.tsx 100.0% (0/0), ui.tsx 92.9% (13/14); survivors justified in the allowlist
