@@ -536,6 +536,7 @@ export const ES: Record<string, string> = {
   '1 more change in this repo': '1 cambio más en este repo',
   '{n} more changes in this repo': '{n} cambios más en este repo',
   'Open in Libretto': 'Ver en Libretto',
+  'Open the queued ideas': 'Ver las ideas en cola',
   '⚠ {lines} lines: big branch (more than {max}).': '⚠ {lines} líneas: rama grande (más de {max}).',
   'Split into chained MRs': 'Separar en MRs encadenadas',
   'Leave it as it is': 'Dejarla así',

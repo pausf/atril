@@ -44,6 +44,8 @@ export interface PaletteSources {
   connect: (card: ConnectionId) => void
   /** W1802: it is the design chosen. */
   batuta?: boolean
+  /** W1901: set only in the dock, where Libretto is two halves. */
+  lessons?: () => void
   /** W1043: set only while the selected work's flow names a change. */
   copyReport?: () => void
 }
@@ -64,7 +66,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['tasks', (t) => t('Tasks')],
     ['board', (t) => t('Board')],
     ['mr', (t) => t('MR')],
-    ['libretto', (t) => t('Libretto')],
+    ['libretto', s.lessons ? (t) => t('Queued ideas') : (t) => t('Libretto')],
     ['qa', (t) => t('QA')],
     ['notices', (t) => t('Notices')],
     ['automations', (t) => t('Automations')],
@@ -74,6 +76,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['settings', (t) => t('Settings')]
   ]
   const actions: [string, Say1, () => void][] = [
+    ...(s.lessons ? [['lessons', (t: Say) => t('Lessons'), s.lessons] as [string, Say1, () => void]] : []),
     ['new-work', (t) => t('New work'), s.newWork],
     ['new-task', (t) => t('New task'), s.newTask],
     ['refresh-mrs', (t) => t('Refresh MRs'), s.refreshMrs],

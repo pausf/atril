@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { CodeChange, FlowStage, ToJiraResult } from '../../preload/api'
-import { useT, type T } from '../ui'
+import { useT, useUi, type T } from '../ui'
 import { Code, type Pick } from '../code/Code'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
@@ -223,6 +223,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
 
 function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'subAsk' | 'shown' | 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; onSub: (id: string) => void; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
   const t = useT()
+  const { ui } = useUi()
   const nav = useContext(NavigationContext)
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0
@@ -303,7 +304,7 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub,
         <p className="fmeta crow">
           <span>{flow.others.length === 1 ? t('1 more change in this repo') : t('{n} more changes in this repo', { n: flow.others.length })}</span>
           <button type="button" className="fmore" onClick={onOpenLibretto}>
-            {t('Open in Libretto')}
+            {ui?.look === 'dock' ? t('Open the queued ideas') : t('Open in Libretto')}
           </button>
         </p>
       )}

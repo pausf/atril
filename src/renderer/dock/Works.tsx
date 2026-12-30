@@ -52,7 +52,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
           return (
             <li key={w.id} ref={on ? open : undefined} className={`wk ${mark}${on ? ' on' : ''}`} data-work={w.id}>
               <div className="wk-main">
-                <button type="button" className="wk-open" aria-current={on || undefined} title={fullName(w)} onClick={() => onOpen(w.id)}>
+                <button type="button" className="wk-open" aria-current={on || undefined} title={slim ? `${fullName(w)} · ${stateWords(t, state)}` : fullName(w)} onClick={() => onOpen(w.id)}>
                   {nameOf(w)}
                 </button>
                 {!slim && <p className="wk-branch">

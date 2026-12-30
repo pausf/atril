@@ -111,3 +111,14 @@ it('the screen before and after are compared with a slider', async () => {
   await s.now(report(4))
   expect(pictures('W2')).toEqual([])
 })
+
+it('tests never run have no date', () => {
+  const when = (at: number): string => {
+    open(report(at))
+    const said = document.querySelector('.qrun-h')!.textContent!
+    cleanup()
+    return said
+  }
+  expect(when(0)).toBe('0 de 3 pasan')
+  expect(when(Date.now())).toBe('0 de 3 pasanahora')
+})
