@@ -4167,3 +4167,10 @@ Class: blocks · sometimes · sticks
 A drive walked every screen without the fake `kubectl` its author usually adds by hand, and Pods asked a real cluster. A guard that each script has to remember is put where they all start.
 
 Check: scripts/cdp-record.test.ts «the fake shell puts the fake claude first»
+
+## 2026-12-30 · room-again · 6→7
+Class: nit · rare · sticks
+
+A criterion with two halves had a test for one: deleting the rule of the colour left it green. Each half of a sentence is deleted once to see its test fail.
+
+Check: src/renderer/look.test.ts «a project without Libretto is read, and «Copiar» can be pressed»

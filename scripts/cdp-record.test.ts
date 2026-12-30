@@ -65,7 +65,7 @@ describe('cdp-record', () => {
     expect(execFileSync(shell, ['-c', 'command -v claude'], { encoding: 'utf8' }).trim()).toBe(join(doubles, 'claude'))
     // Nor the clusters of whoever records: the Pods screen asks as soon as it opens.
     expect(execFileSync(shell, ['-ilc', 'command -v kubectl'], { encoding: 'utf8' }).trim()).toBe(join(doubles, 'kubectl'))
-    expect(() => execFileSync(shell, ['-c', 'kubectl config get-contexts'], { stdio: 'pipe' })).toThrow(/no clusters here/)
+    expect(() => execFileSync(shell, ['-c', 'kubectl config get-contexts'], { stdio: 'pipe' })).toThrow(expect.objectContaining({ status: 1, message: expect.stringContaining('no clusters here') }))
     expect(() => checkFake(shell, doubles)).not.toThrow()
     // A shell that does not put the doubles first is refused, naming what it found.
     const plain = join(dir, 'plain')

@@ -73,6 +73,7 @@ describe('the new look', () => {
 
   it('a project without Libretto is read, and «Copiar» can be pressed', () => {
     expect(css).not.toMatch(/\.lbrepo\.off \{[^}]*opacity/)
+    expect(css).toMatch(/\n\.lbrepo\.off b \{\n {2}color: var\(--sub\);\n\}/)
     expect(css).toMatch(/\n\.con-run button,\n\.perm-cmd button \{\n {2}min-height: 24px;\n\}/)
   })
 
