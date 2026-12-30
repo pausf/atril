@@ -25,7 +25,7 @@ import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
 import { QaOnBatuta, Testing } from './Testing'
 import { useNumbers } from './numbers'
-import { placeOf, useTalks, type Talk } from './talks'
+import { placeOf, useTalks, type Talk, type Hold } from './talks'
 import { useTray, type Starting } from './Tray'
 import { Threads, type Sent } from './Threads'
 
@@ -55,8 +55,6 @@ interface Props {
   onMr: (url: string) => void
 }
 
-const NONE: Talk[] = []
-
 /** W1803: every project with work in progress, side by side. */
 export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid, waiting, starting, mrs, onMr }: Props) {
   const t = useT()
@@ -69,13 +67,16 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   const stay = useStay(subs)
   const latest = useLatestActivity()
   const { talks, before, hold } = useTalks(shown.flatMap((p) => p.works), subs)
-  // W1854: the card looked at, by the pointer or the keyboard, and the one pressed.
+  // W1854: the cards looked at, by the pointer and by the keyboard, and the one pressed.
   const [over, setOver] = useState<string | null>(null)
+  const [focused, setFocused] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
-  const heard = (place: string | null): Talk[] => (place === null ? NONE : before.filter((x) => placeOf(x.from) === place || placeOf(x.to) === place))
-  const look = (e: { target: EventTarget }): void => setOver((e.target as Element).closest<HTMLElement>('[data-end]')?.dataset['end'] ?? null)
+  const heard = (...places: (string | null)[]): Talk[] => before.filter((x) => places.includes(placeOf(x.from)) || places.includes(placeOf(x.to)))
+  const endOf = (e: { target: EventTarget }): string | null => (e.target as Element).closest<HTMLElement>('[data-end]')?.dataset['end'] ?? null
   const numbers = useNumbers(shown.flatMap((p) => p.works.flatMap((w) => (stateOf(states, w) === 'needs-you' ? [w.id] : []))), waiting)
-  const { tray, takes, into, drops } = useTray(starting)
+  const { tray, takes, held, drops } = useTray(starting)
+  // Where a task can be left whose project has no column.
+  const places = (held?.repoId ? [held.repoId] : held ? projects.flatMap((p) => (p.repo?.health === 'ok' ? [p.id] : [])) : []).filter((id) => !shown.some((p) => p.id === id))
   const telling: Told = { talks, hold, onTold: onOpen, picked, onPick: (place) => setPicked((was) => (was === place ? null : place)), heard }
   const { bots, bot, open, press, close, onEscape } = useOpenBot(openbot, talk)
   const [pressed, setPressed] = useState<{ id: string } | null>(null)
@@ -88,7 +89,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
       <h1 className="sr-only">{t('Batuta')}</h1>
       <div className="bt-stage" {...drops}>
         {listed && tray}
-        {!listed ? null : shown.length === 0 ? (
+        {!listed ? null : shown.length + places.length === 0 ? (
           <div className="bt-none">
             <p>{t('Nothing in progress')}</p>
             <button type="button" className="btn p" onClick={() => onNewTask()}>
@@ -99,7 +100,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
             </button>
           </div>
         ) : (
-          <div className="bt-cols" onPointerOver={look} onPointerLeave={() => setOver(null)} onFocus={look} onBlur={() => setOver(null)}>
+          <div className="bt-cols" onPointerOver={(e) => setOver(endOf(e))} onPointerLeave={() => setOver(null)} onFocus={(e) => setFocused(e.target.matches(':focus-visible') ? endOf(e) : null)} onBlur={() => setFocused(null)}>
             {shown.map((p) => (
               <Column key={p.id} id={p.id} calm={p.works.every((w) => stateOf(states, w) !== 'needs-you')} can={takes(p.id)}>
                 <h2>
@@ -117,9 +118,13 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
                 ))}
               </Column>
             ))}
-            {into !== undefined && !shown.some((p) => p.id === into) && (
-              <div className="bt-col bt-new can" data-col={into}>
-                {t('Leave it here to start it in {repo}', { repo: into })}
+            {places.length > 0 && (
+              <div className="bt-places">
+                {places.map((id) => (
+                  <div key={id} className="bt-col bt-new can" data-col={id}>
+                    {t('Leave it here to start it in {repo}', { repo: id })}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -155,7 +160,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
           )}
         </footer>
       )}
-      {says && <Threads chosen={aim} sent={sent} talks={talks} before={heard(over ?? picked)} onHold={hold} onOpen={onOpen} />}
+      {says && <Threads chosen={aim} sent={sent} talks={talks} before={heard(over, focused, picked)} onHold={hold} onOpen={onOpen} />}
     </section>
   )
 }
@@ -209,7 +214,8 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
   const finished = step === null ? null : state === 'done' ? step : state === 'needs-you' && question !== undefined ? `${step} ${question?.key}` : null
   return (
     <article data-work={w.id} className={`bt-work ${state}`} aria-label={nameOf(w)}>
-      <div className={shines(telling, w.id, 'bt-head')} data-end={w.id}>
+      <div className="bt-head" data-end={w.id}>
+        <Shines {...telling} place={w.id} />
         <button type="button" className="bt-name" title={fullName(w)} onClick={onOpen}>
           {nameOf(w)}
         </button>
@@ -283,7 +289,7 @@ function MrCard({ mr, onMr }: { mr: MrItem; onMr: (url: string) => void }) {
 /** What a card needs to say what its agent tells, and with whom it has talked. */
 interface Told {
   talks: Talk[]
-  hold: (key: string, on: boolean) => void
+  hold: Hold
   /** Opens the work of who is told. */
   onTold: (id: string) => void
   picked: string | null
@@ -298,17 +304,33 @@ function Tells({ talks, place, hold, onTold }: Told & { place: string }) {
     .filter((x) => placeOf(x.from) === place)
     .map((x) => (
       <p className="bt-tells" key={x.key}>
-        <button type="button" onPointerEnter={() => hold(x.key, true)} onPointerLeave={() => hold(x.key, false)} onFocus={() => hold(x.key, true)} onBlur={() => hold(x.key, false)} onClick={() => onTold(x.to.work)}>
+        <button type="button" ref={handOver} onPointerEnter={() => hold(x.key, 'pointer', true)} onPointerLeave={() => hold(x.key, 'pointer', false)} onFocus={() => hold(x.key, 'focus', true)} onBlur={() => hold(x.key, 'focus', false)} onClick={() => onTold(x.to.work)}>
           <small>{t('to {name}@@talk', { name: x.name })}</small> {x.text}
         </button>
       </p>
     ))
 }
 
-/** W1852: the card of who is told something shines as it gets there. */
-const shines = ({ talks }: Told, place: string, name: string): string => {
-  const its = talks.filter((x) => placeOf(x.to) === place)
-  return [name, its.length > 0 && 'told', its.some((x) => x.held) && 'held'].filter(Boolean).join(' ')
+/** W1852: the card of who is told something shines as it gets there, once for each. */
+const Shines = ({ talks, place }: Told & { place: string }) => talks.filter((x) => placeOf(x.to) === place).map((x) => <i key={x.key} className={x.held ? 'bt-shine held' : 'bt-shine'} aria-hidden="true" />)
+
+/** What leaves by itself gives the focus it has to its work. */
+const handOver = (el: HTMLElement | null) => {
+  if (!el) return
+  const work = el.closest('.bt-work')
+  return () => {
+    if (document.activeElement === el) work?.querySelector<HTMLElement>('.bt-name')?.focus()
+  }
+}
+
+/** W1854: the name of a subagent, that says whom it has talked with. */
+function Name({ e, place, picked, onPick }: Told & { e: SubagentEntry; place: string }) {
+  const t = useT()
+  return (
+    <button type="button" ref={handOver} aria-pressed={picked === place} title={t('{name}: see whom it has talked with', { name: subName(e) })} onClick={() => onPick(place)}>
+      <b>{subName(e)}</b>
+    </button>
+  )
 }
 
 /** W1854: whom it has talked with, and what they said last. */
@@ -340,27 +362,28 @@ function Crew({ id, subs, newest, stay, before, telling }: { id: string; subs: S
     <div className="bt-crew" ref={box}>
       {here.map((e, i) => {
         const place = placeOf({ work: id, sub: e.id })
+        // The keys keep its name, and the focus on it, when it finishes.
         if (e.endedAt !== undefined)
           return (
             <div className={side(before + i, 'bt-sub over')} key={e.id} data-end={place} role="group" aria-label={subName(e)}>
-              <p className="bt-who">
+              <p key="who" className="bt-who">
                 <Icon name="done" size={14} />
-                <b title={subName(e)}>{subName(e)}</b>
+                <Name key="name" {...telling} e={e} place={place} />
                 <time title={t('finished in {time}@@subagent', { time: duration(t, e.endedAt - e.startedAt) })}>{t('finished@@card')}</time>
               </p>
+              {telling.picked === place && <With place={place} heard={telling.heard(place)} />}
               <Tells {...telling} place={place} />
             </div>
           )
         const m = team[e.id]
         const step = m?.steps.at(-1)
         return (
-          <div className={shines(telling, place, side(before + i, e.id === newest ? 'bt-sub newest' : 'bt-sub'))} key={e.id} data-end={place} role="group" aria-label={subName(e)}>
-            <p className="bt-who">
+          <div className={side(before + i, e.id === newest ? 'bt-sub newest' : 'bt-sub')} key={e.id} data-end={place} role="group" aria-label={subName(e)}>
+            <Shines {...telling} place={place} />
+            <p key="who" className="bt-who">
               <Icon name="spark" size={14} />
               <span className="sr-only">{t('Subagent@@icon')} </span>
-              <button type="button" aria-pressed={telling.picked === place} title={t('{name}: see whom it has talked with', { name: subName(e) })} onClick={() => telling.onPick(place)}>
-                <b>{subName(e)}</b>
-              </button>
+              <Name key="name" {...telling} e={e} place={place} />
               <time>{duration(t, now / 1000 - e.startedAt)}</time>
             </p>
             {step && <p className="bt-act">{`${step.name} ${step.arg}`.trim()}</p>}

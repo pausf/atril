@@ -116,6 +116,13 @@ it('the lists are read again when an agent stops, and only on Batuta', async () 
   list.mockResolvedValue(lists([mr(214, 'acme/pay', 'b-p')]))
   expect(await reads(() => api.pushState('p', 'done'))).toBe(1)
   expect((await shown('Payments')).textContent).toBe('MR !214 creada')
+  // One that stops while they are read has them read once more afterwards.
+  act(() => (api.pushState('p', 'working'), api.pushState('s', 'working')))
+  let go: (v: MrLists) => void = () => {}
+  list.mockImplementationOnce(() => new Promise((r) => (go = r)))
+  expect(await reads(() => api.pushState('p', 'done'))).toBe(1)
+  expect(await reads(() => api.pushState('s', 'done'))).toBe(0)
+  expect(await reads(() => go(lists([mr(214, 'acme/pay', 'b-p')])))).toBe(1)
   // Not when one begins, nor when one that was stopped changes.
   expect(await reads(() => api.pushState('p', 'needs-you'))).toBe(0)
   expect(await reads(() => api.pushState('p', 'working'))).toBe(0)

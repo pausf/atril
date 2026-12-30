@@ -41,34 +41,45 @@ export function gist(text: string): string {
   return whole ? whole.replace(/[;:]$/, '') : `${start.replace(/\s+\S*$/, '').replace(/[,;:.]+$/, '')}…`
 }
 
+/** What looks at a message, that waits while anything does. */
+export type Hold = (key: string, by: 'pointer' | 'focus', on: boolean) => void
+
 /** W1853: as long as one can be held; the pointer's going away may never be told. */
 const HELD_MS = 60_000
 
 /** What the works on Batuta tell each other now, each for as long as it takes to read it, and what they told each other before. */
-export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEntry[]>): { talks: Talk[]; before: Talk[]; hold: (key: string, on: boolean) => void } {
+export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEntry[]>): { talks: Talk[]; before: Talk[]; hold: Hold } {
   const t = useT()
   const [heard, setHeard] = useState<Heard[]>([])
   const [all, setAll] = useState<Record<string, Heard>>({})
-  const [held, setHeld] = useState<string | null>(null)
-  const timers = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; ends: number }>()).current
+  const [held, setHeld] = useState<string[]>([])
+  const timers = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; ends: number; left: number; by: Set<string> }>()).current
+  const looked = (): void => setHeld([...timers].flatMap(([key, x]) => (x.by.size > 0 ? [key] : [])))
   const end = (key: string, ms: number): void => {
-    clearTimeout(timers.get(key)?.timer)
+    const was = timers.get(key)
+    clearTimeout(was?.timer)
     timers.set(key, {
+      left: 0,
+      by: new Set(),
+      ...was,
       ends: Date.now() + ms,
       timer: setTimeout(() => {
         timers.delete(key)
-        setHeld((was) => (was === key ? null : was))
+        looked()
         setHeard((was) => was.filter((x) => x.key !== key))
       }, ms)
     })
   }
-  const left = useRef(0)
-  const hold = (key: string, on: boolean): void => {
+  const hold: Hold = (key, by, on) => {
     const now = timers.get(key)
-    if (!now || on === (held === key)) return
-    if (on) left.current = now.ends - Date.now()
-    end(key, on ? HELD_MS : left.current)
-    setHeld(on ? key : null)
+    if (!now) return
+    const was = now.by.size > 0
+    if (on) now.by.add(by)
+    else now.by.delete(by)
+    if (was === now.by.size > 0) return
+    if (on) now.left = now.ends - Date.now()
+    end(key, on ? HELD_MS : now.left)
+    looked()
   }
   useEffect(() => {
     const seen = new Set<string>()
@@ -79,9 +90,15 @@ export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEn
         if (l.kind !== 'tells' || !l.to || seen.has(key)) continue
         seen.add(key)
         const talk = { key, from: { work: id, ...(l.by && { sub: l.by }) }, to: { work: l.to.work ?? id, ...(l.to.sub && { sub: l.to.sub }) }, text: l.brief ?? l.text }
-        setAll((was) => ({ ...was, [`${placeOf(talk.from)} ${placeOf(talk.to)}`]: talk }))
+        const pair = `${placeOf(talk.from)} ${placeOf(talk.to)}`
+        // Last, that is where the newest is.
+        setAll((was) => ({ ...Object.fromEntries(Object.entries(was).filter(([k]) => k !== pair)), [pair]: talk }))
         if (Date.now() - l.at * 1000 > NEWS_MS) continue
-        setHeard((was) => [...was, talk].slice(-MOST))
+        setHeard((was) => {
+          const now = [...was, talk]
+          const out = now.length > MOST ? now.find((x) => !timers.get(x.key)?.by.size) : undefined
+          return now.filter((x) => x !== out)
+        })
         end(key, TALK_MS)
       }
     })
@@ -101,9 +118,11 @@ export function useTalks(works: WorkspaceView[], subs: Record<string, SubagentEn
     if (!from.work || !to.work || (from.work === to.work && from.sub === to.sub)) return []
     const end = (e: { work?: WorkspaceView; sub?: SubagentEntry }): End => ({ work: e.work!.id, ...(e.sub && { sub: e.sub.id }) })
     const name = (e: { work?: WorkspaceView; sub?: SubagentEntry }): string => (e.sub ? subName(e.sub) : nameOf(e.work!))
-    return [{ key: h.key, from: end(from), to: end(to), by: name(from), name: name(to), text: gist(localiseActivity(h.text, t).replace(cut, '')), held: held === h.key }]
+    return [{ key: h.key, from: end(from), to: end(to), by: name(from), name: name(to), text: gist(localiseActivity(h.text, t).replace(cut, '')), held: held.includes(h.key) }]
   }
-  return { talks: heard.flatMap(seenAs(false)), before: Object.values(all).flatMap(seenAs(true)), hold }
+  // One is told by its id and by its name.
+  const before = new Map(Object.values(all).flatMap(seenAs(true)).map((x) => [`${placeOf(x.from)} ${placeOf(x.to)}`, x]))
+  return { talks: heard.flatMap(seenAs(false)), before: [...before.values()], hold }
 }
 
 export const placeOf = (e: End): string => (e.sub ? `${e.work}/${e.sub}` : e.work)

@@ -280,11 +280,16 @@ function Shell() {
   const mrs = useMrs()
   // W1857: an agent that stops may have just opened one.
   const working = useRef<string[]>([])
+  const stopped = useRef(false)
   useEffect(() => {
     const now = Object.keys(states).filter((id) => states[id] === 'working')
-    if (screen === 'batuta' && working.current.some((id) => !now.includes(id))) void mrs.refresh()
+    if (screen === 'batuta' && working.current.some((id) => !now.includes(id))) stopped.current = true
     working.current = now
-  }, [states, screen, mrs.refresh])
+    // What is being read now may have begun before.
+    if (!stopped.current || mrs.loading) return
+    stopped.current = false
+    void mrs.refresh()
+  }, [states, screen, mrs.loading, mrs.refresh])
   const notices = useNotices()
   const [absence, closeAbsence] = useAbsence(notices.items)
   const [openUrl, setOpenUrl] = useState<string | null>(null)

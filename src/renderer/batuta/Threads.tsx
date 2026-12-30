@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { placeOf, type Talk } from './talks'
+import { placeOf, type Talk, type Hold } from './talks'
 
 /** A message that left: which projects got it; `n` tells one from the next. */
 export interface Sent {
@@ -117,7 +117,7 @@ interface Side {
 }
 
 /** W1817: behind the columns, a thread to each project and a dot along those a message goes by. */
-export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chosen: string[]; sent: Sent | null; talks: Talk[]; /** W1854: what the one looked at has told, or was told. */ before: Talk[]; onHold: (key: string, on: boolean) => void; onOpen: (work: string) => void }) {
+export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chosen: string[]; sent: Sent | null; talks: Talk[]; /** W1854: what the one looked at has told, or was told. */ before: Talk[]; onHold: Hold; onOpen: (work: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const [threads, setThreads] = useState<Thread[]>([])
   const [lines, setLines] = useState<{ key: string; d: string; text: string; edge: boolean; held: boolean; to: string }[]>([])
@@ -199,7 +199,7 @@ export function Threads({ chosen, sent, talks, before, onHold, onOpen }: { chose
       {/* Over the cards, where the lines are under them; the card of who tells it has it for a screen reader. */}
       <div className="bt-flights" aria-hidden="true">
         {lines.map((l) => (
-          <button key={l.key} type="button" tabIndex={-1} className={[l.edge && 'edge', l.held && 'held'].filter(Boolean).join(' ')} style={{ offsetPath: `path('${l.d}')` }} onPointerEnter={() => onHold(l.key, true)} onPointerLeave={() => onHold(l.key, false)} onClick={() => onOpen(l.to)}>
+          <button key={l.key} type="button" tabIndex={-1} className={[l.edge && 'edge', l.held && 'held'].filter(Boolean).join(' ')} style={{ offsetPath: `path('${l.d}')` }} onPointerEnter={() => onHold(l.key, 'pointer', true)} onPointerLeave={() => onHold(l.key, 'pointer', false)} onClick={() => onOpen(l.to)}>
             {l.text}
           </button>
         ))}

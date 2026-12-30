@@ -313,7 +313,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const widest = Math.max(0, ...drawn.map((l) => l.sketch?.cols ?? Infinity))
   const onKey = (e: KeyboardEvent): void => {
     // W649: the field is text; a digit typed in it is a word, never an option.
-    if (busy || e.target instanceof HTMLInputElement) return
+    // With ⌘ it goes to a work, and answers nothing on its way.
+    if (busy || e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return
     const named = buttons.find((b) => b.key && b.key === (e.key === 'Escape' ? 'Esc' : e.key))
     if (named) {
       e.preventDefault()

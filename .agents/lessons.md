@@ -4031,3 +4031,24 @@ Class: nit · sometimes · sticks
 
 The least that a column could be dragged to was more than the least it can have, and narrowing it made it wider.
 Check: src/main/ui.test.ts «keeps how wide each project of Batuta was left»
+
+## 2026-12-30 · batuta-touch · 6→7
+Class: blocks · sometimes · sticks
+
+«Any other key gives the digits back their meaning» counted Shift and ⌘, that somebody presses on the way to the next digit: a permission could be granted by mistake. A rule about «any other key» names the modifiers.
+
+Check: src/renderer/batuta/touch.test.tsx «a number goes to what each one asks»
+
+## 2026-12-30 · batuta-touch · 6→7
+Class: blocks · sometimes · sticks
+
+An error was said under its row, and the action that failed halfway took the row away with it. What says an error outlives what it is about.
+
+Check: src/renderer/batuta/touch.test.tsx «with nothing going on a task has where to be left, and what fails once it runs is said»
+
+## 2026-12-30 · batuta-touch · 6→7
+Class: should-fix · sometimes · self-heals
+
+One flag for «the held one» with several that can be held, and by the pointer and the focus at once. What several can hold is counted for each and by whom.
+
+Check: src/renderer/batuta/touch.test.tsx «each message is held by itself, for as long as anything looks at it»
