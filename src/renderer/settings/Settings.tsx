@@ -15,6 +15,7 @@ import { Dictation } from './Dictation'
 import { OtherAi } from './OtherAi'
 import { Phone } from './Phone'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState, type OnSaved } from './Connection'
+import { ownOf } from '../../preload/own'
 import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus, RepoView } from '../../preload/api'
 import { sideOf } from '../../preload/themes'
 import { rejection } from '../components/Problem'
@@ -281,7 +282,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
     others: { name: t('Other AIs'), state: others && { open: t('They can come in'), shut: t('Off@@door'), stuck: t('They cannot come in') }[others] },
     dictation: { name: t('Dictation'), state: model === undefined ? null : (model ?? t('No model yet')) },
     appearance: { name: t('Appearance and language'), state: ui && `${sideOf(palette) ? themeName(t)[palette] : theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
-    own: { name: t('To your taste'), state: ui && (ui.own ? t('Changed by you') : t('As it comes')) },
+    own: { name: t('To your taste'), state: ui && (ownOf(ui.own) ? t('Changed by you') : t('As it comes')) },
     help: { name: t('Help'), state: t('Failures and diagnostics') }
   }
   const revealed = (card: ConnectionId): number | undefined => (reveal?.card === card ? reveal.n : undefined)

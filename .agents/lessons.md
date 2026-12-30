@@ -4226,3 +4226,13 @@ Check: src/main/qa.test.ts «a test opens only the places asked for»
 Class: should-fix · sometimes · sticks
 A screen rebuilt from another's piece lost what the old one did by itself: one that passes tried again, the box with the fix, the filter by project.
 Check: src/renderer/dock/qa.test.tsx «what keeps a test from starting is said with its fix»
+
+## 2026-12-30 · own · 6→7
+Class: blocks · sometimes · sticks
+Wearing a ready look cleared the words the person had written, because a look was "everything they chose". What is kept with a name says what it is made of (`lookOf`), and what a person writes is never in it.
+Check: src/renderer/settings/personal.test.tsx «a style is saved, worn, taken away and gone back from»
+
+## 2026-12-30 · chat-write · 6→7
+Class: should-fix · sometimes · sticks
+The arrows took a typed "ok" for one brought back, because they compared words and not where they came from. Whether something came from the history is remembered, not guessed from its text.
+Check: src/renderer/chat/recall.test.tsx «the arrow up brings back what was said»

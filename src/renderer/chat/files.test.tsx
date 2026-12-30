@@ -29,10 +29,10 @@ const menu = (name: string): HTMLElement => screen.getByLabelText(name, { select
 const ways = (name: string): (string | null)[] => within(menu(name)).getAllByRole('button', { hidden: true }).map((b) => b.textContent)
 
 it('a file named in a message can be shown opened and copied', async () => {
-  const { chat, user } = draw('Está en `docs/plan.md:3`, `run.sh`, [la captura](out/a.png), `gone.md`, `git push`, `f(a.b)` y [nada](gone/x).')
+  const { chat, user } = draw('Está en `docs/plan.md:3`, `run.sh`, [la captura](out/a.png), `gone.md`, `git push`, `pnpm test`, `a>b/c`, `Makefile`, `app/(auth)/page.tsx` y [nada](gone/x).')
   const name = await screen.findByRole('button', { name: 'docs/plan.md:3' })
   // All at once, and only what can be a path.
-  expect(chat.where.mock.calls).toEqual([['w1', ['docs/plan.md:3', 'run.sh', 'out/a.png', 'gone.md', 'gone/x']]])
+  expect(chat.where.mock.calls).toEqual([['w1', ['docs/plan.md:3', 'run.sh', 'out/a.png', 'gone.md', 'Makefile', 'app/(auth)/page.tsx', 'gone/x']]])
   expect([name.title, name.getAttribute('popovertarget') === menu('docs/plan.md:3').id]).toEqual(['Qué hacer con este archivo', true])
   expect(ways('docs/plan.md:3')).toEqual(['Mostrar en Finder', 'Abrir con su programa', 'Copiar la ruta'])
   expect(ways('run.sh')).toEqual(['Mostrar en Finder', 'Copiar la ruta'])

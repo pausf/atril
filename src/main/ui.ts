@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { PodSide, CrashLast, DictationId, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
-import { ownOf, type Style } from '../preload/own'
+import { lookOf, ownOf, STYLES, type Style } from '../preload/own'
 import { PALETTES } from '../preload/themes'
 import { EFFORTS, MODELS } from './agent'
 import { atrilHome } from './paths'
@@ -55,14 +55,13 @@ function comparedOf(v: unknown): UiState['podsCompare'] {
 
 const themeOf = (v: unknown): Theme | undefined => THEMES.find((t) => t === v)
 const paletteOf = (v: unknown): Palette | undefined => PALETTES.find((p) => p === v)
-const STYLES = 40
 /** W1899: up to forty looks with a name. */
 function stylesOf(v: unknown): UiState['styles'] {
   const all = Object.entries(entries(v, (x, k): x is Record<string, unknown> => typeof x === 'object' && x !== null && k.trim() !== '' && k.length <= 40)).map(([name, s]): [string, Style] => {
     const [theme, palette] = [themeOf(s['theme']), paletteOf(s['palette'])]
-    return [name, { ...(theme && { theme }), ...(palette && { palette }), own: ownOf(s['own']) ?? {} }]
+    return [name, { ...(theme && { theme }), ...(palette && { palette }), own: ownOf(lookOf(ownOf(s['own']) ?? {})) ?? {} }]
   })
-  return orNone(Object.fromEntries(all.slice(-STYLES)))
+  return orNone(Object.fromEntries(all.slice(0, STYLES)))
 }
 
 function dictationOf(raw: unknown): DictationId | undefined {

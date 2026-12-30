@@ -186,7 +186,7 @@ describe('ui store', () => {
     await patchUi({ theme: 'light' })
     expect(Object.keys((await readUi()).styles!)).toEqual(['Mine', 'Odd'])
     const many = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`s${i}`, { own: {} }]))
-    expect(Object.keys((await patchUi({ styles: many })).styles!)).toEqual(Object.keys(many).slice(1))
+    expect(Object.keys((await patchUi({ styles: many })).styles!)).toEqual(Object.keys(many).slice(0, 40))
     expect(await patchUi({ styles: {} })).not.toHaveProperty('styles')
   })
 

@@ -16339,10 +16339,12 @@ p.ch-ev :is(span, code) {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
-[data-own-bubble='green'] .docked .ch-me {
+[data-own-bubble='green'] .ch-me {
+  color: var(--text);
   background: var(--ok-bg);
 }
-[data-own-bubble='grey'] .docked .ch-me {
+[data-own-bubble='grey'] .ch-me {
+  color: var(--text);
   background: var(--chip);
 }
 [data-own-commands='light'] .con {

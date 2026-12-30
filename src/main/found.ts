@@ -1,13 +1,14 @@
 import { clipboard, shell, type IpcMain } from 'electron'
 import { access, constants, realpath, stat } from 'node:fs/promises'
-import { extname, isAbsolute, join, sep } from 'node:path'
+import { extname, join, resolve, sep } from 'node:path'
 import type { FileWay, FoundFile } from '../preload/api'
 import { userHome } from './paths'
 import { flowWorkspace } from './workspaces'
 
 /** What a program only shows. A script, an app or an installer would run, so they are shown in Finder and no more. */
 const SHOWN = new Set(
-  'png jpg jpeg gif webp heic avif svg pdf mp4 mov webm m4v mp3 wav m4a txt md csv tsv json yaml yml toml xml html htm css scss ts tsx jsx go rs java kt swift php sql log diff patch docx xlsx pptx pages numbers key'.split(' ')
+  // Not what a browser would run: html, svg.
+  'png jpg jpeg gif webp heic avif pdf mp4 mov webm m4v mp3 wav m4a txt md csv tsv json yaml yml toml xml css scss ts tsx jsx go rs java kt swift php sql log diff patch docx xlsx pptx pages numbers key'.split(' ')
 )
 const MOST = 60
 
@@ -15,7 +16,7 @@ const MOST = 60
 export async function placeOf(root: string, name: string, home = userHome()): Promise<{ path: string; opens: boolean } | null> {
   const from = name.startsWith('~/') ? join(home, name.slice(2)) : name
   for (const said of new Set([from, from.replace(/:\d+(?:[:-]\d+)?$/, '')])) {
-    const full = isAbsolute(said) ? said : join(root, said)
+    const full = resolve(root, said)
     // Before the disk is touched: what is asked for may be another machine's.
     if (!full.startsWith(root + sep) && !full.startsWith(home + sep)) continue
     try {

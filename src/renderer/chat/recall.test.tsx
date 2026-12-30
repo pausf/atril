@@ -40,4 +40,19 @@ it('the arrow up brings back what was said', async () => {
   // What is being written stays.
   await user.type(box(), 'dos y medio')
   expect([await press('{ArrowUp}'), await press('{ArrowDown}')]).toEqual(['dos y medio', 'dos y medio'])
+  // Neither what is typed the same as something said.
+  await user.clear(box())
+  await user.type(box(), 'uno')
+  expect([await press('{ArrowUp}'), await press('{ArrowDown}')]).toEqual(['uno', 'uno'])
+  // Inside one of several lines the arrow is the box's.
+  await user.clear(box())
+  await press('{ArrowUp}')
+  expect([box().value, box().selectionStart]).toEqual(['tres\nlíneas', 0])
+  expect(await press('{ArrowDown}')).toBe('tres\nlíneas')
+  box().setSelectionRange(9, 9)
+  expect(await press('{ArrowUp}')).toBe('tres\nlíneas')
+  expect(await press('{ArrowDown}')).toBe('')
+  await press('{ArrowUp}')
+  await press('{ArrowUp}')
+  expect([box().value, box().selectionStart]).toEqual(['uno', 3])
 })

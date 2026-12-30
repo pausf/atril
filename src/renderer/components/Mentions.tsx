@@ -12,7 +12,6 @@ interface Choice extends Named {
 }
 const FILES = 8
 const WORKS = 4
-const ORDERS = 40
 
 const parent = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1)
 /** The folder of another work as the agent can say it from its own: they are usually side by side. */
@@ -30,7 +29,7 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
   const [works, setWorks] = useState<Choice[]>([])
   /** W1891: what a «/» at the very start can ask for. */
   const [orders, setOrders] = useState<Choice[]>([])
-  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, ORDERS)]
+  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, orders.length)]
   // The list may come back shorter.
   const marked = Math.min(picked, shown.length - 1)
 

@@ -8,8 +8,8 @@ let waiting: { work: string; name: string; tell: (f: FoundFile | null) => void }
 
 /** All those a page of messages names are asked for at once. */
 export function whereIs(work: string, name: string): Promise<FoundFile | null> {
-  // Most inline code is not a path, and main is not asked about it.
-  if (!/[./]/.test(name) || /[\n*(){}<>|"']/.test(name) || name.length > 400) return Promise.resolve(null)
+  // Most inline code of several words is an order, not a path, and main is not asked about it.
+  if ((/\s/.test(name) && !/[./]/.test(name)) || /[\n*<>|"]/.test(name) || name.length > 400) return Promise.resolve(null)
   return new Promise((tell) => {
     waiting.push({ work, name, tell })
     if (waiting.length === 1) queueMicrotask(flush)

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Palette, Theme, UiState } from '../preload/api'
-import { AS_IT_COMES, OWN, type Own, type OwnChoice, type Style } from '../preload/own'
+import { lookOf, OWN, type Own, type OwnChoice, type Style } from '../preload/own'
 import { sideOf } from '../preload/themes'
 import { translate, type Lang, type LangChoice } from '../preload/i18n'
 
@@ -160,7 +160,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       own,
       setOwn: (to) => patch({ own: to }),
       setStyles: (styles) => patch({ styles }),
-      wear: ({ theme, palette: p, own: to }) => patch({ own: { ...AS_IT_COMES, ...to }, ...(theme && { theme }), ...(p && { palette: p }) }),
+      wear: ({ theme, palette: p, own: to }) => patch({ own: { ...own, ...lookOf(to) }, ...(theme && { theme }), ...(p && { palette: p }) }),
       setMrForge: (mrForge) => patch({ mrForge }),
       setBatutaWidth: (id, width) => {
         const rest = Object.entries(ui?.batutaWidths ?? {}).filter(([k]) => k !== id)

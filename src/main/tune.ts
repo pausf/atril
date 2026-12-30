@@ -11,7 +11,7 @@ import { readSubagents } from './subagents'
 import { paneDead, paneText, respawn, sessionName } from './tmux'
 import { newest } from './transcript'
 import { patchUi } from './ui'
-import { listWorkspaces, readRecords, readRecordsOrNone, without, changeRecords } from './workspaces'
+import { listWorkspaces, readRecords, readRecordsOrNone, toneOf, without, changeRecords } from './workspaces'
 
 export const SHARES: readonly number[] = [10, 20, 40, 100]
 const HOUR = 3_600_000
@@ -112,7 +112,7 @@ async function replace(id: string, run: Runner, prompt?: string): Promise<string
   // The flags are read as the mark goes: a choice made later marks it again.
   let rec: WorkspaceRecord = before
   await change(id, (r) => ((rec = r), without(r, 'tuning')))
-  await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons }), run).catch(() => undefined)
+  await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons, tone: await toneOf() }), run).catch(() => undefined)
   if (prompt !== undefined) await writeFile(join(atrilHome(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'working', at: Math.floor(Date.now() / 1000), blocks: 0 }))
   return rec.paneId
 }

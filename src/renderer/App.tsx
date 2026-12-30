@@ -1056,7 +1056,7 @@ function Shell() {
       {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setBig(null), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
-      {!dock && <Footer works={workspaces} onOpen={openWorkspace} />}
+      {!dock && !ui?.own?.hide?.includes('top-usage') && <Footer works={workspaces} onOpen={openWorkspace} />}
       <Leave />
     </div>
   )

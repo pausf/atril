@@ -42,7 +42,7 @@ Colours only as tokens. A style from outside is untrusted: only known values are
 
 ## Verification criteria
 
-- **W1895** `ui.json` shall keep in `own` only the known choices that are not as Atril comes, and what the person writes in one line and cut at its length; a change shall touch only the keys it names. Settings shall have it as «To your taste», each choice worn at once.
+- **W1895** `ui.json` shall keep in `own` only the known choices that are not as Atril comes, and what the person writes in one line and cut at its length; a change shall touch only the keys it names. Settings shall have it as «To your taste», each choice worn at once; one that only the dock has shall say so in the usual look.
   Proof: src/preload/own.test.ts only what is known and changed is kept
   Proof: src/preload/own.test.ts what is written is short and in one line
   Proof: src/main/ui.test.ts what is to their taste stays key by key
@@ -59,7 +59,7 @@ Colours only as tokens. A style from outside is untrusted: only known values are
   Proof: src/preload/own.test.ts the tone is said only when it is chosen
   Proof: src/main/agent.test.ts how to speak goes once, after the rest
   Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
-- **W1899** The system shall keep up to forty looks with a name; one copied shall not carry the person's name nor their words, and bringing one shall keep the person's own tone, name and words; what is not a style shall change nothing and say so. MCP's `set_atril` shall take the choices, never what Claude is told.
+- **W1899** The system shall keep up to forty looks with a name, and one more shall not be saved and shall say so; a look, saved, copied or brought, shall have no tone nor words of the person, and wearing one shall leave theirs as they are; what is not a style shall change nothing and say so. MCP's `set_atril` shall take the choices, never what Claude is told.
   Proof: src/main/ui.test.ts up to forty looks are kept with their names
   Proof: src/renderer/settings/personal.test.tsx a style is saved, worn, taken away and gone back from
   Proof: src/renderer/settings/personal.test.tsx a style is shared without what is only of its person
