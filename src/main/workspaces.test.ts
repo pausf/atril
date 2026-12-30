@@ -13,6 +13,7 @@ import { changeRecords, flowWorkspace, forgetWorkspace, listWorkspaces, lockWork
 import { trustFolder } from './trust'
 import { qaStatus } from './qa'
 import { run, type Runner } from './run'
+import { patchUi } from './ui'
 import { turn, until } from '../../test/wait'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
@@ -853,6 +854,15 @@ describe('workspaces', () => {
     const again = await reopenWorkspace(kept.workspace.id, {}, spy.run)
     if (!('workspace' in again)) throw new Error(again.error)
     expect(told(spy.argvs.at(-1)!)).toBe(true)
+    // How the person wants to be spoken to goes to a new work and to a reopened one.
+    await patchUi({ own: { you: 'Ana' } })
+    const spoken = await openWorktree({ repoId: 'demo', branch: 'feat/spoken', agent: 'claude' }, spy.run)
+    if (!('workspace' in spoken)) throw new Error(spoken.error)
+    expect(spy.argvs.at(-1)!.join(' ')).toContain('Call them "Ana"')
+    tmuxOut(sock, 'kill-session', '-t', `=${spoken.workspace.session}`)
+    await reopenWorkspace(spoken.workspace.id, {}, spy.run)
+    expect(spy.argvs.at(-1)!.join(' ')).toContain('Call them "Ana"')
+    await patchUi({ own: { you: undefined } })
     // A link is never followed.
     const linked = join(kept.workspace.path, '.agents', 'lessons.md')
     rmSync(linked)

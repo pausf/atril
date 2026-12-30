@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { draftOf, messageOf, setDraft, take, useDraft, type Draft } from '../given'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { SavedAsks } from '../asks/SavedAsks'
 import { useDictate } from '../dictation/Dictate'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
@@ -15,6 +15,8 @@ export const takesFiles = (stopped: boolean, asks: Asks): boolean => !stopped &&
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
 export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** W1485: in the line under the box, after the saved requests. */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
+  const { own } = useUi()
+  const keys = own.send === 'enter' ? '↩' : '⌘↩'
   const { text, files, busy, problem, note, said } = useDraft(workspaceId)
   const box = useRef<HTMLTextAreaElement>(null)
   /** Which of what was said is in the box. */
@@ -71,7 +73,9 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
       set({ text: said[to] ?? '' })
       return
     }
-    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
+    // W1897: with ↩ alone, the one that chooses in a list or ends an accent is not a sending.
+    const alone = own.send === 'enter' && !e.shiftKey && !e.altKey && !e.defaultPrevented && !e.nativeEvent.isComposing
+    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey || alone)) return
     e.preventDefault()
     send()
   }
@@ -98,7 +102,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
           id={composerId(workspaceId)}
           rows={2}
           aria-label={t('Write to the agent')}
-          placeholder={stopped ? t('The agent is stopped.') : pick ? t('Pick one of the options above') : asks === 'instead' ? t('Or say what to do instead…  ⌘↩ sends') : asks !== null ? t('Or write your answer…  ⌘↩ sends') : t('Write to the agent…  ⌘↩ sends')}
+          placeholder={(stopped ? t('The agent is stopped.') : pick ? t('Pick one of the options above') : asks === 'instead' ? t('Or say what to do instead…  ⌘↩ sends') : asks !== null ? t('Or write your answer…  ⌘↩ sends') : t('Write to the agent…  ⌘↩ sends')).replace('⌘↩', keys)}
           value={text}
           disabled={stopped || pick}
           {...mentions.props}
@@ -113,7 +117,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
         <div className="composer-tools" hidden={dictate.instead !== null}>
           <AddFiles work={workspaceId} disabled={!takes} />
           {dictate.mic}
-          <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ⌘↩`} disabled={stopped || pick || busy || blank}>
+          <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ${keys}`} disabled={stopped || pick || busy || blank}>
             <Icon name="send" size={16} />
           </button>
         </div>

@@ -11,8 +11,8 @@ import { UiProvider } from '../ui'
 import { Settings } from './Settings'
 import { ForgeCard } from './Forges'
 
-const NAMES = ['Conexiones', 'Repos', 'Kubernetes', 'Avisos del Mac', 'Apariencia e idioma', 'Móvil', 'Otras IA', 'Dictado', 'Ayuda']
-const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Kubernetes'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['Tu móvil'], ['Conectar otra IA'], ['Dictado'], ['Fallos', 'Diagnóstico']]
+const NAMES = ['Conexiones', 'Repos', 'Kubernetes', 'Avisos del Mac', 'Apariencia e idioma', 'A tu gusto', 'Móvil', 'Otras IA', 'Dictado', 'Ayuda']
+const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Kubernetes'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['A tu gusto'], ['Tu móvil'], ['Conectar otra IA'], ['Dictado'], ['Fallos', 'Diagnóstico']]
 
 const index = (): HTMLElement => screen.getByRole('navigation', { name: 'Secciones de Ajustes' })
 const entry = (name: string): HTMLElement => within(index()).getByText(name).closest('button')!
@@ -83,7 +83,7 @@ it('the index says how each stands', async () => {
   vi.mocked(window.atril.mcp.get).mockResolvedValue({ on: true, acts: false, address: 'x' })
   vi.mocked(window.atril.pods.clusters).mockResolvedValue({ names: ['shop', 'test'], current: 'shop' })
   render(alone())
-  await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', '2 clústeres', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Apagado', 'Pueden entrar', 'Parakeet v3', 'Fallos y diagnóstico']))
+  await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', '2 clústeres', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Como viene', 'Apagado', 'Pueden entrar', 'Parakeet v3', 'Fallos y diagnóstico']))
   cleanup()
 
   // One repo is one; what could not be read says nothing.
@@ -95,7 +95,7 @@ it('the index says how each stands', async () => {
   window.atril.phone.get = () => Promise.reject(new Error('read died'))
   window.atril.dictation.get = () => Promise.reject(new Error('read died'))
   render(alone())
-  await waitFor(() => expect(states()).toEqual([null, '1 repo', '1 clúster', null, 'Automático · Sistema', null, null, null, 'Fallos y diagnóstico']))
+  await waitFor(() => expect(states()).toEqual([null, '1 repo', '1 clúster', null, 'Automático · Sistema', 'Como viene', null, null, null, 'Fallos y diagnóstico']))
   cleanup()
 
   // Nor what is still being read.
@@ -103,7 +103,7 @@ it('the index says how each stands', async () => {
   window.atril.repos.list = () => new Promise(() => undefined)
   render(alone())
   const english = (): (string | null)[] => within(screen.getByRole('navigation', { name: 'Settings sections' })).getAllByRole('button').map((b) => b.querySelector('.set-state')?.textContent ?? null)
-  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'Off', 'Off', 'No model yet', 'Failures and diagnostics']))
+  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'As it comes', 'Off', 'Off', 'No model yet', 'Failures and diagnostics']))
 })
 
 it('what is asked for from outside opens its section', async () => {

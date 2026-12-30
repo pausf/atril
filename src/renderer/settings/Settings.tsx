@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
 import { Language } from './Language'
+import { Personal } from './Personal'
 import { Notifications } from './Notifications'
 import { Kube } from './Kube'
 import { Dictation } from './Dictation'
@@ -237,9 +238,9 @@ function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: 
   )
 }
 
-const SECTIONS = ['connections', 'repos', 'kube', 'notices', 'appearance', 'phone', 'others', 'dictation', 'help'] as const
+const SECTIONS = ['connections', 'repos', 'kube', 'notices', 'appearance', 'own', 'phone', 'others', 'dictation', 'help'] as const
 export type SectionId = (typeof SECTIONS)[number]
-const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', kube: 'pods', notices: 'notices', phone: 'phone', others: 'bots', dictation: 'mic', appearance: 'look', help: 'help' }
+const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', kube: 'pods', notices: 'notices', phone: 'phone', others: 'bots', dictation: 'mic', appearance: 'look', own: 'smile', help: 'help' }
 const sectionOf = (card: Reveal['card']): SectionId => SECTIONS.find((s) => s === card) ?? 'connections'
 
 /** S51: one section at a time; the others stay mounted, so what is half typed in them is not lost. */
@@ -280,6 +281,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
     others: { name: t('Other AIs'), state: others && { open: t('They can come in'), shut: t('Off@@door'), stuck: t('They cannot come in') }[others] },
     dictation: { name: t('Dictation'), state: model === undefined ? null : (model ?? t('No model yet')) },
     appearance: { name: t('Appearance and language'), state: ui && `${sideOf(palette) ? themeName(t)[palette] : theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
+    own: { name: t('To your taste'), state: ui && (ui.own ? t('Changed by you') : t('As it comes')) },
     help: { name: t('Help'), state: t('Failures and diagnostics') }
   }
   const revealed = (card: ConnectionId): number | undefined => (reveal?.card === card ? reveal.n : undefined)
@@ -320,6 +322,9 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
         <div className="set-section" hidden={section !== 'appearance'}>
           <Appearance />
           <Language />
+        </div>
+        <div className="set-section wide" hidden={section !== 'own'}>
+          {section === 'own' && <Personal />}
         </div>
         <div className="set-section" hidden={section !== 'phone'}>
           <Phone onState={setPhone} />

@@ -1,3 +1,4 @@
+import type { Own, Style } from './own'
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
 import type { BotLabel, OwnLabel } from './bot-labels'
@@ -2324,6 +2325,10 @@ export interface UiState {
   view?: 'batuta'
   /** W1876: how the whole window looks; missing reads as the usual design. */
   look?: 'dock'
+  /** W1895: what the person has changed of how Atril looks and speaks; missing reads as it comes. */
+  own?: Own
+  /** W1899: the looks they have saved, by name. */
+  styles?: Record<string, Style>
   /** W1849: how wide the person left a project's column, in px; a project without one shares the room. */
   batutaWidths?: Record<string, number>
   /** M115: the forge the MRs open on; missing reads as all of them. */
@@ -2638,6 +2643,8 @@ export interface DictationApi {
 }
 
 export interface AtrilApi {
+  /** W1896: how large the whole window is drawn. */
+  zoom(factor: number): void
   dictation: DictationApi
   menu: MenuApi
   crash: CrashApi

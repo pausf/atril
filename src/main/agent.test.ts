@@ -447,5 +447,14 @@ describe('subagents hook', () => {
     expect(with_[at + 1]).toBe('Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.')
     expect(at).toBeLessThan(with_.indexOf('go'))
     expect(agentArgv({ prompt: 'go' })).not.toContain('--append-system-prompt')
+    expect(agentArgv({ prompt: 'go', tone: '' })).not.toContain('--append-system-prompt')
+  })
+
+  it('how to speak goes once, after the rest', () => {
+    const after = (argv: string[]): string => argv[argv.indexOf('--append-system-prompt') + 1]!
+    expect(after(agentArgv({ prompt: 'go', tone: 'softly' }))).toBe('softly')
+    const both = agentArgv({ prompt: 'go', lessons: true, tone: 'softly' })
+    expect(both.filter((x) => x === '--append-system-prompt')).toHaveLength(1)
+    expect(after(both)).toMatch(/repitas\. softly$/)
   })
 })

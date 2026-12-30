@@ -1,4 +1,4 @@
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { Icon, type IconName } from './Icon'
 
 export const SCREENS = ['work', 'batuta', 'tasks', 'board', 'mr', 'libretto', 'qa', 'notices', 'automations', 'pods', 'bots', 'skills', 'settings'] as const
@@ -7,6 +7,7 @@ export type Screen = (typeof SCREENS)[number]
 /** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you; `down`: pods down as last seen (P14). Each shown when not zero. `batuta`: it is chosen (W1802). `dock`: below and with names, notices being in the title bar (W1878). */
 export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0, batuta, dock }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number; batuta: boolean; dock?: { waiting: number; tasks: number } }) {
   const t = useT()
+  const { own } = useUi()
   const ITEMS: { id: Screen; icon: IconName; label: string }[] = [
     { id: 'work', icon: 'work', label: t('Work') },
     ...(batuta ? [{ id: 'batuta' as const, icon: 'baton' as const, label: t('Batuta') }] : []),
@@ -34,7 +35,8 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down
   }
   return (
     <nav className="rail" aria-label={t('Screens')} data-tour="rail">
-      {ITEMS.map((i) => {
+      {/* W1896: the one in front is never missing from its bar. */}
+      {ITEMS.filter((i) => i.id === screen || !own.hide?.some((h) => h === `sec-${i.id}`)).map((i) => {
         const b = badge[i.id]
         return (
           <button

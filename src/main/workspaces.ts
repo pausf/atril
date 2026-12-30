@@ -18,6 +18,8 @@ import { beforeDir, forgetQa } from './qa-profile'
 import { appendHistory, historyEntry } from './history'
 import { t } from './lang'
 import { inTerminal } from './doctor'
+import { toneNote } from '../preload/own'
+import { readUi } from './ui'
 
 export interface OpenInput {
   repoId: string
@@ -48,6 +50,9 @@ export interface OpenInput {
   /** Tests swap the agent for a harmless long-running command; the prompt is still appended. */
   argv?: string[]
 }
+
+/** W1898: how the person wants to be spoken to. */
+const toneOf = async (): Promise<string | undefined> => toneNote((await readUi()).own)
 
 const TITLE_MAX = 80
 /** W1450: the first line with text, on one line and cut; nothing for anything that is not text. */
@@ -457,7 +462,7 @@ export async function openWorktree(
     await mkdir(join(home(), 'auto'), { recursive: true })
     await writeFile(autoMarker(id), '')
   }
-  const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path), talk: input.talk })
+  const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path), talk: input.talk, tone: await toneOf() })
   if (!prompt) await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
@@ -648,7 +653,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
   await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
-    paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path), talk: rec.talk }), run)
+    paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path), talk: rec.talk, tone: await toneOf() }), run)
   } catch (err) {
     await killSession(id, run)
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))

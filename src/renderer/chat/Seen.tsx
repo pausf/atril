@@ -4,7 +4,7 @@ import { point } from '../code/asks'
 import { folded, SIGN, unread } from '../code/Code'
 import { CodeLinks } from '../code/useCode'
 import { Problem, rejection } from '../components/Problem'
-import { useLocale, useT, type T } from '../ui'
+import { useLocale, useT, useUi, type T } from '../ui'
 
 const FEW = 6
 const DAY = 86_400_000
@@ -12,10 +12,11 @@ const DAY = 86_400_000
 /** W1598: who speaks from here on; `at` that is no time tells none. */
 export function Who({ at }: { at: number }) {
   const locale = useLocale()
+  const { own } = useUi()
   return (
     <p className="ch-who">
       <i aria-hidden="true" />
-      <b>Claude</b>
+      <b>{own.claude ?? 'Claude'}</b>
       {!Number.isNaN(at) && <time>{new Date(at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</time>}
     </p>
   )

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { PodSide, CrashLast, DictationId, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
+import { ownOf, type Style } from '../preload/own'
 import { PALETTES } from '../preload/themes'
 import { EFFORTS, MODELS } from './agent'
 import { atrilHome } from './paths'
@@ -52,6 +53,18 @@ function comparedOf(v: unknown): UiState['podsCompare'] {
   return a && b && { from: a, to: b }
 }
 
+const themeOf = (v: unknown): Theme | undefined => THEMES.find((t) => t === v)
+const paletteOf = (v: unknown): Palette | undefined => PALETTES.find((p) => p === v)
+const STYLES = 40
+/** W1899: up to forty looks with a name. */
+function stylesOf(v: unknown): UiState['styles'] {
+  const all = Object.entries(entries(v, (x, k): x is Record<string, unknown> => typeof x === 'object' && x !== null && k.trim() !== '' && k.length <= 40)).map(([name, s]): [string, Style] => {
+    const [theme, palette] = [themeOf(s['theme']), paletteOf(s['palette'])]
+    return [name, { ...(theme && { theme }), ...(palette && { palette }), own: ownOf(s['own']) ?? {} }]
+  })
+  return orNone(Object.fromEntries(all.slice(-STYLES)))
+}
+
 function dictationOf(raw: unknown): DictationId | undefined {
   return (['parakeet', 'whisper-small', 'whisper-turbo'] as const).find((id) => id === raw)
 }
@@ -69,15 +82,19 @@ function clean(raw: unknown): UiState {
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
   const compared = comparedOf(r['podsCompare'])
+  const own = ownOf(r['own'])
+  const styles = stylesOf(r['styles'])
   return {
     tutorialSeen: r['tutorialSeen'] === true,
-    theme: THEMES.includes(r['theme'] as Theme) ? (r['theme'] as Theme) : DEFAULT_UI.theme,
+    theme: themeOf(r['theme']) ?? DEFAULT_UI.theme,
     folded,
     language: LANG_CHOICES.includes(r['language'] as LangChoice) ? (r['language'] as LangChoice) : 'system',
     // W1653: its name before.
-    palette: r['palette'] === 'grafito' ? 'graphite' : PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
+    palette: r['palette'] === 'grafito' ? 'graphite' : (paletteOf(r['palette']) ?? 'original'),
     ...(r['view'] === 'batuta' && { view: 'batuta' as const }),
     ...(r['look'] === 'dock' && { look: 'dock' as const }),
+    ...(own && { own }),
+    ...(styles && { styles }),
     ...(widths && { batutaWidths: widths }),
     ...((r['mrForge'] === 'github' || r['mrForge'] === 'gitlab') && { mrForge: r['mrForge'] }),
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
@@ -122,7 +139,7 @@ export async function readUi(): Promise<UiState> {
 // Patches are serialised: two quick fold clicks must not overwrite each other.
 let queue: Promise<unknown> = Promise.resolve()
 
-/** `folded`, `bigDismissed`, `assumedOk`, `reviewed` and `asks` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
+/** `folded`, `bigDismissed`, `assumedOk`, `reviewed`, `own` and `asks` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
 export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
@@ -135,6 +152,7 @@ export function patchUi(patch: unknown): Promise<UiState> {
       bigDismissed: { ...current.bigDismissed, ...own.bigDismissed },
       assumedOk: { ...current.assumedOk, ...own.assumedOk },
       reviewed: { ...current.reviewed, ...own.reviewed },
+      own: { ...current.own, ...((patch as { own?: object } | null)?.own ?? {}) },
       seen: { ...Object.fromEntries(Object.entries(current.seen ?? {}).filter(([url]) => !(url in touched))), ...touched },
       // One that cannot be kept changes nothing: only the empty text deletes.
       asks: { ...current.asks, ...entries((patch as { asks?: unknown } | null)?.asks, (v, k): v is string => v === '' || isAsk(v, k)) }

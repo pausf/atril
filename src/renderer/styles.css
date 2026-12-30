@@ -1,6 +1,10 @@
 /* Every colour lives here; theme.test.ts reads these blocks and checks the text pairs. */
 [data-theme='light'],
 :root {
+  --own-violet: #6d3bd1;
+  --own-orange: #a8430b;
+  --own-teal: #0b6e64;
+  --own-pink: #b0175a;
   --qr-paper: #fff;
   --qr-ink: #000;
   /* the document editor is dark in both themes */
@@ -104,6 +108,10 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --own-violet: #b79bff;
+  --own-orange: #ffab73;
+  --own-teal: #5fd6c6;
+  --own-pink: #ff9cc4;
   --qr-paper: #fff;
   --qr-ink: #000;
   --face-blue: #3b82e0;
@@ -657,6 +665,10 @@
 * {
   box-sizing: border-box;
 }
+html {
+  --letter: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+}
 body {
   --r: 16px;
 }
@@ -669,7 +681,7 @@ body {
   margin: 0;
   background: var(--win);
   color: var(--text);
-  font: 14px/1.55 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font: 14px/1.55 var(--letter);
   -webkit-font-smoothing: antialiased;
 }
 /* One visible ring for everything the keyboard can reach. */
@@ -896,7 +908,7 @@ a:focus-visible,
 .term {
   flex: 1;
   padding: 14px 16px;
-  font: 12.5px/1.75 ui-monospace, Menlo, monospace;
+  font: 12.5px/1.75 var(--mono);
   color: var(--term-fg);
   overflow: auto;
 }
@@ -1238,13 +1250,13 @@ a:focus-visible,
   color: var(--text);
 }
 code {
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
   background: var(--card);
   border-radius: 6px;
   padding: 3px 7px;
 }
 kbd {
-  font: 11px ui-monospace, Menlo, monospace;
+  font: 11px var(--mono);
   background: var(--chip);
   color: var(--text);
   border-radius: 5px;
@@ -2119,7 +2131,7 @@ kbd {
   white-space: nowrap;
 }
 .sbr-act {
-  font: 11px ui-monospace, Menlo, monospace;
+  font: 11px var(--mono);
 }
 .sbr-tm {
   color: var(--sub);
@@ -2271,7 +2283,7 @@ kbd {
   cursor: default;
 }
 .ask-opt kbd {
-  font: 11px ui-monospace, Menlo, monospace;
+  font: 11px var(--mono);
   color: var(--sub);
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -2344,7 +2356,7 @@ pre.ask-look {
   background: var(--chip);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 11.5px / 1.5 Menlo, ui-monospace, monospace;
+  font: 11.5px / 1.5 var(--mono);
 }
 .ask-opt:has(.ask-look) {
   display: grid;
@@ -2520,7 +2532,7 @@ svg.ask-look {
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 12px/1.5 ui-monospace, Menlo, monospace;
+  font: 12px/1.5 var(--mono);
   color: var(--text);
 }
 .perm-cmd button {
@@ -3191,7 +3203,7 @@ svg.ask-look {
   opacity: 0.6;
 }
 .empty code {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: var(--mono);
   font-size: 12px;
   background: var(--chip);
   border-radius: 6px;
@@ -4674,7 +4686,7 @@ div.auto-rows {
   margin: 0;
   padding: 0 0 10px 36px;
   color: var(--sub);
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
 }
 .br-main::before {
   content: '';
@@ -5531,7 +5543,7 @@ button.mr-reaction:hover {
   line-height: 1.45;
 }
 .f code {
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
   background: var(--chip);
   border-radius: 6px;
   padding: 6px 8px;
@@ -5931,7 +5943,7 @@ button.mr-reaction:hover {
   color: var(--ed-8);
   border-radius: 8px;
   padding: 5px 12px;
-  font: 13px ui-monospace, Menlo, monospace;
+  font: 13px var(--mono);
   cursor: pointer;
 }
 .ftabs button[aria-selected='true'] {
@@ -6010,7 +6022,7 @@ button.mr-reaction:hover {
   flex: none;
   text-align: right;
   color: var(--ed-9);
-  font: 15px/1.7 ui-monospace, Menlo, monospace;
+  font: 15px/1.7 var(--mono);
   overflow: hidden;
   user-select: none;
   white-space: pre;
@@ -6026,7 +6038,7 @@ button.mr-reaction:hover {
   inset: 0;
   margin: 0;
   padding: 16px 20px;
-  font: 15px/1.7 ui-monospace, Menlo, monospace;
+  font: 15px/1.7 var(--mono);
   white-space: pre;
   tab-size: 2;
   overflow: auto;
@@ -6085,7 +6097,7 @@ button.mr-reaction:hover {
   align-items: center;
   height: 32px;
   padding: 0 14px;
-  font: 12.5px ui-monospace, Menlo, monospace;
+  font: 12.5px var(--mono);
   background: var(--ed-18);
   color: var(--ed-8);
   border-top: 1px solid var(--ed-3);
@@ -6151,7 +6163,7 @@ button.mr-reaction:hover {
   outline: none;
 }
 .fst {
-  font: 600 10.5px ui-monospace, Menlo, monospace;
+  font: 600 10.5px var(--mono);
   text-align: center;
 }
 .fst.A {
@@ -6174,7 +6186,7 @@ button.mr-reaction:hover {
   color: var(--sub);
 }
 .fnum {
-  font: 11.5px ui-monospace, Menlo, monospace;
+  font: 11.5px var(--mono);
   white-space: nowrap;
 }
 .fa {
@@ -6279,7 +6291,7 @@ button.mr-reaction:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: var(--mono);
 }
 .rg {
   flex: none;
@@ -7206,7 +7218,7 @@ button.fx-bt {
 .fx-diff {
   margin: 0;
   padding: 6px 10px;
-  font: 11.5px/1.6 ui-monospace, Menlo, monospace;
+  font: 11.5px/1.6 var(--mono);
   color: var(--ed-13);
   max-height: 220px;
   overflow: auto;
@@ -7402,7 +7414,7 @@ button.fx-bt {
   font-size: 13px;
 }
 .qa-id {
-  font: 600 12px ui-monospace, Menlo, monospace;
+  font: 600 12px var(--mono);
   color: var(--sub);
 }
 .qa-ev {
@@ -8458,7 +8470,7 @@ button.fx-bt {
 .mr-file-h {
   margin: 0;
   padding: 6px 10px;
-  font: 600 12px ui-monospace, Menlo, monospace;
+  font: 600 12px var(--mono);
   background: var(--chip);
   overflow-wrap: anywhere;
 }
@@ -8525,7 +8537,7 @@ button.fx-bt {
 /* M47: both numbers, the sign and the code; added and removed reuse Trabajo's diff tokens. */
 .mr-lines {
   overflow-x: auto;
-  font: 12px/1.5 ui-monospace, Menlo, monospace;
+  font: 12px/1.5 var(--mono);
 }
 .mr-ln {
   display: grid;
@@ -8588,7 +8600,7 @@ button.fx-bt {
   border-radius: 6px;
   background: none;
   color: var(--text);
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
   text-align: left;
   cursor: pointer;
 }
@@ -8616,7 +8628,7 @@ button.fx-bt {
   display: flex;
   gap: 5px;
   align-items: center;
-  font: 12px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font: 12px var(--letter);
   color: var(--sub);
   cursor: pointer;
 }
@@ -8656,7 +8668,7 @@ button.fx-bt {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 6px;
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
 }
 .mr-change-c:empty {
   display: none;
@@ -8669,7 +8681,7 @@ button.fx-bt {
 .mr-lines > .mr-thread,
 .mr-onl {
   margin: 6px 8px;
-  font: 13px/1.5 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font: 13px/1.5 var(--letter);
   white-space: normal;
 }
 .mr-page .mr-draft {
@@ -9319,7 +9331,7 @@ button.fx-bt {
   border-radius: 10px;
   background: var(--chip);
   color: var(--text);
-  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 12px/1.5 var(--mono);
 }
 .skd-ask {
   display: flex;
@@ -10357,7 +10369,7 @@ p.ch-ev :is(span, code) {
   overflow-wrap: anywhere;
 }
 .ch-ev > pre {
-  font: 12px/1.5 ui-monospace, Menlo, monospace;
+  font: 12px/1.5 var(--mono);
 }
 .ch-recap {
   padding: 10px 14px;
@@ -10395,7 +10407,7 @@ p.ch-ev :is(span, code) {
   border-radius: 10px;
   background: var(--con-bg);
   color: var(--con-text);
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
 }
 .con pre {
   min-width: 0;
@@ -10657,7 +10669,7 @@ p.ch-ev :is(span, code) {
   padding: 6px 0;
   overflow: auto;
   border-top: 1px solid var(--line);
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
 }
 .ch-diff .code-l {
   grid-template-columns: 44px 18px minmax(0, 1fr);
@@ -10767,7 +10779,7 @@ p.ch-ev :is(span, code) {
   overflow-wrap: anywhere;
 }
 .ch-did code {
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
 }
 .chat .bad {
   color: var(--bad-text);
@@ -11184,7 +11196,7 @@ p.ch-ev :is(span, code) {
   background: var(--bad);
 }
 .tm-steps code {
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
   color: var(--sub);
 }
 .tm-steps .bad {
@@ -11307,7 +11319,7 @@ p.ch-ev :is(span, code) {
   border-top: 1px solid var(--line);
 }
 .md :is(p, li, td, th, h2, h3, h4, h5, h6) code {
-  font: 0.92em ui-monospace, Menlo, monospace;
+  font: 0.92em var(--mono);
   background: var(--chip);
   border-radius: 5px;
   padding: 1px 5px;
@@ -11361,7 +11373,7 @@ p.ch-ev :is(span, code) {
   margin: 0;
   padding: 6px 12px 11px;
   overflow-x: auto;
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
   overflow-wrap: normal;
 }
 .md-table {
@@ -11564,7 +11576,7 @@ p.ch-ev :is(span, code) {
   color: var(--text);
 }
 .code-files small {
-  font: 11px ui-monospace, Menlo, monospace;
+  font: 11px var(--mono);
 }
 .code-files em {
   width: 7px;
@@ -11576,7 +11588,7 @@ p.ch-ev :is(span, code) {
   padding: 0;
   background: none;
   color: var(--sub);
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
   overflow-wrap: anywhere;
 }
 .code-bar {
@@ -11593,7 +11605,7 @@ p.ch-ev :is(span, code) {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
 }
 .code-l {
   display: grid;
@@ -12612,7 +12624,7 @@ p.ch-ev :is(span, code) {
 }
 .pod b {
   overflow: hidden;
-  font: 500 13px ui-monospace, Menlo, monospace;
+  font: 500 13px var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -12643,7 +12655,7 @@ p.ch-ev :is(span, code) {
   min-width: 0;
 }
 .pod-detail h2 {
-  font-family: ui-monospace, Menlo, monospace;
+  font-family: var(--mono);
   overflow-wrap: anywhere;
 }
 .pod-detail h3 {
@@ -12829,7 +12841,7 @@ p.ch-ev :is(span, code) {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -13018,7 +13030,7 @@ p.ch-ev :is(span, code) {
   overflow: auto;
   padding: 10px 12px;
   border-top: 1px solid var(--line);
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -13029,7 +13041,7 @@ p.ch-ev :is(span, code) {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
-  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  font: 12px/1.6 var(--mono);
 }
 .pod-said li {
   display: grid;
@@ -15489,7 +15501,7 @@ p.ch-ev :is(span, code) {
   justify-content: center;
   align-items: center;
   gap: 12px;
-  padding: 4px 18px 8px;
+  padding: 18px 18px 16px;
 }
 .docked .rail {
   width: auto;
@@ -15941,10 +15953,23 @@ p.ch-ev :is(span, code) {
 .docked .talk-side > :is(.panes, .bigcode) {
   margin: 0;
 }
+/* W1882: the conversation is a sheet over the grey, as the panel beside it. */
+.docked .col.center:has(.composer) {
+  padding: 10px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 6px 22px var(--shadow-sm);
+  --win: var(--card);
+}
+.docked:has(.wk.on) .col.center:has(.composer) .whead {
+  top: 10px;
+  right: 16px;
+}
 /* W1880: the sidebar, over the window. */
 .docked .body > .col.left {
   position: absolute;
-  inset: 0 18px 0 auto;
+  inset: 0 auto 0 18px;
   z-index: 8;
   width: 320px;
   border: 1px solid var(--line);
@@ -16251,4 +16276,215 @@ p.ch-ev :is(span, code) {
   .qa-desk > .works {
     grid-row: 1 / -1;
   }
+}
+
+/* W1896: what the person has changed; each choice is a mark on the page (src/preload/own.ts). */
+:root[data-own-accent='violet'] {
+  --accent: var(--own-violet);
+}
+:root[data-own-accent='orange'] {
+  --accent: var(--own-orange);
+}
+:root[data-own-accent='teal'] {
+  --accent: var(--own-teal);
+}
+:root[data-own-accent='pink'] {
+  --accent: var(--own-pink);
+}
+:root[data-own-accent='graphite'] {
+  --accent: var(--text);
+}
+:root[data-own-accent] {
+  --run: var(--accent);
+  --run-text: var(--accent);
+  --working: var(--accent);
+  --ring: var(--accent);
+  --mode-text: var(--accent);
+  --mode-bg: color-mix(in srgb, var(--accent) 12%, var(--card));
+}
+:root[data-own-font='round'] {
+  --letter: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+}
+:root[data-own-font='serif'] {
+  --letter: ui-serif, 'New York', Georgia, serif;
+}
+:root[data-own-code='courier'] {
+  --mono: 'Courier New', Courier, monospace;
+}
+[data-own-corners] :is(.wk, .btn, .scard, .composer-row, .rail, .rail .ri, .corner, .ch-me, .con, .md-code, .docked .shell > *, .docked .col.right) {
+  border-radius: 22px;
+}
+[data-own-corners] :is(.btn, .rail .ri) {
+  border-radius: 14px;
+}
+[data-own-corners='square'] :is(.wk, .btn, .scard, .composer-row, .rail, .rail .ri, .corner, .ch-me, .con, .md-code, .docked .shell > *, .docked .col.right) {
+  border-radius: 3px;
+}
+[data-own-space='tight'] .wk {
+  padding-block: 6px 5px;
+}
+[data-own-space='airy'] .wk {
+  padding-block: 18px 17px;
+}
+[data-own-space='tight'] :is(.md p, .ch-me) {
+  line-height: 1.4;
+}
+[data-own-space='airy'] :is(.md p, .ch-me) {
+  line-height: 1.8;
+}
+[data-own-motion='calm'] *,
+[data-own-motion='calm'] *::before,
+[data-own-motion='calm'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-own-bubble='green'] .docked .ch-me {
+  background: var(--ok-bg);
+}
+[data-own-bubble='grey'] .docked .ch-me {
+  background: var(--chip);
+}
+[data-own-commands='light'] .con {
+  --con-bg: var(--card);
+  --con-text: var(--text);
+  --con-sub: var(--sub);
+  --con-bad: var(--bad-text);
+  border: 1px solid var(--line);
+}
+[data-own-commands='hidden'] .con {
+  display: none;
+}
+[data-own-width='narrow'] .docked .one-work {
+  --talk: 720px;
+}
+[data-own-hide~='card-project'] .wk-of,
+[data-own-hide~='card-branch'] .wk-branch > :not(.wk-of),
+[data-own-hide~='card-says'] .wk-says,
+[data-own-hide~='card-step'] .wk .seg6,
+[data-own-hide~='card-changes'] .wk-lines,
+[data-own-hide~='card-time'] .wk-foot time {
+  display: none;
+}
+.set-body:has(> .wide:not([hidden])) {
+  grid-template-columns: 220px minmax(0, 1080px);
+}
+.own-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .own-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.own-parts,
+.own-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.own-parts {
+  padding-bottom: 12px;
+}
+.own .btn[aria-pressed='true'] {
+  background: var(--main);
+  color: var(--on-main);
+}
+.own-group {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.own-group :is(h4, p) {
+  margin: 0;
+}
+.own-group h4 {
+  font-size: 13px;
+}
+.own-group :is(input, textarea) {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 10px;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+.own-mine {
+  display: inline-flex;
+  align-items: center;
+}
+.own [data-swatch]::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--swatch, var(--jira-2));
+}
+.own [data-swatch='violet'] {
+  --swatch: var(--own-violet);
+}
+.own [data-swatch='orange'] {
+  --swatch: var(--own-orange);
+}
+.own [data-swatch='teal'] {
+  --swatch: var(--own-teal);
+}
+.own [data-swatch='pink'] {
+  --swatch: var(--own-pink);
+}
+.own [data-swatch='graphite'] {
+  --swatch: var(--sub);
+}
+.own-sample {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 13px;
+}
+.own-sample :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.own-sample ul {
+  display: grid;
+  gap: 8px;
+}
+.own-sample .wk {
+  max-width: none;
+}
+.own-sample .wk-branch {
+  display: flex;
+  gap: 5px;
+}
+.own-top {
+  display: flex;
+  justify-content: space-between;
+}
+.own-sample .ch-me {
+  justify-self: end;
+}
+.own-claude b {
+  display: block;
+}
+.own-sample .con {
+  padding: 8px 12px;
+}
+.own-sample .composer-row {
+  color: var(--sub);
+}
+.docked .own-sample .composer-row {
+  padding: 9px 14px;
 }

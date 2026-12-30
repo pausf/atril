@@ -1,4 +1,5 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
+import { HIDES, OWN } from '../../preload/own'
 import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
 import { CONTROL } from '../tmux'
 
@@ -399,7 +400,7 @@ export const ACTS: Tool[] = [
   act('cancel_dictation_model', 'dictation:cancel', 'Stops the model of dictation that is coming.'),
   act('use_dictation_model', 'dictation:use', 'Chooses the model that turns the voice into words, among those here.', { model: DICTATION }),
   act('delete_dictation_model', 'dictation:remove', 'Deletes a model of dictation; it can be downloaded again.', { model: DICTATION }),
-  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta'), look: oneOf('How the window looks: the usual bars at the sides, or the dock below', 'usual', 'dock') }, []) })
+  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta'), look: oneOf('How the window looks: the usual bars at the sides, or the dock below', 'usual', 'dock') , own: shape('How it looks to their taste; what is not named stays', { ...Object.fromEntries(Object.entries(OWN).filter(([k]) => k !== 'tone').map(([k, values]) => [k, oneOf(`The first is how Atril comes: ${k}`, ...values)])), hide: { type: 'array', items: { type: 'string', enum: [...HIDES] }, description: 'All that is out of sight' } }, []) }, []) })
 ]
 
 const IN_FRONT = 'it opens a page or a program in front of the person'

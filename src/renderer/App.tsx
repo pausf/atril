@@ -142,7 +142,7 @@ function Shell() {
   const [asked, setScreen] = useState<Screen | null>(null)
   // W1802: until something is opened, the design chosen says where. A list that cannot be read is told in Work's sidebar (W1574).
   const batuta = ui?.view === 'batuta' && wsProblem === null
-  const screen = asked === null ? (batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
+  const screen = asked === null ? (ui?.own?.opens && (ui.own.opens !== 'batuta' || batuta) ? ui.own.opens : batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
   /** W1816: Batuta's box; what did not arrive is there on coming back. */
   const [saying, setSaying] = useState(SILENT)
   /** W1833: what Batuta knows of each QA. */
@@ -538,7 +538,10 @@ function Shell() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [drawer])
-  const inWork = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)
+  const asListed = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)
+  // W1896: only the works' column; the sidebar is by project already.
+  const waits = (w: WorkspaceView): number => (stateOf(states, w) === 'needs-you' ? 0 : 1)
+  const inWork = ui?.own?.order === 'waiting' ? asListed.toSorted((a, b) => waits(a) - waits(b)) : ui?.own?.order === 'project' ? asListed.toSorted((a, b) => a.repoId.localeCompare(b.repoId)) : asListed
   const sideButton = <SideButton open={!focused && !sideHidden && (screen === 'work' || (wide && screen !== 'batuta'))} fits={sideFits} onClick={flipSide} dock={dock} />
 
   const go = (s: Screen): void => {
@@ -772,7 +775,7 @@ function Shell() {
   const rail = <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} batuta={batuta} dock={dock ? { waiting: inWork.filter((w) => stateOf(states, w) === 'needs-you').length, tasks: next.filter((n) => n.kind === 'task').length } : undefined} />
   const barEnd = (
     <>
-      <Footer works={workspaces} onOpen={openWorkspace} inBar />
+      {!ui?.own?.hide?.includes('top-usage') && <Footer works={workspaces} onOpen={openWorkspace} inBar />}
       <button type="button" className="ibtn" aria-label={t('Search')} title={`${t('Search')} ⌘K`} onClick={() => setPalette('')}>
         <Icon name="find" size={16} />
       </button>
@@ -801,7 +804,7 @@ function Shell() {
           {focused ? (
             <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
           ) : dock ? (
-            <Status works={inWork} states={states} next={next[0]} onNext={() => openNext(next[0])} />
+            !ui?.own?.hide?.includes('top-waits') && <Status works={inWork} states={states} next={next[0]} onNext={() => openNext(next[0])} />
           ) : (
             <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
           )}

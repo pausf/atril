@@ -28,7 +28,7 @@ interface Props {
 /** W1879: the works, always in sight in Work: beside the conversation, or in one line above it. */
 export function Works({ works, states, selected, files, onOpen, onNew, projects }: Props) {
   const t = useT()
-  const { ui } = useUi()
+  const { ui, own } = useUi()
   const [slim, toggle] = useFolded('works', false)
   const flows = useFlows(works.map((w) => w.id))
   const latest = useLatestActivity()
@@ -63,7 +63,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                 {!slim && <p className="wk-says">{state === 'needs-you' ? <AgentCard workspaceId={w.id} activityAt={act?.at} compact /> : act?.text}</p>}
                 {!slim && <StepLine flow={flows[w.id] ?? null} />}
                 <p className="wk-foot">
-                  <b>{mark === 'unseen' ? t('To review@@work') : stateWords(t, state)}</b>
+                  <b>{mark === 'unseen' ? (own.done ?? t('To review@@work')) : (state === 'needs-you' ? own.waits : state === 'working' ? own.working : undefined) ?? stateWords(t, state)}</b>
                   {!slim && on && files && files.length > 0 && (
                     <span className="wk-lines">
                       +{sum('added')} −{sum('removed')}

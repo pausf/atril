@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Palette, Theme, UiState } from '../preload/api'
+import { AS_IT_COMES, OWN, type Own, type OwnChoice, type Style } from '../preload/own'
 import { sideOf } from '../preload/themes'
 import { translate, type Lang, type LangChoice } from '../preload/i18n'
+
+const NOTHING: Own = {}
 
 interface UiContextValue {
   /** null until ui.json has been read. */
@@ -22,6 +25,12 @@ interface UiContextValue {
   setView(view: UiState['view']): void
   /** W1877: none is the usual design. */
   setLook(look: UiState['look']): void
+  /** W1895: what is not said is as Atril comes. */
+  own: Own
+  setOwn(own: Own): void
+  /** W1899: a whole look at once; the ones saved. */
+  wear(style: Style): void
+  setStyles(styles: Record<string, Style>): void
   /** M114: none is all of them. */
   setMrForge(forge: UiState['mrForge']): void
   /** W1849: without a width, it shares the room again. */
@@ -47,6 +56,10 @@ export const UiContext = createContext<UiContextValue>({
   setPodsCluster: noop,
   setView: noop,
   setLook: noop,
+  own: NOTHING,
+  setOwn: noop,
+  wear: noop,
+  setStyles: noop,
   setMrForge: noop,
   setPodsCompare: noop,
   accept: noop,
@@ -105,6 +118,18 @@ export function UiProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset['palette'] = palette
   }, [palette])
 
+  // W1895: one mark for each choice, that the styles read.
+  const own = ui?.own ?? NOTHING
+  useEffect(() => {
+    const root = document.documentElement
+    for (const key of Object.keys(OWN) as OwnChoice[]) {
+      if (own[key]) root.setAttribute(`data-own-${key}`, own[key])
+      else root.removeAttribute(`data-own-${key}`)
+    }
+    root.setAttribute('data-own-hide', (own.hide ?? []).join(' '))
+    window.atril.zoom(own.size === 'small' ? 0.92 : own.size === 'large' ? 1.12 : 1)
+  }, [own])
+
   const patch = useCallback((p: Partial<UiState>): void => {
     setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed }, seen: { ...u.seen, ...p.seen } } : u))
     void window.atril.ui.set(p).catch(() => undefined)
@@ -132,6 +157,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setPodsCluster: (name) => patch({ podsCluster: name }),
       setView: (view) => patch({ view }),
       setLook: (look) => patch({ look }),
+      own,
+      setOwn: (to) => patch({ own: to }),
+      setStyles: (styles) => patch({ styles }),
+      wear: ({ theme, palette: p, own: to }) => patch({ own: { ...AS_IT_COMES, ...to }, ...(theme && { theme }), ...(p && { palette: p }) }),
       setMrForge: (mrForge) => patch({ mrForge }),
       setBatutaWidth: (id, width) => {
         const rest = Object.entries(ui?.batutaWidths ?? {}).filter(([k]) => k !== id)
@@ -141,7 +170,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
       setSeen: (url, files) => patch({ seen: { [url]: files } })
     }),
-    [ui, chosen, palette, patch]
+    [ui, own, chosen, palette, patch]
   )
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }

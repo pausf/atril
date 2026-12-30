@@ -306,6 +306,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     if (q) qa.set(id, { ...q, live })
   }
   const api = {
+    zoom: vi.fn(),
     ui,
     menu: {
       setState: vi.fn(),

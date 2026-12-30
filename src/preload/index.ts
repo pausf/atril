@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { Asked, DictationState, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
@@ -19,6 +19,7 @@ const api: AtrilApi = {
     report: (r) => ipcRenderer.send('atril:crash:report', r),
     openLast: () => ipcRenderer.invoke('atril:crash:openLast')
   },
+  zoom: (factor) => webFrame.setZoomFactor(factor),
   ui: {
     get: () => ipcRenderer.invoke('atril:ui:get'),
     set: (patch) => ipcRenderer.invoke('atril:ui:set', patch)
