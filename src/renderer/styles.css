@@ -12415,6 +12415,9 @@ p.ch-ev :is(span, code) {
   }
 }
 /* P104: with the dock, a card is a service and a square is a pod. */
+.tasks-screen.pods:not(.settings) > .svc-in:not(.screen-head, .modal, .skd, .skw-back, .sumup, .leave) {
+  max-width: 1280px;
+}
 .svc-in {
   display: grid;
   gap: 18px;
