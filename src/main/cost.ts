@@ -244,7 +244,9 @@ export function createCost({ emit, emitContext }: CostOptions) {
       emit(ws.id, cost)
     }
     if (!emitContext) return
-    for (const ws of await readRecordsOrNone()) {
+    const all = await readRecordsOrNone()
+    for (const session of answers.keys()) if (!all.some((w) => w.session === session)) answers.delete(session)
+    for (const ws of all) {
       const r = reading(await contextFor(ws.session))
       const body = JSON.stringify(r)
       if (body === (knownContext.get(ws.id) ?? 'null')) continue

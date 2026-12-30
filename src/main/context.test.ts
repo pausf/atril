@@ -183,5 +183,15 @@ describe('context', () => {
     expect(await c.contextFor('s1')).toBeNull()
     chmodSync(b, 0o644)
     expect((await c.contextFor('s1'))?.percent).toBe(80)
+
+    // A work that is closed leaves nothing kept: another with its session is read.
+    listed('s1', a)
+    put(a, 100_000)
+    records({ id: 'aaaaaaa1', session: 's1' })
+    await c.refresh()
+    records()
+    await c.refresh()
+    put(a, 160_000)
+    expect((await c.contextFor('s1'))?.percent).toBe(80)
   })
 })

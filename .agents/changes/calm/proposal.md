@@ -110,4 +110,4 @@ None.
 
 - [ ] a conversation with nothing new is not read again · Closes: W912, W1861
 - [ ] the base is asked once · Closes: W1862
-- [ ] hidden, the window asks for little or nothing · Closes: W168, W1838, W1525, W1806, W1863, F22
+- [ ] hidden, the window asks for little or nothing · Closes: W168, W1838, W1525, W1806, W1863, F22, F38

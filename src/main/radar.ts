@@ -153,7 +153,7 @@ export function createClashWatch(): (answer: Record<string, RadarHit[]>) => Clas
   }
 }
 
-/** W182: the window asks every 10 s; a file two works newly share is one notice per pair. */
+/** W182: the window asks again and again; a file two works newly share is one notice per pair. */
 export function serveRadar(ipc: Pick<IpcMain, 'handle'>, run: Runner, clash: (a: WorkspaceRecord, b: WorkspaceRecord, c: Clash) => void): void {
   const clashes = createClashWatch()
   const last = new Map<string, Footprint>()
