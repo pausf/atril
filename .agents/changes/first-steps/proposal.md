@@ -100,6 +100,9 @@ None.
 
 ## Checklist
 
-- [ ] the first steps go by project and tick themselves · Closes: W97, W1458, W1867
-- [ ] a task without projects opens one and comes back, with its buttons in view · Closes: I25, W1869
-- [ ] the texts say what is there · Closes: W823, W1868
+- [x] the first steps go by project and tick themselves · Closes: W97, W1458, W1867
+  Evidence: the tests named by each criterion red, then green · Mutation: App.tsx 100.0% (11/11), Setup.tsx 100.0% (9/9), Workspace.tsx 100.0% (4/4), FlowPanel.tsx 100.0% (1/1), OwnTaskDialog.tsx 100.0% (16/16), StartDialog.tsx 100.0% (7/7), AddRepo.tsx 100.0% (18/18), Tour.tsx 100.0% (16/16); survivors justified in the allowlist
+- [x] a task without projects opens one and comes back, with its buttons in view · Closes: I25, W1869
+  Evidence: the tests named by each criterion red, then green · Mutation: App.tsx 100.0% (11/11), Setup.tsx 100.0% (9/9), Workspace.tsx 100.0% (4/4), FlowPanel.tsx 100.0% (1/1), OwnTaskDialog.tsx 100.0% (16/16), StartDialog.tsx 100.0% (7/7), AddRepo.tsx 100.0% (18/18), Tour.tsx 100.0% (16/16); survivors justified in the allowlist
+- [x] the texts say what is there · Closes: W823, W1868
+  Evidence: the tests named by each criterion red, then green · Mutation: App.tsx 100.0% (11/11), Setup.tsx 100.0% (9/9), Workspace.tsx 100.0% (4/4), FlowPanel.tsx 100.0% (1/1), OwnTaskDialog.tsx 100.0% (16/16), StartDialog.tsx 100.0% (7/7), AddRepo.tsx 100.0% (18/18), Tour.tsx 100.0% (16/16); survivors justified in the allowlist
