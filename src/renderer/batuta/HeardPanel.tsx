@@ -136,7 +136,7 @@ export function Heard({ works, states, subs, onOpen, onClose }: Props) {
               <header>
                 {l.sub && (
                   <span className="bt-who">
-                    <Icon name="person" size={14} />
+                    <Icon name="spark" size={14} />
                     <span className="sr-only">{t('Subagent@@icon')} </span>
                     <b title={l.sub.name}>{l.sub.name}</b>
                   </span>
