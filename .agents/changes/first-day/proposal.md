@@ -26,6 +26,7 @@ true, a tour that describes the other look.
 - Q: Batuta: move the cards that wait to the top of the column, stick them to its bottom, or bring them into sight? → A: bring them into sight once, when they come (assumed; the approved layout stays as it is)
 - Q: the «/» list in English, from the skills themselves? → A: left; the words are of who wrote the skill (assumed)
 - Q: pods: hide the cards while the logs are searched, or bring the search up? → A: bring it up; P105 and P107 stay (cold reading, assumed)
+- Q: the Name box of a new skill had no style of its own → A: that of the other boxes, with W1912 (assumed)
 - Q: open the last work again after a restart? → A: left for after 0.3 (assumed)
 
 ## Outcomes
@@ -62,7 +63,7 @@ tour of its own for the dock (its steps, their order and the usual look's words 
 
 ## Verification criteria
 
-- **W1906** When Batuta opens, or a question or a permission comes, and the end of the first card that asks in a column (its buttons, not what is under it) is below what the column shows, the column shall scroll just enough for that end to be above the column's fade, even when the card is taller than the column; what grows in the column in the 3 seconds after shall not hide it again, unless the person moves the column; after that, while that same one waits, it shall not be moved, whatever else asks under it.
+- **W1906** When Batuta opens, or a question or a permission comes, and the end of the first card that asks in a column (its buttons, not what is under it) is below what the column shows, the column shall scroll just enough for that end to be above the column's fade, even when the card is taller than the column; when the card is above what it shows, just enough for it to be under the column's heading; what grows in the column in the 3 seconds after shall not hide it again, unless the person moves the column; after that, while that same one waits, it shall not be moved, whatever else asks under it.
   Proof: src/renderer/batuta/sight.test.tsx what asks comes into sight once
   Proof: src/renderer/batuta/sight.test.tsx what grows under it does not hide it again
 - **W1907** While a work is working and the newest line of its activity is a question or a permission («Te pregunta: …» or «Claude te necesita»), the line of that work shall say «Working» in its place in the chat, in Batuta, in the works of the dock, in «All» and on the phone. The Activity tab, the notices and «What matters» tell what happened, and shall not change.

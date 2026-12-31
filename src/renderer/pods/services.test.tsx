@@ -288,7 +288,7 @@ it('a search comes to the top', async () => {
   await waitFor(() => expect(sight.mock.contexts).toContain(logs))
   expect(sight.mock.calls[sight.mock.contexts.indexOf(logs)]).toEqual([{ block: 'start' }])
   // The room it needs for that is there before its lines are.
-  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.svc-under \.pod-logs \{\s*min-height: calc\(100vh - \d+px\);/)
+  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.svc-under \.pod-logs \{\s*align-content: start;\s*min-height: calc\(100vh - \d+px\);/)
   // The cards stay over it.
   expect(cards()).toEqual(['web'])
   sight.mockRestore()

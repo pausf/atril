@@ -181,15 +181,23 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   )
 }
 
-/** W1906: the buttons of the first that asks in its column come above the fade, and stay there while what is in it settles or until the person moves it. */
+/** W1906: the buttons of the first that asks in its column come between its heading and the fade, and stay there while what is in it settles or until the person moves it. */
 const FADE = 34
+const HEADING = 40
 const SETTLED_MS = 3000
 const MOVES = ['wheel', 'pointerdown', 'keydown']
 function bring(note: HTMLElement): (() => void) | undefined {
   const column = note.closest<HTMLElement>('.bt-col')!
   const first = (): Element => column.querySelector(".ask:is([data-kind='question'], [data-kind='permission'])")!
   if (!note.contains(first())) return
-  const look = (): void => void (column.scrollTop += Math.max(0, (first()?.getBoundingClientRect().bottom ?? 0) + FADE - column.getBoundingClientRect().bottom))
+  const look = (): void => {
+    const card = first()?.getBoundingClientRect()
+    if (!card) return
+    const all = column.getBoundingClientRect()
+    const under = card.bottom + FADE - all.bottom
+    // One that is above comes down, as little as shows it whole.
+    column.scrollTop += under > 0 ? under : Math.min(0, Math.max(under, card.top - HEADING - all.top))
+  }
   const grown = new ResizeObserver(look)
   const stop = (): void => {
     grown.disconnect()

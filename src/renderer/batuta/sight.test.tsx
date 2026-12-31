@@ -8,6 +8,7 @@ import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 const watchers = new Set<{ seen: Element[]; look: () => void }>()
 beforeEach(() => {
   mockSystemTheme(false, true)
+  start = 100
   watchers.clear()
   vi.stubGlobal('ResizeObserver', class {
     seen: Element[] = []
@@ -33,10 +34,11 @@ const asks = (since: number): AgentWait => ({ kind: 'question', since, next: 0, 
 const work = (id: string) => ({ ...workspace(id, id), repoId: 'shop' })
 /** Where the end of each work's card is, over a column that ends at 500. */
 let ends: Record<string, number>
+let start = 100
 async function open(waits: Record<string, AgentWait>, states: Record<string, 'working' | 'needs-you'>) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const says = this.matches('.ask') ? Object.keys(ends).find((q) => this.textContent!.includes(q)) : undefined
-    return (says ? new DOMRect(0, 100, 200, ends[says]! - 100) : new DOMRect(0, 0, 200, 500)) as DOMRect
+    return (says ? new DOMRect(0, start, 200, ends[says]! - start) : new DOMRect(0, 0, 200, 500)) as DOMRect
   })
   const api = mockApi(
     { repos: [{ id: 'shop', path: '/r/shop', mode: 'worktree', reason: '', health: 'ok' }], workspaces: [work('a'), work('b')], states, waits } as never,
@@ -73,7 +75,7 @@ it('what grows under it does not hide it again', async () => {
     ends = { Q1: to }
     for (const w of [...watchers]) if (w.seen.some((x) => x.matches('.bt-note'))) w.look()
   }
-  const start = async (): Promise<void> => {
+  const begin = async (): Promise<void> => {
     cleanup()
     vi.restoreAllMocks()
     ends = { Q1: 600 }
@@ -81,21 +83,30 @@ it('what grows under it does not hide it again', async () => {
     await waitFor(() => expect(top()).toBe(134))
     ends = {}
   }
-  await start()
+  await begin()
   grow(510)
   expect(top()).toBe(178)
+  // Gone above, it comes down under the heading; a tall one keeps its buttons in sight.
+  start = -60
+  grow(300)
+  expect(top()).toBe(78)
+  grow(466)
+  expect(top()).toBe(78)
+  grow(456)
+  expect(top()).toBe(68)
+  start = 100
   // Settled: from then on it is left alone.
   await act(async () => void (await vi.advanceTimersByTimeAsync(3000)))
   grow(700)
-  expect(top()).toBe(178)
+  expect(top()).toBe(68)
   for (const by of ['wheel', 'pointerDown', 'keyDown'] as const) {
-    await start()
+    await begin()
     fireEvent[by](col())
     grow(700)
     expect(top(), by).toBe(134)
   }
   // Answered, nothing follows it.
-  await start()
+  await begin()
   cleanup()
   expect([...watchers].some((w) => w.seen.some((x) => x.matches('.bt-note')))).toBe(false)
 })

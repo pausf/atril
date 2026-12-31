@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -37,14 +37,18 @@ it('the tour of the dock opens the panel it tells about', async () => {
       const step = document.querySelector<HTMLElement>('.spot')?.dataset['target']
       if (step) seen[step] = folded()
       if (step === 'new-work' || step === 'workspaces') expect(document.querySelector(`.works[data-tour="${step}"], .works [data-tour="${step}"]`)).toBeTruthy()
-      await user.keyboard('{ArrowRight}')
       if (step === 'activity') break
+      await user.keyboard('{ArrowRight}')
     }
     expect(seen).toMatchObject({ rail: true, 'new-work': true, workspaces: true, flow: false })
     for (const [step, shut] of Object.entries(seen)) expect(shut, step).toBe(!IN_PANEL.includes(step))
     await user.keyboard('{Escape}')
     // As the person had it, and nothing of it kept.
     expect([folded(), 'dock-panel' in api.stored.folded]).toEqual([true, false])
+    // Opened again it begins as the first time, though it was left inside the panel.
+    act(() => api.menu({ kind: 'tutorial' }))
+    await screen.findByRole('button', { name: 'Enséñamelo · 3 min' })
+    expect(folded()).toBe(true)
     cleanup()
   }
 })

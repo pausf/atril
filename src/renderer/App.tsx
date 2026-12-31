@@ -93,6 +93,7 @@ function Shell() {
     if (unseen) setTourOpen(true)
   }, [unseen])
   const closeTour = (): void => {
+    setReveal(undefined)
     setTourOpen(false)
     setScreen('work')
     markTutorialSeen()

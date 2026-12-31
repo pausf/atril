@@ -140,7 +140,10 @@ describe('the new look', () => {
 
 const ruleOf = (selector: string): string => css.split(`\n${selector} {`)[1]!.split('}')[0]!
 it('the notice of missing tools is one line', () => {
-  expect(ruleOf('.doctor-chip')).toMatch(/flex: none;[^]*white-space: nowrap;/)
+  expect(ruleOf('.doctor-chip')).toContain('flex: none')
+  // Its card, which is inside, keeps its lines.
+  expect(ruleOf('.doctor-chip')).not.toContain('nowrap')
+  expect(ruleOf('.doctor-chip > button')).toContain('white-space: nowrap')
 })
 it('the column of works fades out at its end', () => {
   const column = ruleOf('.works:not(.slim) > ul')

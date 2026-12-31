@@ -1150,8 +1150,10 @@ a:focus-visible,
 .doctor-chip {
   position: relative;
   flex: none;
-  white-space: nowrap;
   -webkit-app-region: no-drag;
+}
+.doctor-chip > button {
+  white-space: nowrap;
 }
 .chip {
   font: inherit;
@@ -13361,6 +13363,7 @@ button.svc-open,
 }
 /* W1909: under the cards of the dock it has the height of the screen from the start, or there would be nothing to scroll; its lines, what is left. */
 .svc-under .pod-logs {
+  align-content: start;
   min-height: calc(100vh - 182px);
 }
 .svc-under .pod-said {
