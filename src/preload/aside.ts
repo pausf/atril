@@ -8,6 +8,6 @@ export function isAside(name: string): boolean {
 
 /** The question of what is written apart, '' with none; undefined when it is not one. */
 export function asideOf(text: string): string | undefined {
-  const m = /^\s*\/(\S+)(?:\s+([^]*))?$/.exec(text)
-  return m && isAside(m[1]!) ? (m[2] ?? '').trim() : undefined
+  const m = /^\s*\/(\S+)([^]*)/.exec(text)
+  return m && isAside(m[1]!) ? m[2]!.trim() : undefined
 }

@@ -74,7 +74,7 @@ it('a question apart is not sent to the agent', async () => {
   expect([box().value, aside.mock.calls.length]).toEqual(['', 3])
   expect(compose).not.toHaveBeenCalled()
   // What only looks like it is for the agent.
-  for (const text of ['/asides x', 'mira /aside x', '/compact']) {
+  for (const text of ['/asides x', 'mira /aside x', 'a/aside x', '/compact']) {
     fireEvent.change(box(), { target: { value: text } })
     await user.type(box(), '{Meta>}{Enter}{/Meta}')
     expect(compose.mock.lastCall).toEqual([id, text])
@@ -90,7 +90,7 @@ it('a question apart does not wait for a message on its way', async () => {
   let left: () => void = () => undefined
   compose.mockImplementationOnce(() => new Promise((r) => (left = () => r({ ok: true }))))
   await user.type(box(), 'Hola{Meta>}{Enter}{/Meta}')
-  fireEvent.change(box(), { target: { value: '/aside x' } })
+  fireEvent.change(box(), { target: { value: ' \n/aside x' } })
   await user.type(box(), '{Meta>}{Enter}{/Meta}')
   expect([aside.mock.calls, compose.mock.calls]).toEqual([[[id, 'x']], [[id, 'Hola']]])
   await act(async () => left())
