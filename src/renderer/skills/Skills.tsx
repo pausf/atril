@@ -268,6 +268,8 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     setData(d)
     setOpen((prev) => (prev && d.items.find((i) => (i.origin === 'personal' || i.origin === 'project') && i.path === prev.path)) || prev)
   }
+  /** What was pressed goes away: the search, or in the factory, that has none, its tab. */
+  const toStart = (): void => (search.current ?? document.querySelector<HTMLElement>('.skills [role="tab"][aria-selected="true"]'))?.focus()
   const say = (text: string, undo?: () => Promise<SkillsList>): void => {
     setNote(null)
     setPluginNote(null)
@@ -280,12 +282,12 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     say(t('{name} is in the Trash.', { name: fullName(item) }), undo === undefined ? undefined : () => window.atril.skills.untrash(undo))
     if (forRepo === repoNow.current) setData(r.list)
     setOpen((prev) => (prev?.path === item.path ? null : prev))
-    search.current?.focus()
+    toStart()
   }
   const undoSaid = async (undo: () => Promise<SkillsList>, forRepo: string | undefined): Promise<void> => {
     setSaid(null)
     setBusy(true)
-    search.current?.focus()
+    toStart()
     try {
       const d = await undo()
       if (forRepo === (repoNow.current || undefined)) setData(d)
@@ -315,7 +317,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
       const d = await window.atril.skills.setMany(repoId, to('off'))
       say(all.length === 1 ? t('1 turned off.') : t('{n} turned off.', { n: all.length }), () => window.atril.skills.setMany(repoId, to()))
       if (repoId === (repoNow.current || undefined)) setData(d)
-      search.current?.focus()
+      toStart()
     } catch (e) {
       const first = all[0]!
       setFail({ error: e instanceof Error ? e.message : String(e), ref: { origin: first.origin, name: first.name, kind: first.kind, repoId } })
@@ -571,7 +573,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
                 className="btn"
                 onClick={() => {
                   setQ('')
-                  search.current?.focus()
+                  toStart()
                 }}
               >
                 {t('Clear the search')}

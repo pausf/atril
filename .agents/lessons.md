@@ -4341,3 +4341,23 @@ Check: src/main/rules.test.ts «every proof names a test that exists»
 Class: blocks · sometimes · sticks
 The card of a question with several choices asks to write below: where there is no box, it is not shown.
 Check: src/renderer/notices/diary.test.tsx «a question is answered in the diary»
+
+## 2026-12-31 · skill-factory · 6→7
+Class: should-fix · sometimes · sticks
+A list that shows its first few and orders them by state hides the very one just changed, and the focus with it: the last pressed stays in sight.
+Check: src/renderer/skills/factory.test.tsx «one turned off says so in its place»
+
+## 2026-12-31 · skill-factory · 6→7
+Class: should-fix · sometimes · sticks
+`?.focus()` on what a new view does not draw drops the focus in silence: each view says where it goes.
+Check: src/renderer/skills/factory.test.tsx «one turned off says so in its place»
+
+## 2026-12-31 · skill-factory · 6→7
+Class: should-fix · always · sticks
+A button that opens a work from another section goes away with it: the focus goes to the box of the work, as from Batuta.
+Check: src/renderer/skills/factory.test.tsx «the works are in the step they are at»
+
+## 2026-12-31 · skill-factory · 6→7
+Class: nit · sometimes · sticks
+A margin does not part two words for who listens: a space does.
+Check: src/renderer/skills/factory.test.tsx «each step has what helps in it»

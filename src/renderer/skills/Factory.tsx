@@ -27,19 +27,22 @@ const rank = (i: SkillItem): number => (i.state === 'off' ? 2 : i.state === 'use
 function Helpers({ items, open, onOpen, label }: { items: SkillItem[]; open: SkillItem | null; onOpen: Open; label: string }) {
   const t = useT()
   const [all, setAll] = useState(false)
-  const more = items.length - HELPERS
+  /** The last one pressed stays in sight wherever it goes: it is what gets the focus back. */
+  const [last, setLast] = useState<string>()
+  const shown = items.filter((i, n) => all || n < HELPERS || i.path === last)
+  const more = items.length - shown.length
   if (items.length === 0) return null
   return (
     <ul className="fc-help" aria-label={label}>
-      {(all ? items : items.slice(0, HELPERS)).map((i) => (
+      {shown.map((i) => (
         <li key={i.path}>
-          <button type="button" className={rank(i) ? 'dim' : undefined} title={i.description} aria-current={open?.path === i.path || undefined} onClick={(e) => onOpen(i, e.currentTarget)}>
+          <button type="button" className={rank(i) ? 'dim' : undefined} title={i.description} aria-current={open?.path === i.path || undefined} onClick={(e) => (setLast(i.path), onOpen(i, e.currentTarget))}>
             {i.name}
-            {rank(i) > 0 && <small>{stateLabel(t, i.state)}</small>}
+            {rank(i) > 0 && <small> {stateLabel(t, i.state)}</small>}
           </button>
         </li>
       ))}
-      {more > 0 && (
+      {(all ? items.length > HELPERS : more > 0) && (
         <li>
           <button type="button" className="more" aria-expanded={all} onClick={() => setAll((a) => !a)}>
             {all ? t('Show fewer') : t('and {n} more', { n: more })}

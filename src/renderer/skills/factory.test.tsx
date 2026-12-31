@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, FlowStage, SkillItem, SkillUse, StageName } from '../../preload/api'
 import { App } from '../App'
+import { composerId } from '../components/AgentCard'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -109,8 +110,8 @@ it('each step has what helps in it', async () => {
   const more = within(at('review-work')).getByRole('button', { name: 'y 2 más' })
   expect(more.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(more)
-  expect(helpers('review-work')).toEqual(['most-review', 'used-review', 'a-review', 'b-review', 'called-reviewSolo si la llamas tú', 'off-reviewApagada', 'Ver menos'])
-  expect(texts(at('review-work'), '.dim')).toEqual(['called-reviewSolo si la llamas tú', 'off-reviewApagada'])
+  expect(helpers('review-work')).toEqual(['most-review', 'used-review', 'a-review', 'b-review', 'called-review Solo si la llamas tú', 'off-review Apagada', 'Ver menos'])
+  expect(texts(at('review-work'), '.dim')).toEqual(['called-review Solo si la llamas tú', 'off-review Apagada'])
   fireEvent.click(within(at('review-work')).getByRole('button', { name: 'Ver menos' }))
   expect(helpers('review-work').length).toBe(5)
   expect(within(at('review-work')).getByRole('list', { name: 'Lo que ayuda en «Revisar»' })).toBeTruthy()
@@ -124,15 +125,26 @@ it('each step has what helps in it', async () => {
 
 it('one turned off says so in its place', async () => {
   const mine = item('a-review', 'personal')
-  await factory([...STEPS.map((n) => item(n, 'atril')), mine, item('b-review', 'personal')])
-  window.atril.skills.set = vi.fn(async () => ({ items: [...STEPS.map((n) => item(n, 'atril')), { ...mine, state: 'off' as const }, item('b-review', 'personal')], warnings: [] }))
+  const rest = [...STEPS.map((n) => item(n, 'atril')), ...['b', 'c', 'd', 'e', 'f'].map((n) => item(`${n}-review`, 'personal'))]
+  await factory([...rest, mine])
+  window.atril.skills.set = vi.fn(async () => ({ items: [...rest, { ...mine, state: 'off' as const }], warnings: [] }))
   fireEvent.click(within(at('review-work')).getByRole('button', { name: 'a-review' }))
   const detail = screen.getByRole('complementary', { name: '/a-review' })
   fireEvent.click(within(detail).getByRole('radio', { name: 'Apagada' }))
   const yes = screen.queryByRole('dialog')
   if (yes) fireEvent.click(within(yes).getAllByRole('button').at(-1)!)
-  await waitFor(() => expect(helpers('review-work')).toEqual(['b-review', 'a-reviewApagada']))
-  expect(at('review-work').querySelector('[aria-current]')!.textContent).toBe('a-reviewApagada')
+  await waitFor(() => expect(helpers('review-work')).toEqual(['b-review', 'c-review', 'd-review', 'e-review', 'a-review Apagada', 'y 1 más']))
+  expect(at('review-work').querySelector('[aria-current]')!.textContent).toBe('a-review Apagada')
+  // It stays there, and with the focus, when its detail closes.
+  fireEvent.click(within(detail).getByRole('button', { name: 'Cerrar' }))
+  expect(document.activeElement!.textContent).toBe('a-review Apagada')
+  // Deleted, there is nothing to go back to: its tab.
+  window.atril.skills.trash = vi.fn(async () => ({ list: { items: rest, warnings: [] } }))
+  fireEvent.click(document.activeElement!)
+  fireEvent.click(within(screen.getByRole('complementary', { name: '/a-review' })).getByRole('button', { name: 'Borrar' }))
+  fireEvent.click(within(screen.getByText('¿Borrar /a-review?').closest<HTMLElement>('.skd-ask')!).getByRole('button', { name: 'Borrar' }))
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: '/a-review' })).toBeNull())
+  expect(document.activeElement!.textContent).toBe('Fábrica')
 })
 
 it('the works are in the step they are at', async () => {
@@ -145,4 +157,5 @@ it('the works are in the step they are at', async () => {
   expect(path().map((li) => texts(li, '.fc-works li'))).toEqual([['feat/w1'], ['feat/w2'], ['feat/w3'], [], [], ['feat/w4', 'feat/w7', 'y 1 más'], ['feat/w5'], [], [], ['feat/w6']])
   fireEvent.click(within(at('review-work')).getByRole('button', { name: 'feat/w5' }))
   await waitFor(() => expect(document.querySelector('.works [aria-current="true"]')!.closest<HTMLElement>('[data-work]')!.dataset['work']).toBe('w5'))
+  expect(document.activeElement!.id).toBe(composerId('w5'))
 })

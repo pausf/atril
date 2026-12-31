@@ -488,7 +488,7 @@ function Shell() {
     pick(id)
     setScreen('work')
   }
-  /** W1804: what was pressed goes away with Batuta, so the focus goes to the box, or to Work itself where nobody listens. */
+  /** W1804: what was pressed goes away with Batuta, or with the factory (K57), so the focus goes to the box, or to Work itself where nobody listens. */
   const openFromBatuta = (id: string): void => {
     flushSync(() => openWorkspace(id))
     ;(document.getElementById(composerId(id)) ?? document.querySelector<HTMLElement>('.rail [aria-current]')!).focus()
@@ -1032,7 +1032,7 @@ function Shell() {
           {screen === 'skills' &&
             (dock ? (
               <Halves name={t('Skills')} halves={{ skills: t('Skills'), lessons: t('Lessons') }} at={learnt} onPick={setLearnt}>
-                {learnt === 'skills' ? <Skills factory={{ works: workspaces.filter((w) => !w.merged && !isStopped(states, w)), onWork: openWorkspace }} /> : <Libretto part="lessons" onOpenProject={() => setOpeningProject({})} />}
+                {learnt === 'skills' ? <Skills factory={{ works: workspaces.filter((w) => !w.merged && !isStopped(states, w)), onWork: openFromBatuta }} /> : <Libretto part="lessons" onOpenProject={() => setOpeningProject({})} />}
               </Halves>
             ) : (
               <Skills />
