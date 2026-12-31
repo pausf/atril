@@ -1099,6 +1099,10 @@ In Batuta, over the box, a baton in a disc from which every thread leaves, dotte
 
 One screen says what fails, in which work, shows the devices while they are tested, and has every button QA had.
 
+### Writing in the chat (chat-write, 31 dic 2026)
+
+Nobody has to know a skill's name by heart, nor write twice what they said, nor look for a file by hand.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2309,6 +2313,10 @@ In: the desktop. Out: the phone, and ten projects at once.
 
 In: the layout of QA with the dock. Out: testing each worktree apart, recording from here, asking for a test in words, the times before; the usual look, which does not change.
 
+### Writing in the chat (chat-write, 31 dic 2026)
+
+In: the box of a work's chat and the messages of its conversation. Out: the phone, bots, «#», marking on a picture, and showing here a file that has not changed.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3314,6 +3322,10 @@ Only `transform` and `opacity` move, but for the dots of a line, as before.
 ### QA with the dock (dock-qa, 31 dic 2026)
 
 Nothing QA does today is lost. The reports are asked for as the list of all the tests does: every 3 s and only on screen.
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+What a message says is untrusted: a name is resolved in main, links followed, before anything is done with it. No Claude calls.
 
 ## Prior decisions
 
@@ -8020,6 +8032,15 @@ Everything else of Batuta stays as it was (the person, 30 Dec).
 - Q: notifications? → A: «tenemos que tener notificaciones»: the Mac's are there; the number on the icon was missing
 - Q: QA by worktree? → A: the worktrees are shown, the QA is still of the work: main tests one folder for each work (assumed)
 
+### Writing in the chat (chat-write, 31 dic 2026)
+
+- A file named in a message is never run by Atril: what opens is a closed list of kinds that a program only shows, without the permission to run, inside the work's folder.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: a file the agent has changed? → A: pressing it still shows its code beside the chat, and a small arrow has the rest: no press more than today (assumed)
+- Q: what may be opened? → A: only a file of the work that its program only shows; a script or an app is shown in Finder, never run (assumed)
+- Q: which orders of Claude Code itself? → A: `/compact` alone; the others need its terminal (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10991,3 +11012,16 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/qa-ask.test.ts the agent is answered
   Proof: src/main/agent-hook-test.test.ts the agent asks for a test and hears of it
   Proof: src/main/agent-hook-test.test.ts only a message about devices tells how
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+- **W1891** While the box is for a message (W1605), when the person types «/» as its first character, the box shall show over itself, with the keys, the match and the closing of W1611, `/compact` and the skills and commands the person can invoke in that work's project, each with what it is for; one that is off, broken, hidden by another or not for people shall not be there; choosing one shall write it and a space. A «/» anywhere else opens nothing. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx a slash at the start offers what can be asked for
+- **W1892** When a message of a work's conversation names, in inline code or in a link that is not a web address, with or without `:line` after it, a file or folder that is there, the name shall be a button with a menu to show it in Finder, to copy its path and, for a file of a kind that is only shown, to open it with its program; one that has changed keeps opening its code (W1499) and has the menu in an arrow beside it. If nothing can be done, then the menu shall say so.
+  Proof: src/renderer/chat/files.test.tsx a file named in a message can be shown opened and copied
+  Proof: src/renderer/chat/files.test.tsx a changed file keeps its press and has the rest beside
+- **W1894** The main process shall do that only for a name that, with its links followed, is inside the work's folder or the person's, and shall open only one inside the work's, of a kind that is only shown and that has no permission to run.
+  Proof: src/main/found.test.ts only what is really there is found and only what is shown opens
+  Proof: src/main/found.test.ts each way does its own and an unknown one nothing
+- **W1893** When the person presses the arrow up in an empty box, the box shall hold the last thing they said in that conversation, and one before with each press; the arrow down shall come back, to the empty box at the end; text that is being written shall not be changed.
+  Proof: src/renderer/chat/recall.test.tsx the arrow up brings back what was said

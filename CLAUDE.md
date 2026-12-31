@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`dock-qa` (W1883): QA with the dock
+`chat-write` (W1891): writing in the chat
 
 ## Next
 
