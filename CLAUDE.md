@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-naming` (W1929): a request or a task named with «#», and a line drawn on a photo
+`chat-goes-on` (W1933): the goal, what runs in the background, a used up plan
 
 ## Next
 
