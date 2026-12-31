@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`notices-diary` (V30): the notices as a diary, with the dock
+`auto-week` (AU50): the week of the automations, with the dock
 
 ## Next
 
