@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-figures` (W1924): diagrams, bars and pages to try, in the chat
+`chat-naming` (W1929): a request or a task named with «#», and a line drawn on a photo
 
 ## Next
 
