@@ -9122,6 +9122,7 @@ button.fx-bt {
   /* As many as fit, five at most. */
   grid-template-columns: repeat(auto-fill, minmax(max(165px, 20% - 16px), 1fr));
   gap: 18px 20px;
+  overflow-x: clip;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -9137,6 +9138,15 @@ button.fx-bt {
   border: 2px solid transparent;
   border-radius: 20px;
   background: var(--chip);
+}
+/* Joined to the one before; that of the first of a row is cut by the edge. */
+.fc ol > li:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 34px;
+  left: -22px;
+  width: 22px;
+  border-top: 4px dotted var(--run);
 }
 .fc ol > .busy {
   background: var(--mode-bg);
@@ -9420,14 +9430,6 @@ button.fx-bt {
   }
   .fc ol {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .fc ol > li:not(:nth-child(5n))::after {
-    content: '';
-    position: absolute;
-    top: 34px;
-    right: -22px;
-    width: 22px;
-    border-top: 4px dotted var(--run);
   }
   .fc-list {
     position: sticky;

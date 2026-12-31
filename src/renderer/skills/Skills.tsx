@@ -152,6 +152,11 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     loadCatalog()
   }, [loadCatalog])
 
+  /** Every list that lands is of the repo picked: one for another has been dropped. */
+  const take = useCallback((d: SkillsList): void => {
+    setData(d)
+    setFrom(repoNow.current)
+  }, [])
   const load = useCallback(() => {
     if (repos === undefined) return
     let live = true
@@ -159,8 +164,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     window.atril.skills.list(repo).then(
       (d) => {
         if (!live) return
-        setData(d)
-        setFrom(repo)
+        take(d)
       },
       (e: unknown) => {
         if (!live) return
@@ -183,7 +187,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     setSaid(null)
     try {
       const d = await window.atril.skills.set(req)
-      setData(d)
+      take(d)
       const same = (a: SkillItem, b: SkillItem): boolean => a.origin === b.origin && a.kind === b.kind && a.name === b.name && a.plugin === b.plugin
       const shownNow = open && d.items.find((i) => same(i, open))
       if (shownNow) setOpen(shownNow)
@@ -222,7 +226,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     const req = { action, plugin, scope, repoId }
     const r = await pluginOp(() => window.atril.skills.plugin(req), req)
     if (!r) return
-    setData(r.list)
+    take(r.list)
     setPluginNote(action === 'install' ? t('Installed. New Claude Code sessions already load it.') : t('Done.'))
     loadCatalog()
   }
@@ -273,7 +277,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   /** K22: the save's answer, unless the repo moved on meanwhile (K11/K18). */
   const onSaved = (d: SkillsList, forRepo: string | undefined): void => {
     if (forRepo !== repoNow.current) return
-    setData(d)
+    take(d)
     setOpen((prev) => (prev && d.items.find((i) => (i.origin === 'personal' || i.origin === 'project') && i.path === prev.path)) || prev)
   }
   /** What was pressed goes away: the search, or its tab while the list has not come. */
@@ -288,7 +292,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   const onTrashed = (item: SkillItem, r: SkillTrashed, forRepo: string | undefined): void => {
     const undo = r.undo
     say(t('{name} is in the Trash.', { name: fullName(item) }), undo === undefined ? undefined : () => window.atril.skills.untrash(undo))
-    if (forRepo === repoNow.current) setData(r.list)
+    if (forRepo === repoNow.current) take(r.list)
     setOpen((prev) => (prev?.path === item.path ? null : prev))
     toStart()
   }
@@ -298,7 +302,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     toStart()
     try {
       const d = await undo()
-      if (forRepo === (repoNow.current || undefined)) setData(d)
+      if (forRepo === (repoNow.current || undefined)) take(d)
     } catch (e) {
       setUndoFail(e instanceof Error ? e.message : String(e))
     } finally {
@@ -308,7 +312,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   const saidGone = useCallback(() => setSaid(null), [])
   const onCopied = (r: SkillCopied, forRepo: string | undefined, here: boolean): void => {
     if (forRepo !== repoNow.current) return
-    setData(r.list)
+    take(r.list)
     const made = r.list.items.find((i) => i.path === r.path) ?? null
     if (!here) return made ? say(t('The copy is {name}.', { name: fullName(made) })) : undefined
     setNote(null)
@@ -324,7 +328,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     try {
       const d = await window.atril.skills.setMany(repoId, to('off'))
       say(all.length === 1 ? t('1 turned off.') : t('{n} turned off.', { n: all.length }), () => window.atril.skills.setMany(repoId, to()))
-      if (repoId === (repoNow.current || undefined)) setData(d)
+      if (repoId === (repoNow.current || undefined)) take(d)
       toStart()
     } catch (e) {
       const first = all[0]!
@@ -344,7 +348,11 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   const close = (): void => {
     setNote(null)
     setOpen(null)
-    opener.current?.focus()
+    if (opener.current?.isConnected) return opener.current.focus()
+    // K60: in another step now, its row is another one.
+    const row = [...document.querySelectorAll<HTMLElement>('button.skr')].find((b) => b.getAttribute('aria-label') === fullName(open!))
+    if (row) row.focus()
+    else toStart()
   }
 
   const items = data?.items ?? []
@@ -542,7 +550,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
         />
       )}
 
-      {view === 'plan' && data && <Factory items={items} repo={from} kept={kept} onSeen={(s) => keep('skillsSeen', s)} onStep={pickStep} useOf={useOf} open={open} onOpen={show} busy={busy || pluginBusy} onSwitch={flip} onPlugin={setPlugin} search={search} {...factory!} />}
+      {view === 'plan' && data && <Factory items={items} repo={from} kept={kept} onSeen={(s) => keep('skillsSeen', s)} onStep={pickStep} useOf={useOf} open={open} onOpen={show} busy={busy || pluginBusy} list={list} onArrows={onArrows} onSwitch={flip} onPlugin={setPlugin} search={search} {...factory!} />}
       {view === 'shop' && (
         <Shop
           catalog={catalog}
@@ -699,7 +707,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
             const d = await window.atril.skills.create({ origin: creating, repoId, name })
             if (repoId !== repoNow.current) return
             const made = d.items.find((i) => i.origin === creating && i.name === name && i.kind === 'skill')
-            setData(d)
+            take(d)
             setCreating(null)
             setNote(null)
             setAutoEdit(true)

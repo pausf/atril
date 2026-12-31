@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { useState, type KeyboardEvent, type RefObject } from 'react'
 import type { SkillItem } from '../../preload/api'
 import type { SkillPlace } from '../../preload/skill-steps'
 import { Icon, type IconName } from '../components/Icon'
@@ -15,7 +15,7 @@ export interface Group {
 }
 
 /** K59: all that is in the pieces, a line each with its switch; and the plugins whole. */
-export function FactoryList({ groups, items, only, fresh, busy, search, onAll, onOpen, onSwitch, onPlugin }: {
+export function FactoryList({ groups, items, only, fresh, busy, search, list, onArrows, onAll, onOpen, onSwitch, onPlugin }: {
   groups: Group[]
   items: SkillItem[]
   /** The one step that is left. */
@@ -23,6 +23,8 @@ export function FactoryList({ groups, items, only, fresh, busy, search, onAll, o
   fresh: ReadonlySet<string>
   busy: boolean
   search: RefObject<HTMLInputElement | null>
+  list: RefObject<HTMLDivElement | null>
+  onArrows: (e: KeyboardEvent<HTMLElement>) => void
   onAll: () => void
   onOpen: (i: SkillItem, el: HTMLButtonElement) => void
   onSwitch: (i: SkillItem) => void
@@ -47,8 +49,8 @@ export function FactoryList({ groups, items, only, fresh, busy, search, onAll, o
           </button>
         )}
       </header>
-      <input ref={search} type="search" placeholder={t('Search by name or by what it does')} aria-label={t('Search by name or by what it does')} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="fc-rows">
+      <input ref={search} type="search" placeholder={t('Search by name or by what it does')} aria-label={t('Search by name or by what it does')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onArrows} />
+      <div ref={list} className="fc-rows" onKeyDown={onArrows}>
         {shown.map((g) => (
           <section key={g.id} aria-label={g.label}>
             {!only && (
@@ -57,8 +59,8 @@ export function FactoryList({ groups, items, only, fresh, busy, search, onAll, o
               </h3>
             )}
             <ul className="skrows">
-              {g.rows.map((i) => (
-                <SkillRow key={i.path} id={`fc-${i.path}`} item={i} busy={busy} fresh={fresh.has(fullName(i))} onOpen={(el) => onOpen(i, el)} onSwitch={() => onSwitch(i)} />
+              {g.rows.map((i, n) => (
+                <SkillRow key={i.path} id={`fc-${g.id}-${n}`} item={i} busy={busy} fresh={fresh.has(fullName(i))} onOpen={(el) => onOpen(i, el)} onSwitch={() => onSwitch(i)} />
               ))}
             </ul>
           </section>

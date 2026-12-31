@@ -110,7 +110,7 @@ it('each step has what helps in it', async () => {
   // Libretto's own do not help in a step, though their names have its words.
   expect(at('create-pull-request').querySelector('.fc-help')).toBeNull()
   expect([document.querySelector('.fc-all b')!.textContent, document.querySelector('.fc-all ul')!.getAttribute('aria-label')]).toEqual(['En todos los pasos', 'En todos los pasos'])
-  expect(texts(document.querySelector('.fc-all'), '.fc-help button > span')).toEqual(['evidence', 'libretto-pr', 'short'])
+  expect(texts(document.querySelector('.fc-all'), '.fc-help button > span')).toEqual(['evidence', 'libretto-pr', 'short Solo el nombre'])
   cleanup()
   await factory(STEPS.map((n) => item(n, 'atril')))
   expect(document.querySelector('.fc-all')).toBeNull()
@@ -209,6 +209,14 @@ it('a switch in the list unplugs it in its piece', async () => {
   await waitFor(() => expect(helpers('review-work')).toEqual(['a-review Apagada', 'b-review Apagada']))
   expect(set).toHaveBeenCalledWith(expect.objectContaining({ name: 'a-review', state: 'off' }))
   expect(within(list()).getByRole('switch', { name: '/a-review activa' })).toBe(turn)
+  expect(document.activeElement).toBe(turn)
+  // Asked and not done, too; and from its piece.
+  const plug = within(at('review-work')).getByRole('button', { name: /^a-review/ })
+  plug.focus()
+  fireEvent.click(plug)
+  expect(document.activeElement!.textContent).toBe('Cambiar')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(document.activeElement).toBe(plug)
   expect(within(list()).getByRole('status').textContent).toBe('12 de 14 encendidas')
 })
 
@@ -276,6 +284,12 @@ it('the search of the list', async () => {
   expect(within(list()).getByText('Nada se llama «zzz».')).toBeTruthy()
   expect(Object.keys(look('  '))).toHaveLength(12)
   expect(list().querySelector('.empty')).toBeNull()
+  // The arrows go into the rows and walk them, whatever the step; what a row is, is said with it.
+  const press = (key: string): string | null => (fireEvent.keyDown(document.activeElement!, { key }), document.activeElement!.getAttribute('aria-label'))
+  within(list()).getByRole('searchbox').focus()
+  expect([press('ArrowDown'), press('ArrowDown'), press('ArrowUp')]).toEqual(['/libretto:find-work', '/libretto:write-spec', '/libretto:find-work'])
+  const ids = [...list().querySelectorAll('.skr')].map((b) => b.getAttribute('aria-describedby')!)
+  expect([new Set(ids).size, ids.filter((id) => /\s/.test(id) || !document.getElementById(id))]).toEqual([14, []])
 })
 
 /** The names marked as new, in the pieces and in the list. */
@@ -319,9 +333,12 @@ it('the first time none is new', async () => {
   // While another repo is on its way, what is in sight is not its own.
   fireEvent.change(screen.getByRole('combobox', { name: 'Repo del proyecto' }), { target: { value: 'api' } })
   await act(async () => undefined)
+  fireEvent.change(within(list()).getByRole('searchbox'), { target: { value: 'a-review' } })
+  fireEvent.click(within(list()).getByRole('button', { name: '/a-review' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Paso' }), { target: { value: 'all' } })
   expect(seenOf(api)).toHaveLength(1)
-  await act(async () => answer({ items: mine, warnings: [] }))
-  await waitFor(() => expect(seenOf(api).at(-1)).toEqual({ api: [] }))
+  await act(async () => answer({ items: [...mine, item('theirs', 'plugin', { plugin: 'x@acme' })], warnings: [] }))
+  await waitFor(() => expect(seenOf(api).at(-1)).toEqual({ '*': ['/a-review', '/x:theirs'], api: [] }))
   expect(news()).toEqual([[], []])
   cleanup()
   // With no repo there is none to keep.
@@ -346,6 +363,16 @@ it('its step is chosen by hand', async () => {
   fireEvent.change(step, { target: { value: '' } })
   expect(api.ui.set).toHaveBeenLastCalledWith({ skillSteps: { '/b-review': null } })
   expect([helpers('review-work'), step.value, step.options.length]).toEqual([['b-review'], 'review-work', 11])
+  // Its row is another one now: closed, the focus goes to it, or to the search when it is not in sight.
+  const shut = (): void => void fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Cerrar' }))
+  shut()
+  expect(document.activeElement).toBe(within(list()).getByRole('button', { name: '/b-review' }))
+  fireEvent.click(at('review-work').querySelector('.fc-step')!)
+  fireEvent.click(within(list()).getByRole('button', { name: '/b-review' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Paso' }), { target: { value: 'all' } })
+  shut()
+  expect(document.activeElement).toBe(within(list()).getByRole('searchbox'))
+  fireEvent.click(at('review-work').querySelector('.fc-step')!)
   // Not for the ones of Libretto, nor the broken ones.
   fireEvent.click(within(list()).getByRole('button', { name: '/libretto:evidence' }))
   expect(within(screen.getByRole('complementary', { name: '/libretto:evidence' })).queryByRole('combobox')).toBeNull()

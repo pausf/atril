@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { SkillItem, SkillUse, UiState, WorkspaceView } from '../../preload/api'
 import type { SkillPlace } from '../../preload/skill-steps'
 import { useFlows } from '../agents'
@@ -31,6 +31,9 @@ interface Props {
   onSwitch: (i: SkillItem) => void
   onPlugin: (plugin: string, enabled: boolean, file?: string) => void
   search: RefObject<HTMLInputElement | null>
+  list: RefObject<HTMLDivElement | null>
+  /** K43 */
+  onArrows: (e: KeyboardEvent<HTMLElement>) => void
   /** K57: neither merged nor stopped. */
   works: WorkspaceView[]
   onWork: (id: string) => void
@@ -61,7 +64,7 @@ function Helpers({ group, fresh, open, busy, onOpen, onSwitch, onMore }: Pick<Pr
             >
               <i aria-hidden="true">{i.name[0]!.toUpperCase()}</i>
               <span>
-                {i.name} {rank(i) > 0 && <small>{stateLabel(t, i.state)}</small>} {fresh.has(fullName(i)) && <small>{t('New@@skill')}</small>}
+                {i.name} {i.state !== 'on' && <small>{stateLabel(t, i.state)}</small>} {fresh.has(fullName(i)) && <small>{t('New@@skill')}</small>}
               </span>
             </button>
           </li>
@@ -79,7 +82,7 @@ function Helpers({ group, fresh, open, busy, onOpen, onSwitch, onMore }: Pick<Pr
 }
 
 /** K55: the path of a task, in pieces with what helps plugged in, and the list of it all. */
-export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWork, search, onPlugin, ...rest }: Props) {
+export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWork, search, list, onArrows, onPlugin, ...rest }: Props) {
   const t = useT()
   const flows = useFlows(works.map((w) => w.id))
   const [only, setOnly] = useState<SkillPlace>()
@@ -105,11 +108,11 @@ export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWor
     const seen: Record<string, string[]> = {}
     const come: string[] = []
     for (const of of ['*', ...(repo ? [repo] : [])]) {
-      const names = groups.flatMap((g) => g.helpers).flatMap((i) => ((i.origin === 'project') === (of !== '*') ? [fullName(i)] : []))
       const was = kept.skillsSeen[of]
-      const not = names.filter((n) => !was?.includes(n))
-      if (was) come.push(...not)
-      if (!was || not.length > 0) seen[of] = [...(was ?? []), ...not]
+      const not = groups.flatMap((g) => g.helpers).filter((i) => (i.origin === 'project') === (of !== '*') && !was?.includes(fullName(i)))
+      // A plugin may be on only in this repo: the first time it is shown, it was there.
+      if (was) come.push(...not.filter((i) => i.origin !== 'plugin' || !repo || kept.skillsSeen[repo]).map(fullName))
+      if (!was || not.length > 0) seen[of] = [...(was ?? []), ...not.map(fullName)]
     }
     if (come.length > 0) setFresh((f) => new Set([...f, ...come]))
     if (Object.keys(seen).length > 0) onSeen(seen)
@@ -174,7 +177,7 @@ export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWor
             </section>
           )}
         </div>
-        <FactoryList groups={groups} items={items} only={only} fresh={fresh} onAll={() => setOnly(undefined)} search={search} onPlugin={onPlugin} {...rest} />
+        <FactoryList groups={groups} items={items} only={only} fresh={fresh} onAll={() => setOnly(undefined)} search={search} list={list} onArrows={onArrows} onPlugin={onPlugin} {...rest} />
       </div>
     </div>
   )
