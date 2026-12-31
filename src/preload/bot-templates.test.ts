@@ -5,11 +5,15 @@ import { toFace } from './bot-faces'
 import { toLabel } from './bot-labels'
 import { translate } from './i18n'
 
-const es = botTemplates((k) => translate('es', k))
-const en = botTemplates((k) => translate('en', k))
-const all = es.flatMap((g) => g.items)
+// Made in each test: the mutation gate blames nobody for what is made while a file loads.
+const made = () => {
+  const es = botTemplates((k) => translate('es', k))
+  const en = botTemplates((k) => translate('en', k))
+  return { es, en, all: es.flatMap((g) => g.items) }
+}
 
 it('every template is whole and can be made', () => {
+  const { es, all } = made()
   expect(es.map((g) => [g.title, g.items.map((x) => x.name)])).toEqual([
     ['Código', ['Revisor de MR', 'Detective de fallos', 'Dependencias', 'Sin revisar', 'Recoge trabajos', 'Seguridad', 'Pruebas que faltan']],
     ['Versiones y CI', ['Próxima versión', 'Notas de versión', 'CI en rojo', 'Despliegues']],
@@ -37,6 +41,7 @@ it('every template is whole and can be made', () => {
 })
 
 it('every template reads in both languages', () => {
+  const { es, en } = made()
   const texts = (gs: typeof es): string[][] => gs.map((g) => [g.title, ...g.items.flatMap((x) => [x.name, x.about, x.text])])
   const same = texts(es).flatMap((row, i) => row.filter((s, j) => s === texts(en)[i]![j]))
   expect(same).toEqual(['Pods'])
@@ -44,5 +49,5 @@ it('every template reads in both languages', () => {
 })
 
 it('every template says what it leaves to the person', () => {
-  for (const x of all) expect(x.text).toMatch(/\. Solo mira y cuéntamelo: no escribas a nadie, publiques, fusiones, borres ni cambies archivos por tu cuenta\.$/)
+  for (const x of made().all) expect(x.text).toMatch(/\. Solo mira y cuéntamelo: no escribas a nadie, publiques, fusiones, borres ni cambies archivos por tu cuenta\.$/)
 })
