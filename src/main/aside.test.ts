@@ -23,7 +23,7 @@ const talk = (id: string, ...said: [who: 'user' | 'assistant', text: string][]):
   writeFileSync(file, said.map(([type, text], i) => JSON.stringify({ uuid: `${id}${i}`, timestamp: '2026-12-31T10:00:00.000Z', type, ...(type === 'user' && { origin: { kind: 'human' } }), message: { role: type, content: [{ type: 'text', text }, ...(type === 'assistant' ? [{ type: 'tool_use', id: `t${i}`, name: 'Read', input: {} }] : [])] } }) + '\n').join(''))
 }
 const says = (structured_output: unknown, more = {}) => ({ code: 0, stdout: JSON.stringify({ structured_output, ...more }), stderr: '' })
-const claude = (r: { code: number; stdout: string; stderr: string }) => vi.fn(async (_cmd: string, _args: string[], _opts?: RunOptions) => r)
+const claude = (r: { code: number; stdout: string; stderr: string }) => vi.fn<(cmd: string, args: string[], opts?: RunOptions) => Promise<typeof r>>(async () => r)
 const given = (run: ReturnType<typeof claude>): unknown => JSON.parse(run.mock.lastCall![2]!.input!)
 
 it('a question apart goes with the last of the conversation', async () => {
