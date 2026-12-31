@@ -65,14 +65,18 @@ it('the rail has what the person said', async () => {
 it('the marks follow what comes', async () => {
   const messages = [0, 1, 2, 3].map((i) => mine(i))
   await boot(messages)
+  // Where one is is looked at once it is drawn.
+  await waitFor(() => expect(marks()[1]!.getAttribute('aria-current')).toBe('true'))
   scrolled = 400
   fireEvent.scroll(document.querySelector('.ch-box')!)
   expect(marks().at(-1)!.getAttribute('aria-current')).toBe('true')
   await act(async () => push(`ccccccc${n}`, { messages: [...messages, mine(4)] }))
   await waitFor(() => expect(marks()).toHaveLength(5))
   scrolled = 500
-  fireEvent.scroll(document.querySelector('.ch-box')!)
-  expect(marks().map((b) => b.getAttribute('aria-current'))).toEqual([null, null, null, null, 'true'])
+  await waitFor(() => {
+    fireEvent.scroll(document.querySelector('.ch-box')!)
+    expect(marks().map((b) => b.getAttribute('aria-current'))).toEqual([null, null, null, null, 'true'])
+  })
 })
 
 it('a mark brings its message', async () => {
@@ -80,7 +84,7 @@ it('a mark brings its message', async () => {
   await boot([0, 1, 2, 3, 4].map((i) => mine(i)))
   const now = (): (string | null)[] => marks().filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.getAttribute('aria-label'))
   // The middle is at 200: the second is at 150.
-  expect(now()).toEqual(['Say 1'])
+  await waitFor(() => expect(now()).toEqual(['Say 1']))
   scrolled = 150
   fireEvent.scroll(document.querySelector('.ch-box')!)
   expect(now()).toEqual(['Say 3'])

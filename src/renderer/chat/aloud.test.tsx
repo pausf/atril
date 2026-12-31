@@ -58,7 +58,7 @@ const STOP = 'Dejar de leer'
 it('a message is read with the voice of the Mac', async () => {
   await boot()
   // Neither the person's nor the one with only code.
-  expect(all(READ)).toHaveLength(2)
+  await waitFor(() => expect(all(READ)).toHaveLength(2))
   const drawn = (name: 'aloud' | 'stopped'): string => {
     const r = render(<Icon name={name} size={15} />)
     const html = r.container.innerHTML
@@ -85,11 +85,13 @@ it('a message is read with the voice of the Mac', async () => {
   cleanup()
   voices = [voice('Out', 'es-ES', false), voice('Daniel', 'en-GB')]
   await boot()
+  // It listens after it is drawn: before that there is nobody to tell.
+  await waitFor(() => expect(heard.size).toBeGreaterThan(0))
   expect(all(READ)).toHaveLength(0)
   // The Mac may give its voices late.
   voices = [voice('Mónica', 'es-ES')]
   act(() => heard.forEach((on) => on()))
-  expect(all(READ)).toHaveLength(2)
+  await waitFor(() => expect(all(READ)).toHaveLength(2))
   cleanup()
   expect(heard.size).toBe(0)
 })
