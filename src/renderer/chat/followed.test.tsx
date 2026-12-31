@@ -48,7 +48,10 @@ async function chat(first: ChatPage, sent: Sent[] = [], chatPages: Record<string
   return { api, onLanded, unmount, push, send: (s: Sent[]) => rerender(el(s)) }
 }
 
-beforeEach(() => mockSystemTheme(false))
+beforeEach(() => {
+  mockSystemTheme(false)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

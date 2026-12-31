@@ -21,6 +21,7 @@ The path of a task is a row of small boxes and labels. He wants to see big piece
 - Q: what does a press on a plugged one do? → A: turns it off or on, when it has a switch of its own; one of a plugin or of Libretto opens its detail (assumed)
 - Q: and the skills of a plugin? → A: they are plugged in too, and are turned on or off with their plugin, from its row in the list (assumed)
 - Q: and one turned off, does it go last? → A: not while it is in sight: it stays where it was pressed (assumed, after the cold reading)
+- Q: "cada vez que instala una skill, se replantea" → A: yes, also one installed outside Atril: it is read again on coming back to the window
 - Q: one that landed in the wrong step? → A: its step is chosen by hand and kept in this Mac (assumed)
 
 ## Outcomes
@@ -69,9 +70,10 @@ In: «Factory» with the dock. Out: the usual design, «Installed» and «To ins
   Proof: src/renderer/skills/factory.test.tsx a plugin is turned whole
   Proof: src/renderer/skills/factory.test.tsx a piece leaves only its own in the list
   Proof: src/renderer/skills/factory.test.tsx the search of the list
-- **K60** While the factory is in sight, one that K56 puts in a piece or in «In every step» and that is not among those seen (W1923) shall be new, whether it was there on opening or came later: it shall be the first of its place, marked «New» in it and in the list, until the factory stops being in sight, another tab of Skills included; over the pieces it shall say «{name} helps in {step}», or how many are new when they are more than one. Those of a repo that the factory shows for the first time, the plugins that are on only there included, and all of them the first time ever, shall not be new. The detail of a personal, project or plugin skill, and the line of a single new one, shall have «Step», with the ten and «In every step»; what is chosen shall be kept (W1923) by its full name, in whatever repo, and win over K54, and «The one Atril chose» shall forget it.
+- **K60** While the factory is in sight, one that K56 puts in a piece or in «In every step» and that is not among those seen (W1923) shall be new, whether it was there on opening or came later, installed here or outside, for which the skills shall be read again when the window gets the focus while nothing is being changed: it shall be the first of its place, marked «New» in it and in the list, until the factory stops being in sight, another tab of Skills included; over the pieces it shall say «{name} helps in {step}», or how many are new when they are more than one. Those of a repo that the factory shows for the first time, the plugins that are on only there included, and all of them the first time ever, shall not be new. The detail of a personal, project or plugin skill, and the line of a single new one, shall have «Step», with the ten and «In every step»; what is chosen shall be kept (W1923) by its full name, in whatever repo, and win over K54, and «The one Atril chose» shall forget it.
   Proof: src/renderer/skills/factory.test.tsx one that was not there is new
   Proof: src/renderer/skills/factory.test.tsx the first time none is new
+  Proof: src/renderer/skills/factory.test.tsx one installed outside comes on going back to the window
   Proof: src/renderer/skills/factory.test.tsx its step is chosen by hand
 
 ## Approach

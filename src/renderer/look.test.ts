@@ -45,6 +45,27 @@ describe('the new look', () => {
     expect(css).toMatch(/\.rail \{\s*width: 52px;/)
   })
 
+  it('only what matters hides the steps that went well', () => {
+    const gone = /((?:\[data-own-steps='matters'\][^{]+)+)\{\s*display: none;/.exec(css)![1]!.trim()
+    const box = document.createElement('div')
+    box.dataset['ownSteps'] = 'matters'
+    box.innerHTML = `
+      <details class="ch-did" id="well"></details>
+      <details class="ch-did live" id="now"></details>
+      <details class="ch-did going" id="under way"></details>
+      <details class="ch-did" id="bad"><span class="bad"></span></details>
+      <div class="con" id="ran"><div class="con-one"></div></div>
+      <div class="con" id="failed"><div class="con-one"></div><div class="con-one con-failed"></div></div>
+      <div class="con" id="folded"><button><span class="con-bad"></span></button><div class="con-one"></div></div>
+      <div class="con going" id="runs"><div class="con-one"></div></div>`
+    const ids = (): string[] => [...document.querySelectorAll(gone)].map((e) => e.id)
+    document.body.append(box)
+    expect(ids()).toEqual(['well', 'ran'])
+    delete box.dataset['ownSteps']
+    expect(ids()).toEqual([])
+    box.remove()
+  })
+
   it('the projects stay beside every screen when there is room', async () => {
     const user = await boot(true)
     for (const name of ['Tareas', 'QA', 'Ajustes']) {

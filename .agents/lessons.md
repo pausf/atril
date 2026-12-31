@@ -4401,3 +4401,32 @@ Check: src/renderer/skills/factory.test.tsx «the first time none is new»
 Class: nit · rare · sticks
 A race is proved with something that runs the effect again while the answer is on its way, not by the answer alone.
 Check: src/renderer/skills/factory.test.tsx «the first time none is new»
+## 2026-12-31 · chat-reading · 6→7
+Class: should-fix · often · self-heals
+What hides the steps that ended asks the state of the agent whether they ended, not the effect that says something is arriving.
+Check: src/renderer/chat/matters.test.tsx «a stretch that has not ended stays»
+
+## 2026-12-31 · chat-reading · 6→7
+Class: should-fix · rare · sticks
+A name taken from what the person wrote needs one for when they wrote nothing: a picture alone has no words.
+Check: src/renderer/chat/marks.test.tsx «the rail has what the person said»
+
+## 2026-12-31 · chat-reading · 6→7
+Class: nit · rare · self-heals
+The pointer and the keyboard's focus are two reasons to show a card: each with its own state, or leaving one takes the card from the other.
+Check: src/renderer/chat/marks.test.tsx «a mark brings its message»
+
+## 2026-12-31 · chat-reading · 6→7
+Class: nit · often · sticks
+A row of marks is a row of buttons: 24 px each while there is room.
+Check: none — a size in the styles, seen in the photos
+
+## 2026-12-31 · chat-reading · 6→7
+Class: nit · rare · sticks
+Hiding what a turn did hides its heading too, or a name is left over nothing.
+Check: src/renderer/chat/matters.test.tsx «a stretch that has not ended stays»
+
+## 2026-12-31 · chat-reading · 6→7
+Class: nit · rare · self-heals
+What follows the scroll follows the size of what scrolls too: a step unfolded moves everything and nobody scrolls.
+Check: src/renderer/chat/marks.test.tsx «a mark brings its message»

@@ -178,6 +178,12 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     }
   }, [repos, repo])
   useEffect(load, [load])
+  // K60: one may be installed outside, in a terminal: seen on coming back, never under a change on its way.
+  useEffect(() => {
+    if (view !== 'plan' || busy || saving || pluginBusy) return
+    window.addEventListener('focus', load)
+    return () => window.removeEventListener('focus', load)
+  }, [load, view, busy, saving, pluginBusy])
 
   /** K15/K17: one write through main; the lists and the open panel come from its answer, never from a guess. */
   const change = async (req: SkillSet, ref: SkillRef): Promise<void> => {

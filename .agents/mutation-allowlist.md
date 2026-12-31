@@ -589,3 +589,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/skills/Factory.tsx | ArrayDeclaration | ["Stryker was here"] — no skill is called so: a full name begins with `/`; an equivalent mutant
 - src/renderer/skills/SkillWriteDialog.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
 - src/renderer/skills/Skills.tsx | OptionalChaining | opener.current.isConnected — only a photo of development opens a detail nobody pressed; an equivalent mutant
+- src/renderer/chat/aloud.ts | ArrayDeclaration | ["Stryker was here"] — a word is no voice of the Mac, so the filter leaves none, as with no list; an equivalent mutant
+- src/renderer/chat/Again.tsx | ArrayDeclaration | [] — a message keeps its key while it is drawn, so the list never changes; an equivalent mutant

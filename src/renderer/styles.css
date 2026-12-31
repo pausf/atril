@@ -10509,6 +10509,99 @@ button.skct[aria-pressed='true'] {
   font-size: 14px;
   line-height: 1.6;
 }
+/* W1922: in the gutter, so it takes no width from the messages. */
+.ch-rail {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.ch-rail nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  left: -15px;
+  display: none;
+  flex-direction: column;
+  max-height: 100%;
+  transform: translateY(-50%);
+}
+@container (min-width: 760px) {
+  .ch-rail nav {
+    display: flex;
+  }
+}
+.ch-rail button {
+  position: relative;
+  flex: 0 1 24px;
+  width: 24px;
+  min-height: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.ch-rail button::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 3px;
+  width: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--faint);
+}
+.ch-rail button:is(:hover, :focus-visible, [aria-current])::before {
+  width: 11px;
+  background: var(--text);
+}
+.ch-rail button > span {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 24px;
+  display: grid;
+  width: max-content;
+  max-width: 340px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.ch-rail small {
+  color: var(--sub);
+}
+.ch-less {
+  display: flex;
+  gap: 4px;
+  align-self: flex-start;
+}
+.ch-less button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+}
+.ch-less button:hover {
+  background: var(--hover);
+}
+.ch-less button[aria-pressed='true'] {
+  background: var(--chip);
+  color: var(--text);
+}
+.ch-acts .on {
+  color: var(--run-text);
+}
 .ch-me {
   position: relative;
   align-self: flex-end;
@@ -17347,6 +17440,10 @@ button.svc-open,
   border: 1px solid var(--line);
 }
 [data-own-commands='hidden'] .con {
+  display: none;
+}
+[data-own-steps='matters'] .ch-did:not(.live, .going, :has(.bad)),
+[data-own-steps='matters'] .con:not(.going, :has(.con-failed, .con-bad)) {
   display: none;
 }
 [data-own-width='narrow'] .docked .one-work {

@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { composerId } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
 import { filesIn } from '../../preload/words'
 import { addWords } from '../given'
-import { useT, type T } from '../ui'
+import { useLocale, useT, type T } from '../ui'
+import { hasVoice, hush, listen, read, readingNow } from './aloud'
+import { saidIn } from './Markdown'
 import { Keeping } from './Find'
 import { isPending, mayClose, Places, Post } from './Post'
 
@@ -58,6 +60,23 @@ export function toBox(work: string, words: string, paths: string[], t: T): void 
   box.scrollTop = box.scrollHeight
 }
 
+/** W1920: its key is the message's, in its work. */
+function Aloud({ id, text }: { id: string; text: string }) {
+  const t = useT()
+  const locale = useLocale()
+  const now = useSyncExternalStore(listen, readingNow)
+  const can = useSyncExternalStore(listen, () => hasVoice(locale))
+  useEffect(() => () => hush(id), [id])
+  const on = now === id
+  if (!can || saidIn(text).length === 0) return null
+  const name = on ? t('Stop reading') : t('Read aloud')
+  return (
+    <button type="button" className={on ? 'on' : undefined} aria-label={name} title={name} onClick={() => (on ? hush() : read(id, saidIn(text), locale))}>
+      <Icon name={on ? 'stopped' : 'aloud'} size={15} />
+    </button>
+  )
+}
+
 /** W1616–W1618: what can be done with a message already said. `answer`: the person's to a question. */
 export function Again({ work, id, at, who, text }: { work: string; id: string; /** When it was said; none, it is still on its way. */ at?: string; who: 'agent' | 'person' | 'answer'; text: string }) {
   const t = useT()
@@ -109,6 +128,7 @@ export function Again({ work, id, at, who, text }: { work: string; id: string; /
       )}
       {who === 'agent' && (
         <>
+          <Aloud id={key} text={text} />
           <button type="button" aria-label={t('Copy as a picture')} title={t('Copy as a picture')} onClick={() => void picture()}>
             <Icon name="picture" size={15} />
           </button>

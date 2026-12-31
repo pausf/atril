@@ -11,7 +11,7 @@ const ENDS_FAILED = 8
 type Copy = (text: string) => Promise<boolean>
 
 /** W1710: the commands of a stretch, as in a small terminal; each window's stylesheet draws it. */
-export function Console({ steps, folder, runs, copy }: { steps: ChatStep[]; folder?: string | undefined; /** Without an answer, it goes on. */ runs: boolean; copy: Copy }) {
+export function Console({ steps, folder, going, runs, copy }: { /** W1921 */ going?: boolean; steps: ChatStep[]; folder?: string | undefined; /** Without an answer, it goes on. */ runs: boolean; copy: Copy }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const [all, setAll] = useState(false)
@@ -22,7 +22,7 @@ export function Console({ steps, folder, runs, copy }: { steps: ChatStep[]; fold
   const stay = (): void => box.current!.focus()
   if (steps.length === 0) return null
   return (
-    <div ref={box} className="con" role="group" aria-label={t('Commands')} tabIndex={-1}>
+    <div ref={box} className={going ? 'con going' : 'con'} role="group" aria-label={t('Commands')} tabIndex={-1}>
       {from > 0 && (
         <button
           type="button"

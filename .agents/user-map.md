@@ -126,6 +126,7 @@ Selectors:
 - The panel's «Código»: «+» (`Pedir algo sobre la línea n`), a number, ⇧ or a drag marks lines and opens `.ask-box` («Qué pedirle a Claude», «Explícame esto» / «Hazlo más simple» / «Quítalo», «Cancelar», «Añadir otra», «Pedírselo a Claude» ⌘↩). Kept ones: `.ask-kept` under their lines («Cambiar», «Quitar») and `.ask-bar` at the foot («n peticiones sin enviar», «Pedirle las n a Claude»).
 - `.con` (group «Comandos») the commands of a stretch, under its line: the latest three («Ver los n anteriores»), one `.con-one` each (`.con-failed` when it did) with «Copiar» and the end of its answer, `.con-out` («Ver n líneas más»). The phone draws the same.
 - `.ch-did` a stretch of steps, but its commands: icons with their count, what failed apart; its line opens the list. `.ch-changed` after a turn: a row per file changed, whose `summary` unfolds its change (`.ch-diff`); «Abrir archivo» opens its tab, and a line's number does it there with the box for a request; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
+- «Leer en voz alta» / «Dejar de leer» among the buttons of a message of the agent, with a voice of the Mac's own. `.ch-less` at the end (group «Pasos en el chat»): «Todo» / «Solo lo importante», also in Ajustes → A tu gusto → Chat. `.ch-rail` (nav «Lo que has dicho tú») at the left edge from four messages of yours and 760 px on: a mark each, that brings its message.
 
 ## Going back to a message (the chat)
 

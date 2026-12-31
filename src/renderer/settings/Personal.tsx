@@ -50,6 +50,7 @@ function partsOf(t: T): { id: string; name: string; groups: Group[] }[] {
         { ...pick(t('Width'), 'width', { wide: t('Wide'), narrow: t('Narrow') }), docked: true },
         pick(t('Your messages'), 'bubble', { main: t('Of your colour'), green: t('Green'), grey: t('Grey') }),
         pick(t('Commands'), 'commands', { dark: t('Dark'), light: t('Light'), hidden: t('Out of sight') }),
+        pick(t('Steps in the chat'), 'steps', { all: t('All@@steps'), matters: t('Only what matters') }),
         pick(t('Send with'), 'send', { command: '⌘↩', enter: '↩' }, t('With ↩ alone, ⇧↩ makes a new line.')),
         say(t('What Claude is called'), 'claude', 'Claude')
       ]

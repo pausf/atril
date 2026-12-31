@@ -359,6 +359,28 @@ it('the first time none is new', async () => {
   await waitFor(() => expect(seenOf(none)).toEqual([{ '*': ['/a-review'] }]))
 })
 
+it('one installed outside comes on going back to the window', async () => {
+  const items = [...libretto(), item('a-review', 'personal')]
+  await factory(items, {}, true, {}, { skillsSeen: { '*': ['/a-review'], 'shop-web': [] } })
+  const list1 = vi.fn(async () => ({ items: [...items, item('b-review', 'personal')], warnings: [] }))
+  window.atril.skills.list = list1
+  // Not under a change on its way.
+  let done: () => void = () => undefined
+  window.atril.skills.set = vi.fn(() => new Promise<{ items: SkillItem[]; warnings: [] }>((r) => (done = () => r({ items, warnings: [] }))))
+  fireEvent.click(within(list()).getByRole('switch', { name: '/a-review activa' }))
+  sure()
+  fireEvent.focus(window)
+  expect(list1).not.toHaveBeenCalled()
+  await act(async () => done())
+  fireEvent.focus(window)
+  await waitFor(() => expect(helpers('review-work')).toEqual(['b-review Nueva', 'a-review']))
+  expect(list1).toHaveBeenCalledExactlyOnceWith('shop-web')
+  // The other tabs are read as they were.
+  fireEvent.click(screen.getByRole('tab', { name: /^Instaladas/ }))
+  fireEvent.focus(window)
+  expect(list1).toHaveBeenCalledTimes(1)
+})
+
 it('until what was seen is read none is new nor has its step', async () => {
   const api = await factory([...libretto(), item('a-review', 'personal')])
   const rail = within(screen.getByRole('navigation', { name: 'Pantallas' }))
