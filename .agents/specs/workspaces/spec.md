@@ -1146,6 +1146,13 @@ One section less, and everything it did where one looks for it.
 - One types «#pay», chooses the MR, and the agent knows which one.
 - One draws a ring over what looks wrong and the agent sees it.
 
+### Chat goes on (chat-goes-on, 31 dic 2026)
+
+- With the plan used up, one reads whether it goes on alone and when, and may choose another model there.
+- The goal stands over the message box while the agent is after it, and goes with a press.
+- One sees what still runs in the background, and asks for one to stop with two presses.
+- An automation the agent made is seen in the chat with its name, and opens Automations.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2395,6 +2402,10 @@ In: flowcharts from the left or from the top and tables of two columns, wherever
 
 In: «#» in the message box of a work, on the Mac, in the chat and the terminal; drawing on a picture that waits in that box. Out: the phone; naming an MR or a task that Atril has not read; drawing on a picture already sent; other tools; a GIF, which would lose its movement: it has no «Draw on it» (a PNG or a WebP that moves is rare, and becomes its first image).
 
+### Chat goes on (chat-goes-on, 31 dic 2026)
+
+In: the chat of a work, on the Mac. Out: the phone; how far a goal has got; pausing a goal; a setting to go on by itself; proposing a goal; stopping anything without the person sending it; subagents, which have their own card.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3446,6 +3457,12 @@ The same screen draws both, so neither can drift from the other.
 - No request is made to name something.
 - The person's own file is never written.
 - Everything by keyboard but the line itself, which needs a pointer, as pointing at a device does (W1489).
+
+### Chat goes on (chat-goes-on, 31 dic 2026)
+
+- No Claude is started, and nothing is sent that the person did not press.
+- What the hook writes is short: at most 20 things, each text cut at 200 characters.
+- Texts through `t()`, with their Spanish entry; colours only as tokens.
 
 ## Prior decisions
 
@@ -8285,6 +8302,31 @@ None that lasts.
 - Q: what tools to draw? → A: one: a freehand red line, with undo. Arrows, texts and colours are out (assumed: it is to point, not to edit)
 - Q: does the drawing replace the photo? → A: yes, in the message: the agent gets one picture. The file it came from is never touched (assumed)
 
+### Chat goes on (chat-goes-on, 31 dic 2026)
+
+- What Claude Code does by itself, Atril says and does not repeat.
+- What is in the background is what Claude Code gave its hook at the last stop (`background_tasks`, documented), not a reading of the transcript.
+- A goal is known by what the person wrote (`/goal`), because the transcript's own record of it is not documented. Ceiling: one whose agent has just reached it stays until the agent is done; one still alive when the person writes something else is no longer shown, nor one whose `/goal` is before what the chat has read since Atril opened.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Atril sends «go on» when the plan refills | Claude Code already does it: it would be told twice |
+| Reading `goal_status` in the transcript | not documented: it can change in any release |
+| Counting the shells of the transcript | it only knows shells, and only those in its last piece |
+| A timer that asks Claude what runs | it spends the plan |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: does Atril make the agent go on when the plan refills? → A: no: Claude Code does it by itself since 2.1.234, unless its setting says no, and when the refill is within 24 h. Atril says it, and offers another model (assumed; if wrong, two would tell it to go on)
+- Q: can a goal be paused, and its progress shown, as the sketch has it? → A: no: Claude Code has no pause, and its record of a goal is not documented. The goal's words and «Remove» (assumed)
+- Q: how does Atril stop something in the background? → A: it writes the request in the message box and the person sends it: nothing outside Claude Code can stop one (assumed)
+- Q: «Edit» and «Remove» on the automation's card? → A: one button, that opens Automations, where both are (assumed)
+
+- Q (cold reading): «Remove goal» while a permission waits? → A: not there: sending would press Escape and deny it (assumed)
+- Q (cold reading): does another model go on by itself? → A: no: the choice starts Claude Code again and it must be told; the words say so (assumed)
+- Q (cold reading): does the automation's card say that it waits to be approved? → A: no: what it was called with does not tell; Automations does (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11407,3 +11449,21 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1932** When «Done» is pressed, a picture of the same size with its lines, their width being the one seen, shall take the place of the other in the message, in its order and with its name; while it is being kept (W1606) the message shall not be sent, and if it cannot be kept, then the one before shall stay and the box shall say why. The file the person gave shall not be written.
   Proof: src/renderer/draw.test.tsx what was drawn takes the place of the photo
   Proof: src/renderer/draw.test.tsx a drawing that cannot be kept leaves the photo
+
+### Chat goes on (chat-goes-on, 31 dic 2026)
+
+- **W1933** While the problem of W1677 is a `limit` whose refill is yet to come, it shall say when the plan refills; while the box takes messages (W1619) and that is within 24 hours, also that Claude Code goes on by itself then if it is left as it is; and, while it takes them in a work that has the card of W1528, that with another model it can go on now once it is told to, with the button «Use another model», that opens that card with the focus in it. A session without that card (a review) shall have neither those words nor the button. Once the time passes it shall be as W1677 has it.
+  Proof: src/renderer/chat/goeson.test.tsx a used up plan says when it goes on and offers another model
+- **W1934** While the last thing the person said, in all the chat has read of the work since Atril opened, is a command `/goal` with a condition, and the work's state is `working`, `needs-you` or `paused`, a line over the message box shall show the condition, whole in its `title` and to who listens. While the box takes messages (W1619) and the agent does not wait for the person, and only then, it shall have «Remove goal», that sends `/goal clear`; refused, the line shall stay and say why, until another goal is set. A `/goal` with `clear`, `stop`, `off`, `reset`, `none` or `cancel`, in any case, is no goal and ends the one before; an answer to a question, a bare `/goal` and any other command but `/clear` count as nothing said.
+  Proof: src/renderer/chat/goeson.test.tsx the goal stands over the box until it is removed
+  Proof: src/renderer/chat/goal.test.ts a goal is the last thing the person asked for
+  Proof: src/main/chat-automation.test.ts a goal set while the agent worked is a command
+- **W1935** When a `Stop` arrives, the hook shall write in the state file, as `background`, those of its `background_tasks` whose `status` is `running` and whose `type` is not `subagent`: `id`, `type`, and as `text` the `description`, or the `command` when it has none, on one line and cut at 200 characters, the first 20; with none, or with something else in its place, it shall write no `background`. A `UserPromptSubmit` shall drop it, and any other event that writes the file shall keep what there was.
+  Proof: src/main/agent-hook-background.test.ts a stop writes what still runs in the background
+  Proof: src/main/agent-hook-background.test.ts the rest of the hooks keep it and a new message drops it
+- **W1936** While a work's state file has something in `background` and its session lives, a line over the message box shall say how many there are and the text of the first; pressed, it shall list them all, read again every 5 seconds, each with «Ask it to stop», described by its text, that writes in the box a request with its text and its id and sends nothing. While the box has words or files or takes no messages (W1619), that button shall not be there.
+  Proof: src/renderer/chat/goeson.test.tsx what runs in the background is listed and can be asked to stop
+  Proof: src/main/background.test.ts only what has its shape is given to the window
+- **W1937** When a step of the agent is a call of Atril's own `save_automation` that ended well, it shall carry the automation's name, and the chat shall show after that run of steps a card with that name and «See it in Automations», that opens that screen. One that failed, that has not ended, or without a name, has no card.
+  Proof: src/main/chat-automation.test.ts a kept automation gives its name
+  Proof: src/renderer/chat/goeson.test.tsx an automation made in the chat opens its screen
