@@ -1,6 +1,5 @@
 # Skills as the plan of the factory, with the dock
 
-Queued: 2026-12-31
 Targets: skills
 Durable decisions: the two in Prior decisions below
 
@@ -50,15 +49,17 @@ In: the view, with the dock. Out: moving a skill to another step by hand, the sk
 
 ## Verification criteria
 
-- **K54** When asked which step a skill helps in, the window shall answer by its name first and then by its description, with the first of a fixed list of words found as a whole word, in either case: finding, agreeing, planning, splitting, reviewing the contract, building, reviewing the work, presenting, saving or opening the merge request; or that it helps in all, when none is there.
+- **K45** (amended) The Skills screen shall be titled «Skills y comandos» and hold two tabs, «Instaladas {n}» (n = the items) and «Por instalar {n}» (n = the plugins the catalog offers and are not installed; no number until the catalog answers), the first selected on opening, but with the dock (K55); ← and → shall move between them. One search box shall serve these two and keep its text when the tab changes; when nothing installed matches, the empty message shall also offer «Buscar entre las que no tienes», which changes tab with the search kept. Changing tab shall close an open detail, asking first when it holds unsaved text (K24).
+  Proof: src/renderer/skills/room.test.tsx two views share one search
+- **K54** When asked which step a skill or command helps in, the window shall answer by the first of these lists, in this order, that has a word of its name, and with none by the first that has a word of its description, whole words in either case: the review of the work (review, audit, lint), the merge request (pr, mr, pull, merge, changelog, release), saving (commit, commits, git, worktree, worktrees), building (test, tests, testing, debug, debugging, build, implement, refactor, simplify, migration), finding (jira, issue, issues, ticket, tickets, backlog), agreeing (spec, specs, design, figma, requirements, interview), planning (plan, architecture), splitting (tasks, checklist, split), presenting (doc, docs, document, readme, slides, report, video); or that it helps in all, when there is none.
   Proof: src/renderer/skills/steps.test.ts the step of a skill comes from its name, then from its description
-- **K55** While the design is the dock, Skills shall open on «Factory», before «Installed» and «To install» (K45), and the arrows shall move among the three. It shall hold the ten steps in order between «Task or idea» and «MR ready», each with its plain name, its skill's name and a press that opens its detail (K7), and «Your yes» between the review of the contract and the build. A step whose skill is missing or broken shall be drawn as stepped over, say that it is missing and not be pressable. In the usual design there shall be no «Factory».
+- **K55** While the design is the dock, Skills shall open on «Factory», before «Installed» and «To install» (K45), and the arrows shall move among the three; it shall have neither the search, nor the filters, nor the order. It shall hold, between «Task or idea» and «MR ready», ten steps in order: Libretto's eight (K46) with `review-spec` after `write-tasks` and `create-pull-request` last, each with its plain name, its skill's name and a press that opens its detail (K7), and «Your yes» between the review of the contract and the build. A step whose skill is missing or broken shall be drawn as stepped over, say that it is missing and not be pressable. In the usual design there shall be no «Factory».
   Proof: src/renderer/skills/factory.test.tsx with the dock the ten steps are a path
   Proof: src/renderer/skills/factory.test.tsx the usual design opens on the list
-- **K56** Each step shall list the personal and project skills that help in it (K54) and that are not shadowed nor broken, those on (K5) before those off and then the most used first (K37), four at most and how many more, that a press shows and hides; one off shall say so in words. The skills of Libretto that are not steps, and those that help in all, shall be in «In every step», in the same way. A press on one shall open its detail, where it is turned on or off, edited, copied or deleted as in the list; and what that changes shall show in the plan when it closes and while it is open.
+- **K56** Each step shall list the personal and project skills and commands that help in it (K54) and that are neither shadowed nor broken: those on (K5), then «Only when you call it», then those off, and in each the ones with most uses in 30 days first (K37) and then by name, or by name while the use is not known; four at most and how many more, that a press shows and hides; one that is not on shall say how it is in words. The pieces of Libretto that are not steps, and those that help in all, shall be in «In every step», in the same way. A press on one shall open its detail, where it is turned on or off, edited, copied or deleted as in the list, and the plan shall show what that changes.
   Proof: src/renderer/skills/factory.test.tsx each step has what helps in it
   Proof: src/renderer/skills/factory.test.tsx one turned off says so in its place
-- **K57** Each step shall show the works that are in it now, by the stage that the works' column gives them (W313's works, not merged nor stopped), two at most and how many more; a press shall open the work. A work whose stage is not known shall be in none.
+- **K57** Each step shall show the works, neither merged nor stopped, that are in it by their stage: `intake` in finding, `spec` in agreeing, `plan` in planning, `build` in building, `done` in the review of the work and `landed` in the merge request; two at most and how many more; a press shall open the work. One without Libretto, or whose stage is not known, shall be in none.
   Proof: src/renderer/skills/factory.test.tsx the works are in the step they are at
 
 ## Approach
@@ -101,4 +102,4 @@ None.
 ## Checklist
 
 - [ ] which step each skill helps in · Closes: K54
-- [ ] the plan, with its helpers and its works · waits on box 1 · Closes: K55, K56, K57
+- [ ] the plan, with its helpers and its works · waits on box 1 · Closes: K45, K55, K56, K57

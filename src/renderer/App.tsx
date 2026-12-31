@@ -1032,7 +1032,7 @@ function Shell() {
           {screen === 'skills' &&
             (dock ? (
               <Halves name={t('Skills')} halves={{ skills: t('Skills'), lessons: t('Lessons') }} at={learnt} onPick={setLearnt}>
-                {learnt === 'skills' ? <Skills /> : <Libretto part="lessons" onOpenProject={() => setOpeningProject({})} />}
+                {learnt === 'skills' ? <Skills factory={{ works: workspaces.filter((w) => !w.merged && !isStopped(states, w)), onWork: openWorkspace }} /> : <Libretto part="lessons" onOpenProject={() => setOpeningProject({})} />}
               </Halves>
             ) : (
               <Skills />
