@@ -152,3 +152,13 @@ it('the column of works fades out at its end', () => {
   expect(column).toContain(`padding-bottom: ${fade}px`)
   expect(ruleOf('.works > ul')).toContain('scrollbar-width: none')
 })
+
+// K58
+it('the pieces go in rows and the list below when narrow', () => {
+  const at = css.indexOf('@container factory (min-width: 1130px)')
+  const wide = css.slice(at, css.indexOf('\n}\n', at))
+  expect(css.slice(0, at)).toMatch(/\.fc ol \{\s*display: grid;\s*grid-template-columns: repeat\(auto-fill, minmax\(165px, 1fr\)\)/)
+  expect(css.slice(0, at)).toMatch(/> \.fc \{[^}]*container: factory \/ inline-size/)
+  expect(wide).toMatch(/\.fc-two \{\s*grid-template-columns: minmax\(0, 1fr\) 340px/)
+  expect(wide).toMatch(/\.fc ol \{\s*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
+})

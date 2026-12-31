@@ -31,8 +31,16 @@ async function factory(items: SkillItem[], seed: Seed = {}, dock = true, usage: 
 const tabs = (): string[] => screen.getAllByRole('tab').filter((x) => x.getAttribute('aria-controls')?.startsWith('sk-') !== false).map((x) => `${x.textContent}${x.getAttribute('aria-selected') === 'true' ? '*' : ''}`)
 const path = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.fc ol > li')]
 const at = (id: string): HTMLElement => path()[STEPS.indexOf(id)]!
-const texts = (el: Element | null, sel: string): (string | null)[] => [...(el?.querySelectorAll(sel) ?? [])].map((b) => b.textContent)
-const helpers = (id: string): (string | null)[] => texts(at(id), '.fc-help button')
+const texts = (el: Element | null, sel: string): string[] => [...(el?.querySelectorAll(sel) ?? [])].map((b) => b.textContent.trim())
+const helpers = (id: string): string[] => texts(at(id), '.fc-help button > span, .fc-help .more')
+const list = (): HTMLElement => screen.getByRole('region', { name: 'Lista de skills' })
+/** The list: each place with its rows. */
+const listed = (): Record<string, string[]> => Object.fromEntries([...list().querySelectorAll<HTMLElement>('.fc-rows > section')].map((g) => [g.getAttribute('aria-label'), texts(g, '.skr > b, .fc-plugin')]))
+const sure = (): void => {
+  const yes = screen.queryByRole('dialog')
+  if (yes) fireEvent.click(within(yes).getAllByRole('button').at(-1)!)
+}
+const libretto = (): SkillItem[] => STEPS.map((n) => item(n, 'atril'))
 
 it('with the dock the ten steps are a path', async () => {
   // One missing, and one that cannot be read.
@@ -42,30 +50,15 @@ it('with the dock the ten steps are a path', async () => {
   expect(tabs()).toEqual(expect.arrayContaining(['Fábrica*', 'Instaladas 13', 'Por instalar 0']))
   expect(document.querySelector('.fc > .lead')!.textContent).toBe('El camino de cada tarea, de la idea a la MR. Enciende o apaga una skill y lo verás aquí.')
   expect(document.querySelector('.fc ol')!.getAttribute('aria-label')).toBe('Los pasos de una tarea')
-  expect(screen.queryByRole('searchbox')).toBeNull()
   expect(screen.queryByRole('group', { name: 'Filtro' })).toBeNull()
   expect(screen.queryByRole('group', { name: 'Resumen' })).toBeNull()
   expect(document.getElementById(screen.getByRole('tab', { name: 'Fábrica' }).getAttribute('aria-controls')!)!.getAttribute('aria-label')).toBe('Fábrica')
-  expect(texts(document.querySelector('.fc'), '.fc-end')).toEqual(['Tarea o idea', 'MR lista'])
-  expect(path().map((li) => li.querySelector('.fc-step')!.textContent)).toEqual([
-    'Encontrarfind-work',
-    'Acordarwrite-spec',
-    'PlanearFalta: se salta',
-    'Repartirwrite-tasks',
-    'Releerreview-spec',
-    'Construirbuild-and-check',
-    'Revisarreview-work',
-    'Presentarpresent-work',
-    'GuardarFalta: se salta',
-    'Abrir la MRcreate-pull-request'
-  ])
-  expect(path().map((li) => li.querySelector<HTMLButtonElement>('.fc-step')!.disabled)).toEqual([false, false, true, false, false, false, false, false, true, false])
+  expect(path().map((li) => li.querySelector('.fc-step')!.textContent)).toEqual(['Encontrar', 'Acordar', 'PlanearFalta: se salta', 'Repartir', 'Releer', 'Construir', 'Revisar', 'Presentar', 'GuardarFalta: se salta', 'Abrir la MR'])
   expect(path().map((li) => li.className === 'gone')).toEqual([false, false, true, false, false, false, false, false, true, false])
   expect(path().map((li) => li.querySelector('.fc-yes')?.textContent)).toEqual([undefined, undefined, undefined, undefined, 'Tu sí', undefined, undefined, undefined, undefined, undefined])
-  const step = at('write-spec').querySelector<HTMLButtonElement>('.fc-step')!
-  fireEvent.click(step)
-  expect(screen.getByRole('complementary', { name: '/libretto:write-spec' })).toBeTruthy()
-  expect([...document.querySelectorAll('.fc [aria-current]')]).toEqual([step])
+  // «/» goes to its own search.
+  fireEvent.keyDown(document.body, { key: '/' })
+  expect(document.activeElement).toBe(within(list()).getByRole('searchbox'))
   // The arrows go round the three.
   const press = (key: string): void => void fireEvent.keyDown(document.activeElement!, { key })
   screen.getByRole('tab', { name: 'Fábrica' }).focus()
@@ -109,46 +102,180 @@ it('each step has what helps in it', async () => {
     { 'used-review': used(1), 'most-review': used(5), 'off-review': used(9) }
   )
   await waitFor(() => expect(helpers('review-work')[0]).toBe('most-review'))
-  expect(helpers('review-work')).toEqual(['most-review', 'used-review', 'a-review', 'b-review', 'y 2 más'])
-  const more = within(at('review-work')).getByRole('button', { name: 'y 2 más' })
-  expect(more.getAttribute('aria-expanded')).toBe('false')
-  fireEvent.click(more)
-  expect(helpers('review-work')).toEqual(['most-review', 'used-review', 'a-review', 'b-review', 'called-review Solo si la llamas tú', 'off-review Apagada', 'Ver menos'])
-  expect(texts(at('review-work'), '.dim')).toEqual(['called-review Solo si la llamas tú', 'off-review Apagada'])
-  fireEvent.click(within(at('review-work')).getByRole('button', { name: 'Ver menos' }))
-  expect(helpers('review-work').length).toBe(5)
+  expect(helpers('review-work')).toEqual(['most-review', 'used-review', 'a-review', 'b-review', 'y 3 más'])
+  // How many more leaves only its step in the list.
+  fireEvent.click(within(at('review-work')).getByRole('button', { name: 'y 3 más' }))
+  expect(listed()).toEqual({ Revisar: ['/libretto:review-work', '/most-review', '/used-review', '/a-review', '/b-review', '/x:their-review', '/called-review', '/off-review'] })
   expect(within(at('review-work')).getByRole('list', { name: 'Lo que ayuda en «Revisar»' })).toBeTruthy()
   // Libretto's own do not help in a step, though their names have its words.
   expect(at('create-pull-request').querySelector('.fc-help')).toBeNull()
-  expect([document.querySelector('.fc-all h2')!.textContent, document.querySelector('.fc-all ul')!.getAttribute('aria-label')]).toEqual(['En todos los pasos', 'En todos los pasos'])
-  expect(texts(document.querySelector('.fc-all'), 'button')).toEqual(['evidence', 'libretto-pr', 'short'])
+  expect([document.querySelector('.fc-all b')!.textContent, document.querySelector('.fc-all ul')!.getAttribute('aria-label')]).toEqual(['En todos los pasos', 'En todos los pasos'])
+  expect(texts(document.querySelector('.fc-all'), '.fc-help button > span')).toEqual(['evidence', 'libretto-pr', 'short'])
   cleanup()
   await factory(STEPS.map((n) => item(n, 'atril')))
   expect(document.querySelector('.fc-all')).toBeNull()
 })
 
-it('one turned off says so in its place', async () => {
+it('one turned off comes unplugged in its place', async () => {
   const mine = item('a-review', 'personal')
-  const rest = [...STEPS.map((n) => item(n, 'atril')), ...['b', 'c', 'd', 'e', 'f'].map((n) => item(`${n}-review`, 'personal'))]
+  const rest = [...libretto(), ...['b', 'c', 'd', 'e', 'f'].map((n) => item(`${n}-review`, 'personal')), item('g-review', 'personal', { state: 'user-invocable-only' })]
   await factory([...rest, mine])
-  window.atril.skills.set = vi.fn(async () => ({ items: [...rest, { ...mine, state: 'off' as const }], warnings: [] }))
-  fireEvent.click(within(at('review-work')).getByRole('button', { name: 'a-review' }))
-  const detail = screen.getByRole('complementary', { name: '/a-review' })
-  fireEvent.click(within(detail).getByRole('radio', { name: 'Apagada' }))
-  const yes = screen.queryByRole('dialog')
-  if (yes) fireEvent.click(within(yes).getAllByRole('button').at(-1)!)
-  await waitFor(() => expect(helpers('review-work')).toEqual(['b-review', 'c-review', 'd-review', 'e-review', 'a-review Apagada', 'y 1 más']))
-  expect(at('review-work').querySelector('[aria-current]')!.textContent).toBe('a-review Apagada')
-  // It stays there, and with the focus, when its detail closes.
-  fireEvent.click(within(detail).getByRole('button', { name: 'Cerrar' }))
-  expect(document.activeElement!.textContent).toBe('a-review Apagada')
-  // Deleted, there is nothing to go back to: its tab.
+  let state: SkillItem['state'] = 'on'
+  const set = vi.fn(async (r: { state?: SkillItem['state'] }) => ({ items: [...rest, { ...mine, state: (state = r.state!) }], warnings: [] }))
+  window.atril.skills.set = set as never
+  const plug = (): HTMLElement => within(at('review-work')).getByRole('button', { name: /^a-review/ })
+  expect([plug().getAttribute('aria-pressed'), plug().className, plug().querySelector('i')!.textContent]).toEqual(['true', '', 'A'])
+  fireEvent.click(plug())
+  sure()
+  // It stays where it was pressed, with four more behind it.
+  await waitFor(() => expect(helpers('review-work')).toEqual(['a-review Apagada', 'b-review', 'c-review', 'd-review', 'y 3 más']))
+  expect([plug().getAttribute('aria-pressed'), plug().className, state]).toEqual(['false', 'out', 'off'])
+  expect(screen.queryByRole('complementary', { name: '/a-review' })).toBeNull()
+  fireEvent.click(plug())
+  sure()
+  await waitFor(() => expect(plug().getAttribute('aria-pressed')).toBe('true'))
+  // Deleted from its detail, the focus goes to the search.
+  fireEvent.click(within(list()).getByRole('button', { name: '/a-review' }))
   window.atril.skills.trash = vi.fn(async () => ({ list: { items: rest, warnings: [] } }))
-  fireEvent.click(document.activeElement!)
   fireEvent.click(within(screen.getByRole('complementary', { name: '/a-review' })).getByRole('button', { name: 'Borrar' }))
   fireEvent.click(within(screen.getByText('¿Borrar /a-review?').closest<HTMLElement>('.skd-ask')!).getByRole('button', { name: 'Borrar' }))
   await waitFor(() => expect(screen.queryByRole('complementary', { name: '/a-review' })).toBeNull())
-  expect(document.activeElement!.textContent).toBe('Fábrica')
+  expect(document.activeElement).toBe(within(list()).getByRole('searchbox'))
+})
+
+it('a press on one with no switch opens its detail', async () => {
+  await factory([...libretto(), item('evidence', 'atril'), item('their-review', 'plugin', { plugin: 'x@acme' }), item('fixed-review', 'project', { lockedBy: '/r/settings.json', state: 'user-invocable-only' })])
+  const press = (el: HTMLElement, name: string, detail: string): void => {
+    const b = within(el).getByRole('button', { name })
+    expect(b.getAttribute('aria-pressed')).toBeNull()
+    fireEvent.click(b)
+    expect(screen.getByRole('complementary', { name: detail })).toBeTruthy()
+    expect(b.getAttribute('aria-current')).toBe('true')
+  }
+  press(at('review-work'), 'their-review', '/x:their-review')
+  press(at('review-work'), 'fixed-review Solo si la llamas tú', '/fixed-review')
+  press(document.querySelector<HTMLElement>('.fc-all')!, 'evidence', '/libretto:evidence')
+  expect(document.querySelectorAll('.fc-help [aria-current]')).toHaveLength(1)
+  expect(window.atril.skills.set).not.toHaveBeenCalled()
+})
+
+it('the ten pieces have their icon and their works', async () => {
+  await factory(libretto(), { workspaces: [workspace('w1', 'feat/a-long-name', true)], flows: { w1: { stage: 'build', others: [] } } })
+  await waitFor(() => expect(at('build-and-check').className).toBe('busy'))
+  expect(path().filter((li) => li.className !== '')).toHaveLength(1)
+  expect(new Set(path().map((li) => li.querySelector('.fc-i svg')!.innerHTML)).size).toBe(10)
+  expect(path().map((li) => li.querySelector('.fc-n')!.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])
+  expect(within(at('build-and-check')).getByRole('button', { name: 'feat/a-long-name' }).title).toBe('feat/a-long-name')
+})
+
+const some = (): SkillItem[] => [...libretto(), item('evidence', 'atril'), item('a-review', 'personal', { description: 'Reads it' }), item('b-review', 'project', { state: 'off' }), item('slides', 'plugin', { plugin: 'office@acme' }), item('gone-tests', 'plugin', { plugin: 'old@acme', enabled: false, writesTo: '/s.json' })]
+
+it('the list has every one with its switch', async () => {
+  await factory(some())
+  expect(listed()).toEqual({
+    Encontrar: ['/libretto:find-work'],
+    Acordar: ['/libretto:write-spec'],
+    Planear: ['/libretto:write-plan'],
+    Repartir: ['/libretto:write-tasks'],
+    Releer: ['/libretto:review-spec'],
+    Construir: ['/libretto:build-and-check'],
+    Revisar: ['/libretto:review-work', '/a-review', '/b-review'],
+    Presentar: ['/libretto:present-work', '/office:slides'],
+    Guardar: ['/libretto:record-work'],
+    'Abrir la MR': ['/libretto:create-pull-request'],
+    'En todos los pasos': ['/libretto:evidence'],
+    Plugins: ['office', 'old']
+  })
+  expect(within(list()).getByRole('heading', { level: 2 }).textContent).toBe('Todas tus skills')
+  expect(within(list()).getByRole('status').textContent).toBe('13 de 14 encendidas')
+  expect(texts(list(), 'h3 span')).toEqual(['1', '1', '1', '1', '1', '1', '3', '2', '1', '1', '1', '2'])
+  expect(within(list()).getAllByRole('switch').map((s) => [s.getAttribute('aria-label'), s.getAttribute('aria-checked')])).toEqual([['/a-review activa', 'true'], ['/b-review activa', 'false'], ['office@acme activa', 'true'], ['old@acme activa', 'false']])
+  fireEvent.click(within(list()).getByRole('button', { name: '/libretto:write-spec' }))
+  expect(screen.getByRole('complementary', { name: '/libretto:write-spec' })).toBeTruthy()
+  cleanup()
+  await factory([])
+  expect(within(list()).getByText('No tienes ninguna.')).toBeTruthy()
+})
+
+it('a switch in the list unplugs it in its piece', async () => {
+  const items = some()
+  await factory(items)
+  const set = vi.fn(async () => ({ items: items.map((i) => (i.name === 'a-review' ? { ...i, state: 'off' as const } : i)), warnings: [] }))
+  window.atril.skills.set = set
+  const turn = within(list()).getByRole('switch', { name: '/a-review activa' })
+  turn.focus()
+  fireEvent.click(turn)
+  sure()
+  await waitFor(() => expect(helpers('review-work')).toEqual(['a-review Apagada', 'b-review Apagada']))
+  expect(set).toHaveBeenCalledWith(expect.objectContaining({ name: 'a-review', state: 'off' }))
+  expect(within(list()).getByRole('switch', { name: '/a-review activa' })).toBe(turn)
+  expect(within(list()).getByRole('status').textContent).toBe('12 de 14 encendidas')
+})
+
+it('a plugin is turned whole', async () => {
+  const items = some()
+  await factory([...items, item('kept', 'plugin', { plugin: 'fixed@acme', lockedBy: '/r/s.json' })])
+  let done: (l: { items: SkillItem[]; warnings: [] }) => void = () => undefined
+  const set = vi.fn(() => new Promise<{ items: SkillItem[]; warnings: [] }>((r) => (done = r)))
+  window.atril.skills.set = set
+  const turn = (name: string): HTMLButtonElement => within(list()).getByRole('switch', { name: `${name}@acme activa` })
+  expect([turn('fixed').disabled, turn('fixed').title, turn('old').disabled, turn('old').title]).toEqual([true, 'Lo fija /r/s.json', false, ''])
+  expect([turn('old'), turn('office')].map((b) => b.closest('li')!.className)).toEqual(['off', ''])
+  expect(turn('old').closest('li')!.querySelector('span')!.title).toBe('old@acme')
+  fireEvent.click(turn('old'))
+  sure()
+  await waitFor(() => expect(turn('old').getAttribute('aria-disabled')).toBe('true'))
+  // One at a time, here and in the pieces.
+  const plug = within(at('review-work')).getByRole('button', { name: 'a-review' })
+  expect([plug.getAttribute('aria-disabled'), within(at('present-work')).getByRole('button', { name: 'slides' }).getAttribute('aria-disabled')]).toEqual(['true', null])
+  fireEvent.click(turn('office'))
+  fireEvent.click(plug)
+  expect(set.mock.calls).toEqual([[{ plugin: 'old@acme', enabled: true, repoId: 'shop-web' }]])
+  await act(async () => done({ items: items.map((i) => (i.plugin === 'old@acme' ? { ...i, enabled: true } : i)), warnings: [] }))
+  expect(helpers('build-and-check')).toEqual(['gone-tests'])
+  expect([turn('old').getAttribute('aria-checked'), turn('old').getAttribute('aria-disabled')]).toEqual(['true', null])
+  fireEvent.click(turn('office'))
+  sure()
+  expect(set).toHaveBeenLastCalledWith({ plugin: 'office@acme', enabled: false, repoId: 'shop-web' })
+})
+
+it('a piece leaves only its own in the list', async () => {
+  await factory(some())
+  const step = at('review-work').querySelector<HTMLButtonElement>('.fc-step')!
+  const every = document.querySelector<HTMLButtonElement>('.fc-all .fc-step')!
+  const pressed = (): Element[] => [...document.querySelectorAll('.fc-step[aria-pressed="true"]')]
+  expect(within(list()).queryByRole('button', { name: 'Ver todas' })).toBeNull()
+  fireEvent.click(step)
+  expect(listed()).toEqual({ Revisar: ['/libretto:review-work', '/a-review', '/b-review'] })
+  expect([within(list()).getByRole('heading').textContent, within(list()).getByRole('status').textContent, pressed()]).toEqual(['Revisar', '2 de 3 encendidas', [step]])
+  fireEvent.click(step)
+  expect(Object.keys(listed())).toHaveLength(12)
+  fireEvent.click(every)
+  expect([listed(), pressed()]).toEqual([{ 'En todos los pasos': ['/libretto:evidence'] }, [every]])
+  // What is written stays, and looks only in what is left.
+  const search = within(list()).getByRole<HTMLInputElement>('searchbox')
+  fireEvent.change(search, { target: { value: 'review' } })
+  expect(within(list()).getByText('Nada se llama «review».')).toBeTruthy()
+  fireEvent.click(within(list()).getByRole('button', { name: 'Ver todas' }))
+  expect([search.value, document.activeElement, Object.keys(listed()), pressed()]).toEqual(['review', search, ['Releer', 'Revisar'], []])
+  cleanup()
+  // How many more, in every step too; and it does not bring the rest back.
+  await factory([...libretto(), ...['a', 'b', 'c', 'd', 'e'].map((n) => item(n, 'personal'))])
+  const more = within(document.querySelector<HTMLElement>('.fc-all')!).getByRole('button', { name: 'y 1 más' })
+  fireEvent.click(more)
+  fireEvent.click(more)
+  expect(listed()).toEqual({ 'En todos los pasos': ['/a', '/b', '/c', '/d', '/e'] })
+})
+
+it('the search of the list', async () => {
+  await factory(some())
+  const look = (value: string): Record<string, string[]> => (fireEvent.change(within(list()).getByRole('searchbox'), { target: { value } }), listed())
+  expect(look(' READS ')).toEqual({ Revisar: ['/a-review'] })
+  expect(look(' Office ')).toEqual({ Presentar: ['/office:slides'], Plugins: ['office'] })
+  expect(look('zzz')).toEqual({})
+  expect(within(list()).getByText('Nada se llama «zzz».')).toBeTruthy()
+  expect(Object.keys(look('  '))).toHaveLength(12)
+  expect(list().querySelector('.empty')).toBeNull()
 })
 
 it('the works are in the step they are at', async () => {

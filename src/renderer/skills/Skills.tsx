@@ -8,7 +8,7 @@ import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
 import { Idle, Phases, Said, Tabs, type View } from './Room'
 import { missingPlugins, Shop } from './Shop'
-import { fullName, SkillRow } from './SkillRow'
+import { fullName, matches, SkillRow } from './SkillRow'
 import { dropDraft, SkillDetail } from './SkillDetail'
 import { SkillLeaveDialog } from './SkillLeaveDialog'
 import { SkillNewDialog } from './SkillNewDialog'
@@ -38,11 +38,6 @@ function SkillGroup({ label, title, count, open, narrowed, onFold, controls, top
       {open && children}
     </section>
   )
-}
-
-const matches = (i: SkillItem, q: string): boolean => {
-  const needle = q.trim().toLowerCase()
-  return !needle || [i.name, i.description, i.whenToUse].some((s) => s?.toLowerCase().includes(needle))
 }
 
 /** Read-only list of what Claude Code loads for a repo: folders and settings, never Claude (K5–K8). */
@@ -235,6 +230,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   const ask = (req: SkillSet, ref: SkillRef, file: string | undefined, key: string, value: string): void => allow(() => void change(req, ref), [{ file: file ?? '', key, value }])
   const setState = (i: SkillItem, state: SkillState): void =>
     ask({ origin: i.origin, name: i.name, repoId, state }, { origin: i.origin, name: i.name, kind: i.kind, repoId }, i.writesTo, `skillOverrides.${i.name}`, state)
+  const flip = (i: SkillItem): void => setState(i, i.state === 'off' ? 'on' : 'off')
   const setPlugin = (plugin: string, enabled: boolean, file?: string): void =>
     ask({ plugin, enabled, repoId }, { origin: 'plugin', name: '', plugin, repoId }, file, `enabledPlugins.${plugin}`, String(enabled))
 
@@ -268,7 +264,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     setData(d)
     setOpen((prev) => (prev && d.items.find((i) => (i.origin === 'personal' || i.origin === 'project') && i.path === prev.path)) || prev)
   }
-  /** What was pressed goes away: the search, or in the factory, that has none, its tab. */
+  /** What was pressed goes away: the search, or its tab while the list has not come. */
   const toStart = (): void => (search.current ?? document.querySelector<HTMLElement>('.skills [role="tab"][aria-selected="true"]'))?.focus()
   const say = (text: string, undo?: () => Promise<SkillsList>): void => {
     setNote(null)
@@ -388,7 +384,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
             use={useOf(i)}
             busy={busy}
             onOpen={(el) => show(i, el)}
-            onSwitch={() => setState(i, i.state === 'off' ? 'on' : 'off')}
+            onSwitch={() => flip(i)}
           />
         )
       })}
@@ -528,7 +524,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
         />
       )}
 
-      {view === 'plan' && data && <Factory items={items} useOf={useOf} open={open} onOpen={show} {...factory!} />}
+      {view === 'plan' && data && <Factory items={items} useOf={useOf} open={open} onOpen={show} busy={busy || pluginBusy} onSwitch={flip} onPlugin={setPlugin} search={search} {...factory!} />}
       {view === 'shop' && (
         <Shop
           catalog={catalog}

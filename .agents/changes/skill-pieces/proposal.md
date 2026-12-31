@@ -64,15 +64,15 @@ In: «Factory» with the dock. Out: the usual design, «Installed» and «To ins
   Proof: src/renderer/skills/factory.test.tsx the ten pieces have their icon and their works
   Proof: src/renderer/look.test.ts the pieces go in rows and the list below when narrow
 - **K59** With the pieces there shall be a list of all that K56 puts in them, under the name of each step in order and «In every step» last, with how many are on of how many; under a step, first the skill of Libretto that is that step, when it is there. Each row shall have its name, what it does, a press that opens its detail (K7) and, when it is personal or project, its switch (K47); one of a plugin shall say of which. The list shall end with «Plugins», one row with a switch for each, on or off, that turns it whole as the one of «Installed» does. A search shall leave the rows whose name, description or plugin has what is written, in any case, and say when there is none. A press on a piece, on «In every step» or on how many more, shall leave in the list only that step, without the plugins, with its name over the list; a second press on it, or «See all», shall bring the rest back and leave what is written in the search, which looks only in what is left. After a switch the focus shall stay on it.
-  Proof: src/renderer/skills/pieces.test.tsx the list has every one with its switch
-  Proof: src/renderer/skills/pieces.test.tsx a switch in the list unplugs it in its piece
-  Proof: src/renderer/skills/pieces.test.tsx a plugin is turned whole
-  Proof: src/renderer/skills/pieces.test.tsx a piece leaves only its own in the list
-  Proof: src/renderer/skills/pieces.test.tsx the search of the list
+  Proof: src/renderer/skills/factory.test.tsx the list has every one with its switch
+  Proof: src/renderer/skills/factory.test.tsx a switch in the list unplugs it in its piece
+  Proof: src/renderer/skills/factory.test.tsx a plugin is turned whole
+  Proof: src/renderer/skills/factory.test.tsx a piece leaves only its own in the list
+  Proof: src/renderer/skills/factory.test.tsx the search of the list
 - **K60** While the factory is in sight, one that K56 puts in a piece or in «In every step» and that is not among those seen (W1923) shall be new, whether it was there on opening or came later: it shall be the first of its place, marked «New» in it and in the list, until the factory stops being in sight, another tab of Skills included; over the pieces it shall say «{name} helps in {step}», or how many are new when they are more than one. Those of a repo that the factory shows for the first time, and all of them the first time ever, shall not be new. The detail of a personal, project or plugin skill, and the line of a single new one, shall have «Step», with the ten and «In every step»; what is chosen shall be kept (W1923) by its full name, in whatever repo, and win over K54, and «The one Atril chose» shall forget it.
-  Proof: src/renderer/skills/pieces.test.tsx one that was not there is new
-  Proof: src/renderer/skills/pieces.test.tsx the first time none is new
-  Proof: src/renderer/skills/pieces.test.tsx its step is chosen by hand
+  Proof: src/renderer/skills/factory.test.tsx one that was not there is new
+  Proof: src/renderer/skills/factory.test.tsx the first time none is new
+  Proof: src/renderer/skills/factory.test.tsx its step is chosen by hand
 
 ## Approach
 

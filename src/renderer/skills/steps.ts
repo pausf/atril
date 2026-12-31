@@ -1,20 +1,21 @@
 import type { SkillItem, StageName } from '../../preload/api'
+import type { IconName } from '../components/Icon'
 import type { T } from '../ui'
 
 export type Step = 'find-work' | 'write-spec' | 'write-plan' | 'write-tasks' | 'review-spec' | 'build-and-check' | 'review-work' | 'present-work' | 'record-work' | 'create-pull-request'
 
-/** K55: from the task to the merge request, each by its plain name. */
-export const steps = (t: T): [Step, string][] => [
-  ['find-work', t('Find@@phase')],
-  ['write-spec', t('Agree@@phase')],
-  ['write-plan', t('Plan@@phase')],
-  ['write-tasks', t('Split@@phase')],
-  ['review-spec', t('Read it fresh')],
-  ['build-and-check', t('Build@@phase')],
-  ['review-work', t('Review@@phase')],
-  ['present-work', t('Present@@phase')],
-  ['record-work', t('Save@@phase')],
-  ['create-pull-request', t('Open the MR')]
+/** K55: from the task to the merge request, each by its plain name and its icon. */
+export const steps = (t: T): [Step, string, IconName][] => [
+  ['find-work', t('Find@@phase'), 'find'],
+  ['write-spec', t('Agree@@phase'), 's-spec'],
+  ['write-plan', t('Plan@@phase'), 's-plan'],
+  ['write-tasks', t('Split@@phase'), 'tasks'],
+  ['review-spec', t('Read it fresh'), 'look'],
+  ['build-and-check', t('Build@@phase'), 's-build'],
+  ['review-work', t('Review@@phase'), 'shield'],
+  ['present-work', t('Present@@phase'), 'a-says'],
+  ['record-work', t('Save@@phase'), 'keep'],
+  ['create-pull-request', t('Open the MR'), 'mr']
 ]
 
 /** K57: where a work is by its stage. */
