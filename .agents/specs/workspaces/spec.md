@@ -1159,6 +1159,11 @@ One section less, and everything it did where one looks for it.
 - A key pasted in the message box is noticed before it is sent, and can go to the Keychain instead.
 - When a service asks for a sign-in, there is a card with its name, a button that opens its page, and another to go on without it.
 
+### Chat aside (chat-aside, 31 dic 2026)
+
+- With the agent at work, one asks something in the box and reads the answer in a card over it; the agent is not told and goes on.
+- The answer goes with a press, or into the message box with another.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2416,6 +2421,10 @@ In: the chat of a work, on the Mac. Out: the phone; how far a goal has got; paus
 
 In: the chat of a work, on the Mac. Out: the phone; a list of the keys that were kept, or removing them (Keychain Access does both); `.env` files; keys of Atril's own connections, which have their screen; MCP elicitation forms; telling whether the sign-in went well, which the agent says.
 
+### Chat aside (chat-aside, 31 dic 2026)
+
+In: the box of a work and of a conversation without a task, on the Mac, and the same by MCP. Out: the phone; files in the question; asking on over an answer; keeping them; reading the project's files to answer.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3481,6 +3490,12 @@ The same screen draws both, so neither can drift from the other.
 - Nothing is sent that the person did not press. No Claude is started.
 - Only an `https:` address is opened, by main.
 - Tests and drives never touch the real Keychain: `security` is a double.
+- Texts through `t()`, with their Spanish entry; colours only as tokens.
+
+### Chat aside (chat-aside, 31 dic 2026)
+
+- Claude is only started by the person's press, or by a call of the tool.
+- What goes to it (the conversation has text of others) can do nothing: no tools, no MCP servers.
 - Texts through `t()`, with their Spanish entry; colours only as tokens.
 
 ## Prior decisions
@@ -8376,6 +8391,29 @@ None that lasts.
 - Q (cold reading): the box under the terminal? → A: the notice of a key is there too; the two cards are the chat's (assumed)
 - Q (cold reading): conversations without a task and reviews? → A: only the notice: there the agent cannot run the command that reads it (assumed)
 
+### Chat aside (chat-aside, 31 dic 2026)
+
+- It goes by `oneShot` (W1691), and not by Claude Code's `--resume --fork-session`: without the agent's tools nothing is read from the plan's cache, and all the conversation is paid again.
+- The commands of Atril's own are known by the box and never typed in the agent's terminal.
+- The answer says that Claude knew only the last of the conversation.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Typing `/btw` in the agent's terminal | its answer is drawn over the terminal and is in no file; read from the screen it would be cut |
+| `--resume --fork-session` without tools | it pays the whole conversation each time |
+| A second box for it | one more thing on the screen, for something rare |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: how is it asked? → A: in the same box, starting with `/aparte` (`/aside` in English), which is in the list of «/»; `/btw`, Claude Code's own, does the same here, because its answer is drawn over the terminal and nobody would see it (assumed)
+- Q: does Claude get the whole conversation? → A: no: what was last said, 12 000 characters at most. The whole of it, without tools, would be paid whole each time (assumed; if wrong, it answers of old things that it does not know them)
+- Q: which model? → A: Sonnet, once, without tools, as every question that Atril asks (assumed)
+- Q: is it kept? → A: no: closed, it is gone. One press takes it to the message box (assumed)
+- Q (cold reading): with a question or a permission of the agent on its card? → A: apart too: it is when one wants to ask, and it answers nothing of the agent's (assumed)
+- Q (cold reading): what of one closed before its answer? → A: it is not shown when it comes, and another can be asked at once (assumed)
+- Q (cold reading): a skill of the same name? → A: Atril's wins, and the list has only that one (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11534,3 +11572,18 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1942** When a step of the agent is a call of `mcp__<server>__authenticate` that ended well and whose result has an `https:` address, it shall carry the server's name and that address; and in the chat of a work, for the last such step, until the person says something after it or a later step calls another tool of that server, there shall be over the box a card «{server} asks you to sign in», with the host of the address, whole however long, «Sign in», that opens it in the browser through main, and, while the box takes messages and the agent waits with no question nor permission, «Go on without it», that sends the agent a message that says so; refused, the card shall stay and say why. An address of another scheme, or none, has no card.
   Proof: src/main/chat-signin.test.ts a sign-in gives its server and its address
   Proof: src/renderer/chat/asks.test.tsx a service that asks for a sign-in has its card
+
+### Chat aside (chat-aside, 31 dic 2026)
+
+- **W1943** When a question apart is asked of a work, main shall run `claude -p` once, as W1691 has it, with Sonnet and 60 s at most, and by its standard input the question and before it the last texts of the person and of the agent in that conversation, in their order, of the last page of the chat (W1463), the oldest left out first so that they are 12 000 characters at most, and of one longer than that its last 12 000; where the conversation cannot be read or has none, the question alone; and it shall answer Claude's text, or a sentence that says what failed. A blank question or one longer than 2 000 characters is refused, without running anything.
+  Proof: src/main/aside.test.ts a question apart goes with the last of the conversation
+  Proof: src/main/aside.test.ts what cannot be asked is refused and what fails is said
+- **W1944** While the box can be written in, also when it answers a question, a permission waits (W1568) or a message is on its way, when what is sent starts with `/aparte`, `/aside` or `/btw`, in any case, followed by a space or a line break and something more, the box shall ask it apart instead of sending it to the agent, and be left blank; with files, with nothing after it, with more than 2 000 characters, or while the card of W1945 waits for an answer, nothing shall be sent nor asked, the words shall stay, and the box shall say why. Under the terminal it shall do the same. The list of «/» (W1611) shall have the first one or the second, by the language, with what it does, before the others that match, and none of the work's with one of the three names.
+  Proof: src/renderer/chat/aside.test.tsx a question apart is not sent to the agent
+  Proof: src/renderer/chat/aside.test.tsx a question apart does not wait for a message on its way
+  Proof: src/renderer/mention.test.tsx the list has the question apart
+- **W1945** Over the box of that work, and over the agent's own card (W1567), there shall be a card, with a dashed edge, with the question, that it is not in the conversation and that Claude knows only the last of it, and that Claude is answering, and then the answer, as W1472 draws it, said to who listens; it shall be there on coming back to the work. «Close» shall take it away, also before the answer, which then is not shown, and give the focus to the box; «Take it to the message», only with an answer, while the box takes messages (W1619) and has neither words nor files, shall write in the box the question and the answer, sending nothing, and close it. Where it failed it shall say what failed, with «Try again», that asks the same and gives the focus to the box. Another question apart shall take the place of the one that is answered or failed.
+  Proof: src/renderer/chat/aside.test.tsx the answer is read in a card and goes with a press
+  Proof: src/renderer/chat/aside.test.tsx what failed can be asked again
+- **W1946** The MCP shall have `ask_aside`, among those that act, that says that it spends quota, with a work and a question, that answers as W1943.
+  Proof: src/main/mcp/tools.test.ts a question apart can be asked from outside

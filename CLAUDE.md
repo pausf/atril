@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-asks-you` (W1938): a key it asks for goes to the Keychain, and sign-ins
+`chat-aside` (W1943): a question apart, answered without the agent knowing
 
 ## Next
 
