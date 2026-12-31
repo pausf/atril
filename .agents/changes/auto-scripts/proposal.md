@@ -1,5 +1,4 @@
 Targets: automations
-Queued: 2026-12-30
 Durable decisions: the two in Prior decisions below
 
 # Automations that are a script
@@ -128,6 +127,9 @@ None.
 
 ## Checklist
 
-- [ ] a script written by hand is kept, approved, tried and run at its time, also through MCP · Closes: AU38, AU39, AU40, AU41, AU42, AU44, AU45
-- [ ] Claude writes it, and fixes it when it fails · waits on box 1 · Closes: AU43, AU47
-- [ ] what it finds wakes a bot or Claude · waits on box 1 · Closes: AU46
+- [x] a script written by hand is kept, approved, tried and run at its time, also through MCP · Closes: AU38, AU39, AU40, AU41, AU42, AU44, AU45
+  Evidence: src/main/automations*.test.ts and src/renderer/automations green; driven in the app with a fake Claude, light and dark; two people tried it · Mutation: automations-script.ts 98.4% (120/122), automations-start.ts 100.0% (68/68), automations-write.ts 100.0% (88/88), automations.ts 100.0% (418/418), tools.ts 100.0% (15/15), AutomationDialog.tsx 98.7% (221/224), Automations.tsx 100.0% (82/82), when.ts 100.0% (7/7), agent.ts 100.0% (8/8), tune.ts 100.0% (1/1), workspaces.ts 100.0% (9/9), AutomationList.tsx 100.0% (5/5), ScriptFields.tsx 99.3% (143/144); survivors justified in the allowlist
+- [x] Claude writes it, and fixes it when it fails · waits on box 1 · Closes: AU43, AU47
+  Evidence: src/main/automations*.test.ts and src/renderer/automations green; driven in the app with a fake Claude, light and dark; two people tried it · Mutation: automations-script.ts 98.4% (120/122), automations-start.ts 100.0% (68/68), automations-write.ts 100.0% (88/88), automations.ts 100.0% (418/418), tools.ts 100.0% (15/15), AutomationDialog.tsx 98.7% (221/224), Automations.tsx 100.0% (82/82), when.ts 100.0% (7/7), agent.ts 100.0% (8/8), tune.ts 100.0% (1/1), workspaces.ts 100.0% (9/9), AutomationList.tsx 100.0% (5/5), ScriptFields.tsx 99.3% (143/144); survivors justified in the allowlist
+- [x] what it finds wakes a bot or Claude · waits on box 1 · Closes: AU46
+  Evidence: src/main/automations*.test.ts and src/renderer/automations green; driven in the app with a fake Claude, light and dark; two people tried it · Mutation: automations-script.ts 98.4% (120/122), automations-start.ts 100.0% (68/68), automations-write.ts 100.0% (88/88), automations.ts 100.0% (418/418), tools.ts 100.0% (15/15), AutomationDialog.tsx 98.7% (221/224), Automations.tsx 100.0% (82/82), when.ts 100.0% (7/7), agent.ts 100.0% (8/8), tune.ts 100.0% (1/1), workspaces.ts 100.0% (9/9), AutomationList.tsx 100.0% (5/5), ScriptFields.tsx 99.3% (143/144); survivors justified in the allowlist
