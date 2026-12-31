@@ -6,7 +6,7 @@ export const isKeyName = (name: string): boolean => name.length <= 64 && new Reg
 /** What gives the key inside a command, without it being in the command. */
 export const readKey = (name: string): string => `$(security find-generic-password -s atril-${name} -w)`
 
-const ASKS = /\?|(?<!\p{L})(?:needs?|missing|give|set|provide|paste|necesit[oa]|falta|dame|pásame|pon|define)(?!\p{L})/iu
+const ASKS = /\?|(?<!\p{L})(?:needs?|missing|give|set|provide|paste|necesit[oa]|falta|dame|pásame|pon|define)(?!\p{L})/iu // i18n-ignore: what the agent may write
 
 /** W1938: the first key a text of the agent asks for. */
 export function keyAsked(text: string): string | undefined {

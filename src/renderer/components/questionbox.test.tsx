@@ -202,15 +202,15 @@ describe('question box', () => {
     // Neither does a permission or a question, that are answered in their card.
     wait = { kind: 'permission', questions: [], next: 0, idle: false }
     const allows = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, onAsks }))
-    await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith('instead'))
+    await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith('instead', true))
     expect(document.activeElement).not.toBe(field)
     allows.unmount()
     wait = asking(0, ask('¿Cómo?', opts('A', 'B')))
     const over = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, onAsks }))
-    await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith(0))
+    await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith(0, true))
     expect(document.activeElement).not.toBe(field)
     over.unmount()
-    expect(onAsks).toHaveBeenLastCalledWith(null)
+    expect(onAsks).toHaveBeenLastCalledWith(null, true)
     field.remove()
   })
 
