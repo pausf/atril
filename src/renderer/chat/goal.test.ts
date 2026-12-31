@@ -11,7 +11,7 @@ it('a goal is the last thing the person asked for', () => {
   const goal = cmd('/goal every test passes\nand the lint')
   expect(goalOf([me('hi'), goal, says])).toBe('every test passes\nand the lint')
   // What says nothing of it leaves it: an answer, a bare one, another command.
-  expect(goalOf([goal, me('Yes', { asked: 'Go on?' }), cmd('/goal'), cmd('/compact'), cmd('/goals of mine')])).toBe('every test passes\nand the lint')
+  expect(goalOf([goal, me('Yes', { asked: 'Go on?' }), cmd('/goal'), cmd('/compact'), cmd('/goals of mine'), cmd('see /goal other')])).toBe('every test passes\nand the lint')
   for (const end of ['clear', 'STOP', 'off', 'reset', 'none', 'cancel']) expect(goalOf([goal, cmd(`/goal ${end}`)]), end).toBeNull()
   expect(goalOf([cmd('/goal clear the queue')])).toBe('clear the queue')
   expect(goalOf([cmd('/goal do not stop')])).toBe('do not stop')

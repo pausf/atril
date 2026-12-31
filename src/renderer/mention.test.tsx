@@ -336,3 +336,8 @@ it('a request is matched by what one remembers of it', () => {
   const refs = (word: string, most = 9): string[] => matchingRef([{ name: 'Órden 3', path: 'a/b#12' }, { name: 'X', path: 'a/orden!3' }, { name: 'Y', path: 'OPS2-31' }], word, most).map((r) => r.path)
   expect([refs('3'), refs('ORD'), refs('ops'), refs('2'), refs('a/'), refs('z'), refs('', 2)]).toEqual([['a/orden!3', 'OPS2-31', 'a/b#12'], ['a/b#12', 'a/orden!3'], ['OPS2-31'], ['a/b#12', 'OPS2-31'], ['a/b#12', 'a/orden!3'], [], ['a/b#12', 'a/orden!3']])
 })
+
+it('a task whose key starts with the word goes before one that has it in its title', () => {
+  const tasks = [{ name: 'Como SHOP-1', path: 'SHOP-9' }, { name: 'Pagos', path: 'SHOP-12' }]
+  expect(matchingRef(tasks, 'shop-1', 9).map((x) => x.path)).toEqual(['SHOP-12', 'SHOP-9'])
+})
