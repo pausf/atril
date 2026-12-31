@@ -28,11 +28,11 @@ export interface FormProps {
   /** BT35: what it begins with; another one is another form. */
   start?: BotTemplate | undefined
   /** Whether it opens to be written in. */
-  focus?: boolean
+  focus: boolean
 }
 
 /** BT24, BT25: what a new bot is wanted for; the phone's too. */
-export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, failed, start, focus = false }: FormProps) {
+export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, failed, start, focus }: FormProps) {
   const t = useT()
   const locale = useLocale()
   const [face, setFace] = useState<BotFace>(() => start?.face ?? faceOf(String(Date.now())))

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { NextBot } from '../../preload/api'
 import { mockApi } from '../mockApi'
 import { NewBot } from './NewBot'
+import { BotMaker } from './Templates'
 
 afterEach(cleanup)
 async function open(next?: NextBot) {
@@ -33,6 +34,9 @@ it('a template is found by group and by word', async () => {
   expect(card('Revisor de MR').querySelector('small')!.textContent).toBe('De lunes a viernes a las 09:00')
   expect(card('Escribe specs').querySelector('small')!.textContent).toBe('Cuando le hablas')
   expect([card('Correo importante').textContent, card('Limpia el Jira').querySelector('em')!.textContent]).toEqual(['Correo importanteSolo los que necesitan respuesta tuyaCada día a las 09:00Necesita tu correo', 'Necesita tu Jira'])
+  // Only the whole lot says how many there are.
+  expect(document.querySelectorAll('.bot-groups small')).toHaveLength(1)
+  expect([search().placeholder, card('Bot en blanco').textContent]).toEqual(['Buscar una plantilla', 'Bot en blancoTú dices qué hace'])
   // By its line, its name or its group, whatever the accents and the case.
   await user.type(search(), ' PROXIMA ')
   expect(cards()).toEqual(['Próxima versión', 'Bot en blanco'])
@@ -77,6 +81,7 @@ it('a template fills the form and never goes over what is written', async () => 
   await user.click(card('Bot en blanco'))
   await user.click(press('Reemplazar'))
   expect([name().value, wish().value, label().value, wish().rows, pressed(), document.activeElement === name()]).toEqual(['', '', '', 2, ['Bot en blanco'], true])
+  expect(screen.queryByRole('alertdialog')).toBeNull()
   await user.click(card('Seguridad'))
   await user.type(wish(), ' Y ya.')
   expect(press('Elegir otra vez')).toBeTruthy()
@@ -121,6 +126,12 @@ it('escape says no to the question, and only that', async () => {
   await user.click(card('Seguridad'))
   await user.type(name(), ' mía')
   await user.click(card('Dependencias'))
+  // Another key answers nothing, and the Escape that answers is used up there.
+  await user.keyboard('{Tab}')
+  const ask = screen.getByRole('alertdialog')
+  expect(fireEvent.keyDown(ask, { key: 'Escape' })).toBe(false)
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  await user.click(card('Dependencias'))
   await user.keyboard('{Escape}')
   expect([onClose.mock.calls, screen.queryByRole('alertdialog'), name().value, document.activeElement === card('Dependencias')]).toEqual([[], null, 'Seguridad mía', true])
   // Any other key goes on being the dialog's, and Escape closes it when nothing is asked.
@@ -139,6 +150,7 @@ it('it does nothing by itself unless it is asked to', async () => {
   await user.click(card('Escribe specs'))
   expect(screen.queryByRole('switch')).toBeNull()
   await user.click(card('Dependencias'))
+  expect(document.querySelector('.bot-alone b')!.textContent).toBe('Que lo haga solo')
   expect([alone().getAttribute('aria-checked'), document.querySelector('.bot-alone small')!.textContent]).toEqual(['false', 'Cada lunes a las 10:00. Cada vez gasta del plan de este bot.'])
   await user.click(press('Crear bot'))
   expect(b.create.mock.lastCall![0]).not.toHaveProperty('schedule')
@@ -167,8 +179,34 @@ it('it does nothing by itself unless it is asked to', async () => {
   expect(b.create.mock.lastCall![0]).not.toHaveProperty('schedule')
 })
 
+it('a change of hour starts from what the template says', async () => {
+  const { user } = await open()
+  const value = (l: string): string => screen.getByLabelText<HTMLInputElement>(l).value
+  await user.click(card('Recoge trabajos'))
+  await user.click(press('Cambiar'))
+  expect([value('Día'), value('Hora')]).toEqual(['5', '16:00'])
+  // One that had no hour is offered nine.
+  await user.click(card('CI en rojo'))
+  await user.click(press('Cambiar'))
+  await user.selectOptions(screen.getByLabelText('Cuándo'), 'daily')
+  expect(value('Hora')).toBe('09:00')
+})
+
+it('what was left half written opens on the form, and only a pick takes the focus', () => {
+  mockApi()
+  const none = (): void => undefined
+  const made = (name: string, text: string): string => {
+    cleanup()
+    render(<BotMaker name={name} onName={none} text={text} onText={none} guess={async () => null} onMake={async () => false} onCancel={none} failed={null} />)
+    expect(document.activeElement).toBe(document.body)
+    return narrow()
+  }
+  expect([made('', ''), made('Lince', ''), made('', 'Mira')]).toEqual(['bot-maker', 'bot-maker writing', 'bot-maker writing'])
+})
+
 it('what it needs is said before and after', async () => {
   const { user, b } = await open()
+  expect(screen.getByRole('dialog').className).toBe('dlg open auto-dlg bot-dlg')
   await user.click(card('Dependencias'))
   expect(document.querySelector('.bot-needs')).toBeNull()
   for (const [of, is] of [['Correo importante', 'correo'], ['Antes de la reunión', 'calendario'], ['Limpia el Jira', 'Jira'], ['Orden en las issues', 'GitHub']] as const) {

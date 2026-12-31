@@ -220,6 +220,8 @@ it('a message that does not leave says so', async () => {
   await act(async () => fail({ error: 'No ha llegado.' }))
   expect(within(open2).queryByRole('alert')).toBeNull()
   await user.click(face('Otto'))
+  // «What matters» is nobody's conversation: it takes no bot's notice with it.
+  await user.click(screen.getByRole('button', { name: 'Lo importante' }))
   expect(within(await press('Ada')).getByRole('alert').textContent).toContain('No ha llegado.')
 })
 
@@ -289,6 +291,9 @@ const dockBots = (): (string | null)[] => [...document.querySelectorAll('.corner
 
 it('with the dock the bots are once and talk inside batuta', async () => {
   const { user, set } = await open({ state: 'missing' }, {}, 'dock')
+  // With no OpenBot on the Mac there is no bar to make one from.
+  await set({ state: 'missing' })
+  expect(screen.queryByRole('region', { name: 'Tus bots' })).toBeNull()
   const calm = ['Ada', 'Otto', 'Vera', 'Dan', 'Eve'].map((n) => bot(n))
   await set(ok(...calm))
   expect(noGroup()).toBeNull()

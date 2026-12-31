@@ -795,6 +795,20 @@ it('what a new bot has to do is kept until openbot has it', async () => {
   expect([await after.b.instructions('agent-vega'), JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).owed]).toEqual([{ text: 'Lo suyo.' }, {}])
 })
 
+it('a write OpenBot turns down is not given up while what it has cannot be read', async () => {
+  let down = true
+  const f = await openbot((url, seen) => (!down || !url.endsWith('/instructions') ? undefined : (seen.at(-1) as { method: string }).method === 'POST' ? 409 : 500))
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  expect(tell.mock.calls.at(-1)![1]).toContain('Atril seguirá probando')
+  down = false
+  await set().b.look()
+  expect(await b.instructions('agent-lynx')).toEqual({ text: LYNX.text })
+})
+
 const DUE = { ...LYNX, schedule: { kind: 'weekdays', time: '09:00' }, needs: 'mail' }
 const hired = (f: Fake): object[] => f.seen.filter((x) => x.method === 'POST' && x.url.endsWith('/routines')).map((x) => x.body)
 const due = (): unknown => JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).dues

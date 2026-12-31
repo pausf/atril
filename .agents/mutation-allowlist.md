@@ -572,3 +572,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Chat.tsx | ArithmeticOperator | i + 1 — a run of the same words is one step back whether its first or its last is kept: the list is the same; an equivalent mutant
 - src/renderer/pods/Services.tsx | ArrayDeclaration | ["Stryker was here"] — the effect depends on nothing: with a constant in its list it runs once all the same; an equivalent mutant
 - src/renderer/pods/Pods.tsx | OptionalChaining | ui.look — the window draws this screen only once what is kept has been read; an equivalent mutant
+- src/renderer/batuta/panel.ts | ArrayDeclaration | ["Stryker was here"] — what was kept is only read with a bot open and OpenBot quiet, and no bot has the open id until a real list was kept; an equivalent mutant
+- src/renderer/batuta/panel.ts | BooleanLiteral | true — only the first effect reads the first value, when App mounts and nothing is listed, so there is no «New task» to focus; an equivalent mutant
+- src/renderer/batuta/panel.ts | OptionalChaining | button().focus — a panel is closed from itself or from its button, which is always there while it is open; an equivalent mutant

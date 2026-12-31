@@ -299,7 +299,7 @@ export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: 
       if (label.label || n.label === '') s.labels[bot.id] = label
       // On disk until it is written there: it is nowhere else.
       s.owed[bot.id] = n.text
-      if (n.schedule) s.dues[bot.id] = n.schedule
+      s.dues[bot.id] = n.schedule
       delete s.next
       return n
     })

@@ -75,7 +75,7 @@ export function BotMaker(form: Omit<FormProps, 'start' | 'focus'>) {
   /** Where there is room for one, whether it is the form. */
   const [writing, setWriting] = useState(name !== '' || text !== '')
   /** The one that would go over what is written. */
-  const [over, setOver] = useState<{ to: BotTemplate | undefined; from: Element | null }>()
+  const [over, setOver] = useState<{ to: BotTemplate | undefined; from: HTMLElement }>()
   const box = useRef<HTMLDivElement>(null)
   /** What had the focus may be hidden by this. */
   const show = (form: boolean): void => {
@@ -84,7 +84,7 @@ export function BotMaker(form: Omit<FormProps, 'start' | 'focus'>) {
     to.find(Boolean)!.focus()
   }
   const keep = (): void => {
-    ;(over!.from as HTMLElement | null)?.focus()
+    over!.from.focus()
     setOver(undefined)
   }
   /** It says no to the question, and is not the dialog's. */
@@ -104,7 +104,7 @@ export function BotMaker(form: Omit<FormProps, 'start' | 'focus'>) {
   const pick = (to: BotTemplate | undefined): void => {
     if (to?.id === at.one?.id) return show(true)
     if (name === (at.one?.name ?? '') && text === (at.one?.text ?? '')) return put(to)
-    setOver({ to, from: document.activeElement })
+    setOver({ to, from: document.activeElement as HTMLElement })
   }
   return (
     <div className={`bot-maker${writing ? ' writing' : ''}`} ref={box}>

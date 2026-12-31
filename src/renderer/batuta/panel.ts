@@ -12,7 +12,7 @@ export function useOpenPanel(openbot: Bots, talk: BotTalking, on: boolean, anyWo
   const openBot = typeof open === 'string' ? open : null
   // What it last had, for while OpenBot is quiet.
   const [kept, setKept] = useState<Bot[]>([])
-  if (openBot !== null && openbot.state === 'ok' && openbot.bots !== kept) setKept(openbot.bots)
+  if (openbot.state === 'ok' && openbot.bots !== kept) setKept(openbot.bots)
   const bots = openbot.state === 'ok' ? openbot.bots : openBot === null ? [] : kept
   const bot = bots.find((b) => b.id === openBot)
   if (open !== null && (!on || (open === HEARD ? !anyWork : !bot))) setOpen(null)
@@ -43,7 +43,7 @@ export function useOpenPanel(openbot: Bots, talk: BotTalking, on: boolean, anyWo
   const onEscape = (e: KeyboardEvent): void => {
     // The button of another panel.
     if (e.currentTarget.getAttribute('aria-pressed') === 'false') return
-    if (e.key !== 'Escape' || open === null || e.nativeEvent.isComposing || document.querySelector('[aria-modal="true"]')) return
+    if (e.key !== 'Escape' || e.nativeEvent.isComposing || document.querySelector('[aria-modal="true"]')) return
     e.preventDefault()
     close()
   }

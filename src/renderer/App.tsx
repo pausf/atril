@@ -172,7 +172,7 @@ function Shell() {
   const [botOn, setBotOn] = useState<string | null>(null)
   /** BT29: what is half written to each bot in Batuta. */
   const botTalk = useBotTalk()
-  const batutaPanel = useOpenPanel(openbot, botTalk, screen === 'batuta', screen === 'batuta' && projectsOf(repos ?? [], workspaces).some((p) => p.works.length > 0))
+  const batutaPanel = useOpenPanel(openbot, botTalk, screen === 'batuta', workspaces.some((w) => !w.merged))
   useEffect(() => {
     const load = (): void => void window.atril.bots.get().then(setOpenbot, () => undefined)
     load()
