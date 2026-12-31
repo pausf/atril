@@ -102,5 +102,7 @@ None.
 
 ## Checklist
 
-- [ ] main asks it and the MCP can too · Closes: W1943, W1946
-- [ ] the box sends it apart and its card shows it · waits on box 1 · Closes: W1944, W1945
+- [x] main asks it and the MCP can too · Closes: W1943, W1946
+  Evidence: window, main and rule tests, mutation, and a walk in the real app at three widths · Mutation: tools.ts 100.0% (0/0), Aside.tsx 100.0% (97/97), answers.ts 100.0% (3/3), aside.ts 98.8% (79/80), aside.ts 100.0% (18/18), Composer.tsx 100.0% (16/16), Mentions.tsx 96.8% (61/63), Workspace.tsx 100.0% (6/6); survivors justified in the allowlist
+- [x] the box sends it apart and its card shows it · waits on box 1 · Closes: W1944, W1945
+  Evidence: window, main and rule tests, mutation, and a walk in the real app at three widths · Mutation: tools.ts 100.0% (0/0), Aside.tsx 100.0% (97/97), answers.ts 100.0% (3/3), aside.ts 98.8% (79/80), aside.ts 100.0% (18/18), Composer.tsx 100.0% (16/16), Mentions.tsx 96.8% (61/63), Workspace.tsx 100.0% (6/6); survivors justified in the allowlist
