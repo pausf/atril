@@ -4291,3 +4291,23 @@ Check: src/renderer/bots/templates.test.tsx «escape says no to the question, an
 Class: should-fix · sometimes · self-heals
 A button moved to another component lost the data kept for when the other side is quiet: what a panel keeps goes with its button.
 Check: src/renderer/batuta/bots.test.tsx «with the dock the bots are once and talk inside batuta»
+
+## 2026-12-31 · first-day · 6→7
+Class: should-fix · sometimes · sticks
+A `nowrap` on a box that holds its own popover is inherited by it: it goes on the button.
+Check: src/renderer/look.test.ts «the notice of missing tools is one line»
+
+## 2026-12-31 · first-day · 6→7
+Class: should-fix · always · sticks
+A grid given a minimum height spreads its rows over it: `align-content: start` goes with it.
+Check: src/renderer/pods/services.test.tsx «a search comes to the top»
+
+## 2026-12-31 · first-day · 6→7
+Class: should-fix · rare · sticks
+What brings a card into sight has to look above as well as below: another may be the first by then.
+Check: src/renderer/batuta/sight.test.tsx «what grows under it does not hide it again»
+
+## 2026-12-31 · first-day · 6→7
+Class: nit · sometimes · self-heals
+The step of a tour that was left stayed set for the next one.
+Check: src/renderer/tour/dock-tour.test.tsx «the tour of the dock opens the panel it tells about»

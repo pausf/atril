@@ -11,6 +11,7 @@ import { columnOf, stateOf, type Column } from '../../preload/columns'
 import { noticeWords } from '../../preload/notice-words'
 import { podState, podsTrouble } from '../../preload/pods-i18n'
 import { canAllow, type Part, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMore, type PhoneMr, type PhoneMrs, type PhoneNotice, type PhoneNow, type PhonePods, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk, type PhoneTests } from '../../preload/phone'
+import { workLine } from '../../preload/activity-i18n'
 
 /** Runs a handler of the window, by its channel without the prefix. */
 export type Go = <T>(channel: string, ...args: unknown[]) => Promise<T>
@@ -131,7 +132,7 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
       const line = lines[id]
       const step = await stepOf(go, id, `${state} ${line?.at} ${line?.text}`)
       const subs = state === 'working' && (await subsOf(go, id))
-      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), ...(mode !== 'review' && { runs: { model, effort, permanent } }), at: line?.at ?? createdAt ?? 0 }
+      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: workLine(line.text, state === 'working', t) }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), ...(mode !== 'review' && { runs: { model, effort, permanent } }), at: line?.at ?? createdAt ?? 0 }
     })
   )
   return { works: shown, bots: botsOf(all), ...(all && canMake(all) && { asks: true as const }), ...(all?.next && { next: all.next }), lang: ui.lang ?? 'en' }

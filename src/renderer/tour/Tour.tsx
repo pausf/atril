@@ -50,6 +50,22 @@ export const stepsOf = (t: T): readonly Step[] => [
 ]
 
 
+/** W1915: what the dock has elsewhere, and what it does not have. */
+export const dockSteps = (t: T): readonly Step[] => {
+  const other: Record<string, string> = {
+    rail: t('The bar below has your screens: Work, Tasks, Board, MR, QA, Automations, Pods, Bots, Skills and Settings. Click one to switch; whatever you have in Work stays alive while you are elsewhere. The numbers say how many wait for you there, and your bots are at its right.'),
+    'next-up': t('At the top left you see how many wait for you and how many work alone. Click it, or press ⌘↩, to go to the first that waits.'),
+    workspaces: t('At the left are your works, each in a card with its project, its branch and how it goes: blue works, amber needs you, green is ready to review. The arrow beside «New task» opens your projects. When an agent needs you, your Mac tells you and its card shows the question; ⌘1 to ⌘9 pick the first nine.'),
+    flow: t('The button at the top right opens this panel, and closes it. Its tabs are Code, Libretto, Tests and Activity, and the arrow keys move between them. ⌘J brings you here.'),
+    notices: t('The bell at the top right opens them: reviews requested from you, new comments, failing CI and agents that need you. Click one to go to its MR or work, and it is marked read; “Mark all read” clears them at once.'),
+    usage: t('At the top you see how much Claude you have left now and this week. Press today’s tokens to see what they went on.')
+  }
+  return stepsOf(t).flatMap((s) => (s.target === 'libretto' ? [] : [{ ...s, ...(other[s.target] && { text: keys(other[s.target]!) }), ...(s.target === 'workspaces' && { title: t('Your works') }) }]))
+}
+
+/** W1916: the steps that are told inside the right panel. */
+export const IN_PANEL = ['flow', 'stages', 'flow-checklist', 'flow-subagents', 'activity']
+
 const present = (target: string): boolean => document.querySelector(`[data-tour="${target}"]`) !== null
 
 /** The next step in a direction that is not skipped; the first and last steps are never optional, so it lands. */
@@ -90,6 +106,8 @@ function placeTip(r: Box, h: number, vw: number, vh: number): { left: number; to
 }
 
 interface Props {
+  /** The look that is on. */
+  dock: boolean
   screen: Screen
   goTo: (s: Screen) => void
   /** Told with each move, so what the step points at is on screen when it is measured (S52). */
@@ -100,9 +118,9 @@ interface Props {
   startAt: number
 }
 
-export function Tour({ screen, goTo, onStep, onClose, startAt }: Props) {
+export function Tour({ dock, screen, goTo, onStep, onClose, startAt }: Props) {
   const t = useT()
-  const STEPS = useMemo(() => stepsOf(t), [t])
+  const STEPS = useMemo(() => (dock ? dockSteps(t) : stepsOf(t)), [t, dock])
   // -1 is the welcome card.
   const [i, setI] = useState(startAt)
   const [box, setBox] = useState<Box | null>(null)
@@ -215,7 +233,9 @@ export function Tour({ screen, goTo, onStep, onClose, startAt }: Props) {
             <p>
               {/* W1153: without a session the footer shows why, not what is left. */}
               {step.target === 'usage' && document.querySelector('.foot-err')
-                ? t('At the bottom is your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.')
+                ? dock
+                  ? t('At the top goes your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.')
+                  : t('At the bottom is your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.')
                 : step.text}
             </p>
             <div className="dots" aria-hidden>

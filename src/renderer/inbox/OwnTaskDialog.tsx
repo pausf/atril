@@ -175,6 +175,8 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
           <SavedAsks text={text} onText={setText} box={() => dialog.current!.querySelector('textarea')!} />
         </div>
 
+        {!blank && <ModePicker auto={auto} onChange={setAuto} />}
+
         {!blank && <Refine startOpen={Boolean(seed?.fixed?.some(Boolean))} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
 
         <div className="f">
@@ -225,8 +227,6 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
           </select>
         </div>
         <SuggestLine suggestion={suggestion} model={model} effort={effort} onUse={use} />
-
-        {!blank && <ModePicker auto={auto} onChange={setAuto} />}
 
         <div className="f">
           <span className="lbl">{t('Runs')}</span>

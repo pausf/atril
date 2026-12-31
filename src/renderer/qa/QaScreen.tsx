@@ -439,7 +439,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
             <div className="qa-mid">
               {air.live ? (
                 <LiveCard key={id} id={ws.id} live={air.live} only={air.only} setOnly={air.setOnly} onHeld={air.onHeld} onPointed={() => onChat(ws.id)} />
-              ) : (
+              ) : (status?.live || report.target) && (
                 <p className="qa-rest">{status?.live ? t('Starting up…') : t('Nothing is being tested now')}</p>
               )}
               {bar}

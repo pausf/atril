@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SubagentEntry } from '../preload/api'
@@ -53,7 +53,7 @@ describe('a stopped work', () => {
 
   it('a stopped card reads as stopped', async () => {
     const user = userEvent.setup()
-    mockApi(data())
+    const api = mockApi(data())
     render(createElement(App))
     await screen.findByText('PF-3')
     await user.click(screen.getByRole('button', { name: 'Todos' }))
@@ -66,5 +66,8 @@ describe('a stopped work', () => {
     expect(card('PF-1').querySelector('.ov-subs')?.textContent).toBe('2 subagentes')
     expect(card('PF-1').querySelector('.ov-subs')?.classList.contains('cut')).toBe(false)
     expect(card('PF-1').querySelector('.ov-act-text')?.textContent).toBe('Editando src/a.ts')
+    // What it asked was not answered: it was cut.
+    act(() => api.pushActivity('aaaaaaa2', [{ at: 1, kind: 'asks', text: 'Te pregunta: ¿Se acumula?' }]))
+    expect(card('PF-2').querySelector('.ov-act-text')?.textContent).toBe('Lo último: Te pregunta: ¿Se acumula?')
   })
 })

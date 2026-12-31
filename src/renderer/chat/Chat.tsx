@@ -1,4 +1,5 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { workLine } from '../../preload/activity-i18n'
 import type { AgentState, ChatMessage, ChatPage, KeptMessage, OutPlaces } from '../../preload/api'
 import { filesIn, nearer } from '../../preload/words'
 import { Icon } from '../components/Icon'
@@ -435,6 +436,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   /** Something was sent since, and its line is not here yet. */
   const answered = sent.some((s) => s.at > Date.parse(end?.at ?? ''))
   const halt = halts(end) && !answered ? end : undefined
+  const doingNow = doing !== null && !halt ? workLine(doing, true, t) : null
   const byAgent = (m: ChatMessage | undefined): boolean => m?.kind === 'agent' || m?.kind === 'did'
   const cardAt = (i: number) => cards.findLast((c) => c[0] === i)
   /** A card of the day before goes before the day the message opens. */
@@ -557,14 +559,14 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               ))}
               </BoxTakes>
               {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
-              {((doing !== null && !halt) || arriving.size > 0) && (
+              {(doingNow !== null || arriving.size > 0) && (
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true">
                     <i />
                     <i />
                     <i />
                   </i>
-                  <span>{halt ? '' : doing}</span>
+                  <span>{doingNow}</span>
                   {arriving.size > 0 && <Skip onSkip={settle} onGone={toBox} />}
                 </p>
               )}

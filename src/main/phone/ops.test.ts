@@ -1,3 +1,4 @@
+import { getLang, setLang } from '../lang'
 import { homedir } from 'node:os'
 import { expect, it, vi } from 'vitest'
 import { userHome } from '../paths'
@@ -611,4 +612,18 @@ it('the lists go without where things are', async () => {
     { work: 'c', title: 'fix/c', project: 'shop-web', on: [], entries: [{ id: 'W1', status: 'pass', text: 'The cart says it', note: '' }] }
   ])
   for (const op of ['notices', 'pods', 'tests']) expect([OPS.get(op)!.takes([]), OPS.get(op)!.takes(['x'])], op).toEqual([true, false])
+})
+
+const lineOf = async (state: string, text: string, lang: 'en' | 'es'): Promise<string | undefined> => {
+  const was = getLang()
+  setLang(lang)
+  const now = (await OPS.get('now')!.run(goes({ 'ws:list': [work('a')], 'status:list': { a: state }, 'activity:latest': { a: { at: 1, kind: 'asks', text } }, 'status:wait': state === 'needs-you' ? { kind: 'question', questions: [], next: 0, idle: false } : null, 'flow:get': null, 'subagents:list': [], 'ui:get': { lang } }))) as { works: { line?: string }[] }
+  setLang(was)
+  return now.works[0]!.line
+}
+it('an answered work says it works on the phone', async () => {
+  expect([await lineOf('working', 'Te pregunta: ¿Sí?', 'es'), await lineOf('needs-you', 'Te pregunta: ¿Sí?', 'es')]).toEqual(['Trabajando', 'Te pregunta: ¿Sí?'])
+})
+it('the phone reads the line in its language', async () => {
+  expect([await lineOf('done', 'Claude dice: **ya** está', 'en'), await lineOf('done', 'Claude dice: **ya** está', 'es')]).toEqual(['Claude says: ya está', 'Claude dice: ya está'])
 })

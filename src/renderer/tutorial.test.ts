@@ -10,7 +10,7 @@ import { menuTemplate } from '../main/menu'
 import { App } from './App'
 import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
 import { translate } from '../preload/i18n'
-import { stepsOf, Tour } from './tour/Tour'
+import { dockSteps, stepsOf, Tour } from './tour/Tour'
 import iconUrl from '../../build/icon.svg?url'
 
 const STEPS = stepsOf((k) => translate('es', k))
@@ -153,10 +153,27 @@ describe('tutorial', () => {
     expect(again.stored.tutorialSeen).toBe(true)
   })
 
+  it('the tour of the dock names the dock', () => {
+    const dock = dockSteps((k) => translate('es', k))
+    expect(dock.map((s) => s.target)).toEqual(STEPS.map((s) => s.target).filter((x) => x !== 'libretto'))
+    const says = (target: string): string => {
+      const text = dock.find((s) => s.target === target)!.text
+      return typeof text === 'string' ? text : renderToStaticMarkup(createElement('p', null, text))
+    }
+    const WORDS = { rail: /barra de abajo.*MR, QA.*bots/, 'next-up': /[Aa]rriba a la izquierda/, workspaces: /izquierda están tus trabajos.*flecha/, flow: /arriba a la derecha.*Código, Libretto, Pruebas y Actividad/, notices: /campana/, usage: /Arriba ves/ }
+    for (const [target, words] of Object.entries(WORDS)) expect(says(target), target).toMatch(words)
+    expect(says('rail')).not.toMatch(/Libretto|Avisos/)
+    expect(dock.find((s) => s.target === 'workspaces')!.title).toBe('Tus trabajos')
+    // The rest is told as always.
+    const same = dock.filter((s) => !(s.target in WORDS))
+    expect(same).toHaveLength(19)
+    for (const s of same) expect(s.title).toBe(STEPS.find((x) => x.target === s.target)!.title)
+  })
+
   it('the first step has none before it, and one opened on is told too', () => {
     mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
     const told: string[] = []
-    const at = (startAt: number): void => void render(createElement(Tour, { startAt, screen: 'work', goTo: () => undefined, onStep: (target: string) => told.push(target), onClose: () => undefined }))
+    const at = (startAt: number): void => void render(createElement(Tour, { dock: false, startAt, screen: 'work', goTo: () => undefined, onStep: (target: string) => told.push(target), onClose: () => undefined }))
     at(-1)
     expect(told).toEqual([])
     cleanup()

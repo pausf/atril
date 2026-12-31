@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { WorkspaceView } from '../../preload/api'
-import { localiseActivity } from '../../preload/activity-i18n'
+import { workLine } from '../../preload/activity-i18n'
 import { isStopped, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { stagesOf } from '../flow/stages'
@@ -104,7 +104,7 @@ export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
                   <span className="ov-act">
                     {act ? (
                       <>
-                        <span className="ov-act-text">{stopped ? t('Last: {text}', { text: localiseActivity(act.text, t) }) : localiseActivity(act.text, t)}</span>
+                        <span className="ov-act-text">{stopped ? t('Last: {text}', { text: workLine(act.text, false, t) }) : workLine(act.text, state === 'working', t)}</span>
                         <span className="ov-ago">{ago(t, act.at, now)}</span>
                       </>
                     ) : (

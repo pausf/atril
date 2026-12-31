@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -275,4 +276,20 @@ it('a cluster with nothing in it has no services', async () => {
   await boot([])
   await screen.findByText('Aquí no hay pods.')
   expect(document.querySelector('.svc-in')).toBeNull()
+})
+
+it('a search comes to the top', async () => {
+  const user = await boot([pod('web', 1)])
+  vi.mocked(window.atril.pods.logs).mockResolvedValue({ pods: 1, read: 1, more: false, wrong: [], kinds: 0, groups: [], lines: [] })
+  await user.click(card('web').querySelector<HTMLElement>('.svc-pods i')!)
+  const sight = vi.spyOn(Element.prototype, 'scrollIntoView')
+  await user.click(await screen.findByRole('button', { name: 'Buscar en todo web' }))
+  const logs = document.querySelector('.pod-logs')!
+  await waitFor(() => expect(sight.mock.contexts).toContain(logs))
+  expect(sight.mock.calls[sight.mock.contexts.indexOf(logs)]).toEqual([{ block: 'start' }])
+  // The room it needs for that is there before its lines are.
+  expect(readFileSync('src/renderer/styles.css', 'utf8')).toMatch(/\.svc-under \.pod-logs \{\s*align-content: start;\s*min-height: calc\(100vh - \d+px\);/)
+  // The cards stay over it.
+  expect(cards()).toEqual(['web'])
+  sight.mockRestore()
 })

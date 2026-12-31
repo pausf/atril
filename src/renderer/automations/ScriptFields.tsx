@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ScriptTried } from '../../preload/api'
 import { rejection } from '../components/Problem'
 import { useT } from '../ui'
@@ -16,10 +16,12 @@ interface Props {
   /** The field main refused. */
   wrong: string | undefined
   onFail: (failed: { error: string; detail?: string } | null) => void
+  /** Before the script. */
+  children: ReactNode
 }
 
 /** AU43, AU44: what to watch and the script that does, by Claude's hand or one's own, tried before it is approved. */
-export function ScriptFields({ repoId, text, onText, script, onScript, mend, busy, onBusy, wrong, onFail }: Props) {
+export function ScriptFields({ repoId, text, onText, script, onScript, mend, busy, onBusy, wrong, onFail, children }: Props) {
   const t = useT()
   /** What came of trying, and of which text. */
   const [tried, setTried] = useState<{ of: string; got: Exclude<ScriptTried, { error: string }> }>()
@@ -75,6 +77,7 @@ export function ScriptFields({ repoId, text, onText, script, onScript, mend, bus
         </button>
         <p>{t('It uses a little of your plan, only this time. Or write it yourself.')}</p>
       </div>
+      {children}
       <label>
         {t('The script')}
         <textarea className="auto-script" rows={8} spellCheck={false} value={script} maxLength={20_000} readOnly={writing} aria-invalid={bad('script')} onChange={(e) => onScript(e.target.value)} />

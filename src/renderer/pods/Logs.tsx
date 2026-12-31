@@ -76,7 +76,7 @@ function Faults({ of }: { of: PodLogs['groups'] }) {
 }
 
 /** P86: what all the pods of a service said, mounted for one. */
-export function Logs({ cluster, ns, of, onBack }: { cluster: string; ns: string; of: string; onBack: () => void }) {
+export function Logs({ cluster, ns, of, rise, onBack }: { cluster: string; ns: string; of: string; /** Under the cards of the dock: it comes to the top. */ rise: boolean; onBack: () => void }) {
   const t = useT()
   const name = nameOf(of)
   const [minutes, setMinutes] = useState(60)
@@ -106,6 +106,8 @@ export function Logs({ cluster, ns, of, onBack }: { cluster: string; ns: string;
   const again = (): void => {
     if (!asking) setRound((n) => n + 1)
   }
+  const top = useRef<HTMLElement>(null)
+  useEffect(() => void (rise && top.current!.scrollIntoView({ block: 'start' })), [])
   const words = typed.trim() && typed.toLowerCase()
   const inside = (r: PodLogs) => {
     const less = r.read < r.pods
@@ -136,7 +138,7 @@ export function Logs({ cluster, ns, of, onBack }: { cluster: string; ns: string;
     )
   }
   return (
-    <aside className="pod-logs" aria-label={t('Logs of {name}', { name })} onKeyDown={(e) => e.key === 'Escape' && onBack()}>
+    <aside ref={top} className="pod-logs" aria-label={t('Logs of {name}', { name })} onKeyDown={(e) => e.key === 'Escape' && onBack()}>
       <button type="button" className="linklike" onClick={onBack}>
         {t('Back')}
       </button>

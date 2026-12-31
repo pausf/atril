@@ -46,7 +46,11 @@ const time = new Date('2026-12-27T10:00:01.5Z').toLocaleTimeString(undefined, { 
 
 it('the errors of a service', async () => {
   const { user, asked, into, detail, panel, pods } = await boot()
+  const sight = vi.spyOn(Element.prototype, 'scrollIntoView')
   const p = await into()
+  // Here it has a column of its own: only with the dock does it come to the top.
+  expect(sight.mock.contexts).not.toContain(p)
+  sight.mockRestore()
   expect(detail()).toBeNull()
   expect(asked.mock.calls).toEqual([['shop', 'pay', 'Deployment/api', 60]])
   expect(document.activeElement).toBe(within(p).getByRole('searchbox', { name: 'Buscar en sus líneas' }))

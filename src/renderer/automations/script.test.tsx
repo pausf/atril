@@ -420,3 +420,10 @@ it('the keyboard is taken only from what went away', async () => {
   await act(async () => a.onChange.mock.calls.forEach(([cb]) => (cb as () => void)()))
   expect(document.activeElement).not.toBe(pane())
 })
+
+it('the agent is offered before the script', async () => {
+  const { user } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  const [what, agent, script] = [form().getByLabelText('Qué hay que vigilar'), button('Mejor pedírselo a un agente'), form().getByLabelText('El script')]
+  expect([what.compareDocumentPosition(agent), agent.compareDocumentPosition(script)]).toEqual([4, 4])
+})
