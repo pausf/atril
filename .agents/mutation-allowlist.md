@@ -530,9 +530,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/Tray.tsx | ArrayDeclaration | ["Stryker was here"] — a list with no groups has no issues either, so whatever is looked for in them is not found; an equivalent mutant
 - src/renderer/batuta/talks.ts | ArrayDeclaration | ["Stryker was here"] — a constant dependency never changes, so the listener is still set once; an equivalent mutant
 - src/renderer/batuta/Threads.tsx | EqualityOperator | a.l <= b.l — by then the two cards are in different columns, so their left sides are never equal; an equivalent mutant
-- src/renderer/batuta/Threads.tsx | EqualityOperator | way >= 0 — `way` is 1 or -1, never 0; an equivalent mutant
-- src/renderer/batuta/Threads.tsx | ArithmeticOperator | GAP / way — `way` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
-- src/renderer/batuta/Threads.tsx | ArithmeticOperator | TURN / way — `way` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | EqualityOperator | on >= 0 — `on` is 1 or -1, never 0; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArithmeticOperator | GAP / on — `on` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
+- src/renderer/batuta/Threads.tsx | ArithmeticOperator | TURN / on — `on` is 1 or -1, so dividing by it is multiplying by it; an equivalent mutant
 - src/renderer/batuta/HeardPanel.tsx | ArrayDeclaration | ["Stryker was here"] — a string in place of an empty list has no `endedAt` nor `kind`, so it is left out as nothing is, and a constant dependency never changes; an equivalent mutant
 - src/renderer/batuta/HeardPanel.tsx | StringLiteral | "Stryker was here!" — a work never asked about with none ended is kept as '' or not kept, and both read as none; an equivalent mutant
 - src/renderer/batuta/HeardPanel.tsx | ArithmeticOperator | (times.get(key) ?? 0) - 1 — `n` only tells equal lines apart, and counting down does that as well; an equivalent mutant
@@ -550,3 +550,23 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Appearance.tsx | OptionalChaining | ui.look — the settings are not drawn until what is kept is read; an equivalent mutant
 - src/renderer/dock/Works.tsx | ArrowFunction | () => undefined — a clock that goes on after its list is gone changes nothing on screen; an equivalent mutant
 - src/renderer/dock/Works.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list of what the effect looks at runs it once, as the empty one; an equivalent mutant
+- src/renderer/settings/Personal.tsx | StringLiteral | "" — the id of a part, which only tells one part from the others (any one of them empty is still its own), and the message of an error that is thrown to be caught and never shown; equivalent mutants
+- src/renderer/qa/QaScreen.tsx | ArrayDeclaration | ["Stryker was here"] — the works to read without the dock: the reading is off then, so any constant list is never looked at; an equivalent mutant
+- src/renderer/qa/QaScreen.tsx | StringLiteral | "Stryker was here!" — the work whose live picture is asked for when none is open: the asking is off then, so the id is never used; an equivalent mutant
+- src/renderer/qa/QaScreen.tsx | BooleanLiteral | true — `fromHow` for a bug marked from the row itself: it only sends the focus back to the button the dialog already returns it to; an equivalent mutant
+- src/renderer/qa/QaScreen.tsx | StringLiteral | `` — the `data-qa` of «See how» in the dock, which nothing looks for (only the bug button is looked up); an equivalent mutant
+- src/renderer/qa/kinds.ts | ArrayDeclaration | ["Stryker was here"] — the places of no target, never asked for, and the others of a target without any, where a plain word is not «on» and is filtered out; equivalent mutants
+- src/renderer/libretto/Libretto.tsx | ConditionalExpression | true — `repoId !== null` before the lessons: with no repo nothing was ever read, so the next condition is false anyway; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | ui.own — who waits is read in the dock’s bar, and there is no dock until what is kept is read; an equivalent mutant
+- src/main/qa.ts | OptionalChaining | listed.targets — the targets of a work just found in the records, which `qaTargets` always answers for; equivalent mutants
+- src/main/qa.ts | ConditionalExpression | true — `if (on)` before ending the pane: without `on` a live QA was already refused, so there is only a dead pane’s note to remove, written again right after; an equivalent mutant
+- src/renderer/dock/QaWorks.tsx | ArrayDeclaration | ["Stryker was here"] — the rows of a work with no report, read only for how it went: a plain word is neither failing nor passing, so it is still untested; an equivalent mutant
+- src/renderer/dock/QaWorks.tsx | ConditionalExpression | true — `of !== null` before asking whether the project is still there: no project is never among them; an equivalent mutant
+- src/renderer/dock/QaWorks.tsx | StringLiteral | "Stryker was here!" — the value of the list with no project chosen: it matches no option, and the first one, «All the projects», is shown all the same; an equivalent mutant
+- src/main/qa-ask.ts | ArrowFunction | () => undefined — what a failed claim answers: undefined is as false as `false`; an equivalent mutant
+- src/main/found.ts | ArrowFunction | () => undefined — whether it runs, when `access` refuses: undefined is as false as `false`; an equivalent mutant
+- src/renderer/components/Composer.tsx | EqualityOperator | step <= 0 — an arrow steps -1 or 1, never 0; an equivalent mutant
+- src/renderer/components/Composer.tsx | EqualityOperator | step >= 0 — an arrow steps -1 or 1, never 0; an equivalent mutant
+- src/renderer/chat/files.ts | ConditionalExpression | true — `waiting.length === 1` before queueing the flush: a second flush finds nothing waiting and asks nothing; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | ArrowFunction | () => undefined — what a refused file action answers: undefined is as false as `false`; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ArithmeticOperator | i + 1 — a run of the same words is one step back whether its first or its last is kept: the list is the same; an equivalent mutant

@@ -497,6 +497,11 @@ describe('chat', () => {
     expect(await call('kept', null, 'w1')).toEqual([])
   })
 
+  it('the files the words name are asked about', async () => {
+    const { call } = served()
+    expect(await call('where', null, 'w1', ['gone'])).toEqual([null])
+  })
+
   it('a window follows one work at a time', async () => {
     write(text('one'))
     const sent: unknown[] = []

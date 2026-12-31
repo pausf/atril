@@ -5,6 +5,11 @@ import { placeOf, serveFound } from './found'
 import { cleanTmp, tmp } from './test-helpers'
 
 const did = vi.hoisted(() => ({ showItemInFolder: vi.fn(), openPath: vi.fn(async () => ''), writeText: vi.fn() }))
+const looked = vi.hoisted(() => [] as string[])
+vi.mock('node:fs/promises', async (original) => {
+  const fs = await original<typeof import('node:fs/promises')>()
+  return { ...fs, realpath: (path: string) => (looked.push(path), fs.realpath(path)) }
+})
 vi.mock('electron', () => ({ shell: did, clipboard: did }))
 const works = vi.hoisted(() => ({ path: '' }))
 vi.mock('./workspaces', () => ({ flowWorkspace: async (id: string) => (id === 'w1' ? { path: works.path } : undefined) }))
@@ -43,7 +48,7 @@ it('only what is really there is found and only what is shown opens', async () =
   // The person's, outside the work: shown, never opened.
   for (const mine of ['~/notes.md', join(home, 'notes.md'), 'mine.md', '../notes.md']) expect(await at(mine)).toEqual(shut!('notes.md', home))
   expect(await at('../shop-two/x.md')).toEqual(shut!('shop-two/x.md', home))
-  for (const none of ['gone.md', 'link.md', join(away, 'x.md'), '/etc/hosts', '../../x', join(home, '../../etc/hosts'), '/', 'docs/plan.md:x']) expect(await at(none)).toBeNull()
+  for (const none of ['gone.md', 'link.md', join(away, 'x.md'), '/etc/hosts', '../../x', join(home, '../../etc/hosts'), '/', 'docs/plan.md:x', 'docs:1/plan.md']) expect(await at(none)).toBeNull()
 })
 
 it('each way does its own and an unknown one nothing', async () => {
@@ -63,9 +68,17 @@ it('each way does its own and an unknown one nothing', async () => {
   for (const f of [did.showItemInFolder, did.writeText, did.openPath]) expect(f.mock.calls).toEqual([[join(root, 'docs/plan.md')]])
   did.openPath.mockResolvedValueOnce('no program')
   expect(await file('docs/plan.md', 'open')).toBe(false)
-  for (const [name, way] of [['run.sh', 'open'], ['gone', 'finder'], ['docs/plan.md', 'toString'], ['docs/plan.md', 7]]) expect(await file(name, way)).toBe(false)
+  for (const [name, way] of [['run.sh', 'open'], ['gone', 'finder'], ['docs/plan.md', 'toString'], ['docs/plan.md', 7], ['docs/plan.md', ['finder']]]) expect(await file(name, way)).toBe(false)
   expect(await file('docs/plan.md', 'finder', 'other')).toBe(false)
   expect(did.openPath).toHaveBeenCalledTimes(2)
   expect(await file('run.sh', 'finder')).toBe(true)
   vi.unstubAllEnvs()
+})
+
+it('a work outside the home of the person opens its files, and nothing further away is even looked at', async () => {
+  const { home, away } = disk()
+  expect(await placeOf(away, 'x.md', home)).toEqual({ path: join(away, 'x.md'), opens: true })
+  looked.length = 0
+  expect(await placeOf(away, '/Volumes/other/x.md', home)).toBeNull()
+  expect(looked).toEqual([])
 })

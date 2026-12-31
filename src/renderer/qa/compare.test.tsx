@@ -122,3 +122,30 @@ it('tests never run have no date', () => {
   expect(when(0)).toBe('0 de 3 pasan')
   expect(when(Date.now())).toBe('0 de 3 pasanahora')
 })
+
+it('how long ago it was tested is said', () => {
+  open(report(Date.now() - 240_000, entry('W1', 'pass')))
+  expect(document.querySelector('.qrun-h span')!.textContent).toBe('hace 4 min')
+})
+
+it('a problem nobody else listens to is said under the tests', async () => {
+  const s = open(report(1, entry('W1', 'fail')))
+  vi.mocked(s.qaApi.retest).mockResolvedValueOnce({ error: 'Falta Xcode', problem: { what: 'Falta Xcode', cant: 'No puedes probar en iOS', fix: 'open-xcode', detail: 'd' } })
+  await userEvent.setup().click(s.button('W1')!)
+  expect(screen.getByRole('alert').textContent).toContain('Falta Xcode')
+})
+
+it('the pictures are asked for only once a test that has some is opened', async () => {
+  const shot: QaEntry = { id: 'W2', status: 'pass', note: '', steps: [{ text: 'Abre', ms: 1, shot: 'a.png', shotAt: 1 }] }
+  const s = open(report(1, entry('W1', 'pass'), shot))
+  const unfold = (name: string) =>
+    act(async () => {
+      const d = s.row(name) as HTMLDetailsElement
+      d.open = true
+      fireEvent(d, new Event('toggle'))
+    })
+  await unfold('W1')
+  expect(s.qaApi.status).not.toHaveBeenCalled()
+  await unfold('W2')
+  expect(s.qaApi.status).toHaveBeenCalledWith(s.id)
+})

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { QaLaunchResult } from '../preload/api'
@@ -8,6 +8,19 @@ import { launchQa } from './qa'
 import { createQaAsk, placesIn, testOn } from './qa-ask'
 import type { Runner } from './run'
 
+/** The disk, told by hand: once, twice or never, instead of when the Mac likes. */
+const disk = vi.hoisted(() => ({ hand: false, tell: (): void => undefined, closed: 0 }))
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>()
+  return {
+    ...fs,
+    watch: ((path: string, tell: () => void) => {
+      if (!disk.hand) return fs.watch(path, tell)
+      disk.tell = tell
+      return { close: () => disk.closed++ }
+    }) as typeof fs.watch
+  }
+})
 vi.mock('./qa', () => ({ launchQa: vi.fn(async () => ({ ok: true })) }))
 const run = vi.fn() as unknown as Runner
 let home: string
@@ -21,6 +34,7 @@ beforeEach(() => {
 afterEach(() => {
   ask?.stop()
   ask = undefined
+  disk.hand = false
   delete process.env['ATRIL_HOME']
 })
 
@@ -59,4 +73,38 @@ it('the agent is answered', async () => {
   launch.mockResolvedValue({ error: 'There is no iPhone simulator' })
   expect(await hear({ session: 'atril-w1', on: ['ios'] })).toBe('It could not start: There is no iPhone simulator')
   expect(await hear({ session: 'other', on: ['ios'] })).toBe('It could not start: Atril does not know this work')
+})
+
+it('each ask is answered once, though the disk tells of it twice, and nothing else is touched', async () => {
+  disk.hand = true
+  disk.closed = 0
+  const launch = vi.fn(async (): Promise<QaLaunchResult> => ({ ok: true }))
+  ask = createQaAsk(launch)
+  expect(() => ask!.stop()).not.toThrow()
+  await ask.start()
+  const at = (f: string): string => join(home, 'test-ask', f)
+  writeFileSync(at('note.txt'), 'kept')
+  writeFileSync(at('a.json.json'), JSON.stringify({ session: 'atril-w1' }))
+  disk.tell()
+  disk.tell()
+  await until(() => existsSync(at('a.json.answer')))
+  expect(launch).toHaveBeenCalledTimes(1)
+  writeFileSync(at('b.json'), JSON.stringify({ session: 'atril-w1' }))
+  disk.tell()
+  await until(() => existsSync(at('b.answer')))
+  expect(readdirSync(join(home, 'test-ask')).sort()).toEqual(['a.json.answer', 'b.answer', 'note.txt'])
+  ask.stop()
+  expect(disk.closed).toBe(1)
+})
+
+it('it starts with nothing from before, also where Atril never was', async () => {
+  disk.hand = true
+  mkdirSync(join(home, 'test-ask'))
+  writeFileSync(join(home, 'test-ask', 'old.json'), '{}')
+  ask = createQaAsk(vi.fn())
+  await ask.start()
+  expect(readdirSync(join(home, 'test-ask'))).toEqual([])
+  process.env['ATRIL_HOME'] = join(home, 'not', 'yet')
+  await ask.start()
+  expect(existsSync(join(home, 'not', 'yet', 'test-ask'))).toBe(true)
 })

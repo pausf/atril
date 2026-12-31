@@ -546,3 +546,32 @@ it('what the person sends has its own pictures', async () => {
   await waitFor(() => expect(document.querySelectorAll('button.shot')).toHaveLength(2))
   expect(broken(() => fireEvent.click(document.querySelector('button.shot')!))).toEqual([])
 })
+
+it('the conversation says what the agent is doing, in the words asked for', async () => {
+  const doing = (): string | null | undefined => document.querySelector('.ch-doing')?.textContent
+  const usual = await open()
+  await waitFor(() => expect(doing()).toBe('Trabajando…'))
+  // One that is not working says nothing.
+  await usual.pick('PF-2')
+  await screen.findByText(/lo otro/)
+  expect(document.querySelector('.ch-doing')).toBeNull()
+  cleanup()
+  await open({}, { stored: { tutorialSeen: true, theme: 'light', folded: {}, own: { working: 'Dándole' } } })
+  await waitFor(() => expect(doing()).toBe('Dándole'))
+})
+
+it('another work starts with its own conversation, not the one left behind', async () => {
+  const { pick } = await open()
+  vi.spyOn(window.atril.chat, 'follow').mockImplementation(() => undefined)
+  await pick('PF-2')
+  expect(screen.queryByText(/Mira/)).toBeNull()
+})
+
+it('the test in the conversation is asked again on coming back to it', async () => {
+  const { user, asked } = await open({}, { test: live })
+  await screen.findByRole('region', { name: 'En directo' })
+  await user.click(screen.getByRole('button', { name: 'Todos' }))
+  asked.mockClear()
+  await user.click(screen.getByRole('button', { name: 'Uno' }))
+  expect(asked).toHaveBeenCalledTimes(1)
+})

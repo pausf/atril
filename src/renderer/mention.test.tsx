@@ -264,3 +264,26 @@ it('a slash at the start offers what can be asked for', async () => {
   await user.type(words(), '/')
   await waitFor(() => expect(rows()).toEqual(['/compactAcorta la conversación para seguir con sitio']))
 })
+
+it('the skills asked for are those of the repo of the work, or of none when the works cannot be read', async () => {
+  const user = await boot()
+  const list = vi.spyOn(window.atril.skills, 'list').mockResolvedValue({ warnings: [], items: [{ name: 'archco', kind: 'skill', origin: 'personal', path: '/s/archco', description: 'Hace archco', body: '', state: 'on' }] as never })
+  const [mine] = [workspace(one, 'PF-1')]
+  const all = vi.spyOn(window.atril.workspaces, 'list').mockResolvedValue([{ ...mine, id: 'other', repoId: 'first' }, { ...mine, repoId: 'mine' }])
+  const rows = (): (string | null)[] => screen.queryAllByRole('option').map((o) => o.querySelector('b')!.textContent)
+  await user.type(words(), '/co')
+  await waitFor(() => expect(rows()).toEqual(['/compact', '/archco']))
+  expect(list).toHaveBeenLastCalledWith('mine')
+  await user.clear(words())
+  all.mockResolvedValue({ problem: 'x' } as never)
+  await user.type(words(), '/')
+  await waitFor(() => expect(rows()).toEqual(['/archco', '/compact']))
+  expect(list).toHaveBeenLastCalledWith(undefined)
+  // Nor is a work that is no longer listed a reason to say nothing.
+  await user.clear(words())
+  list.mockClear()
+  all.mockResolvedValueOnce([{ ...mine, id: 'other', repoId: 'first' }])
+  await user.type(words(), '/')
+  await waitFor(() => expect(rows().sort()).toEqual(['/archco', '/compact']))
+  expect(list).toHaveBeenLastCalledWith(undefined)
+})
