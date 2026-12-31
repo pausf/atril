@@ -6,9 +6,8 @@ const ENDS = /^(clear|stop|off|reset|none|cancel)$/i
 export function goalOf(messages: ChatMessage[]): string | null | undefined {
   for (const m of messages.toReversed()) {
     if (m.kind !== 'person' || m.asked !== undefined) continue
+    if (!m.command) return null
     const [, name, words] = /^\/(\S+)\s*([^]*)$/.exec(m.text) ?? []
-    // One sent while the agent worked comes as it was typed.
-    if (!m.command && !(m.queued && name === 'goal')) return null
     if (name === 'clear') return null
     if (name === 'goal' && words) return ENDS.test(words) ? null : words
   }

@@ -147,7 +147,8 @@ function partsOf(line: Obj): Part[] {
   if (a['type'] === 'queued_command' && obj(a['origin'])['kind'] === 'task-notification') return typeof a['prompt'] === 'string' ? happened(toldBy(a['prompt'])) : []
   if (a['type'] !== 'queued_command' || a['isMeta'] === true || obj(a['origin'])['kind'] !== 'human') return []
   const said = typeof a['prompt'] === 'string' ? person(a['prompt']) : sent(list(a['prompt']), picturesOf(line))
-  return said.map((p) => ({ ...p, queued: true }))
+  // W1934: a goal comes here as it was typed.
+  return said.map((p) => ({ ...p, queued: true, ...(p.kind === 'person' && /^\/goal\b/.test(p.text) && { command: true }) }))
 }
 
 interface Placed {
