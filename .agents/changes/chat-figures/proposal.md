@@ -1,6 +1,5 @@
 # Diagrams, bars and prototypes in the chat
 
-Queued: 2026-12-31
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 
@@ -119,6 +118,9 @@ A scheme of its own for the pages: it is what keeps Atril's policy shut.
 
 ## Checklist
 
-- [ ] a flowchart drawn, large and as its text · Closes: W1924, W1925
-- [ ] a table seen as bars · Closes: W1926
-- [ ] a page tried in its message, with nothing but itself · Closes: W1927, W1928
+- [x] a flowchart drawn, large and as its text · Closes: W1924, W1925
+  Evidence: chat/diagram.test.ts, chat/figures.test.tsx, main/trial.test.ts and main/permissions.test.ts green; driven in the real app at 1440, 1000 and 760 px, with a hostile page and a listener that got nothing · Mutation: trial.ts 100.0% (60/60), trial.ts 100.0% (0/0), Figures.tsx 100.0% (159/159), Markdown.tsx 96.6% (28/29), diagram.ts 98.9% (267/270), permissions.ts 100.0% (20/20); survivors justified in the allowlist
+- [x] a table seen as bars · Closes: W1926
+  Evidence: chat/diagram.test.ts, chat/figures.test.tsx, main/trial.test.ts and main/permissions.test.ts green; driven in the real app at 1440, 1000 and 760 px, with a hostile page and a listener that got nothing · Mutation: trial.ts 100.0% (60/60), trial.ts 100.0% (0/0), Figures.tsx 100.0% (159/159), Markdown.tsx 96.6% (28/29), diagram.ts 98.9% (267/270), permissions.ts 100.0% (20/20); survivors justified in the allowlist
+- [x] a page tried in its message, with nothing but itself · Closes: W1927, W1928
+  Evidence: chat/diagram.test.ts, chat/figures.test.tsx, main/trial.test.ts and main/permissions.test.ts green; driven in the real app at 1440, 1000 and 760 px, with a hostile page and a listener that got nothing · Mutation: trial.ts 100.0% (60/60), trial.ts 100.0% (0/0), Figures.tsx 100.0% (159/159), Markdown.tsx 96.6% (28/29), diagram.ts 98.9% (267/270), permissions.ts 100.0% (20/20); survivors justified in the allowlist
