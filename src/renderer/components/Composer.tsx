@@ -100,8 +100,9 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
     <form className="composer" onSubmit={submit}>
       {mentions.list}
       <KeyLine text={text} onText={(to) => {
-        set({ text: to(draftOf(workspaceId).text) })
+        // Keeping it takes its time, and another work may be seen by now.
         box.current?.focus()
+        set({ text: to(draftOf(workspaceId).text) })
       }} />
       <div className={over ? 'composer-row over' : 'composer-row'}>
         <Given work={workspaceId} files={files} onGone={() => box.current!.focus()} />
