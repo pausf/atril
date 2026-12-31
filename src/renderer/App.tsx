@@ -634,6 +634,8 @@ function Shell() {
   // W1314: one subscription; the effect event reads the render React last committed, so an action that lands
   // between the DOM commit and the passive effects never sees the previous render's lists.
   const onMenu = useEffectEvent((a: MenuAction): void => {
+    // W1931: over a drawing, leaving the work would throw it away.
+    if (document.querySelector('dialog[aria-modal="true"]')) return
     if (a.kind === 'next') {
       // W204, W1814: ⌘↩ in a box that writes to an agent sends it; elsewhere it is N2 / W79.
       const typing = document.activeElement

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { JiraIssue, LinkCard, MrItem, MrLists } from '../preload/api'
-import { cardsOf, serveLinks, type Known } from './links'
+import { cardsOf, namedOf, serveLinks, type Known } from './links'
 
 const mr = (url: string, title: string, more: Partial<MrItem> = {}): MrItem => ({ forge: 'github', url, title, project: 'acme/shop', author: 'ana', updatedAt: '', ...more })
 const lists = (more: Partial<MrLists>): MrLists => ({ connected: [], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [], ...more })
@@ -52,4 +52,19 @@ it('each address says what it is without asking anybody', async () => {
   expect(await ask(null, [5, [`${GH}1`], `${GH}4`, null])).toMatchObject([{ title: 'Fotos' }])
   expect([await ask(null, 'https://github.com/a/b/pull/1'), await ask(null, undefined), await ask(null, {})]).toEqual([[], [], []])
   expect(asked).toBe(1)
+})
+
+it('what was read can be named without asking anybody', async () => {
+  const refs = (k: Known): string[] => namedOf(k).map((c) => c.ref)
+  const mine = known.mrs!.mine
+  expect(refs({ ...known, mrs: { ...known.mrs!, review: [...known.mrs!.review, mine[0]!] } })).toEqual(['acme/shop#1', 'acme/shop#2', 'web/shop!3', 'acme/shop#4', 'WEB-7'])
+  expect(namedOf(known)[0]).toMatchObject({ url: `${GH}1`, kind: 'mr', title: 'Cupones' })
+  expect(namedOf(known)[4]).toEqual({ url: 'https://acme.atlassian.net/browse/WEB-7', kind: 'task', ref: 'WEB-7', title: 'El carrito', state: 'En curso' })
+  // More than the cards of a message.
+  expect(namedOf({ ...NONE, mrs: lists({ mine: Array.from({ length: 9 }, (_, i) => mr(`${GH}${i}`, 'x')) }) })).toHaveLength(9)
+  expect(refs({ ...known, jira: undefined })).toEqual(['acme/shop#1', 'acme/shop#2', 'web/shop!3', 'acme/shop#4'])
+  expect([refs(NONE), refs({ ...known, mrs: null })]).toEqual([[], ['WEB-7']])
+  let ask: () => Promise<unknown> = async () => null
+  serveLinks({ handle: (ch: string, h: never) => void (ch === 'atril:chat:known' && (ask = h)) }, async () => known)
+  expect(await ask()).toEqual(namedOf(known))
 })

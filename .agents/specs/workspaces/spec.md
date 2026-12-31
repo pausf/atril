@@ -1141,6 +1141,11 @@ One section less, and everything it did where one looks for it.
 - One sees which figure is the largest without reading them all.
 - One presses the button of a page the agent proposes, in the chat, with nothing to fear.
 
+### Chat naming (chat-naming, 31 dic 2026)
+
+- One types «#pay», chooses the MR, and the agent knows which one.
+- One draws a ring over what looks wrong and the agent sees it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2386,6 +2391,10 @@ In: two keys of `ui.json`. Out: what the factory does with them (skills, K60).
 
 In: flowcharts from the left or from the top and tables of two columns, wherever Atril draws a text (the chat, MRs, bots, the phone); pages in a block `html`, only of an agent's message in the Mac's chat. Out: the other kinds of diagram, bars of several series, pages that are files of the work, pages on the phone or in an MR, saving any of them as a picture, asking the agent to use them.
 
+### Chat naming (chat-naming, 31 dic 2026)
+
+In: «#» in the message box of a work, on the Mac, in the chat and the terminal; drawing on a picture that waits in that box. Out: the phone; naming an MR or a task that Atril has not read; drawing on a picture already sent; other tools; a GIF, which would lose its movement: it has no «Draw on it» (a PNG or a WebP that moves is rare, and becomes its first image).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3431,6 +3440,12 @@ The same screen draws both, so neither can drift from the other.
 - What cannot be read is shown as today, never half drawn.
 - No new dependency. Colours only from the theme, and never the only sign.
 - Everything by keyboard; what is drawn is said in words to who listens.
+
+### Chat naming (chat-naming, 31 dic 2026)
+
+- No request is made to name something.
+- The person's own file is never written.
+- Everything by keyboard but the line itself, which needs a pointer, as pointing at a device does (W1489).
 
 ## Prior decisions
 
@@ -8251,6 +8266,25 @@ None that lasts.
 - Q: what may a page do? → A: be seen and touched; it reaches nothing of Atril, and is given no way to the internet (assumed)
 - Q: what if a page is made on purpose to get something out? → A: it has nothing of the person but what is typed in it; what the browser does not let us shut is named in W1928 (assumed, after the cold reading)
 
+### Chat naming (chat-naming, 31 dic 2026)
+
+- «#» offers what Atril already read; it never asks anywhere.
+- What is drawn makes a new picture in Atril's folder; the original is not written.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| asking the forge while one types | a wait and a request per letter; what one talks about is nearly always in the lists |
+| the Mac's own markup window | it needs the file on disk, writes over it, and Electron has no way to know when it is done |
+| arrows, texts and colours | more to learn than to describe the button in words |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: does «#» ask the forge or Jira? → A: no: it offers what Atril last read for its own screens, as the cards of links do (W1641) (assumed; if wrong, it would be a request per message, with its wait)
+- Q: what is written? → A: the title between quotes and the address, which the agent can open and he can read (assumed)
+- Q: what tools to draw? → A: one: a freehand red line, with undo. Arrows, texts and colours are out (assumed: it is to point, not to edit)
+- Q: does the drawing replace the photo? → A: yes, in the message: the agent gets one picture. The file it came from is never touched (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11361,3 +11395,15 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/trial.test.ts the window lets its frames go nowhere else
   Proof: src/main/permissions.test.ts a frame is given nothing
   Proof: src/renderer/chat/figures.test.tsx the frame may only run scripts
+
+### Chat naming (chat-naming, 31 dic 2026)
+
+- **W1929** While the box is for a message (W1605), when the person types «#» at the start or after a space or a line break, the box shall show over itself, with the keys, the match and the closing of W1611 and W1612, at most five of the MRs and then at most five of the tasks Atril last read, each by its title, with its reference (`owner/repo#41`, `group/repo!41`, `SHOP-12`) beside. In each of the two, whatever the case or the accents, first those whose number (`41`, and `12` for a task) or whole key starts with what follows the «#», then those whose title has it, then those whose reference has it; those alike, and all of them when nothing follows yet, in the order main gave them. Choosing one shall write its title between quotes and its address between round brackets, and a space, in the place of the «#» and its word. Where nothing has been read there shall be no list, and the «#» stays as typed, as it does when a space follows it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx a hash offers the requests and the tasks
+- **W1930** When the window asks for what can be named with «#», main shall answer, without making any request, the MRs of the last lists read (his own, to review and followed, each once) and then the tasks of the last inbox read, each with its address, its reference and its title; a task only when the site of Jira is known, as its address needs it; and none when nothing has been read.
+  Proof: src/main/links.test.ts what was read can be named without asking anybody
+- **W1931** Over a picture that waits in the message box (W1605), PNG, JPEG or WebP and already kept (W1606), there shall be «Draw on it», which opens it over the window as large as it fits, never larger than it is, with «Undo», «Cancel» and «Done». Pressing and moving on it shall leave a red line where the pointer goes, with a white edge so that it is seen on any colour, the same red in every theme; «Undo» shall take away the last line, and shall be disabled when there is none, as «Done» shall. «Cancel» and Escape shall leave the picture as it was. Whichever closes it, the focus shall go back to the box. While it is open the shortcuts of the menu shall do nothing, so that no work is left with a drawing half done. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/draw.test.tsx a line is drawn over a photo and undone
+- **W1932** When «Done» is pressed, a picture of the same size with its lines, their width being the one seen, shall take the place of the other in the message, in its order and with its name; while it is being kept (W1606) the message shall not be sent, and if it cannot be kept, then the one before shall stay and the box shall say why. The file the person gave shall not be written.
+  Proof: src/renderer/draw.test.tsx what was drawn takes the place of the photo
+  Proof: src/renderer/draw.test.tsx a drawing that cannot be kept leaves the photo

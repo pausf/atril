@@ -2080,6 +2080,8 @@ export interface ChatApi {
   pathOf(file: File): string
   /** W1641: up to six, and nothing is asked of anybody. */
   links(urls: string[]): Promise<LinkCard[]>
+  /** W1930: the MRs and then the tasks Atril last read; nobody is asked. */
+  known(): Promise<LinkCard[]>
   /** W1646: null when the same window has asked for others since. */
   find(workspaceId: string, words: string): Promise<ChatFinds | null>
   /** W1662: in every work, the latest first; null as above. */

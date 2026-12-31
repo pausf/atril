@@ -52,18 +52,28 @@ export function take(work: string, given: File[], t: T): void {
   setDraft(work, { files: [...draftOf(work).files, ...taken], note: notes.filter(Boolean).join('. ') })
 }
 
-async function keep(work: string, id: number, file: File, t: T): Promise<void> {
+/** W1932: what was drawn, in the place of the photo; one that cannot be kept gives it back. */
+export function redraw(work: string, was: Item, drawn: Blob, t: T): Promise<void> {
+  setDraft(work, { files: draftOf(work).files.map((f) => (f.id === was.id ? { id: f.id, name: f.name } : f)), note: '' })
+  return keep(work, was.id, new File([drawn], was.name, { type: 'image/png' }), t, was)
+}
+
+async function keep(work: string, id: number, file: File, t: T, was?: Item): Promise<void> {
   const put = (more: Partial<Item>): void => setDraft(work, { files: draftOf(work).files.map((f) => (f.id === id ? { ...f, ...more } : f)) })
   const why = { gone: t('that work no longer exists'), kind: t('it is not a picture Atril can read'), big: t('it is over 25 MB'), disk: t('the disk did not let Atril keep it') }
+  const r = new FileReader()
+  const back = (note: string): void => {
+    r.onload = null
+    setDraft(work, { files: was ? draftOf(work).files.map((f) => (f.id === id ? was : f)) : drop(work, id), note })
+  }
   try {
-    const r = new FileReader()
     r.onload = () => put({ src: r.result as string })
     r.readAsDataURL(file)
     const kept = await window.atril.chat.give(work, new Uint8Array(await file.arrayBuffer()))
     if ('path' in kept) return put({ path: kept.path })
-    setDraft(work, { files: drop(work, id), note: t('Could not take {name}: {why}', { name: file.name, why: why[kept.refused] }) })
+    back(t('Could not take {name}: {why}', { name: file.name, why: why[kept.refused] }))
   } catch {
-    setDraft(work, { files: drop(work, id), note: t('Could not take: {names}', { names: file.name }) })
+    back(t('Could not take: {names}', { names: file.name }))
   }
 }
 
