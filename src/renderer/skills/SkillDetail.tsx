@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { SkillCopied, SkillItem, SkillsList, SkillState, SkillTrashed, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
 import { useLocale, useT } from '../ui'
@@ -55,7 +55,8 @@ export function SkillDetail({
   onSaved,
   onTrashed,
   onCopied,
-  autoEdit
+  autoEdit,
+  step
 }: {
   item: SkillItem
   /** K38: undefined while the usage has not answered or failed. */
@@ -77,6 +78,8 @@ export function SkillDetail({
   onCopied: (r: SkillCopied, repoId: string | undefined, here: boolean) => void
   /** K25: a skill just created opens straight in «Editar». */
   autoEdit?: boolean
+  /** K60: where it helps, in the factory. */
+  step?: ReactNode
 }) {
   const t = useT()
   const repoId = repo || undefined
@@ -255,6 +258,11 @@ export function SkillDetail({
             </div>
           ))}
       </dl>
+      {step && (
+        <p className="skd-step">
+          {t('Step')} {step}
+        </p>
+      )}
       {use !== undefined && <UseBars use={use} />}
       {!editable && !item.broken && (
         <p className="where">{t('It updates with {who}, so it is not edited. Want to change it? Make your own copy.', { who: item.origin === 'atril' ? 'Libretto' : t('the plugin') })}</p>

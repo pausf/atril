@@ -1,4 +1,5 @@
 import type { Own, Style } from './own'
+import type { SkillPlace } from './skill-steps'
 import type { Model } from './models'
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
@@ -2396,6 +2397,10 @@ export interface UiState {
   seen?: Record<string, Record<string, string>>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
+  /** W1923: the step the person chose for a skill, by its full name; merges by name, `null` in a patch forgets one. */
+  skillSteps?: Record<string, SkillPlace | null>
+  /** W1923: the full names already seen in the factory, by repo or `*`; merges repo by repo. */
+  skillsSeen?: Record<string, string[]>
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */
   crashReports?: 'on'
   /** crash R3/R7: the last send, with the PR's URL or why it failed; main writes it. */
