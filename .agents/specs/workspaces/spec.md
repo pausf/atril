@@ -1107,6 +1107,10 @@ Nobody has to know a skill's name by heart, nor write twice what they said, nor 
 
 Each person has Atril as they like it without losing anything of it, and can give their look to another.
 
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+One section less, and everything it did where one looks for it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2325,6 +2329,10 @@ In: the box of a work's chat and the messages of its conversation. Out: the phon
 
 In: look, sections, cards, chat, tone, phrases, styles. Out: shortcuts, what Atril does alone, branch and commit style, putting the finished away; the phone.
 
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+In: the dock look. Out: the usual look, that keeps its section.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3338,6 +3346,10 @@ What a message says is untrusted: a name is resolved in main, links followed, be
 ### To your taste (own, 31 dic 2026)
 
 Colours only as tokens. A style from outside is untrusted: only known values are read, and nothing Claude is told comes from it.
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+The same screen draws both, so neither can drift from the other.
 
 ## Prior decisions
 
@@ -8063,6 +8075,18 @@ Everything else of Batuta stays as it was (the person, 30 Dec).
 - Q: where does the bar go? → A: «La barra tiene que estar abajo»
 - Q: is the conversation a white sheet or grey? → A: «Vale no la primera de aquí me gusta»: a white sheet, with air over the bar
 
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+None that lasts.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: what QA found in the dock on 30 Dec → A: fixed here, W1902–W1905 (assumed)
+- Q: where do the checks of the specs go? → A: with the lessons: both say how well the repo's papers hold (assumed)
+- Q: does the name «Libretto» stay elsewhere in the dock? → A: no: search says «Queued ideas» and «Lessons», and the panel of a work «Open the queued ideas» (assumed)
+- Q: which half has what the old screen shared (the repo, refresh, «Start Libretto», the warning that `.agents/` is not in git, no repo yet)? → A: both, since each half needs a repo that follows Libretto (assumed)
+- Q: is the half remembered? → A: Skills comes back as it was left; Tasks opens on the person's tasks, which is what its button says (assumed)
+- Q: and the tour? → A: its own change, that points at the dock (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11073,3 +11097,20 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/settings/personal.test.tsx a style is saved, worn, taken away and gone back from
   Proof: src/renderer/settings/personal.test.tsx a style is shared without what is only of its person
   Proof: src/main/mcp/door.test.ts another ai changes the look, never what claude is told
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+- **W1900** While the dock is chosen, the bar shall have no Libretto: Tasks shall have the queued ideas and what is under way beside the tasks, and Skills the lessons and the check of the specs beside the skills, each by a button that says which is in front; what opened Libretto from a work shall open the ideas. Skills shall come back with the half it was left on, and Tasks with the person's tasks. In the usual look the section shall stay whole, and W104 and what other criteria say of the «Libretto» screen shall hold there; in the dock they hold for the half that has it.
+  Proof: src/renderer/dock/halves.test.tsx what opened Libretto opens the ideas
+  Proof: src/renderer/dock/halves.test.tsx the ideas are in tasks and the lessons in skills
+  Proof: src/renderer/dock/halves.test.tsx the usual look keeps its section whole
+- **W1901** While the dock is chosen, search (⌘K) shall offer «Queued ideas» and «Lessons» in the place of «Libretto», each opening its half; in the usual look it shall offer «Libretto» and neither of the two.
+  Proof: src/renderer/dock/halves.test.tsx search names the halves and not Libretto
+- **W1902** While the works are in one line, each shall be its name with a mark of its state, in its colour and with a shape of its own («!» needs you, «✓» to be reviewed, full while it works, empty otherwise), at least 150 px wide and scrolled when they do not fit, and its state in words in its title and for a screen reader. In «All», the header shall be over the cards and not on them.
+  Proof: src/renderer/dock/works.test.tsx in one line the name has the room
+- **W1903** While the projects are open over the dock, a press outside them, outside their button and outside a menu or dialog they opened shall close them, and reach what was pressed.
+  Proof: src/renderer/dock/dock.test.tsx a press outside closes the projects
+- **W1904** If a work has no test report, then its tests shall say no date.
+  Proof: src/renderer/qa/compare.test.tsx tests never run have no date
+- **W1905** While the dock is chosen and the window has room (W77), Automations shall have the person's own at the left, whether or not the usual look's sidebar was hidden.
+  Proof: src/renderer/dock/dock.test.tsx the automations keep their list at the left

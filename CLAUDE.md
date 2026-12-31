@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`own` (W1895): to your taste
+`dock-sections` (W1900): the sections of the dock
 
 ## Next
 
