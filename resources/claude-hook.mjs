@@ -14,7 +14,7 @@ import { claimSize } from './branchsize.mjs'
 import { checkpoint } from './checkpoint.mjs'
 import { treeNames, withNames, withoutHeredocs } from './trees.mjs'
 import { judge } from './permission.mjs'
-import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
+import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, runningOf, shellsRunning } from './keepgoing.mjs'
 
 // W59: pushes, request creation, merges and releases in an automatic workspace need the person.
 // ponytail: any git … push in one command segment; a `push` word in a commit message only adds a question.
@@ -561,7 +561,8 @@ try {
   }
   // W930: the same failing command in a row, carried across every other event.
   const stuck = stuckAfter(prev.stuck && typeof prev.stuck === 'object' ? prev.stuck : undefined, event, payload, at)
-  const memory = { ...(fail && { fail }), ...(lastStop && { lastStop }), repeat, ...(dry && { dry }), ...(same && { same }), ...(said && { said }), ...cap, ...(stuck && { stuck }) }
+  const background = event === 'Stop' ? runningOf(payload?.background_tasks) : event === 'UserPromptSubmit' || !Array.isArray(prev.background) ? [] : prev.background
+  const memory = { ...(background.length > 0 && { background }), ...(fail && { fail }), ...(lastStop && { lastStop }), repeat, ...(dry && { dry }), ...(same && { same }), ...(said && { said }), ...cap, ...(stuck && { stuck }) }
 
   // W87: Atril's pause mark goes when the person types or the agent waits; a late tool event keeps it.
   // Claude Code's idle reminder after a minute at the prompt is not a question: a pause survives it (W87).

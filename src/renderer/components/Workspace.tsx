@@ -371,7 +371,7 @@ export function Workspace({
             <FilesOf.Provider value={ws.id}>
             <CodeLinks.Provider value={links}>
             {/* Its own key: with the bar's, a stopped work got two bars. */}
-            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? own.working ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
+            <Chat key={`chat ${ws.id}`} tunes={!big && ws.mode !== 'review'} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? own.working ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
             </CodeLinks.Provider>
             </FilesOf.Provider>
             </OpenTab.Provider>

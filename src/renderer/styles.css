@@ -10616,6 +10616,91 @@ button.skct[aria-pressed='true'] {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
+/* W1934, W1936: what goes on by itself, over the message box. */
+.ch-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  width: 100%;
+  max-width: var(--talk);
+  margin: 6px auto 0;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+}
+.ch-on > svg {
+  color: var(--run-text);
+}
+details.ch-on {
+  display: block;
+}
+.ch-on summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.ch-on b,
+.ch-on .btn {
+  flex: none;
+}
+.ch-on span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-on > small {
+  flex-basis: 100%;
+}
+.ch-on ul {
+  display: grid;
+  gap: 4px;
+  max-height: 180px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.ch-on li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+}
+.ch-runs {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--run);
+}
+/* W1937 */
+.ch-made {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.ch-made > span {
+  display: grid;
+  flex: 1;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.ch-made small {
+  color: var(--sub);
+  font-size: 13px;
+}
 /* W1648 */
 .ch-found {
   outline: 2px solid var(--run);

@@ -32,7 +32,7 @@ const MAX_OUT = 3000
 type Part =
   | { kind: 'person'; text: string; asked?: string; command?: true; queued?: true; shots?: number[]; /** Tells its pictures apart from others'. */ print?: string }
   | { kind: 'agent'; text: string }
-  | { kind: 'use'; tool: string; step: ChatStep }
+  | { kind: 'use'; tool: string; step: ChatStep; /** W1937 */ made?: string }
   | { kind: 'out'; tool: string; tail: Tail }
   | { kind: 'failed'; tool: string }
   | { kind: 'shot'; tool: string; n: number }
@@ -122,9 +122,10 @@ function agentParts(line: Obj): Part[] {
     if (b['type'] !== 'tool_use' || typeof b['name'] !== 'string' || typeof b['id'] !== 'string' || b['name'] === 'AskUserQuestion') return []
     const plan = b['name'] === 'ExitPlanMode' ? obj(b['input'])['plan'] : ''
     if (typeof plan === 'string' && plan.trim()) return [{ kind: 'agent', text: plan }]
+    const made = /^mcp__\w*atril\w*__save_automation$/i.test(b['name']) ? obj(obj(b['input'])['automation'])['name'] : undefined
     const run = b['name'] === 'Bash' ? obj(b['input'])['command'] : undefined
     const command = typeof run !== 'string' ? {} : run.length > MAX_COMMAND ? { command: whole(run.slice(0, MAX_COMMAND), /[^\s"'`:,;()=]+$/), cut: true as const } : { command: run }
-    return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command } }]
+    return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command }, ...(typeof made === 'string' && made.trim() && { made: made.trim() }) }]
   })
 }
 
@@ -174,7 +175,7 @@ const inOrder = (a: string, b: string): number => {
 
 function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orphans: Results } {
   const placed: Placed[] = []
-  const steps = new Map<string, { step: ChatStep; of: ChatMessage & { kind: 'did' } }>()
+  const steps = new Map<string, { step: ChatStep; of: ChatMessage & { kind: 'did' }; made?: string }>()
   const bad = new Set(older.failed)
   const shots = new Map(Object.entries(older.shots))
   const outs = new Map<string, Tail>()
@@ -195,7 +196,7 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
         const step = { ...p.step }
         const did = last?.message.kind === 'did' ? last.message : { ...base, kind: 'did' as const, steps: [] }
         did.steps.push(step)
-        steps.set(p.tool, { step, of: did })
+        steps.set(p.tool, { step, of: did, made: p.made })
         if (last?.message === did) last.to = e.from
         else add(did)
       } else if (p.kind === 'person') {
@@ -224,8 +225,9 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
     if (it) it.of.shots = [...(it.of.shots ?? []), ...refs].sort(inOrder)
   }
   for (const [id, tail] of [...older.ended.map((id) => [id, { lost: true }] as const), ...Object.entries(older.outs), ...outs]) {
-    const step = steps.get(id)?.step
+    const { step, made } = steps.get(id) ?? {}
     if (step?.command !== undefined) Object.assign(step, tail)
+    if (step && made && !step.failed) step.automation = made
   }
   const left = [...shots].filter(([id]) => !steps.has(id))
   // Only this page's: a tool and its result are never further apart than one page. The first are the nearest to theirs.

@@ -22,6 +22,7 @@ export const SLOW = [
   'scripts/land.test.ts',
   'scripts/mutate.test.ts',
   'src/main/activity.test.ts',
+  'src/main/agent-hook-background.test.ts',
   'src/main/agent-hook-stop.test.ts',
   'src/main/agent-hook-subagents.test.ts',
   'src/main/agent-hook-test.test.ts',
