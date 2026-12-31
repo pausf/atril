@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Pod, PodList, PodRollout, PodThing } from '../../preload/api'
@@ -39,7 +39,7 @@ async function boot(pods: Pod[], { watched = [] as PodThing[], rollouts = [] as 
   render(<App />)
   if (dock) await waitFor(() => expect(document.querySelector('.docked')).toBeTruthy())
   await user.click(await screen.findByRole('button', { name: /^Pods/ }))
-  if (dock) await screen.findByRole('group', { name: 'Servicios' })
+  if (dock && pods.length + watched.length > 0) await screen.findByRole('group', { name: 'Servicios' })
   return user
 }
 const cards = (): (string | null)[] => [...document.querySelectorAll('.svcs > .svc:not(.svc-all)')].map((c) => c.querySelector('h2, b')!.textContent)
@@ -98,6 +98,8 @@ it('the open service names what fails', async () => {
   expect(square.title).toBe('api-x · Se reinicia sin parar')
   await user.click(square)
   expect(shown()).toBe('api-x')
+  await user.click(card('api').querySelectorAll<HTMLElement>('.svc-pods i')[2]!)
+  expect(shown()).toBe('api-z')
   // Another one opens its newest, with the keyboard on it, and the first place.
   await user.click(card('web').querySelector<HTMLElement>('.svc-open')!)
   expect([shown(), cards(), document.activeElement]).toEqual(['web-2', ['web', 'api'], card('web')])
@@ -188,7 +190,89 @@ it('the lines being searched stay when their pod goes', async () => {
 })
 
 it('only a namespace that is not seen is said so', async () => {
-  await boot([pod('api', 1)], { watched: [thing('empty'), thing('far', 'other')], only: true })
-  await waitFor(() => expect(cards()).toEqual(['api', 'empty', 'far']))
+  await boot([pod('api', 1), pod('web', 1, { ns: 'front' })], { watched: [thing('empty'), thing('far', 'other')], only: true })
+  await waitFor(() => expect(cards()).toEqual(['api', 'web', 'empty', 'far']))
   expect([card('empty'), card('far')].map((c) => c.querySelector('.svc-says')!.textContent)).toEqual(['Sin pods', 'No se ve desde aquí'])
+})
+
+const reread = async (pods: Pod[]): Promise<void> => {
+  vi.mocked(window.atril.pods.list).mockResolvedValue({ pods, only: false })
+  await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+}
+
+it('a service with no pods is a card that opens nothing', async () => {
+  const user = await boot([pod('api', 1)], { watched: [thing('empty')], rollouts: [rollout('ghost')] })
+  await waitFor(() => expect(cards()).toEqual(['api', 'empty', 'ghost']))
+  expect([card('empty').className, card('api').getAttribute('tabindex')]).toEqual(['svc none', '-1'])
+  const watching = (name: string): string | null => within(card(name)).getByRole('button', { name: `Vigilar ${name}` }).getAttribute('aria-pressed')
+  expect([watching('empty'), watching('api')]).toEqual(['true', 'false'])
+  await user.click(all())
+  const lines = [...list()!.querySelectorAll('li')]
+  expect(lines.map((r) => [r.className, r.querySelector('button.svc-open') !== null, r.textContent])).toEqual([
+    ['well', true, 'apipayBien1 de 1 bien'],
+    ['none', false, 'emptypaySin pods'],
+    ['none', false, expect.stringMatching(/^ghostpaySin pods · .+/)]
+  ])
+  expect([list()!.querySelector('h3'), list()!.querySelector('p.m')]).toEqual([null, null])
+  const box = within(list()!).getByRole('searchbox', { name: 'Buscar' })
+  expect(box.getAttribute('placeholder')).toBe('Nombre, namespace o pod')
+  cleanup()
+  await boot([], { watched: [thing('empty')] })
+  await waitFor(() => expect(card('empty').className).toBe('svc on none'))
+  expect(card('empty').querySelector('ul')).toBeNull()
+})
+
+it('what is calm is a count only when there is any', async () => {
+  await boot([down('api', 'x')])
+  await waitFor(() => expect(card('api').querySelector('.svc-pod')!.className).toBe('svc-pod down'))
+  expect(card('api').querySelector('.pods-rest')).toBeNull()
+  const calm = async (...pods: Pod[]): Promise<string> => {
+    cleanup()
+    await boot(pods)
+    return card('api').querySelector('.pods-rest')!.textContent!
+  }
+  const over = { state: 'finished' as const }
+  expect(await calm(pod('api', 1), pod('api', 2))).toBe('2 bien')
+  expect(await calm(pod('api', 1, over))).toBe('1 terminado')
+  expect(await calm(pod('api', 1, over), pod('api', 2, over))).toBe('2 terminados')
+})
+
+it('as many pods as squares leave none to say', async () => {
+  await boot(many('api', 24))
+  expect([card('api').querySelectorAll('.svc-pods i').length, card('api').querySelector('.svc-pods small')]).toEqual([24, null])
+})
+
+it('two services with one name are told apart by their namespace', async () => {
+  const user = await boot([pod('web', 1, { ns: 'buy' }), pod('web', 2, { ns: 'front' })])
+  const spaces = (): (string | null)[] => [...document.querySelectorAll('.svcs > .svc:not(.svc-all)')].map((c) => c.querySelector('small')!.textContent)
+  expect(spaces()).toEqual(['buy', 'front'])
+  await user.click(document.querySelector<HTMLElement>('.svcs .svc:not(.on) .svc-open')!)
+  expect([spaces(), shown()]).toEqual([['front', 'buy'], 'web-2'])
+})
+
+it('a state that no service has any longer stops being chosen', async () => {
+  const user = await boot([pod('api', 1, { state: 'starting' }), pod('web', 1)])
+  await user.click(all())
+  await user.click(within(list()!).getByRole('button', { name: 'Arrancando 1' }))
+  expect(rows()).toEqual(['api'])
+  await reread([pod('api', 1), pod('web', 1)])
+  await waitFor(() => expect(rows()).toEqual(['api', 'web']))
+  expect(list()!.querySelector('[aria-pressed=true]')!.textContent).toBe('Todos 2')
+})
+
+it('the clusters that are gone are listed one by one, and Escape goes no further', async () => {
+  const wrong = vi.spyOn(console, 'error')
+  const user = await boot([], { watched: [thing('old', 'pay', 'gone'), thing('older', 'buy', 'gone')] })
+  await user.click(all())
+  expect([...list()!.querySelectorAll('li')].map((r) => r.textContent)).toEqual(['oldpay · gone', 'olderbuy · gone'])
+  expect(list()!.querySelector('p.m')).toBeNull()
+  expect(wrong.mock.calls.filter(([m]) => String(m).includes('same key'))).toEqual([])
+  expect(fireEvent.keyDown(within(list()!).getByRole('searchbox'), { key: 'Escape' })).toBe(false)
+  expect(list()).toBeNull()
+})
+
+it('a cluster with nothing in it has no services', async () => {
+  await boot([])
+  await screen.findByText('Aquí no hay pods.')
+  expect(document.querySelector('.svc-in')).toBeNull()
 })

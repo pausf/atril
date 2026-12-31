@@ -54,19 +54,17 @@ export function Services({ services, gone, unseen, open, isOn, onTurn, onPod, li
   const well = rest.flatMap((s) => s.pods).filter((p) => p.state === 'well').length
   const says = (s: Service): string => (s.pods[0] ? podState(t, s.pods[0]) : unseen(s.ns) ? t('It cannot be seen from here') : t('No pods'))
   const bot = ({ cluster, ns, of }: PodThing): ReactNode => <Looker name={nameOf(of)} on={isOn({ cluster, ns, of })} onTurn={() => onTurn({ cluster, ns, of })} />
-  /** The card pressed becomes the large one, and the keyboard goes with it. */
+  /** The card pressed becomes the large one, and the keyboard goes with it; one with no pods cannot be pressed. */
   const press = (s: Service): void => {
-    const lead = leadOf(s.pods)
-    if (!lead) return
     flushSync(() => {
       onListing(false)
-      onPod(lead)
+      onPod(leadOf(s.pods)!)
     })
-    document.querySelector<HTMLElement>('.svc.on')?.focus()
+    document.querySelector<HTMLElement>('.svc.on')!.focus()
   }
   const leave = (): void => {
     flushSync(() => onListing(false))
-    document.querySelector<HTMLElement>('.svc-all')?.focus()
+    document.querySelector<HTMLElement>('.svc-all')!.focus()
   }
   return (
     <div className="svc-in">
@@ -129,7 +127,7 @@ function Large({ of: s, says, open, now, bot, onPod }: { of: Service; says: stri
       <button type="button" className={`svc-pod ${p.state}`} aria-current={p === open || undefined} onClick={() => onPod(p)}>
         <b title={p.name}>{p.name}</b>
         <span>{podState(t, p)}</span>
-        <small>{p.restarts === 1 ? t('1 restart') : p.restarts > 1 ? t('{n} restarts', { n: p.restarts }) : ''}</small>
+        <small>{p.restarts > 0 && (p.restarts === 1 ? t('1 restart') : t('{n} restarts', { n: p.restarts }))}</small>
       </button>
     </li>
   )
@@ -150,7 +148,7 @@ function Large({ of: s, says, open, now, bot, onPod }: { of: Service; says: stri
           {calm.length > 0 && (
             <li>
               <button type="button" className="pods-rest" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
-                {[well > 0 && t('{n} well', { n: well }), finished === 1 ? t('1 finished') : finished > 1 && t('{n} finished', { n: finished })].filter(Boolean).join(' · ')}
+                {[well > 0 && t('{n} well', { n: well }), finished > 0 && (finished === 1 ? t('1 finished') : t('{n} finished', { n: finished }))].filter(Boolean).join(' · ')}
               </button>
             </li>
           )}
@@ -187,7 +185,7 @@ function List({ services, gone, says, bot, now, onPress, onLeave }: { services: 
       <header>
         <div role="group" aria-label={t('State@@pods')}>
           {[{ state: undefined, n: services.length }, ...has].map(({ state, n }) => (
-            <button key={state ?? 'all'} type="button" className="chip" aria-pressed={state === only} onClick={() => setChosen(state)}>
+            <button key={String(state)} type="button" className="chip" aria-pressed={state === only} onClick={() => setChosen(state)}>
               {state ? stateName(t, state) : t('All')} {n}
             </button>
           ))}
