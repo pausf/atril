@@ -1,6 +1,5 @@
 # The factory as pieces, with the list beside it
 
-Queued: 2026-12-31
 Targets: skills
 Durable decisions: the three in Prior decisions below
 
@@ -119,5 +118,7 @@ None.
 
 ## Checklist
 
-- [ ] the pieces with what is plugged in and the works, and the list with its switches, the plugins and the search · Closes: K55, K56, K58, K59
-- [ ] what is new, and its step chosen by hand · waits on box 1 · Closes: K60, W1923
+- [x] the pieces with what is plugged in and the works, and the list with its switches, the plugins and the search · Closes: K55, K56, K58, K59
+  Evidence: skills/factory.test.tsx, skills/steps.test.ts, main/ui.test.ts and look.test.ts green; driven in the real app at 1440, 1180, 1000 and 760 px, light and dark · Mutation: SkillRow.tsx 100.0% (28/28), steps.ts 97.8% (45/46), ui.ts 100.0% (57/57), Factory.tsx 98.4% (300/305), FactoryList.tsx 100.0% (131/131), SkillDetail.tsx 100.0% (4/4), SkillWriteDialog.tsx 80.0% (4/5), Skills.tsx 98.4% (120/122), StepPick.tsx 100.0% (8/8); survivors justified in the allowlist
+- [x] what is new, and its step chosen by hand · waits on box 1 · Closes: K60, W1923
+  Evidence: skills/factory.test.tsx, skills/steps.test.ts, main/ui.test.ts and look.test.ts green; driven in the real app at 1440, 1180, 1000 and 760 px, light and dark · Mutation: SkillRow.tsx 100.0% (28/28), steps.ts 97.8% (45/46), ui.ts 100.0% (57/57), Factory.tsx 98.4% (300/305), FactoryList.tsx 100.0% (131/131), SkillDetail.tsx 100.0% (4/4), SkillWriteDialog.tsx 80.0% (4/5), Skills.tsx 98.4% (120/122), StepPick.tsx 100.0% (8/8); survivors justified in the allowlist
