@@ -4485,3 +4485,23 @@ Check: src/renderer/draw.test.tsx «a line is drawn over a photo and undone»
 Class: should-fix · rare · sticks
 The menu's shortcuts reach the window under a native modal dialog, and leaving the work threw away what was drawn in it.
 Check: src/renderer/draw.test.tsx «a line is drawn over a photo and undone»
+
+## 2026-12-31 · chat-goes-on · 6→7
+Class: should-fix · sometimes · sticks
+What a hook writes in a file was read again only when the chat or the state changed, and the hook writes after both. What nobody announces is read every little while.
+Check: src/renderer/chat/goeson.test.tsx «what runs in the background is listed and can be asked to stop»
+
+## 2026-12-31 · chat-goes-on · 6→7
+Class: should-fix · sometimes · self-heals
+The chat promised that Claude Code goes on by itself in a work whose session was gone. A promise about a process is made only while there is one.
+Check: src/renderer/chat/goeson.test.tsx «a used up plan says when it goes on and offers another model»
+
+## 2026-12-31 · chat-goes-on · 6→7
+Class: nit · rare · sticks
+An error kept in a component that draws nothing for a while came back with the next goal: what was refused is kept with what it was of.
+Check: src/renderer/chat/goeson.test.tsx «the goal stands over the box until it is removed»
+
+## 2026-12-31 · chat-goes-on · 6→7
+Class: nit · sometimes · sticks
+Rows with the same button had the same name for a screen reader: each is described by its row's text.
+Check: src/renderer/chat/goeson.test.tsx «what runs in the background is listed and can be asked to stop»
