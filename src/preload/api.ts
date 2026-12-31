@@ -2097,6 +2097,8 @@ export interface ChatApi {
   toTask(workspaceId: string, words: string): Promise<ToJiraResult>
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
+  /** W1928: the address where a page an agent proposes is served; it fails when it is empty or too large. */
+  trial(page: string): Promise<string>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void
 }
 

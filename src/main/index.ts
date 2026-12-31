@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, protocol, safeStorage, shell } from 'electron'
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
@@ -6,6 +6,7 @@ import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
 import { serveLinks } from './links'
+import { claimTrials, serveTrials } from './trial'
 import { serveOut } from './out'
 import { serveCode } from './code'
 import { serveBack } from './checkpoint'
@@ -213,6 +214,7 @@ const crash = createCrash({
 })
 installCrashHooks({ proc: process, app, ipc: ipcMain, isOwnWindow: (s) => BrowserWindow.getAllWindows().some((w) => w.webContents === s), crash })
 
+claimTrials(protocol)
 app.whenReady().then(async () => {
   await cdpGate()
   const handlers = heard(ipcMain)
@@ -820,6 +822,7 @@ app.whenReady().then(async () => {
   serveCode(ipcMain, codeOf, run)
   serveBack(ipcMain, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
+  serveTrials(ipcMain, protocol)
   serveLinks(ipcMain, async () => ({
     mrs: lastMrs?.lists ?? null,
     issues: lastInbox && 'issues' in lastInbox ? lastInbox.issues : [],

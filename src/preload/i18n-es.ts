@@ -3575,5 +3575,15 @@ export const ES: Record<string, string> = {
   'Steps in the chat': 'Pasos en el chat',
   'All@@steps': 'Todo',
   'Only what matters': 'Solo lo importante',
-  'What you said': 'Lo que has dicho tú'
+  'What you said': 'Lo que has dicho tú',
+  'Diagram': 'Diagrama',
+  'See its text': 'Ver su texto',
+  'See the diagram': 'Ver el diagrama',
+  'See as bars': 'Ver como barras',
+  'See the table': 'Ver la tabla',
+  'Page': 'Página',
+  'Page of the agent': 'Página del agente',
+  'Try it here': 'Probarla aquí',
+  'It runs apart: it only knows its own text and what you type in it.': 'Va aparte: solo conoce su propio texto y lo que escribas en ella.',
+  'The page could not be opened. Its code is below.': 'No se ha podido abrir la página. Su código está debajo.'
 }

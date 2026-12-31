@@ -4430,3 +4430,48 @@ Check: src/renderer/chat/matters.test.tsx «a stretch that has not ended stays»
 Class: nit · rare · self-heals
 What follows the scroll follows the size of what scrolls too: a step unfolded moves everything and nobody scrolls.
 Check: src/renderer/chat/marks.test.tsx «a mark brings its message»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: blocks · rare · sticks
+A page kept from calls between browsers had them back in a frame inside a shadow root, which a `MutationObserver` of the document does not see. What must not be made is refused where it is written (`trustedTypes`), not looked for afterwards.
+Check: src/main/trial.test.ts «a page is served with nothing but itself»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: should-fix · sometimes · sticks
+A link that skipped a box ran in a straight line under it, over the other links: it was there and nobody could see it. A drawing is tested with two things that would share a place.
+Check: src/renderer/chat/diagram.test.ts «a link that would be under a box or under another goes round too»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: should-fix · sometimes · sticks
+Two links between the same two boxes were one on the other, and a test had it written as right.
+Check: src/renderer/chat/diagram.test.ts «a link that would be under a box or under another goes round too»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: should-fix · sometimes · sticks
+The label of a link from a box to itself fell to the left of the drawing, where no scroll reaches.
+Check: src/renderer/chat/diagram.test.ts «a link that closes a loop goes round»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: should-fix · always · sticks
+A button that changes what is seen took itself away and the focus with it, on the way back only. Both ways are walked with the keyboard.
+Check: src/renderer/chat/figures.test.tsx «a diagram is made large and shows its text»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: should-fix · sometimes · sticks
+What is said of a drawing came from its links, and a box with none was never said.
+Check: src/renderer/chat/figures.test.tsx «a flowchart is drawn»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: should-fix · rare · sticks
+The tests put by hand the context that allows a page to be tried; that the chat gives it was not tested.
+Check: src/renderer/chat/figures.test.tsx «only the agent's pages can be tried in the chat»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: nit · rare · sticks
+A line was left out because it began with a word for styles, though it was a link from a box of that name.
+Check: src/renderer/chat/diagram.test.ts «a flowchart is read with its boxes and its links»
+
+## 2026-12-31 · chat-figures · 6→7
+Class: nit · rare · sticks
+`\s*x\s*` in a replacement of a long run of spaces takes the square of its length. Spaces are joined apart.
+Check: none — a time cannot be tested without being fragile
