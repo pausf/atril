@@ -93,4 +93,5 @@ None.
 
 ## Checklist
 
-- [ ] the last work opens again · Closes: W890, W1918, W1919
+- [x] the last work opens again · Closes: W890, W1918, W1919
+  Evidence: open-again.test.tsx and away.test.ts red, then green; driven in the app · Mutation: tools.ts 100.0% (0/0), diary.ts 100.0% (144/144), automations.ts 100.0% (4/4), away.ts 100.0% (11/11), automation-times.ts 98.4% (61/62), App.tsx 96.0% (24/25), AutomationList.tsx 100.0% (13/13), Automations.tsx 97.6% (122/125), Week.tsx 98.1% (153/156), Notices.tsx 98.9% (93/94); survivors justified in the allowlist

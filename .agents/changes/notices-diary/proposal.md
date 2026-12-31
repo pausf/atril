@@ -1,6 +1,5 @@
 # Notices as a diary, with the dock
 
-Queued: 2026-12-31
 Targets: notices
 Durable decisions: none
 
@@ -94,5 +93,7 @@ None.
 
 ## Checklist
 
-- [ ] the page as a diary · Closes: V30, V31, V32
-- [ ] answering in it · waits on box 1 · Closes: V33
+- [x] the page as a diary · Closes: V30, V31, V32
+  Evidence: notices/diary.test.tsx red, then green; driven in the app · Mutation: tools.ts 100.0% (0/0), diary.ts 100.0% (144/144), automations.ts 100.0% (4/4), away.ts 100.0% (11/11), automation-times.ts 98.4% (61/62), App.tsx 96.0% (24/25), AutomationList.tsx 100.0% (13/13), Automations.tsx 97.6% (122/125), Week.tsx 98.1% (153/156), Notices.tsx 98.9% (93/94); survivors justified in the allowlist
+- [x] answering in it · waits on box 1 · Closes: V33
+  Evidence: notices/diary.test.tsx red, then green; driven in the app · Mutation: tools.ts 100.0% (0/0), diary.ts 100.0% (144/144), automations.ts 100.0% (4/4), away.ts 100.0% (11/11), automation-times.ts 98.4% (61/62), App.tsx 96.0% (24/25), AutomationList.tsx 100.0% (13/13), Automations.tsx 97.6% (122/125), Week.tsx 98.1% (153/156), Notices.tsx 98.9% (93/94); survivors justified in the allowlist
