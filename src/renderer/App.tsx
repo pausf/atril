@@ -1010,6 +1010,7 @@ function Shell() {
             <Automations
               bots={botRows}
               sidebar={wide && (dock || !sideHidden)}
+              dock={dock}
               repos={repos ?? []}
               shown={autoRun}
               works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}

@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { Automation, AutomationDraft, AutomationResult, AutomationRun, Automations, CleanLine, DiskEntry, ScriptTried, ScriptWritten, When } from '../preload/api'
+import { times } from '../preload/automation-times'
 import { sizeText } from '../preload/size'
 import type { Findings } from './automations-checks'
 import { getLang, t } from './lang'
@@ -82,23 +83,7 @@ export function draftOf(raw: unknown, repos: readonly string[]): AutomationDraft
 /** AU2: whether one of its times lies between `since` and `now`; an event has none. */
 export function due(when: When, since: number, now: number): boolean {
   if (!('at' in when)) return 'every' in when && now - since >= HOUR
-  if (when.every === 'days') {
-    const next = new Date(since)
-    // At noon, that every day has.
-    next.setHours(12)
-    next.setDate(next.getDate() + when.days)
-    next.setHours(when.at, 0, 0, 0)
-    return now >= next.getTime()
-  }
-  // The last of its times up to now; the calendar, not 24 h, and each day by itself: an hour that one does not have moves no other.
-  for (let back = 0; ; back++) {
-    const d = new Date(now)
-    d.setHours(12)
-    d.setDate(d.getDate() - back)
-    const fits = when.every === 'week' ? d.getDay() === when.day : d.getDay() % 6 !== 0
-    d.setHours(when.at, 0, 0, 0)
-    if (fits && d.getTime() <= now) return d.getTime() > since
-  }
+  return times(when, since, now).length > 0
 }
 
 /** AU7: a run of that automation that ended, and was not skipped. */

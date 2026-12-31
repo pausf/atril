@@ -3543,5 +3543,11 @@ export const ES: Record<string, string> = {
   '1 has finished': '1 ha terminado',
   '{n} have finished': '{n} han terminado',
   'There is 1 piece of news.': 'Hay 1 novedad.',
-  'There are {n} pieces of news.': 'Hay {n} novedades.'
+  'There are {n} pieces of news.': 'Hay {n} novedades.',
+  'Week': 'Semana',
+  'List': 'Lista',
+  'How to see them': 'Cómo verlas',
+  'Run this week: {n}. To come: {m}.': 'Hechas esta semana: {n}. Por venir: {m}.',
+  'With no place in the days': 'Sin sitio en los días',
+  'to come': 'por venir'
 }

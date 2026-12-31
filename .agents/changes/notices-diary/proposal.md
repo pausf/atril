@@ -60,15 +60,15 @@ In: how the page looks with the dock. Out: which notices there are and when they
 
 ### Summary
 
-`Notices.tsx` keeps the state and what each row does; with the dock it draws it with `Diary.tsx`, which groups by day.
+`Notices.tsx` keeps the state and what each row does; with the dock it groups its rows by day, and `diary.ts` says each one's group, its word, its day and the line that sums them up.
 
 ### Technical context
 
-React 19, vitest with jsdom. `src/renderer/notices/{Notices,Diary}.tsx`, `src/renderer/App.tsx` (passes the design, the works and their states), `src/renderer/styles.css`, `src/preload/i18n-es.ts`.
+React 19, vitest with jsdom. `src/renderer/notices/Notices.tsx`, `src/renderer/notices/diary.ts`, `src/renderer/App.tsx` (passes the works that wait), `src/renderer/styles.css`, `src/preload/i18n-es.ts`.
 
 ### The approach
 
-The rows of today come out of `Notices` into a component that both designs use, with the hour and the button's word only in the diary. The group of a notice is a pure function beside it. The card is `AgentCard`, as the board uses it.
+The rows of today become a function that both designs use, with the hour and the button's word only in the diary. The group of a notice is a pure function beside it. The card is `AgentCard`, as the board uses it.
 
 ### The alternatives it beat
 

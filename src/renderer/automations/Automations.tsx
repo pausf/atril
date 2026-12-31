@@ -7,6 +7,7 @@ import { AutomationList, type Pick } from './AutomationList'
 import { CleanBox } from './CleanBox'
 import { Line } from './Line'
 import { RunRow, wrong, type RunActions } from './RunRow'
+import { Week } from './Week'
 import { templates, waits, whenText } from './when'
 
 const LIMITS = [25, 50, 75, 90]
@@ -27,15 +28,20 @@ interface Props extends RunActions {
   /** AU21: the bots, and whether there is a sidebar to put them in. */
   bots: ReactNode
   sidebar: boolean
+  /** AU49: with the dock it opens on the week. */
+  dock: boolean
 }
 
-export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) {
+export function Automations({ repos, shown, bots, sidebar, dock, ...actions }: Props) {
   const t = useT()
   const locale = useLocale()
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState<{ error: string; detail: string; retry?: () => void } | null>(null)
   const [pick, setPick] = useState<Pick>()
   const [lit, setLit] = useState<string>()
+  const [byDays, setByDays] = useState(dock)
+  /** AU51: under the week, only what was asked for. */
+  const [under, setUnder] = useState(false)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const [asked, setAsked] = useState<{ id: string }>()
   const [only, setOnly] = useState('')
@@ -46,11 +52,16 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const pane = useRef<HTMLElement>(null)
   const pressed = useRef(false)
 
+  const items = data?.items ?? []
+  const runs = data?.runs ?? []
+  const week = dock && byDays && (!data || items.length > 0)
+
   const load = (saved?: string): void => {
     window.atril.automations.get().then(
       (d) => {
         setData(d)
         setFailed(null)
+        if (saved) setUnder(true)
         setPick((was) => {
           const now = saved ? { id: saved } : was
           const kept = typeof now === 'string' || d.items.some((a) => a.id === now?.id)
@@ -71,6 +82,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   // AU25: once what the notice is about has been read.
   useEffect(() => {
     if (!asked) return
+    setByDays(false)
     if (asked.id === 'line') {
       setPick('line')
     } else {
@@ -87,9 +99,9 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   useEffect(() => void row.current?.scrollIntoView({ block: 'center' }), [lit, pick])
   // AU26: under a long list, what was pressed would be out of sight.
   useEffect(() => {
-    if (pressed.current && !sidebar) pane.current!.scrollIntoView({ block: 'nearest' })
+    if (pressed.current && (week || !sidebar)) pane.current!.scrollIntoView({ block: 'nearest' })
     pressed.current = false
-  }, [pick])
+  }, [pick, lit])
 
   /** Once one is kept, what opened its form may be gone, and the focus with it. */
   const kept = useRef(false)
@@ -99,11 +111,13 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
     pane.current!.focus()
   }, [pick, data, form])
 
-  const go = (to: Pick): void => {
+  const go = (to: Pick, run?: string): void => {
     kept.current = false
     pressed.current = true
+    setUnder(true)
     setPick(to)
-    setLit(undefined)
+    setLit(run)
+    if (run) setOpened((o) => new Set(o).add(run))
   }
   const ask = (call: Promise<AutomationResult>): void =>
     void call.then(
@@ -122,8 +136,6 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
     setMend(undefined)
   }
 
-  const items = data?.items ?? []
-  const runs = data?.runs ?? []
   const one = typeof pick === 'object' ? items.find((a) => a.id === pick.id) : undefined
   const [newest, ...older] = one ? runs.filter((r) => r.automationId === one.id) : []
   // AU33: while main would take it.
@@ -154,13 +166,31 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
     </p>
   )
 
+  const views = dock && items.length > 0 && (
+    <div className="seg auto-views" role="group" aria-label={t('How to see them')}>
+      <button type="button" aria-pressed={week} onClick={() => (setByDays(true), setUnder(false))}>
+        {t('Week')}
+      </button>
+      <button type="button" aria-pressed={!week && pick !== 'runs'} onClick={() => (setByDays(false), pick === 'runs' && go(choose(data!)))}>
+        {t('List')}
+      </button>
+      <button type="button" aria-pressed={!week && pick === 'runs'} onClick={() => (setByDays(false), go('runs'))}>
+        {t('All the runs')}
+      </button>
+    </div>
+  )
+
   return (
-    <div className={sidebar ? 'autos' : 'autos flat'}>
-      <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} />
+    <div className={sidebar && !week ? 'autos' : 'autos flat'}>
+      {!week ? (
+        <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} views={views} />
+      ) : (
+        data && <Week items={items} runs={runs} on={items.filter((a) => a.on).length} chosen={under ? one?.id : undefined} onPick={(id, run) => go({ id }, run)} onNew={() => go('new')} views={views} />
+      )}
       <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} tabIndex={-1} className="tasks-screen auto-pane">
         {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
         {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
-        <div id="auto-panel">
+        <div id="auto-panel" hidden={week && !under}>
           {one && (
             <>
               {head(one.name, !waits(one) && <button type="button" role="switch" className="sw" aria-checked={one.on} aria-label={one.name} onClick={() => ask(window.atril.automations.turn(one.id, !one.on))} />)}
