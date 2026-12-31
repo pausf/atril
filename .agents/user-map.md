@@ -130,6 +130,7 @@ Selectors:
 - In a text (`Markdown`), also on the phone: a flowchart is `.fig` (group «Diagrama») with «Ver su texto» and «Ampliar» («Cerrar» or Escape); a table of figures has «Ver como barras» / «Ver la tabla» (`.bars`). Only in an agent's message on the Mac, a block `html` has «Probarla aquí» (`.fig-text`), and then `.fig-page` with «Ver su código» and «Ampliar».
 - Over the message box, one `.ch-on` each: «Meta» (group) while a `/goal` goes on, with «Quitar meta» unless the agent waits; and what runs in the background (`details`), each with «Pídele que lo pare», which writes in the box. The problem of a used up plan says when it refills and has «Usar otro modelo». An automation the agent kept is `.ch-made` (group «Automatización») with «Verla en Automatizaciones».
 - What the agent needs from the person, over the message box, one `.ch-key` each: «Una clave» (group) when it asks for one, with a password field named as the key, «Guardar» and «Ahora no»; the same group with «Guardarla en el llavero» while the box holds something that looks like a key; and «Iniciar sesión» (group) when a server asks for it, which opens the browser, with «Seguir sin él».
+- `/aparte …` (`/aside`, `/btw`) in the message box asks Claude without the agent knowing: `.ch-aside` (region «Pregunta aparte») over the box, with the answer, «Llevarla al mensaje» and «Cerrar».
 
 ## Going back to a message (the chat)
 

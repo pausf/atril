@@ -1,6 +1,7 @@
 import type { IpcMain } from 'electron'
 import type { QuickChoice } from '../preload/api'
 import { allowed, askAgain } from './allowed'
+import { askAside } from './aside'
 import type { Runner } from './run'
 import { answerLanded, backgroundOf, composeAgent } from './status'
 import { tellSubagent } from './tell'
@@ -14,6 +15,7 @@ export function serveAnswers(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
   ipc.handle('atril:status:tell', (_e, id: unknown, agent: unknown, text: unknown) => tell(id, agent, text))
   // answerAgent checks the shape itself: the window's value is never trusted. W339: ok only once the answer landed.
   ipc.handle('atril:status:answer', (_e, id: unknown, choice: unknown) => answerLanded(String(id), choice as QuickChoice, run))
+  ipc.handle('atril:chat:aside', (_e, id: unknown, question: unknown) => askAside(String(id), String(question), run))
   ipc.handle('atril:status:background', (_e, id: unknown) => backgroundOf(sessionName(String(id))))
   ipc.handle('atril:status:allowed', (_e, id: unknown) => allowed(String(id)))
   ipc.handle('atril:status:askAgain', (_e, id: unknown, kind: unknown) => askAgain(String(id), String(kind)))

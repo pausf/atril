@@ -2661,7 +2661,7 @@ svg.ask-look {
   background: var(--card);
 }
 /* W337: the terminal's 180 px and its header; the card scrolls before it covers them. */
-.panes:has(+ .term-ask .ask) {
+.panes:has(~ .term-ask .ask) {
   min-height: 222px;
 }
 .term-ask:not(:has(.ask)) {
@@ -10487,10 +10487,10 @@ button.skct[aria-pressed='true'] {
 }
 /* W1435: in a short window the terminal gives way to the card: its agent is stopped, waiting for that answer. */
 @media (max-height: 799px) {
-  .panes:has(+ .term-ask .ask) .xterm-host {
+  .panes:has(~ .term-ask .ask) .xterm-host {
     min-height: 96px;
   }
-  .panes:has(+ .term-ask .ask) {
+  .panes:has(~ .term-ask .ask) {
     min-height: 138px;
   }
 }
@@ -10531,7 +10531,7 @@ button.skct[aria-pressed='true'] {
 .body.no-side.no-panel {
   --talk: 1040px;
 }
-.talk-side > :is(.away, .review, .term-ask, .composer) {
+.talk-side > :is(.away, .review, .term-ask, .ch-aside, .composer) {
   width: calc(100% - 48px);
   max-width: var(--talk);
   margin-inline: auto;
@@ -10879,6 +10879,34 @@ details.ch-on {
 }
 .ch-key > small:not([role]) {
   color: var(--sub);
+}
+.ch-aside {
+  width: 100%;
+  max-width: var(--talk);
+  max-height: 40vh;
+  margin: 6px auto;
+  padding: 10px 14px;
+  overflow: auto;
+  background: var(--card);
+  border: 1px dashed var(--faint);
+  border-radius: 12px;
+}
+.ch-aside header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+.ch-aside small {
+  color: var(--sub);
+}
+.ch-aside header small {
+  flex: 1 0 220px;
+}
+.ch-aside > p {
+  margin: 6px 0;
+  color: var(--sub);
+  overflow-wrap: anywhere;
 }
 .ch-runs {
   flex: none;
@@ -17362,7 +17390,7 @@ button.svc-open,
 .docked .one-work {
   --talk: 1080px;
 }
-.docked .talk-side > :is(.away, .review, .term-ask, .composer) {
+.docked .talk-side > :is(.away, .review, .term-ask, .ch-aside, .composer) {
   width: 100%;
 }
 /* The box starts as one line, with its buttons beside, and grows with the words. */

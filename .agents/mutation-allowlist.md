@@ -604,3 +604,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Effort.tsx | ArrayDeclaration | [] — the message box has the key of its work, so the button is another for each; an equivalent mutant
 - src/preload/key.ts | StringLiteral | "Stryker was here!" — what takes the place of a block of code neither asks nor names a key; an equivalent mutant
 - src/renderer/components/Workspace.tsx | BooleanLiteral | false — the card says it as it is drawn, and only what it says counts while something waits; an equivalent mutant
+- src/main/aside.ts | ArrayDeclaration | ["Stryker was here"] — a word has no `kind`, so it is passed over, as with none; an equivalent mutant

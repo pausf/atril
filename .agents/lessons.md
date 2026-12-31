@@ -4537,6 +4537,26 @@ Class: nit · sometimes · sticks
 A button that sends came back before the chat had the line, and could be pressed twice.
 Check: src/renderer/chat/asks.test.tsx «a service that asks for a sign-in has its card»
 
+## 2026-12-31 · chat-aside · 6→7
+Class: should-fix · sometimes · self-heals
+A card put between two boxes broke the rules that joined them with `+`, and nothing failed: they only had to be one after the other, so they say `~`.
+Check: src/renderer/quickreplies.test.ts «in a short window the terminal gives way to the card»
+
+## 2026-12-31 · chat-aside · 6→7
+Class: should-fix · sometimes · sticks
+«Try again» took itself away with the focus on it. What disappears when it is pressed says where the focus goes.
+Check: src/renderer/chat/aside.test.tsx «what failed can be asked again»
+
+## 2026-12-31 · chat-aside · 6→7
+Class: nit · rare · self-heals
+A way out of the box was behind the check of another: with a message on its way the question apart was ignored in silence.
+Check: src/renderer/chat/aside.test.tsx «a question apart does not wait for a message on its way»
+
+## 2026-12-31 · chat-aside · 6→7
+Class: nit · rare · sticks
+Closed with the work stopped, its box cannot take the focus. Accepted: nothing else there takes it either, and the next Tab goes on from the same place.
+Check: none — accepted as it is
+
 ## 2026-12-31 · chat-asks-you · 6→7
 Class: should-fix · sometimes · sticks
 A button that floats was placed from the end of the whole chat, and what was added after the conversation came to be under it. It is placed from the end of what it floats over.
@@ -4545,4 +4565,9 @@ Check: none — how things overlap is only seen in the app, and it was looked at
 ## 2026-12-31 · chat-asks-you · 6→7
 Class: should-fix · sometimes · sticks
 A label that could shrink to nothing had inside a box that could not: in a narrow window the next button was drawn over it.
+Check: none — how it wraps is only seen in the app, and it was looked at there
+
+## 2026-12-31 · chat-aside · 6→7
+Class: nit · sometimes · sticks
+A note between a title and its buttons gave way until it was four lines of two words in a narrow window. It has a width it does not go under, and the buttons go to the next line.
 Check: none — how it wraps is only seen in the app, and it was looked at there

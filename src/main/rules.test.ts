@@ -268,7 +268,9 @@ describe('rules', () => {
       'src/main/ui.ts: grafito',
       // For a person: what the photo types in the palette, and how the copy of a skill is called (K50).
       'src/renderer/App.tsx: listado',
-      'src/main/skills/trash.ts: -copia'
+      'src/main/skills/trash.ts: -copia',
+      // What a person types in Spanish (W1944).
+      'src/preload/aside.ts: aparte'
     ]
     const code = tracked.filter((f) => /^(src|resources|scripts)\//.test(f))
     const found = code.flatMap((f) => {

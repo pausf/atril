@@ -14,6 +14,7 @@ import { RadarLine } from './RadarLine'
 import { StateLabel } from './StateLabel'
 import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
+import { AsideCard } from '../chat/Aside'
 import { AgentCard, type Asks } from './AgentCard'
 import { ContextLine, useCompact } from './Compact'
 import { EffortButton } from './Effort'
@@ -392,6 +393,7 @@ export function Workspace({
           )}
         </div>
       </div>
+      {ws && !big && <AsideCard work={ws.id} takes={takesFiles(stopped, asks)} />}
       {ws && !big && stateOf(states, ws) === 'needs-you' && (
         <div className="term-ask">
           <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={onAsks} told={chat} />
