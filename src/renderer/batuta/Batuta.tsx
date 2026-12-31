@@ -200,7 +200,7 @@ function bring(note: HTMLElement): (() => void) | undefined {
   const grown = new ResizeObserver(look)
   const stop = (): void => grown.disconnect()
   setTimeout(stop, SETTLED_MS)
-  for (const by of MOVES) column.addEventListener(by, stop, { once: true })
+  for (const by of MOVES) column.addEventListener(by, stop)
   for (const x of column.querySelectorAll('.bt-work > *')) grown.observe(x)
   look()
   return stop
