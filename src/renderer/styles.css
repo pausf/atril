@@ -12023,7 +12023,6 @@ p.ch-ev :is(span, code) {
 }
 /* W1924, W1926: a diagram, a table as bars. */
 .fig {
-  position: static;
   box-sizing: border-box;
   width: 100%;
   max-width: none;
@@ -12033,6 +12032,9 @@ p.ch-ev :is(span, code) {
   border-radius: 14px;
   background: var(--card);
   color: var(--text);
+}
+.fig:not(:modal) {
+  position: static;
 }
 .fig-h {
   display: flex;
@@ -12121,7 +12123,6 @@ p.ch-ev :is(span, code) {
   transform: translate(-50%, -50%);
 }
 .fig:modal {
-  position: fixed;
   inset: 0;
   width: fit-content;
   min-width: min(420px, 94vw);
