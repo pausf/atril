@@ -1,6 +1,5 @@
 # A question apart: Claude answers it and the conversation does not grow
 
-Queued: 2026-12-31
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 

@@ -10901,7 +10901,7 @@ details.ch-on {
   color: var(--sub);
 }
 .ch-aside header small {
-  flex: 1;
+  flex: 1 0 220px;
 }
 .ch-aside > p {
   margin: 6px 0;

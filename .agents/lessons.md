@@ -4566,3 +4566,8 @@ Check: none — how things overlap is only seen in the app, and it was looked at
 Class: should-fix · sometimes · sticks
 A label that could shrink to nothing had inside a box that could not: in a narrow window the next button was drawn over it.
 Check: none — how it wraps is only seen in the app, and it was looked at there
+
+## 2026-12-31 · chat-aside · 6→7
+Class: nit · sometimes · sticks
+A note between a title and its buttons gave way until it was four lines of two words in a narrow window. It has a width it does not go under, and the buttons go to the next line.
+Check: none — how it wraps is only seen in the app, and it was looked at there
