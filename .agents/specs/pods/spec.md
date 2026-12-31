@@ -65,6 +65,12 @@ What runs in the person's Kubernetes clusters, read with their own `kubectl`: wh
 - Of one that is not, I open it and read the changes that are left to go up, each with its MR.
 - What I chose is there the next time.
 
+### Pods by service (pods-by-service, 31 dic 2026)
+
+- With forty pods I see at once which service fails, how many of its copies, and which one.
+- What is well takes one square, not one line.
+- Any service is found by its name or its state in one list.
+
 ## Scope boundaries
 
 ### See the pods of a cluster (pods-see, 27 dic 2026)
@@ -126,6 +132,10 @@ Out: other limits to choose; notices of what is not watched; the disk that a pod
 In: two environments at a time; Deployments; versions; the changes between them; the same for another AI.
 
 Out: deploying or promoting; StatefulSets, and what is not a version (settings, variables, replicas); more than two at once; names that differ between environments (`api` and `api-test`).
+
+### Pods by service (pods-by-service, 31 dic 2026)
+
+In: the list of «Pods» in the dock look. Out: charts by service, ConfigMaps, volumes, saved views, asking about a service. Main and MCP do not change: what is shown is what `list_pods` already answers.
 
 ## Constraints
 
@@ -194,6 +204,10 @@ Out: deploying or promoting; StatefulSets, and what is not a version (settings, 
 
 - Only reading (P1), with nothing new asked: `get deployments`.
 - Git is only read, in the project that is on this Mac, with no `fetch`.
+
+### Pods by service (pods-by-service, 31 dic 2026)
+
+Only read (P1). What the detail of a pod does (P8, P10, P11, P40, P58–P60, P68, P86) stays, and so do the clusters, the watching and the comparison.
 
 ## Prior decisions
 
@@ -448,6 +462,24 @@ Out: deploying or promoting; StatefulSets, and what is not a version (settings, 
 - Q: what of what a person may not see? → A: it is said that it is not seen, never that it is not there (assumed)
 - Q: and what is left to go up? → A: the changes between the two versions, as «Qué cambió» finds them in the project's git (P55–P57), both ways: what is only here, and what is only there, which is a fix made in a hurry (assumed)
 
+### Pods by service (pods-by-service, 31 dic 2026)
+
+None that lasts.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Grouping in main | MCP and the usual look want pods; the group is only how it is drawn |
+| One square per pod in today's list by namespace | forty services are still forty rows |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: which of the three sketches? → A: «El 1 pero piensa que pueden ser yo que se 40 pods»
+- Q: what is a service? → A: what a pod belongs to (P16) in its namespace (assumed)
+- Q: the charts by service, «Qué quiero ver», the ConfigMaps and the saved views? → A: the next changes; this one is the list and its detail (assumed)
+- Q: one box or two? → A: one: cards without the list would lose the bots, what has no pods and the clusters that are gone (cold read, assumed)
+- Q: and the usual look? → A: it keeps its list by namespaces (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -472,8 +504,9 @@ Out: deploying or promoting; StatefulSets, and what is not a version (settings, 
   Proof: src/main/pods.test.ts why a cluster cannot be read
 - **P8** While the «Pods» screen is on view and the window in sight, it shall ask again, for the pods and for the open one's detail, 10 s after the last answer, and at once on coming back into sight; hidden or on another screen it shall ask nothing. An answer about a cluster no longer chosen is dropped.
   Proof: src/renderer/pods/pods.test.tsx it is asked again only while it is looked at
-- **P9** The screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched or was until this visit, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all.
+- **P9** In the usual look the screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched or was until this visit, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all. In the dock look P104–P108 shall hold in the place of this, and of where P23, P24 and P77 put the bot, what has no pods and the deployments.
   Proof: src/renderer/pods/pods.test.tsx what is watched is always in sight
+  Proof: src/renderer/pods/services.test.tsx the usual look keeps its list by namespaces
 - **P10** When the pods come and none is chosen, the screen shall open the first that is down, with its last lines and its events beside it; that one shall stay open while it is down, and then give way to the first that is; the one chosen by the person shall stay open while it exists and the screen is not left.
   Proof: src/renderer/pods/pods.test.tsx what is down is already open
 - **P11** When an answer fails after another of the same cluster that came, the screen shall keep the pods it had, say from when they are and, over them, what P12 says; on choosing another cluster the pods of the one before shall go at once.
@@ -726,3 +759,17 @@ Out: deploying or promoting; StatefulSets, and what is not a version (settings, 
   Proof: src/renderer/pods/compare.test.tsx what is left to go up
 - **P102** The door of the MCP shall offer both as tools that only look, `compare_environments` and `left_to_deploy`.
   Proof: src/main/mcp/tools.test.ts another AI compares two environments
+
+### Pods by service (pods-by-service, 31 dic 2026)
+
+- **P104** While the dock is chosen, «Pods» shall group by namespace and what they belong to (P16) the pods of the cluster, each group a service, whose state is the worst of its pods': down, starting, leaving, well, finished. What is watched with no pods (P24) and what is being deployed with no pods (P77) shall be a service too, with no state. The services shall go in that order, those with no state last, then those watched first, then by name and namespace.
+  Proof: src/renderer/pods/services.test.tsx the services go by what is worse
+- **P105** The screen shall have over the detail a row: the open service in a large card, the first three others of P104 in small ones, and one that opens the list of P107, that says how many services are not in the row and how many of their pods are well, or «Ver todos» when all are. A card shall have the service's name, its namespace, how many pods it has, one square for each, the worst first, up to 24 and then how many more, its state in words, and the bot of P23.
+  Proof: src/renderer/pods/services.test.tsx a card is a service and a square is a pod
+- **P106** The open service shall be that of the open pod (P10); with no pod open, the first of P104, and then with no detail under it. The large card shall say how many of its pods are down and since when the first of them fell, and have by name, each a button that opens its detail, those that are down, starting or leaving; the well and the finished ones shall be a count that unfolds their names, scrolled inside the card when there are many. A square shall say its pod and its state in its title, and in the large card open its detail with the mouse. Pressing another card shall open its first pod that is down, else the one born last, as P78 does; one with no pods shall not be a button.
+  Proof: src/renderer/pods/services.test.tsx the open service names what fails
+- **P107** The list shall take the detail's place, a search of its lines (P86) included, brought into sight as it opens, with every service in a row: its name, namespace, squares and state, how many are well of how many, and its bot (P23). Over them, one choice among «Todos» and each state that some service has, with how many services have it, and a box that keeps those whose name, namespace or pods contain what is written, whatever its case; both shall hold together. Pressing a row shall open that service as P106 does and close the list; a notice that opens a pod (P29) shall close it too; Escape and its button shall close it, with the focus on the card that opens it. With nothing found it shall say so.
+  Proof: src/renderer/pods/services.test.tsx any service is found in the list
+- **P108** A service that is being deployed shall have P77's line, whole, in the large card, and in the small ones and in its row its words with no bar; one watched with no pods shall say «Sin pods», or that it is not seen from here. What is watched of clusters that are gone shall be at the end of the list, under its own title, and in the card that opens it when it is all there is.
+  Proof: src/renderer/pods/services.test.tsx what is deployed or has no pods is a service too
+  Proof: src/renderer/pods/services.test.tsx only a namespace that is not seen is said so
