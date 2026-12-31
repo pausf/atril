@@ -4401,6 +4401,7 @@ Check: src/renderer/skills/factory.test.tsx «the first time none is new»
 Class: nit · rare · sticks
 A race is proved with something that runs the effect again while the answer is on its way, not by the answer alone.
 Check: src/renderer/skills/factory.test.tsx «the first time none is new»
+
 ## 2026-12-31 · chat-reading · 6→7
 Class: should-fix · often · self-heals
 What hides the steps that ended asks the state of the agent whether they ended, not the effect that says something is arriving.
