@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Automation, AutomationRun, RepoView, ScriptWritten } from '../../preload/api'
 import { App } from '../App'
@@ -17,7 +18,7 @@ afterEach(() => {
 
 const repo = (id: string): RepoView => ({ id, path: `/r/${id}`, mode: 'worktree', reason: '', health: 'ok' })
 const kept: Automation = { id: 's1', name: 'Pagos', kind: 'script', repoId: 'shop', when: { every: 'hour' }, text: 'Avisa si falla', script: 'echo hola', on: false, since: 0 }
-async function open(items: Automation[] = [], runs: AutomationRun[] = []) {
+async function open(items: Automation[] = [], runs: AutomationRun[] = [], wrapper?: typeof StrictMode) {
   const user = userEvent.setup()
   mockApi({ repos: [repo('shop'), repo('api')] })
   const a = vi.mocked(window.atril.automations)
@@ -26,7 +27,7 @@ async function open(items: Automation[] = [], runs: AutomationRun[] = []) {
   a.approve.mockResolvedValue({ ok: true })
   a.tryScript.mockResolvedValue({ ok: true, lines: [] })
   a.writeScript.mockResolvedValue({ script: 'echo de Claude' })
-  render(<App />)
+  render(<App />, { ...(wrapper && { wrapper }) })
   await user.click(await screen.findByRole('button', { name: 'Automatizaciones' }))
   await screen.findByRole('heading', { name: 'Automatizaciones' })
   await waitFor(() => expect(screen.getByText(/activas?$/)).toBeTruthy())
@@ -48,17 +49,39 @@ it('it is read, tried and approved in order', async () => {
   expect(form().getByText('Cada línea que escriba es un aviso; si no escribe nada, todo va bien. Se ejecuta en este Mac con tus permisos.')).toBeTruthy()
   expect(form().getByText('Gratis: el script mira solo, sin Claude. No se ejecuta hasta que lo apruebes, y si cambia hay que aprobarlo otra vez. Se ejecuta en este Mac con tus permisos.')).toBeTruthy()
   expect([button('Probar ahora').disabled, button('Guardar').disabled, button('Aprobar y encender').disabled, form().queryByRole('button', { name: 'Guardar y probar ahora' })]).toEqual([true, true, true, null])
+  expect(form().getByText('Gasta un poco de tu plan, solo esta vez. O escríbelo tú.')).toBeTruthy()
+  // Code, not prose: nothing of it is underlined as a misspelling.
+  expect(form().getByLabelText('El script').getAttribute('spellcheck')).toBe('false')
+  expect([button('Guardar').className, button('Aprobar y encender').className]).toEqual(['btn', 'btn p'])
   await fill(user)
+  const seen = vi.spyOn(Element.prototype, 'scrollIntoView')
   // Tried: the text in sight, and nothing is kept.
   await user.click(button('Probar ahora'))
   expect(a.tryScript).toHaveBeenLastCalledWith('shop', 'echo hola')
-  expect((await form().findByRole('status')).textContent).toBe('Funciona y no ha encontrado nada.')
+  const answer = await form().findByRole('status')
+  expect([answer.textContent, answer.className, answer.querySelector('ul')]).toEqual(['Funciona y no ha encontrado nada.', '', null])
+  // What it answers is brought into sight.
+  expect([seen.mock.contexts.at(-1), seen.mock.lastCall]).toEqual([answer, [{ block: 'nearest' }]])
+  seen.mockRestore()
   a.tryScript.mockResolvedValue({ ok: true, lines: ['uno', 'dos'] })
   await user.click(button('Probar ahora'))
   await waitFor(() => expect(form().getByRole('status').textContent).toBe('Funciona y te avisaría de esto:unodos'))
   a.tryScript.mockResolvedValue({ ok: false, lines: ['no hay red'] })
   await user.click(button('Probar ahora'))
   await waitFor(() => expect(form().getByRole('status').textContent).toBe('Ha fallado:no hay red'))
+  expect(form().getByRole('status').className).toBe('wrong')
+  // Tried again, what it said before is no answer to this.
+  a.tryScript.mockReturnValueOnce(new Promise(() => undefined))
+  await user.click(button('Probar ahora'))
+  expect(form().queryByRole('status')).toBeNull()
+  cleanup()
+  await refused()
+})
+
+async function refused(): Promise<void> {
+  const { user, a } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await fill(user)
   // Another text has not been tried.
   await user.type(form().getByLabelText('El script'), '!')
   expect(form().queryByRole('status')).toBeNull()
@@ -69,6 +92,11 @@ it('it is read, tried and approved in order', async () => {
   a.tryScript.mockRejectedValue(new Error('roto'))
   await user.click(button('Probar ahora'))
   expect(await form().findByText('No he podido probar el script.')).toBeTruthy()
+  // What went wrong before is not said of the next one.
+  a.tryScript.mockResolvedValue({ ok: true, lines: [] })
+  await user.click(button('Probar ahora'))
+  await form().findByRole('status')
+  expect(form().queryByText('No he podido probar el script.')).toBeNull()
   expect([a.save.mock.calls, a.approve.mock.calls]).toEqual([[], []])
   // Kept without the spaces around it, so approved without them.
   await user.type(form().getByLabelText('Qué hay que vigilar'), '{Enter}')
@@ -76,7 +104,7 @@ it('it is read, tried and approved in order', async () => {
   expect(a.save).toHaveBeenLastCalledWith(draft, false)
   expect(a.approve).toHaveBeenLastCalledWith('new', draft)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-})
+}
 
 it('kept without approving it waits, and says so', async () => {
   const { user, a } = await open([kept])
@@ -102,6 +130,78 @@ it('kept without approving it waits, and says so', async () => {
   await user.click(button('Aprobar y encender'))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(a.approve.mock.calls.map(([id]) => id)).toEqual(['s1', 's1'])
+})
+
+it('what is kept by then is read, whatever it wakes', async () => {
+  const { user, a } = await open([kept])
+  vi.mocked(window.atril.bots.get).mockResolvedValue({ state: 'ok', bots: [{ id: 'b1', name: 'Vigía' }] } as never)
+  await user.click(within(document.querySelector<HTMLElement>('.auto-pane')!).getByRole('button', { name: 'Leer y aprobar' }))
+  a.save.mockResolvedValue({ ok: true })
+  const other = { ...kept, id: 's0', name: 'Otra', script: 'echo ajeno' }
+  const what = (): string => form().getByLabelText<HTMLSelectElement>('Si encuentra algo').value
+  const refuse = async (now: Automation): Promise<void> => {
+    a.approve.mockResolvedValueOnce({ error: 'Ha cambiado' })
+    a.get.mockResolvedValue({ items: [other, now], runs: [], limit: 50, week: 10 })
+    await user.click(button('Aprobar y encender'))
+    await form().findByText('Ha cambiado')
+    await waitFor(() => expect(form().getByLabelText<HTMLTextAreaElement>('El script').value).toBe(now.script))
+  }
+  await refuse({ ...kept, script: 'echo dos', bot: { id: 'b1', name: 'Vigía', ask: 'Mira bien' } })
+  await waitFor(() => expect([what(), form().queryByLabelText<HTMLTextAreaElement>('Qué pedirle')?.value]).toEqual(['b1', 'Mira bien']))
+  await refuse({ ...kept, script: 'echo tres' })
+  expect(what()).toBe('')
+})
+
+it('what a bot is asked is kept without the spaces around it', async () => {
+  const { user, a } = await open()
+  vi.mocked(window.atril.bots.get).mockResolvedValue({ state: 'ok', bots: [{ id: 'b1', name: 'Vigía' }] } as never)
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await fill(user)
+  await user.selectOptions(form().getByLabelText('Si encuentra algo'), await form().findByRole('option', { name: 'Despertar a Vigía' }))
+  await user.clear(form().getByLabelText('Qué pedirle'))
+  await user.type(form().getByLabelText('Qué pedirle'), ' Mira ')
+  await user.click(button('Aprobar y encender'))
+  expect(a.approve).toHaveBeenLastCalledWith('new', { ...draft, bot: { id: 'b1', name: 'Vigía', ask: 'Mira' } })
+})
+
+it('only spaces are neither something to watch nor a script', async () => {
+  const { user, a } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await user.type(form().getByLabelText('Nombre'), 'Pagos')
+  await user.type(form().getByLabelText('Qué hay que vigilar'), '  ')
+  expect(button('Escribirlo con Claude').disabled).toBe(true)
+  await user.type(form().getByLabelText('El script'), '  ')
+  expect([button('Probar ahora').disabled, button('Guardar').disabled]).toEqual([true, true])
+  await user.type(form().getByLabelText('Qué hay que vigilar'), 'x')
+  expect([button('Guardar').disabled, button('Aprobar y encender').disabled]).toEqual([true, true])
+  // Nothing to tell Claude it is for, nothing to mend it with.
+  await user.clear(form().getByLabelText('Qué hay que vigilar'))
+  await user.type(form().getByLabelText('El script'), 'exit 1')
+  a.tryScript.mockResolvedValue({ ok: false, lines: ['mal'] })
+  await user.click(button('Probar ahora'))
+  const fix = await form().findByRole<HTMLButtonElement>('button', { name: 'Arreglarlo con Claude' })
+  expect(fix.disabled).toBe(true)
+  await user.type(form().getByLabelText('Qué hay que vigilar'), '  ')
+  expect(fix.disabled).toBe(true)
+  await user.type(form().getByLabelText('Qué hay que vigilar'), 'x')
+  expect(fix.disabled).toBe(false)
+  a.writeScript.mockReturnValueOnce(new Promise(() => undefined))
+  await user.click(fix)
+  expect(fix.disabled).toBe(true)
+})
+
+it('the field that is refused is marked', async () => {
+  const { user, a } = await open()
+  await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
+  await fill(user)
+  const marked = (): (string | null)[] => ['Qué hay que vigilar', 'El script'].map((l) => form().getByLabelText(l).getAttribute('aria-invalid'))
+  expect(marked()).toEqual([null, null])
+  for (const [field, then] of [['text', ['true', null]], ['script', [null, 'true']]] as const) {
+    a.save.mockResolvedValueOnce({ error: `mal ${field}`, field })
+    await user.click(button('Guardar'))
+    await form().findByText(`mal ${field}`)
+    expect(marked()).toEqual(then)
+  }
 })
 
 it('a new one refused at the yes is not made twice', async () => {
@@ -136,8 +236,9 @@ it('a script is the first choice', async () => {
   const { user } = await open()
   await user.click(screen.getByRole('button', { name: 'Escribir la mía' }))
   expect(form().getByLabelText('El script')).toBeTruthy()
-  expect(form().getByText('Para lo que un script no puede juzgar. Gasta de tu plan cada vez que se ejecuta.')).toBeTruthy()
+  expect(form().getByText('Para lo que un script no puede juzgar. Gasta de tu plan cada vez que se ejecuta.').textContent).toBe('Para lo que un script no puede juzgar. Gasta de tu plan cada vez que se ejecuta. Mejor pedírselo a un agente')
   await user.click(button('Mejor pedírselo a un agente'))
+  expect(button('Guardar').className).toBe('btn p')
   expect([form().queryByLabelText('El script'), form().getByLabelText('Qué tiene que hacer') !== null, form().queryByRole('button', { name: 'Mejor pedírselo a un agente' })]).toEqual([null, true, null])
   // One already kept stays what it is.
   cleanup()
@@ -160,7 +261,7 @@ it('Claude writes it, and it can be undone', async () => {
   expect([button('Claude lo está escribiendo…').disabled, form().getByLabelText<HTMLTextAreaElement>('El script').readOnly]).toEqual([true, true])
   end({ script: 'echo uno' })
   await waitFor(() => expect(text()).toBe('echo uno'))
-  expect(form().getByText('Lo ha escrito Claude: léelo y pruébalo antes de aprobarlo.')).toBeTruthy()
+  expect(form().getByText('Lo ha escrito Claude: léelo y pruébalo antes de aprobarlo.').textContent).toBe('Lo ha escrito Claude: léelo y pruébalo antes de aprobarlo. Deshacer')
   // Nothing of it runs or is approved by itself.
   expect([a.tryScript.mock.calls, a.save.mock.calls, a.approve.mock.calls]).toEqual([[], [], []])
   // While the form is open, also after a word of one's own.
@@ -180,7 +281,8 @@ it('Claude writes it, and it can be undone', async () => {
 
 it('Claude mends one that fails', async () => {
   const bad = { id: 'r1', automationId: 's1', name: 'Pagos', repoId: 'shop', at: Date.now(), ms: 5, state: 'failed', lines: ['Ha fallado 3 veces seguidas, así que la he apagado.', 'no hay red'] } as AutomationRun
-  const { user, a } = await open([{ ...kept, approved: true }], [bad])
+  // As the app is mounted, effects run twice: the plan is spent once.
+  const { user, a } = await open([{ ...kept, approved: true }], [bad], StrictMode)
   const pane = within(document.querySelector<HTMLElement>('.auto-pane')!)
   await user.click(pane.getByRole('button', { name: 'Arreglarlo con Claude' }))
   expect(a.writeScript.mock.calls).toEqual([[{ repoId: 'shop', text: 'Avisa si falla', script: 'echo hola', error: bad.lines.join('\n') }]])
@@ -191,6 +293,11 @@ it('Claude mends one that fails', async () => {
   await user.click(await form().findByRole('button', { name: 'Arreglarlo con Claude' }))
   expect(a.writeScript).toHaveBeenLastCalledWith({ repoId: 'shop', text: 'Avisa si falla', script: 'echo de Claude', error: 'mal\npeor' })
   expect(a.writeScript).toHaveBeenCalledTimes(2)
+  // Closed, the next form mends nothing by itself.
+  await user.click(button('Cancelar'))
+  await user.click(button('Descartar cambios'))
+  await user.click(screen.getByRole('button', { name: 'Editar «Pagos»' }))
+  expect([form().getByLabelText<HTMLTextAreaElement>('El script').value, a.writeScript.mock.calls.length]).toEqual(['echo hola', 2])
 })
 
 it('only a script that failed is mended', async () => {
@@ -252,12 +359,13 @@ it('what is typed is not lost without asking', async () => {
   await start()
   await fill(user)
   await user.keyboard('{Escape}')
-  expect(form().getByText('Tienes cambios sin guardar. ¿Descartarlos?')).toBeTruthy()
+  expect(form().getByRole('group', { name: 'Descartar cambios' }).textContent).toContain('Tienes cambios sin guardar. ¿Descartarlos?')
   expect(document.activeElement).toBe(button('Seguir editando'))
   await user.keyboard('{Escape}')
   expect(form().queryByText('Tienes cambios sin guardar. ¿Descartarlos?')).toBeNull()
   await user.keyboard('{Escape}')
   await user.click(button('Seguir editando'))
+  expect(form().queryByRole('group', { name: 'Descartar cambios' })).toBeNull()
   expect(form().getByLabelText<HTMLTextAreaElement>('El script').value).toBe('echo hola')
   // To an agent, with what was already said.
   await user.click(button('Mejor pedírselo a un agente'))
@@ -276,4 +384,39 @@ it('once kept, the keyboard is on it', async () => {
   await user.click(button('Aprobar y encender'))
   await waitFor(() => expect(document.activeElement).toBe(document.querySelector('.auto-pane')))
   expect(screen.getByRole('button', { name: 'Ejecutar «Pagos» ahora' })).toBeTruthy()
+  // Once: what takes the focus away later does not bring it back.
+  ;(document.activeElement as HTMLElement).blur()
+  a.get.mockResolvedValue({ items: [{ ...kept, id: 'new', name: 'Otro', approved: true }], runs: [], limit: 50, week: 10 })
+  await act(async () => a.onChange.mock.calls.forEach(([cb]) => (cb as () => void)()))
+  await screen.findByRole('heading', { name: 'Otro' })
+  expect(document.activeElement).toBe(document.body)
+})
+
+it('the keyboard is taken only from what went away', async () => {
+  const { user, a } = await open([kept])
+  const pane = (): HTMLElement => document.querySelector<HTMLElement>('.auto-pane')!
+  // Told of a change with the focus on nothing, it stays on nothing.
+  const changed = async (name: string): Promise<void> => {
+    a.get.mockResolvedValue({ items: [{ ...kept, name }], runs: [], limit: 50, week: 10 })
+    ;(document.activeElement as HTMLElement).blur()
+    await act(async () => a.onChange.mock.calls.forEach(([cb]) => (cb as () => void)()))
+    await screen.findByRole('heading', { name })
+    expect(document.activeElement).toBe(document.body)
+  }
+  // Not a stop of the Tab order of its own.
+  expect(pane().getAttribute('tabindex')).toBe('-1')
+  await changed('Uno')
+  await user.click(within(screen.getByRole('list', { name: 'Tus automatizaciones' })).getByRole('button'))
+  await changed('Dos')
+  // Edited, the button that opened the form is still there, and has it back.
+  const edit = screen.getByRole('button', { name: 'Leer y aprobar' })
+  await user.click(edit)
+  await user.click(button('Guardar'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(edit))
+  // While another form is open the pane does not take it either.
+  await user.click(edit)
+  ;(document.activeElement as HTMLElement).blur()
+  await act(async () => a.onChange.mock.calls.forEach(([cb]) => (cb as () => void)()))
+  expect(document.activeElement).not.toBe(pane())
 })
