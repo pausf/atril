@@ -418,6 +418,7 @@ const PHOTOS = 'it is only for taking photos of Atril'
 const BY_ITSELF = "whoever uses the MCP finds and reads the Mac's files by itself"
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
+  'atril:away:last': 'it is how the window opens on the work it had in front',
   'atril:auto:approve': 'a script runs with the rights of the person, so only they say yes to it, reading it in the window',
   'atril:auto:try': 'it runs a text nobody has approved: save_automation keeps it for the person to read',
   'atril:auto:write': "it spends the person's plan, and another AI can write a script by itself",

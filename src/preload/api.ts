@@ -1324,6 +1324,8 @@ export interface AwaySummary {
 export interface AwayApi {
   /** W890: the window selected this work (or none); the summary when it was left for 10 min or more. */
   visit(workspaceId: string | null): Promise<AwaySummary | null>
+  /** W1918: the one of these that was open last. */
+  last(workspaceIds: string[]): Promise<string | null>
 }
 
 export interface ActivityApi {

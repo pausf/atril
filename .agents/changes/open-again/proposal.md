@@ -32,7 +32,7 @@ In: which work is chosen as the window opens. Out: the section, the tab in front
 ## Constraints
 
 - Nothing chosen meanwhile is taken away: a notice pressed while Atril opens wins.
-- The list that cannot be read (W145) chooses nothing.
+- The list that cannot be read (W145) chooses nothing, nor does it when it is read later.
 - No new file and no new write.
 
 ## Prior decisions
@@ -45,9 +45,13 @@ In: which work is chosen as the window opens. Out: the section, the tab in front
 
 ## Verification criteria
 
-- **W1918** When the window asks which of some works was last open, main shall answer the one of them with the newest time in `seen.json`, or none if it has no time for any; and when one work is left for another, the one that is open shall have a newer time than the one that was left, so that Atril dying does not confuse them.
+- **W1918** When the window asks which of some works was last open, main shall answer the one of them with the newest time in `seen.json`, or none if it has no time for any. Atril dying does not confuse the one that was open with the one left for it (W890).
   Proof: src/main/away.test.ts the last work open is known, also after dying
-- **W1919** When the window has read its list of works for the first time, and no work has been chosen meanwhile, it shall choose the last one open (W1918) among those of the list. It shall not change the section it opens on, nor start an agent. While none was ever open, or the list cannot be read, it shall choose none.
+- **W890** (amended) When the window reports a new selected work (`away.visit(id | null)`), main shall write the current time (epoch ms) to `<ATRIL_HOME>/seen.json` for the work it arrives at, and a millisecond before it for the one it leaves, keeping every other entry, also when switches overlap (one write at a time); on `before-quit` (`stampNow()`) it shall write it for the work selected then, and nothing when none is. Each write goes through a temp file and a rename, and leaves no temp file. A missing, unreadable or non-object `seen.json`, or a non-number entry, reads as empty and is replaced whole on the next write. Ceiling: one test holds a case per clause; the `before-quit` line in `index.ts` is seen in the real app.
+  Proof: src/main/away.test.ts stamps the work left, the work arrived at and the one selected at quit
+  Proof: src/main/away.test.ts switches that overlap keep every stamp
+  Proof: src/main/away.test.ts a damaged seen file reads as empty
+- **W1919** When the window first reads its list of works as it opens, and no work has been chosen meanwhile, it shall choose the last one open (W1918) among those of the list that are not merged. It shall not change the section it opens on, nor start an agent. When none was ever open, or that first reading fails, it shall choose none, then or later. Ceiling: one test holds a case per clause; that no agent starts is that nothing but choosing is done.
   Proof: src/renderer/open-again.test.tsx the work that was open comes back
   Proof: src/renderer/open-again.test.tsx what is chosen meanwhile stays
 
@@ -89,4 +93,4 @@ None.
 
 ## Checklist
 
-- [ ] the last work opens again · Closes: W1918, W1919
+- [ ] the last work opens again · Closes: W890, W1918, W1919

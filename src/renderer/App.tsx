@@ -392,7 +392,10 @@ function Shell() {
       const list = await listWorkspaces()
       setListed(true)
       // Dev snapshot: show the first workspace without a click.
-      if (list?.[0] && (await window.atril.snapshotWorkspace())) setSelected(list[0].id)
+      if (list?.[0] && (await window.atril.snapshotWorkspace())) return setSelected(list[0].id)
+      // W1919: what was chosen meanwhile stays.
+      const last = list && (await window.atril.away.last(list.filter((w) => !w.merged).map((w) => w.id)))
+      setSelected((now) => now ?? last)
     })()
   }, [])
 

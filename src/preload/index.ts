@@ -135,7 +135,8 @@ const api: AtrilApi = {
     }
   },
   away: {
-    visit: (id) => ipcRenderer.invoke('atril:away:visit', id)
+    visit: (id) => ipcRenderer.invoke('atril:away:visit', id),
+    last: (ids) => ipcRenderer.invoke('atril:away:last', ids)
   },
   activity: {
     get: (id) => ipcRenderer.invoke('atril:activity:get', id),
