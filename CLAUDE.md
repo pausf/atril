@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`batuta-sheet` (BT39): Batuta as a sheet
+`bot-templates` (BT33): bot templates
 
 ## Next
 
