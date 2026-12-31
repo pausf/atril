@@ -74,17 +74,17 @@ describe('while away', () => {
     expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 })
     c.set(T0 + 1000)
     await away.visit('aaaaaaa2')
-    expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 + 1000, aaaaaaa2: T0 + 1000 })
+    expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 + 999, aaaaaaa2: T0 + 1000 })
     c.set(T0 + 2000)
     away.stampNow()
-    expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 + 1000, aaaaaaa2: T0 + 2000 })
+    expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 + 999, aaaaaaa2: T0 + 2000 })
     c.set(T0 + 3000)
     await away.visit(null)
-    expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 + 1000, aaaaaaa2: T0 + 3000 })
+    expect(seen()).toEqual({ zzzzzzz9: 5, aaaaaaa1: T0 + 999, aaaaaaa2: T0 + 2999 })
     // With nothing selected, quitting stamps nothing.
     c.set(T0 + 4000)
     away.stampNow()
-    expect(seen()['aaaaaaa2']).toBe(T0 + 3000)
+    expect(seen()['aaaaaaa2']).toBe(T0 + 2999)
     expect(readdirSync(home).filter((f) => f !== 'seen.json')).toEqual([])
   })
 
@@ -94,8 +94,23 @@ describe('while away', () => {
     await away.visit('aaaaaaa1')
     c.set(T0 + 1000)
     await Promise.all([away.visit('aaaaaaa2'), away.visit('aaaaaaa3'), away.visit('aaaaaaa4')])
-    expect(seen()).toEqual({ aaaaaaa1: T0 + 1000, aaaaaaa2: T0 + 1000, aaaaaaa3: T0 + 1000, aaaaaaa4: T0 + 1000 })
+    expect(seen()).toEqual({ aaaaaaa1: T0 + 999, aaaaaaa2: T0 + 999, aaaaaaa3: T0 + 999, aaaaaaa4: T0 + 1000 })
     expect(readdirSync(home).filter((f) => f !== 'seen.json')).toEqual([])
+  })
+
+  it('the last work open is known, also after dying', async () => {
+    const c = clock()
+    const away = createAway({ run, now: c.now, find: async () => undefined })
+    expect(await away.last(['aaaaaaa1'])).toBeNull()
+    await away.visit('aaaaaaa2')
+    c.set(T0 + 1000)
+    await away.visit('aaaaaaa1')
+    // It dies here: nothing is stamped on the way out.
+    const again = createAway({ run, now: c.now })
+    for (const ids of [['aaaaaaa1', 'aaaaaaa2'], ['aaaaaaa2', 'aaaaaaa1']]) expect(await again.last(ids)).toBe('aaaaaaa1')
+    // One that is gone, or that was never open, does not count.
+    expect(await again.last(['bbbbbbb1', 'aaaaaaa2'])).toBe('aaaaaaa2')
+    expect(await again.last([])).toBeNull()
   })
 
   it('a damaged seen file reads as empty', async () => {
@@ -142,7 +157,7 @@ describe('while away', () => {
     c.set(T0 + 3_600_000)
     const s = await away.visit(w.id)
     expect(s).toEqual({
-      since: T0,
+      since: T0 - 1,
       commits: [
         { sha: other, subject: 'fix: a typo' },
         { sha: two, subject: 'feat: close two' }

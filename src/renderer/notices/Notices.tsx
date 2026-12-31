@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Notice, NoticeKind, PodsAsked } from '../../preload/api'
 import { labels, noticeWords } from '../../preload/notice-words'
 import { podTarget } from '../../preload/pods-i18n'
+import { useLatestActivity } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { useLocale, useT } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { Blank } from '../components/Blank'
+import { AgentCard, useAsking } from '../components/AgentCard'
+import { dayOf, groupOf, summary, verb } from './diary'
 
 /** V14: the filter's order; only the kinds stored show. */
 const KINDS: readonly NoticeKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto', 'bot', 'leave', 'pod']
@@ -58,14 +61,23 @@ export function noticeTarget(n: Notice): NoticeTarget | null {
   return n.kind === 'qa' ? { kind: 'qa', id: n.workspaceId } : { kind: 'workspace', id: n.workspaceId }
 }
 
-/** `open` answers with what to say when the notice's MR or workspace is gone, else null. */
-export function Notices({ notices, open }: { notices: NoticesState; open: (to: NoticeTarget) => string | null }) {
+interface Props {
+  notices: NoticesState
+  /** Answers with what to say when the notice's MR or workspace is gone, else null. */
+  open: (to: NoticeTarget) => string | null
+  /** V30: the works that wait for the person; only with the dock, that tells the page as a diary. */
+  waiting?: ReadonlySet<string> | undefined
+}
+
+export function Notices({ notices, open, waiting }: Props) {
   const t = useT()
   const [filter, setFilter] = useState<NoticeKind | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   const [closable, setClosable] = useState<Record<string, string>>({})
   const locale = useLocale()
   const label = labels(t)
+  const [asking, markAsking] = useAsking()
+  const latest = useLatestActivity()
   // V15: main says which merged or closed MR still has a work open on its branch.
   const ends = notices.items
     .filter((n) => n.kind === 'merged' || n.kind === 'closed')
@@ -84,15 +96,58 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
   const kinds = KINDS.filter((k) => notices.items.some((n) => n.kind === k))
   // The last of its kind gone, its filter would leave a page with nothing and no way back in sight.
   if (filter && !kinds.includes(filter)) setFilter(null)
-  const shown = [...notices.items].sort((a, b) => b.at - a.at).filter((n) => !filter || n.kind === filter)
+  const sorted = [...notices.items].sort((a, b) => b.at - a.at)
+  const shown = sorted.filter((n) => !filter || n.kind === filter)
   const pick = (n: Notice): void => {
     if (!n.read) notices.markRead([n.id])
     const to = noticeTarget(n)
     setSaid(to && open(to))
   }
+  const row = (n: Notice, card?: string): ReactNode => {
+    const { tag, words, detail } = noticeWords(t, n, locale)
+    const ws = closable[n.id]
+    return (
+      <li key={n.id} className={waiting && `is-${groupOf(n)}`}>
+        <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
+          {waiting && <time dateTime={new Date(n.at).toISOString()}>{new Date(n.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</time>}
+          <span className={`tag k-${n.kind}`}>{tag}</span>
+          <span className="s" title={n.title}>
+            {words}
+            {detail && !(card && asking.has(card)) && <span className="detail">{detail}</span>}
+            {n.vars?.['looks'] && <span className="detail">{n.vars['looks']}</span>}
+          </span>
+          {waiting ? noticeTarget(n) && <span className="go">{verb(t, n)}</span> : <span className="age">{ago(t, n.at / 1000, Date.now())}</span>}
+        </button>
+        {ws && (
+          <button type="button" className="btn notice-close" onClick={() => setSaid(open({ kind: 'close', id: ws }))}>
+            {t('Close its work')}
+          </button>
+        )}
+        {card && <AgentCard workspaceId={card} activityAt={latest[card]?.at} onShown={(on) => markAsking(card, on)} skipMultiSelect />}
+      </li>
+    )
+  }
+  /** V30, V33: by days, and each work that waits with its card once, in its newest. */
+  const diary = (): ReactNode => {
+    const days = new Map<string, ReactNode[]>()
+    const carded = new Set<string>()
+    for (const n of shown) {
+      const own = AGENT.has(n.kind) && waiting!.has(n.workspaceId!) && !carded.has(n.workspaceId!) ? n.workspaceId : undefined
+      if (own) carded.add(own)
+      const day = dayOf(t, locale, n.at, Date.now())
+      days.set(day, [...(days.get(day) ?? []), row(n, own)])
+    }
+    return [...days].map(([day, rows]) => (
+      <section key={day} className="notices-day" aria-label={day}>
+        <h2>{day}</h2>
+        <ul className="notices-list">{rows}</ul>
+      </section>
+    ))
+  }
+  const told = waiting && notices.items.length > 0
   return (
-    <section className="tasks-screen notices" data-tour="notices">
-      <ScreenHeader title={t('Notices')} lead={t('What changed in your MRs and your agents since last time.')}>
+    <section className={waiting ? 'tasks-screen notices diary' : 'tasks-screen notices'} data-tour="notices">
+      <ScreenHeader title={told && notices.unread > 0 ? t('While you were away') : t('Notices')} lead={told ? summary(t, locale, sorted) : t('What changed in your MRs and your agents since last time.')}>
         {notices.items.length > 0 && (
           <button className="refresh" onClick={() => notices.markRead('all')} disabled={notices.unread === 0}>
             {t('Mark all read')}
@@ -129,30 +184,13 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           <p>{t('Here you will be told of agents that need you, reviews and comments on your MRs, CI failures, finished QA runs and the pods you watch when they go down.')}</p>
         </Blank>
       )}
-      <ul className="notices-list" aria-label={t('Notices')}>
-        {shown.map((n) => {
-          const { tag, words, detail } = noticeWords(t, n, locale)
-          const ws = closable[n.id]
-          return (
-            <li key={n.id}>
-              <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
-                <span className={`tag k-${n.kind}`}>{tag}</span>
-                <span className="s" title={n.title}>
-                  {words}
-                  {detail && <span className="detail">{detail}</span>}
-                  {n.vars?.['looks'] && <span className="detail">{n.vars['looks']}</span>}
-                </span>
-                <span className="age">{ago(t, n.at / 1000, Date.now())}</span>
-              </button>
-              {ws && (
-                <button type="button" className="btn notice-close" onClick={() => setSaid(open({ kind: 'close', id: ws }))}>
-                  {t('Close its work')}
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      {waiting ? (
+        diary()
+      ) : (
+        <ul className="notices-list" aria-label={t('Notices')}>
+          {shown.map((n) => row(n))}
+        </ul>
+      )}
     </section>
   )
 }

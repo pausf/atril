@@ -812,6 +812,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:activity:latest', () => activity.latest())
   const away = createAway({ run })
   ipcMain.handle('atril:away:visit', (_e, id: unknown) => away.visit(typeof id === 'string' ? id : null))
+  ipcMain.handle('atril:away:last', (_e, ids: string[]) => away.last(ids))
   app.on('before-quit', () => away.stampNow())
   app.on('will-quit', () => autos.stop())
   void activity.start()

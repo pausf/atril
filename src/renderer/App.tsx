@@ -392,7 +392,10 @@ function Shell() {
       const list = await listWorkspaces()
       setListed(true)
       // Dev snapshot: show the first workspace without a click.
-      if (list?.[0] && (await window.atril.snapshotWorkspace())) setSelected(list[0].id)
+      if (list?.[0] && (await window.atril.snapshotWorkspace())) return setSelected(list[0].id)
+      // W1919: what was chosen meanwhile stays.
+      const last = list && (await window.atril.away.last(list.filter((w) => !w.merged).map((w) => w.id)))
+      setSelected((now) => now ?? last)
     })()
   }, [])
 
@@ -1002,11 +1005,12 @@ function Shell() {
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} onNewTask={() => newWork()} known={listed && wsProblem === null} dock={dock} />}
-          {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
+          {screen === 'notices' && <Notices notices={notices} open={openNotice} waiting={dock ? new Set(workspaces.filter((w) => stateOf(states, w) === 'needs-you').map((w) => w.id)) : undefined} />}
           {screen === 'automations' && (
             <Automations
               bots={botRows}
               sidebar={wide && (dock || !sideHidden)}
+              dock={dock}
               repos={repos ?? []}
               shown={autoRun}
               works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}

@@ -56,11 +56,7 @@ export function createAway({
 }: { run?: Runner; now?: () => number; find?: (id: string) => Promise<AwayWork | undefined> } = {}) {
   let current: string | null = null
   let writes: Promise<unknown> = Promise.resolve()
-  const stamp = (seen: Record<string, number>, ids: (string | null)[], t: number): Record<string, number> => {
-    const out = { ...seen }
-    for (const id of ids) if (id) out[id] = t
-    return out
-  }
+  const stamp = (seen: Record<string, number>, id: string | null, t: number): Record<string, number> => (id ? { ...seen, [id]: t } : seen)
   return {
     /** W890–W892: the window selected `id`; returns what happened there since it was last selected, if it was left long enough. */
     async visit(id: string | null): Promise<AwaySummary | null> {
@@ -72,7 +68,7 @@ export function createAway({
       const step = writes.then(async () => {
         const seen = await readSeen()
         await mkdir(atrilHome(), { recursive: true })
-        await writeFile(temp(), JSON.stringify(stamp(seen, [left, id], t)))
+        await writeFile(temp(), JSON.stringify(stamp(stamp(seen, left, t - 1), id, t)))
         await rename(temp(), seenPath())
         return id ? seen[id] : undefined
       })
@@ -81,6 +77,11 @@ export function createAway({
       if (!id || since === undefined || t - since < AWAY_MS) return null
       const ws = await find(id)
       return ws ? summarise(ws, since, run) : null
+    },
+    /** W1918: the one of these that was open last. */
+    async last(ids: string[]): Promise<string | null> {
+      const seen = await readSeen()
+      return ids.filter((id) => id in seen).sort((a, b) => seen[b]! - seen[a]!)[0] ?? null
     },
     /** W890, `before-quit`: synchronous, an async write may not finish before the app exits. */
     stampNow(): void {
@@ -91,7 +92,7 @@ export function createAway({
       } catch {
         /* missing: written whole below */
       }
-      writeFileSync(temp(), JSON.stringify(stamp(seen, [current], now())))
+      writeFileSync(temp(), JSON.stringify(stamp(seen, current, now())))
       renameSync(temp(), seenPath())
     }
   }

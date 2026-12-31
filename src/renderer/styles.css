@@ -4159,6 +4159,105 @@ button.bd-name:hover {
 .autos.flat .auto-side {
   border-bottom: 1px solid var(--line);
 }
+/* AU50: the week, over the one that is pressed. */
+.auto-week {
+  padding: 20px 28px 0;
+}
+.auto-week .auto-title {
+  flex-wrap: wrap;
+  padding: 0;
+}
+.auto-week .auto-title .btn {
+  margin-left: auto;
+}
+.auto-side .auto-views {
+  margin: 0 12px 12px;
+}
+.auto-loose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.auto-loose button,
+.auto-ev {
+  display: grid;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.auto-loose small,
+.auto-ev small {
+  color: var(--sub);
+}
+.auto-loose button:hover,
+.auto-ev:hover {
+  background: var(--hover);
+}
+.auto-loose [aria-current],
+.auto-ev[aria-current] {
+  border-color: var(--text);
+}
+.auto-days {
+  overflow-x: auto;
+}
+.auto-days table {
+  width: 100%;
+  min-width: 620px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.auto-days th {
+  padding: 8px 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.auto-days th[aria-current] {
+  font-weight: 700;
+  color: var(--text);
+}
+.auto-days thead td,
+.auto-days th[scope='row'] {
+  width: 56px;
+  vertical-align: top;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.auto-days tbody td {
+  padding: 4px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.auto-days td.today {
+  background: var(--hover);
+}
+.auto-ev {
+  width: 100%;
+  padding: 5px 8px;
+  border-left-width: 3px;
+  font-size: 12.5px;
+}
+.auto-ev + .auto-ev {
+  margin-top: 4px;
+}
+.auto-ev.fine {
+  border-left-color: var(--ok);
+}
+.auto-ev.look {
+  border-left-color: var(--bad);
+}
+.auto-ev.next {
+  border-style: dashed;
+  background: none;
+}
 .auto-title {
   display: flex;
   align-items: baseline;
@@ -6674,6 +6773,94 @@ button.mr-reaction:hover {
   height: 6px;
   border-radius: 50%;
   background: var(--run);
+}
+/* V30: the diary, with the dock: a line down the day, and a dot for each thing in the colour of what it means. */
+.diary .notices-day h2 {
+  margin: 18px 0 6px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.diary .notices-day h2::first-letter {
+  text-transform: uppercase;
+}
+.diary .notices-list li {
+  --mark: var(--sub);
+  position: relative;
+  flex-wrap: wrap;
+  padding-left: 22px;
+}
+.diary .notices-list .is-waits {
+  --mark: var(--you);
+}
+.diary .notices-list .is-failed {
+  --mark: var(--bad);
+}
+.diary .notices-list .is-finished {
+  --mark: var(--ok);
+}
+.diary .notices-list li::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+.diary .notices-list li::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 18px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.diary .mr-row.notice-row {
+  grid-template-columns: 5ch 148px minmax(0, 1fr) auto;
+}
+@media (max-width: 1000px) {
+  .diary .mr-row.notice-row {
+    grid-template-columns: 5ch minmax(0, 1fr) auto;
+  }
+  .diary .mr-row.notice-row .tag {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .diary .mr-row.notice-row .s {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .diary .mr-row.notice-row .go {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+}
+.diary .mr-row.notice-row.unread::before {
+  content: none;
+}
+.diary .notice-row time {
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.diary .notice-row .go {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.diary .is-waits .unread .go {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--card);
+}
+.diary .notices-list li > .ask {
+  flex: 1 1 100%;
+  margin: -4px 0 10px;
+  border-top: 1px solid var(--you);
+  border-radius: 10px;
 }
 .notice-row .k-ci,
 .notice-row .k-gone,

@@ -4311,3 +4311,33 @@ Check: src/renderer/batuta/sight.test.tsx «what grows under it does not hide it
 Class: nit · sometimes · self-heals
 The step of a tour that was left stayed set for the next one.
 Check: src/renderer/tour/dock-tour.test.tsx «the tour of the dock opens the panel it tells about»
+
+## 2026-12-31 · auto-week · 6→7
+Class: should-fix · rare · sticks
+A walk over days until a moment never ends when that moment, or its step, comes damaged from a file: ask that they are numbers in order before walking.
+Check: src/preload/automation-times.test.ts «the times of a week»
+
+## 2026-12-31 · auto-week · 6→7
+Class: should-fix · always · sticks
+Buttons drawn in one of two places by turns lose the focus of who pressed them: it goes with them.
+Check: src/renderer/automations/week.test.tsx «with the dock it opens on the week»
+
+## 2026-12-31 · auto-week · 6→7
+Class: should-fix · always · sticks
+A test that something came in sight counted the call of another effect: clear the spy, and press what only one of them answers.
+Check: src/renderer/automations/week.test.tsx «what is pressed shows below»
+
+## 2026-12-31 · auto-week · 6→7
+Class: nit · sometimes · self-heals
+A clock read once a minute and a list that comes at once say two things of the same run: the clock is read again with the list.
+Check: none — it lasts a minute at most
+
+## 2026-12-31 · auto-week · 6→7
+Class: blocks · always · sticks
+A `Proof:` named a test nobody had written.
+Check: src/main/rules.test.ts «every proof names a test that exists»
+
+## 2026-12-31 · notices-diary · 6→7
+Class: blocks · sometimes · sticks
+The card of a question with several choices asks to write below: where there is no box, it is not shown.
+Check: src/renderer/notices/diary.test.tsx «a question is answered in the diary»

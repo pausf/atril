@@ -99,6 +99,8 @@ interface Options {
   activity?: Record<string, ActivityLine[]>
   /** W890: what away.visit answers; none means no card. */
   away?: (id: string | null) => Promise<AwaySummary | null>
+  /** W1918: what away.last answers; none means none was ever open. */
+  lastOpen?: (ids: string[]) => Promise<string | null>
   /** What status.wait answers per workspace id; missing means not waiting. */
   waits?: Record<string, AgentWait>
   /** What status.answer answers; missing means sent. */
@@ -615,7 +617,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return off
       }
     },
-    away: { visit: (id: string | null) => o.away?.(id) ?? Promise.resolve(null) },
+    away: { visit: (id: string | null) => o.away?.(id) ?? Promise.resolve(null), last: vi.fn(async (ids: string[]) => o.lastOpen?.(ids) ?? null) },
     activity: {
       get: async (id: string) => o.activity?.[id] ?? [],
       latest: async () => Object.fromEntries(Object.entries(o.activity ?? {}).flatMap(([id, l]) => (l[0] ? [[id, l[0]]] : []))),
