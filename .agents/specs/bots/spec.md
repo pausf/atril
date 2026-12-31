@@ -39,6 +39,10 @@ With Batuta open the person sees their bots, which of them needs them, and talks
 
 - One answer that fails does not take the other bots off the screen.
 
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+With the dock, Batuta is one more page: a sheet with air around it, the menu below and the bots below, once.
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -74,6 +78,10 @@ In: the faces, the conversation at the right, on the Mac's Batuta. Out: making, 
 ### Each message to its agent, each work in its place (right-place, 30 dic 2026)
 
 In: what each look asks bot by bot. Out: OpenBot closed or away, that goes on saying so.
+
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+In: Batuta with the dock chosen. Out: the usual look, where nothing changes; what is inside the columns; «What matters», that stays at the left of the box; the phone.
 
 ## Constraints
 
@@ -118,6 +126,10 @@ In: what each look asks bot by bot. Out: OpenBot closed or away, that goes on sa
 ### Each message to its agent, each work in its place (right-place, 30 dic 2026)
 
 - No more requests than today.
+
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+No function of today is lost: talking to a bot without leaving Batuta stays.
 
 ## Prior decisions
 
@@ -259,6 +271,14 @@ After the cold reading, all (assumed):
 
 - **Only the list of bots decides who there is**, 2026-12-30.
 
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+BT27 and BT28 stay whole in the usual look.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: which of the two groups of bots goes? → A: Batuta's; the one below is the same on every page (assumed)
+- Q: pressing a bot below while in Batuta → A: its conversation opens in Batuta, as it does today with Batuta's own faces, and does not take the person to «Bots» (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -351,8 +371,8 @@ After the cold reading, all (assumed):
 
 ### Your bots in Batuta (batuta-bots, 30 dic 2026)
 
-- **BT27** While Batuta is open and OpenBot answers with one bot or more, Batuta shall have at its bottom left a group «Your bots» with a button for each, holding its face, its name, and «Needs you» when it waits for the person, else «Working…» while it has a turn queued or running. There shall be at most four, those that wait first and then in OpenBot's order; past four, a button «+{n}» named «See all the bots» shall open Bots. With no bots, or OpenBot not answering, there shall be no group, unless a conversation is open (BT28). The bot whose conversation is open shall keep its button, in the last place if it is not among the four.
-  Proof: src/renderer/batuta/bots.test.tsx the bots are at hand in batuta
+- **BT27** While Batuta is open without the dock and OpenBot answers with one bot or more, Batuta shall have its own group of bots, as it has today; with the dock it shall not, and the bots' bar (W1881) is the only one.
+  Proof: src/renderer/batuta/bots.test.tsx with the dock the bots are once and talk inside batuta
 - **BT28** When the person presses a bot in Batuta, its conversation shall open at the right, in a region with its name and the focus in its box: what was said to it, each answer with its face beside it, what it waits for with its buttons, «Create task» under each answer (BT8), and the box to write, whose text goes only to that bot; ⌘↩ with the focus in it shall send it. The button shall say it is pressed. «Close», Escape with the focus in the conversation or on its button, or pressing the bot again shall close it and give the focus back to the button; another bot shall take its place. While it is open and OpenBot does not answer, it shall stay with what it last had and say so as Bots does. If its bot no longer exists, it shall close.
   Proof: src/renderer/batuta/bots.test.tsx a bot's conversation opens beside the projects
   Proof: src/renderer/batuta/bots.test.tsx what is written goes only to that bot
@@ -374,3 +394,11 @@ After the cold reading, all (assumed):
 - **BT32** If what a bot waits for, or what came of a message to it, cannot be read in a look, then that bot shall keep what was known of it, the others shall be read as always, and the next look shall ask again; one never read well is listed as waiting for nothing. If what a look found cannot be written, it shall be shown and told all the same, once. When the list of bots or Atril's own record of them cannot be read, or OpenBot is away, it goes on as BT1 and BT4 say. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts one answer that fails hides no bot
   Proof: src/main/bots.test.ts a write that fails in a look hides no bot and loses no notice
+
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+- **BT39** While the dock is chosen and Batuta is on screen, pressing a bot of the bots' bar shall open its conversation as BT28 does, without leaving Batuta. Its button shall say it is pressed while it is open, and that bot shall not leave the bar meanwhile, even if others wait. Pressing it again, or Escape on it, shall close it; «Talk» in its bubble opens it and, if it is open, leaves it open. When it is closed, the focus shall go to its button, or, if it is no longer in the bar, to the bar's last button. Leaving Batuta closes it, and on any other section no button of the bar shall say it is pressed.
+  Proof: src/renderer/batuta/bots.test.tsx with the dock the bots are once and talk inside batuta
+  Proof: src/renderer/batuta/bots.test.tsx with the dock a bot is closed from its button
+- **BT40** While the dock is chosen, Batuta shall be a sheet with the margin, border, corners and background of the other sections.
+  Proof: src/renderer/batuta/bots.test.tsx with the dock batuta is a sheet like the others

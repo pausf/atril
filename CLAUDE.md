@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`auto-scripts` (AU38): automations as scripts
+`batuta-sheet` (BT39): Batuta as a sheet
 
 ## Next
 
