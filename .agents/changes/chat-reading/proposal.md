@@ -49,14 +49,14 @@ In: the chat of a work and of a project, in both designs. Out: the phone, the qu
 
 ## Verification criteria
 
-- **W1920** Each message of the agent that is whole shall have, with its other buttons (W1616), «Read aloud», while the Mac has a voice of its own for the language of the window. When it is pressed, Atril shall read the message with that voice, without its blocks of code, its marks nor the addresses of its links; the button shall be «Stop reading» until it ends, is pressed, another message is read, or the message leaves the screen because the work, the section or the conversation changes.
+- **W1920** Each message of the agent that is whole shall have, with its other buttons (W1616), «Read aloud», while the Mac has a voice of its own for the language of the window. When it is pressed, Atril shall read the message with that voice, without its blocks of code, its marks nor the addresses of its links; the button shall be «Stop reading» until it ends, is pressed, another message is read, or the conversation stops being in view: another work, another section, the terminal or another tab in its place.
   Proof: src/renderer/chat/aloud.test.tsx a message is read with the voice of the Mac
   Proof: src/renderer/chat/aloud.test.tsx the reading stops
   Proof: src/renderer/chat/aloud.test.tsx what is read has no code nor marks
-- **W1921** The person's look (W1895) shall have «Steps in the chat»: «All» or «Only what matters». With the second, the chat shall not show a stretch of tools (W1483) that has ended without a failure and without pictures, nor of a console (W1710) the commands that went well; what is running, what failed and everything else shall stay. The same choice shall be in Settings, with the commands' one, and at the end of the conversation, as two buttons, once it has a stretch of tools.
+- **W1921** The person's look (W1895) shall have «Steps in the chat»: «All» or «Only what matters». With the second, the chat shall not show a stretch of tools (W1467, W1489) that has ended without a failure and without pictures, nor a console (W1710) whose commands have all gone well; a console with one that failed or is running shall stay whole, as shall everything else, the card of the tests included. «Commands: Out of sight» (W1895) shall go on hiding every console. The same choice shall be in Settings, with the commands' one, and at the end of the conversation, as two buttons, once it has a stretch of tools.
   Proof: src/renderer/chat/matters.test.tsx only what matters is a choice of the look
   Proof: src/renderer/look.test.ts only what matters hides the steps that went well
-- **W1922** With four messages of the person or more in what is loaded, the chat shall show at its left edge, while the window is 760 px or wider, a rail named «What you said», with one mark for each of the newest 40, in their order; the one nearest above the middle of what is in sight shall be marked. A mark shall have as name the first 80 characters of its message, in one line, and shall show them, with how long ago it was, while the pointer or the focus is on it; pressed, it shall bring that message to the top of what is in sight, or as near as it can.
+- **W1922** With four messages of the person or more in what is loaded, neither answers to a question nor still on their way, the chat shall show at its left edge, while the chat itself is 760 px wide or more, a rail named «What you said», with one mark for each of the newest 40, in their order; the one nearest above the middle of what is in sight shall be marked. A mark shall have as name the first 80 characters of its words in one line, or the names of its files when it has none, and shall show them, with how long ago it was, while the pointer or the focus is on it; pressed, it shall bring that message to the top of what is in sight, or as near as it can.
   Proof: src/renderer/chat/rail.test.tsx the rail has what the person said
   Proof: src/renderer/chat/rail.test.tsx a mark brings its message
 
@@ -87,7 +87,7 @@ Three small pieces in the chat's folder and one more choice in the person's look
 | Risk | What catches it |
 |---|---|
 | a Mac with no voice in the language | the button is not there; tested |
-| the rail over the words in a narrow window | under 760 px it is not drawn; seen in the app at three sizes |
+| the rail over the words in a narrow window | it goes by the width of the chat, not of the window; seen in the app at three sizes |
 
 ### Validation and rollback
 
