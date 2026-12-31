@@ -10,7 +10,8 @@ const ASKS = /\?|(?<!\p{L})(?:needs?|missing|give|set|provide|paste|necesit[oa]|
 
 /** W1938: the first key a text of the agent asks for. */
 export function keyAsked(text: string): string | undefined {
-  const lines = text.replace(/^```[^]*?^```/gm, '').split(/\n|(?<=[.!?])\s/)
+  // Also one inside a list or a quote, and one that never closes.
+  const lines = text.replace(/^[ \t>*+-]*(`{3,}|~{3,})[^]*?(?:^[ \t>]*\1|$(?![^]))/gm, '').split(/\n|(?<=[.!?])\s/)
   for (const line of lines) {
     if (!ASKS.test(line)) continue
     const name = line.match(new RegExp(`(?<![\\w-])${NAME.source}(?![\\w-])`, 'g'))?.find(isKeyName)

@@ -10868,6 +10868,13 @@ details.ch-on {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+/* The whole address: cut, it could pass for another. */
+.ch-key > span {
+  flex-basis: 100%;
+  order: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .ch-key > small:not([role]) {
   color: var(--sub);
 }

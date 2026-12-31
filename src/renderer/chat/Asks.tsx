@@ -3,7 +3,7 @@ import type { ChatMessage, ChatStep } from '../../preload/api'
 import { isKeyName, keyAsked, keyIn, readKey } from '../../preload/key'
 import { composerId, tellAnswered } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
-import { useDraft } from '../given'
+import { draftOf, useDraft } from '../given'
 import { useT } from '../ui'
 import { OpenWeb } from './Markdown'
 import { writeInBox } from './Next'
@@ -49,7 +49,8 @@ export function KeyCard({ work, messages, quiet }: { work: string; messages: Cha
   const settle = (): void => {
     settled.set(work, last!.id)
     setGone(last!.id)
-    document.getElementById(composerId(work))!.focus()
+    // Keeping it takes its time, and another work may be seen by now.
+    document.getElementById(composerId(work))?.focus()
   }
   return <KeyForm key={last!.id} work={work} name={name} onSettled={settle} />
 }
@@ -60,10 +61,9 @@ function KeyForm({ work, name, onSettled }: { work: string; name: string; onSett
   const { button, said, again } = useKeep(name, key.trim(), () => {
     onSettled()
     const line = t('I have kept {name} in the Mac’s Keychain. Read it inside the command that needs it, with {command}, and neither print it nor write it in a file.', { name, command: readKey(name) })
-    window.atril.status.compose(work, line).then(
-      (r) => ('error' in r ? writeInBox(work, line) : tellAnswered(work)),
-      () => writeInBox(work, line)
-    )
+    // After what was written meanwhile.
+    const wait = (): void => writeInBox(work, [draftOf(work).text.trim(), line].filter(Boolean).join('\n\n'))
+    window.atril.status.compose(work, line).then((r) => ('error' in r ? wait() : tellAnswered(work)), wait)
   })
   return (
     <div className="ch-on ch-key" role="group" aria-label={t('A key')}>
@@ -90,11 +90,11 @@ function KeyForm({ work, name, onSettled }: { work: string; name: string; onSett
   )
 }
 
-/** W1941: over the box, while there is a key in its words. */
-export function KeyLine({ text, onText }: { text: string; onText: (text: string) => void }) {
+/** W1941: over the box, while there is a key in its words. `onText`: how they change, whatever they are by then. */
+export function KeyLine({ text, onText }: { text: string; onText: (to: (now: string) => string) => void }) {
   const found = keyIn(text)
   // As it was typed or pasted: another key is another name.
-  return found ? <Noticed key={found.name} {...found} onKept={(name) => onText(text.replace(found.secret, () => readKey(name)))} /> : null
+  return found ? <Noticed key={found.name} {...found} onKept={(name) => onText((now) => now.replace(found.secret, () => readKey(name)))} /> : null
 }
 
 function Noticed({ secret, name: first, onKept }: { secret: string; name: string; onKept: (name: string) => void }) {
@@ -140,16 +140,19 @@ export function SignIn({ work, messages, quiet }: { work: string; messages: Chat
   const open = useContext(OpenWeb)
   const [refused, setRefused] = useState<string>()
   const [busy, setBusy] = useState(false)
+  /** The one the agent was told to go on without: its line takes a moment to come. */
+  const [told, setTold] = useState<string>()
   const asked = signInOf(messages)
-  if (!asked) return null
+  if (!asked || asked.url === told) return null
   const without = (): void => {
     setBusy(true)
     window.atril.status
       .compose(work, t('Go on without {server}: I am not signing in.', asked))
       .then(
         (r) => {
-          if ('error' in r) setRefused(r.error)
-          else tellAnswered(work)
+          if ('error' in r) return setRefused(r.error)
+          setTold(asked.url)
+          tellAnswered(work)
         },
         () => setRefused(t('I could not write to the agent.'))
       )

@@ -623,7 +623,7 @@ export function Chat({ id, waits = true, tunes = false, talk, folder, qa, doing,
         <>
           <GoalLine work={id} messages={messages} state={state} takes={takes} />
           <Background work={id} last={messages.at(-1)?.id} state={state} takes={takes} />
-          {tunes && !talk && (
+          {tunes && !talk && !answered && (
             <>
               <SignIn work={id} messages={messages} quiet={quiet} />
               <KeyCard work={id} messages={messages} quiet={quiet} />
