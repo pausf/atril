@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-reading` (W1920): read aloud, only what matters and the rail of what you said
+`skill-pieces` (K58): the skills plugged in each step, a list with switches, and new ones marked
 
 ## Next
 
