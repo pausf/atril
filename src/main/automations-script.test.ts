@@ -23,6 +23,8 @@ afterEach(() => {
   setLang('es')
   cleanTmp()
 })
+// Linux gives a child sockets for pipes, and its bash cannot open one by its name; atril is only for the Mac.
+const onMac = { skip: process.platform !== 'darwin' }
 const run = (text: string, more: { url?: string; limitMs?: number } = {}) => runScript({ cwd, text, ...more })
 const alive = (pid: number): boolean => {
   try {
@@ -33,7 +35,7 @@ const alive = (pid: number): boolean => {
 }
 const pidIn = (name: string): number => Number(readFileSync(join(cwd, name), 'utf8'))
 
-it('what it prints is what it found', async () => {
+it('what it prints is what it found', onMac, async () => {
   expect(await run('echo uno; echo; printf "  \\n"; echo "dos  "; printf tres')).toEqual({ found: ['uno', 'dos', 'tres'], unread: [] })
   expect(await run('true')).toEqual({ found: [], unread: [] })
   expect(await run('printf "\\033[31mrojo\\033[0m\\r\\n"')).toEqual({ found: ['rojo'], unread: [] })
@@ -57,7 +59,7 @@ it('what it prints is what it found', async () => {
   expect((await run('printf "%0400d\\n" 7 >&2; exit 1')).failed?.[0]).toHaveLength(300)
 })
 
-it('what is kept of an output has an end', async () => {
+it('what is kept of an output has an end', onMac, async () => {
   // Of a line that does not end, its beginning; of the errors, their last.
   expect((await run('printf "%5000s" lost; sleep 0.2; echo fin')).found).toEqual(['fin'])
   expect((await run('printf "far%5000s\\n" near >&2; exit 1')).failed).toEqual(['near'])
@@ -65,7 +67,7 @@ it('what is kept of an output has an end', async () => {
   expect((await run(`echo ya; exit 0\n${'#'.repeat(1_000_000)}`)).found).toEqual(['ya'])
 })
 
-it('a script runs apart and is cut on time', async () => {
+it('a script runs apart and is cut on time', onMac, async () => {
   vi.stubEnv('ATRIL_SECRET_THING', 'x')
   vi.stubEnv('PATH', `/opt/mine:${process.env['PATH']}`)
   const env = await run('pwd; env')
@@ -95,7 +97,7 @@ it('a script runs apart and is cut on time', async () => {
   await vi.waitFor(() => expect(alive(pidIn('child'))).toBe(false))
 })
 
-it('a script ends when atril closes', async () => {
+it('a script ends when atril closes', onMac, async () => {
   const going = run('echo $$ > mine; sleep 60')
   await vi.waitFor(() => expect(existsSync(join(cwd, 'mine')) && pidIn('mine') > 0).toBe(true))
   endScripts()
