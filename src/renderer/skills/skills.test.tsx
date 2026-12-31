@@ -1247,7 +1247,7 @@ describe('skills dense list', () => {
     const row = rules.filter((r) => r.sel === '.skr')
     expect(row).toHaveLength(1)
     expect(row[0]!.body).toMatch(/(^|;|\s)height:\s*36px/)
-    const others = rules.filter((r) => r.sel !== '.skr' && !r.sel.startsWith('.fc-list ') && r.sel.split(',').some((x) => /\.skr(?![\w-])/.test(x)))
+    const others = rules.filter((r) => r.sel !== '.skr' && !r.sel.includes('.fc-list .skr') && r.sel.split(',').some((x) => /\.skr(?![\w-])/.test(x)))
     expect(others.filter((r) => /(^|;|\s)(min-|max-)?height:/.test(r.body)).map((r) => r.sel)).toEqual([])
     const desc = rules.find((r) => r.sel === '.skr-d')
     expect(desc?.body).toMatch(/white-space:\s*nowrap/)

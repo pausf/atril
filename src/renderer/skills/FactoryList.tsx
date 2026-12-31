@@ -1,13 +1,12 @@
 import { useState, type RefObject } from 'react'
 import type { SkillItem } from '../../preload/api'
+import type { SkillPlace } from '../../preload/skill-steps'
 import { Icon, type IconName } from '../components/Icon'
 import { useT } from '../ui'
-import { matches, SkillRow } from './SkillRow'
-import type { Step } from './steps'
+import { fullName, matches, SkillRow } from './SkillRow'
 
-export type Place = Step | 'all'
 export interface Group {
-  id: Place
+  id: SkillPlace
   label: string
   icon: IconName
   /** The skill of Libretto that is the step. */
@@ -16,11 +15,12 @@ export interface Group {
 }
 
 /** K59: all that is in the pieces, a line each with its switch; and the plugins whole. */
-export function FactoryList({ groups, items, only, busy, search, onAll, onOpen, onSwitch, onPlugin }: {
+export function FactoryList({ groups, items, only, fresh, busy, search, onAll, onOpen, onSwitch, onPlugin }: {
   groups: Group[]
   items: SkillItem[]
   /** The one step that is left. */
-  only: Place | undefined
+  only: SkillPlace | undefined
+  fresh: ReadonlySet<string>
   busy: boolean
   search: RefObject<HTMLInputElement | null>
   onAll: () => void
@@ -58,7 +58,7 @@ export function FactoryList({ groups, items, only, busy, search, onAll, onOpen, 
             )}
             <ul className="skrows">
               {g.rows.map((i) => (
-                <SkillRow key={i.path} id={`fc-${i.path}`} item={i} busy={busy} onOpen={(el) => onOpen(i, el)} onSwitch={() => onSwitch(i)} />
+                <SkillRow key={i.path} id={`fc-${i.path}`} item={i} busy={busy} fresh={fresh.has(fullName(i))} onOpen={(el) => onOpen(i, el)} onSwitch={() => onSwitch(i)} />
               ))}
             </ul>
           </section>

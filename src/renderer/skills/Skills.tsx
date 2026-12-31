@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillCopied, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillTo, SkillTrashed, SkillUse } from '../../preload/api'
+import type { SkillPlace } from '../../preload/skill-steps'
 import { Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
-import { Factory } from './Factory'
+import { Factory, type Kept } from './Factory'
 import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
 import { Idle, Phases, Said, Tabs, type View } from './Room'
@@ -12,6 +13,7 @@ import { fullName, matches, SkillRow } from './SkillRow'
 import { dropDraft, SkillDetail } from './SkillDetail'
 import { SkillLeaveDialog } from './SkillLeaveDialog'
 import { SkillNewDialog } from './SkillNewDialog'
+import { StepPick } from './StepPick'
 import { SkillWriteDialog, type Change } from './SkillWriteDialog'
 
 type Kind = 'all' | SkillItem['kind']
@@ -75,6 +77,9 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   const [catalogFail, setCatalogFail] = useState<PluginFailure | null>(null)
   const installed = catalog?.installed ?? null
   const [removing, setRemoving] = useState<{ plugin: string; scope: 'user' | 'local' } | null>(null)
+  const [kept, setKept] = useState<Kept>()
+  /** The repo the items on screen are of: another may be on its way. */
+  const [from, setFrom] = useState<string>()
   const [consent, setConsent] = useState(false)
   const [saving, setSaving] = useState(false)
   // K24: set by the detail while its editor holds unsaved text; `leave` is the exit waiting for an answer.
@@ -89,7 +94,10 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   const search = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    void window.atril.ui.get().then((u) => setConsent(u.skillsWriteOk === true), () => undefined)
+    void window.atril.ui.get().then((u) => {
+      setConsent(u.skillsWriteOk === true)
+      setKept({ skillSteps: u.skillSteps ?? {}, skillsSeen: u.skillsSeen ?? {} })
+    }, () => undefined)
     void window.atril.repos.list().then(
       (l) => {
         const ids = Array.isArray(l) ? l.map((r) => r.id) : null
@@ -149,7 +157,11 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
     let live = true
     setError(null)
     window.atril.skills.list(repo).then(
-      (d) => live && setData(d),
+      (d) => {
+        if (!live) return
+        setData(d)
+        setFrom(repo)
+      },
       (e: unknown) => {
         if (!live) return
         setData(null)
@@ -336,6 +348,12 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
   }
 
   const items = data?.items ?? []
+  /** W1923: here at once, and for the next time. */
+  const keep = <K extends keyof Kept>(key: K, more: Kept[K]): void => {
+    setKept((k) => k && { ...k, [key]: { ...k[key], ...more } })
+    void window.atril.ui.set({ [key]: more }).catch(() => undefined)
+  }
+  const pickStep = (i: SkillItem, place: SkillPlace | null): void => keep('skillSteps', { [fullName(i)]: place })
   const useOf = (i: SkillItem): SkillUse | null | undefined => (usage ? (usage[fullName(i).slice(1)] ?? null) : undefined)
   // K37: what Claude could use and nobody used; «Solo si la llamas tú» counts.
   const isIdle = (i: SkillItem): boolean => i.origin !== 'atril' && !isOff(i) && !i.shadowedBy && useOf(i) === null
@@ -524,7 +542,7 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
         />
       )}
 
-      {view === 'plan' && data && <Factory items={items} useOf={useOf} open={open} onOpen={show} busy={busy || pluginBusy} onSwitch={flip} onPlugin={setPlugin} search={search} {...factory!} />}
+      {view === 'plan' && data && <Factory items={items} repo={from} kept={kept} onSeen={(s) => keep('skillsSeen', s)} onStep={pickStep} useOf={useOf} open={open} onOpen={show} busy={busy || pluginBusy} onSwitch={flip} onPlugin={setPlugin} search={search} {...factory!} />}
       {view === 'shop' && (
         <Shop
           catalog={catalog}
@@ -650,6 +668,11 @@ export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Facto
         <SkillDetail
           key={open.path}
           autoEdit={autoEdit}
+          step={
+            factory && kept && open.origin !== 'atril' && !open.broken && !open.shadowedBy && open.enabled !== false ? (
+              <StepPick item={open} chosen={kept.skillSteps[fullName(open)]} label={t('Step')} onPick={(p) => pickStep(open, p)} />
+            ) : undefined
+          }
           item={open}
           use={useOf(open)}
           repo={repoName}

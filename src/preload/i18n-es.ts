@@ -3556,6 +3556,11 @@ export const ES: Record<string, string> = {
   'The path of each task, from the idea to the MR. Turn a skill on or off and you will see it here.': 'El camino de cada tarea, de la idea a la MR. Enciende o apaga una skill y lo verás aquí.',
   'See all': 'Ver todas',
   Plugins: 'Plugins',
+  'New@@skill': 'Nueva',
+  '{n} new skills, each in its step.': '{n} skills nuevas, cada una en su paso.',
+  'helps in': 'ayuda en',
+  'Step of {name}': 'Paso de {name}',
+  'The one Atril chose': 'El que eligió Atril',
   'List of skills': 'Lista de skills',
   'All your skills': 'Todas tus skills',
   '{n} of {m} on': '{n} de {m} encendidas',
@@ -3565,5 +3570,4 @@ export const ES: Record<string, string> = {
   'What helps in «{step}»': 'Lo que ayuda en «{step}»',
   'Your yes': 'Tu sí',
   'In every step': 'En todos los pasos',
-  'Show fewer': 'Ver menos'
 }

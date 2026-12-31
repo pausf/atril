@@ -9383,6 +9383,33 @@ button.fx-bt {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+.fc-new,
+.skd-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.fc-new select,
+.skd-step select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--faint);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+.fc-help .new {
+  border-color: var(--ok-text);
+  background: var(--ok-bg);
+}
+.fc-help .new small,
+.fc-list .tag.new {
+  color: var(--ok-text);
+}
 @container factory (min-width: 1130px) {
   .fc-two {
     grid-template-columns: minmax(0, 1fr) 340px;

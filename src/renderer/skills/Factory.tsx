@@ -1,19 +1,29 @@
-import { useState, type RefObject } from 'react'
-import type { SkillItem, SkillUse, WorkspaceView } from '../../preload/api'
+import { useEffect, useState, type RefObject } from 'react'
+import type { SkillItem, SkillUse, UiState, WorkspaceView } from '../../preload/api'
+import type { SkillPlace } from '../../preload/skill-steps'
 import { useFlows } from '../agents'
 import { Icon } from '../components/Icon'
 import { nameOf } from '../projects'
 import { useT } from '../ui'
-import { FactoryList, type Group, type Place } from './FactoryList'
-import { hasSwitch, stateLabel } from './SkillRow'
-import { STAGES, stepOf, steps } from './steps'
+import { FactoryList, type Group } from './FactoryList'
+import { fullName, hasSwitch, stateLabel } from './SkillRow'
+import { StepPick } from './StepPick'
+import { placeOf, STAGES, steps } from './steps'
 
 const HELPERS = 4
 const WORKS = 2
 
+/** W1923: undefined until it is read. */
+export type Kept = Required<Pick<UiState, 'skillSteps' | 'skillsSeen'>>
+
 interface Props {
   items: SkillItem[]
   useOf: (i: SkillItem) => SkillUse | null | undefined
+  /** The one the items are of. */
+  repo: string | undefined
+  kept: Kept | undefined
+  onSeen: (seen: Record<string, string[]>) => void
+  onStep: (i: SkillItem, place: SkillPlace | null) => void
   /** The one whose detail is open. */
   open: SkillItem | null
   onOpen: (i: SkillItem, el: HTMLButtonElement) => void
@@ -29,7 +39,7 @@ interface Props {
 /** K56: those on, then those that only the person calls, then those off. */
 const rank = (i: SkillItem): number => (i.state === 'off' ? 2 : i.state === 'user-invocable-only' ? 1 : 0)
 
-function Helpers({ group, open, busy, onOpen, onSwitch, onMore }: Pick<Props, 'open' | 'busy' | 'onOpen' | 'onSwitch'> & { group: Group; onMore: () => void }) {
+function Helpers({ group, fresh, open, busy, onOpen, onSwitch, onMore }: Pick<Props, 'open' | 'busy' | 'onOpen' | 'onSwitch'> & { group: Group; fresh: ReadonlySet<string>; onMore: () => void }) {
   const t = useT()
   const { helpers, label, id } = group
   const more = helpers.length - HELPERS
@@ -42,7 +52,7 @@ function Helpers({ group, open, busy, onOpen, onSwitch, onMore }: Pick<Props, 'o
           <li key={i.path}>
             <button
               type="button"
-              className={i.state === 'off' ? 'out' : undefined}
+              className={[i.state === 'off' ? 'out' : '', fresh.has(fullName(i)) ? 'new' : ''].join(' ').trim() || undefined}
               title={i.description}
               aria-pressed={turns ? i.state !== 'off' : undefined}
               aria-current={open?.path === i.path || undefined}
@@ -51,7 +61,7 @@ function Helpers({ group, open, busy, onOpen, onSwitch, onMore }: Pick<Props, 'o
             >
               <i aria-hidden="true">{i.name[0]!.toUpperCase()}</i>
               <span>
-                {i.name} {rank(i) > 0 && <small>{stateLabel(t, i.state)}</small>}
+                {i.name} {rank(i) > 0 && <small>{stateLabel(t, i.state)}</small>} {fresh.has(fullName(i)) && <small>{t('New@@skill')}</small>}
               </span>
             </button>
           </li>
@@ -69,29 +79,57 @@ function Helpers({ group, open, busy, onOpen, onSwitch, onMore }: Pick<Props, 'o
 }
 
 /** K55: the path of a task, in pieces with what helps plugged in, and the list of it all. */
-export function Factory({ items, useOf, works, onWork, search, onPlugin, ...rest }: Props) {
+export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWork, search, onPlugin, ...rest }: Props) {
   const t = useT()
   const flows = useFlows(works.map((w) => w.id))
-  const [only, setOnly] = useState<Place>()
+  const [only, setOnly] = useState<SkillPlace>()
   /** K56: what each one was when it was first drawn, so that one turned off does not move. */
   const [first] = useState(() => new Map<string, number>())
+  /** K60: those not seen before, by their full name, for as long as the factory is in sight. */
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
   const rankOf = (i: SkillItem): number => first.get(i.path) ?? (first.set(i.path, rank(i)), rank(i))
   const uses = (i: SkillItem): number => useOf(i)?.days.reduce((a, n) => a + n, 0) ?? 0
   const path = steps(t)
   const good = items
     .filter((i) => !i.broken && !i.shadowedBy && i.enabled !== false)
-    .sort((a, b) => rankOf(a) - rankOf(b) || uses(b) - uses(a) || a.name.localeCompare(b.name))
-  const placeOf = (i: SkillItem): Place => (i.origin === 'atril' ? (path.find(([id]) => id === i.name)?.[0] ?? 'all') : (stepOf(i) ?? 'all'))
-  const inPlace = (id: Place): SkillItem[] => good.filter((i) => placeOf(i) === id && (i.origin !== 'atril' || id === 'all'))
+    .sort((a, b) => Number(fresh.has(fullName(b))) - Number(fresh.has(fullName(a))) || rankOf(a) - rankOf(b) || uses(b) - uses(a) || a.name.localeCompare(b.name))
+  const whereIs = (i: SkillItem): SkillPlace => (i.origin === 'atril' ? (path.find(([id]) => id === i.name)?.[0] ?? 'all') : placeOf(i, kept?.skillSteps[fullName(i)]))
+  const inPlace = (id: SkillPlace): SkillItem[] => good.filter((i) => whereIs(i) === id && (i.origin !== 'atril' || id === 'all'))
   const groups = [
     ...path.map(([id, label, icon]): Group => ({ id, label, icon, own: good.find((i) => i.origin === 'atril' && i.kind === 'skill' && i.name === id), helpers: inPlace(id) })),
     { id: 'all', label: t('In every step'), icon: 'skills', helpers: inPlace('all') } satisfies Group
   ]
   const all = groups.at(-1)!
-  const sift = (id: Place): void => setOnly((was) => (was === id ? undefined : id))
+  useEffect(() => {
+    if (!kept) return
+    const seen: Record<string, string[]> = {}
+    const come: string[] = []
+    for (const of of ['*', ...(repo ? [repo] : [])]) {
+      const names = groups.flatMap((g) => g.helpers).flatMap((i) => ((i.origin === 'project') === (of !== '*') ? [fullName(i)] : []))
+      const was = kept.skillsSeen[of]
+      const not = names.filter((n) => !was?.includes(n))
+      if (was) come.push(...not)
+      if (!was || not.length > 0) seen[of] = [...(was ?? []), ...not]
+    }
+    if (come.length > 0) setFresh((f) => new Set([...f, ...come]))
+    if (Object.keys(seen).length > 0) onSeen(seen)
+  }, [items, kept])
+  const news = groups.flatMap((g) => g.helpers).filter((i) => fresh.has(fullName(i)))
+  const sift = (id: SkillPlace): void => setOnly((was) => (was === id ? undefined : id))
   return (
     <div role="tabpanel" id="sk-plan" className="fc" aria-label={t('Factory')}>
       <p className="lead">{t('The path of each task, from the idea to the MR. Turn a skill on or off and you will see it here.')}</p>
+      {news.length > 0 && (
+        <p className="fc-new" role="status">
+          {news.length > 1 ? (
+            t('{n} new skills, each in its step.', { n: news.length })
+          ) : (
+            <>
+              <b>{fullName(news[0]!)}</b> {t('helps in')} <StepPick item={news[0]!} chosen={kept?.skillSteps[fullName(news[0]!)]} label={t('Step of {name}', { name: fullName(news[0]!) })} onPick={(p) => onStep(news[0]!, p)} />
+            </>
+          )}
+        </p>
+      )}
       <div className="fc-two">
         <div>
           <ol aria-label={t('The steps of a task')}>
@@ -122,7 +160,7 @@ export function Factory({ items, useOf, works, onWork, search, onPlugin, ...rest
                     </ul>
                   )}
                   {g.id === 'review-spec' && <span className="fc-yes">{t('Your yes')}</span>}
-                  <Helpers group={g} {...rest} onMore={() => setOnly(g.id)} />
+                  <Helpers group={g} fresh={fresh} {...rest} onMore={() => setOnly(g.id)} />
                 </li>
               )
             })}
@@ -132,11 +170,11 @@ export function Factory({ items, useOf, works, onWork, search, onPlugin, ...rest
               <button type="button" className="fc-step" aria-pressed={only === 'all'} onClick={() => sift('all')}>
                 <b>{all.label}</b>
               </button>
-              <Helpers group={all} {...rest} onMore={() => setOnly('all')} />
+              <Helpers group={all} fresh={fresh} {...rest} onMore={() => setOnly('all')} />
             </section>
           )}
         </div>
-        <FactoryList groups={groups} items={items} only={only} onAll={() => setOnly(undefined)} search={search} onPlugin={onPlugin} {...rest} />
+        <FactoryList groups={groups} items={items} only={only} fresh={fresh} onAll={() => setOnly(undefined)} search={search} onPlugin={onPlugin} {...rest} />
       </div>
     </div>
   )

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentState, FlowStage, SkillItem, SkillUse, StageName } from '../../preload/api'
+import type { AgentState, FlowStage, SkillItem, SkillUse, StageName, UiState } from '../../preload/api'
 import { App } from '../App'
 import { composerId } from '../components/AgentCard'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
@@ -19,8 +19,8 @@ const used = (n: number): SkillUse => ({ days: [0, n, 1], last: '2026-12-30' }) 
 const repos = [{ id: 'shop-web', path: '/r/shop-web', mode: 'worktree' as const, reason: '', health: 'ok' as const }]
 type Seed = NonNullable<Parameters<typeof mockApi>[0]>
 
-async function factory(items: SkillItem[], seed: Seed = {}, dock = true, usage: Record<string, SkillUse> = {}) {
-  const api = mockApi({ repos, skills: { 'shop-web': { items, warnings: [] } }, workspaces: [workspace('w0', 'zero', true)], ...seed }, { tutorialSeen: true, theme: 'light', folded: {}, ...(dock && { look: 'dock' }) }, { skills: { usage: vi.fn(async () => ({ usage })), catalog: vi.fn(async () => ({ catalog: { installed: [], available: [] } })) } })
+async function factory(items: SkillItem[], seed: Seed = {}, dock = true, usage: Record<string, SkillUse> = {}, kept: Partial<UiState> = {}) {
+  const api = mockApi({ repos, skills: { 'shop-web': { items, warnings: [] } }, workspaces: [workspace('w0', 'zero', true)], ...seed }, { tutorialSeen: true, theme: 'light', folded: {}, ...(dock && { look: 'dock' }), ...kept }, { skills: { usage: vi.fn(async () => ({ usage })), catalog: vi.fn(async () => ({ catalog: { installed: [], available: [] } })) } })
   render(<App />)
   if (dock) await waitFor(() => expect(document.querySelector('.docked')).not.toBeNull())
   fireEvent.click(within(await screen.findByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Skills/ }))
@@ -31,7 +31,7 @@ async function factory(items: SkillItem[], seed: Seed = {}, dock = true, usage: 
 const tabs = (): string[] => screen.getAllByRole('tab').filter((x) => x.getAttribute('aria-controls')?.startsWith('sk-') !== false).map((x) => `${x.textContent}${x.getAttribute('aria-selected') === 'true' ? '*' : ''}`)
 const path = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.fc ol > li')]
 const at = (id: string): HTMLElement => path()[STEPS.indexOf(id)]!
-const texts = (el: Element | null, sel: string): string[] => [...(el?.querySelectorAll(sel) ?? [])].map((b) => b.textContent.trim())
+const texts = (el: Element | null, sel: string): string[] => [...(el?.querySelectorAll(sel) ?? [])].map((b) => b.textContent.replace(/\s+/g, ' ').trim())
 const helpers = (id: string): string[] => texts(at(id), '.fc-help button > span, .fc-help .more')
 const list = (): HTMLElement => screen.getByRole('region', { name: 'Lista de skills' })
 /** The list: each place with its rows. */
@@ -232,7 +232,7 @@ it('a plugin is turned whole', async () => {
   fireEvent.click(plug)
   expect(set.mock.calls).toEqual([[{ plugin: 'old@acme', enabled: true, repoId: 'shop-web' }]])
   await act(async () => done({ items: items.map((i) => (i.plugin === 'old@acme' ? { ...i, enabled: true } : i)), warnings: [] }))
-  expect(helpers('build-and-check')).toEqual(['gone-tests'])
+  expect(helpers('build-and-check')).toEqual(['gone-tests Nueva'])
   expect([turn('old').getAttribute('aria-checked'), turn('old').getAttribute('aria-disabled')]).toEqual(['true', null])
   fireEvent.click(turn('office'))
   sure()
@@ -276,6 +276,82 @@ it('the search of the list', async () => {
   expect(within(list()).getByText('Nada se llama «zzz».')).toBeTruthy()
   expect(Object.keys(look('  '))).toHaveLength(12)
   expect(list().querySelector('.empty')).toBeNull()
+})
+
+/** The names marked as new, in the pieces and in the list. */
+const news = (): string[][] => [texts(document.querySelector('.fc'), '.fc-help .new i + span'), [...list().querySelectorAll('.skr:has(.tag.new) > b')].map((b) => b.textContent)]
+const line = (): string | undefined => document.querySelector('.fc-new')?.firstChild?.textContent ?? undefined
+const seenOf = (api: { ui: { set: unknown } }): unknown[] => (api.ui.set as ReturnType<typeof vi.fn>).mock.calls.flatMap(([p]) => ((p as UiState).skillsSeen ? [(p as UiState).skillsSeen] : []))
+
+it('one that was not there is new', async () => {
+  const old = ['a', 'b', 'c', 'd', 'e'].map((n) => item(`${n}-review`, 'personal'))
+  const was = { skillsSeen: { '*': [...old.map((i) => `/${i.name}`), '/libretto:evidence'], 'shop-web': ['/p-review'] } }
+  const items = [...libretto(), item('evidence', 'atril'), ...old, item('p-review', 'project'), item('z-review', 'project', { state: 'off' }), item('x-review', 'personal', { broken: true })]
+  const api = await factory(items, {}, true, {}, was)
+  // First of its place, though it is off.
+  await waitFor(() => expect(helpers('review-work')[0]).toBe('z-review Apagada Nueva'))
+  expect(news()).toEqual([['z-review Apagada Nueva'], ['/z-review']])
+  expect(line()).toBe('/z-review')
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Paso de /z-review' }).value).toBe('review-work')
+  expect(seenOf(api)).toEqual([{ 'shop-web': ['/p-review', '/z-review'] }])
+  // One that comes while it is in sight, too.
+  window.atril.skills.set = vi.fn(async () => ({ items: [...items, item('slides', 'plugin', { plugin: 'office@acme' })], warnings: [] }))
+  fireEvent.click(within(list()).getByRole('switch', { name: '/z-review activa' }))
+  sure()
+  await waitFor(() => expect(news()).toEqual([['z-review', 'slides'].map((n) => expect.stringContaining(n)), ['/z-review', '/office:slides']]))
+  expect(document.querySelector('.fc-new')!.textContent).toBe('2 skills nuevas, cada una en su paso.')
+  expect(seenOf(api).at(-1)).toEqual({ '*': [...was.skillsSeen['*'], '/office:slides'] })
+  // Another tab, and they have been seen.
+  fireEvent.click(screen.getByRole('tab', { name: /^Instaladas/ }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Fábrica' }))
+  await act(async () => undefined)
+  expect([news(), line()]).toEqual([[[], []], undefined])
+})
+
+it('the first time none is new', async () => {
+  const two = [...repos, { ...repos[0]!, id: 'api', path: '/r/api' }]
+  let answer: (l: { items: SkillItem[]; warnings: [] }) => void = () => undefined
+  const mine = [...libretto(), item('a-review', 'personal')]
+  const list1 = { items: [...mine, item('p-review', 'project')], warnings: [] as [] }
+  const api = await factory(list1.items, { repos: two, skills: (id) => (id === 'api' ? new Promise((r) => (answer = r)) : Promise.resolve(list1)) })
+  await waitFor(() => expect(seenOf(api)).toEqual([{ '*': ['/a-review'], 'shop-web': ['/p-review'] }]))
+  expect([news(), line()]).toEqual([[[], []], undefined])
+  // While another repo is on its way, what is in sight is not its own.
+  fireEvent.change(screen.getByRole('combobox', { name: 'Repo del proyecto' }), { target: { value: 'api' } })
+  await act(async () => undefined)
+  expect(seenOf(api)).toHaveLength(1)
+  await act(async () => answer({ items: mine, warnings: [] }))
+  await waitFor(() => expect(seenOf(api).at(-1)).toEqual({ api: [] }))
+  expect(news()).toEqual([[], []])
+  cleanup()
+  // With no repo there is none to keep.
+  const none = await factory(mine, { repos: [], skills: { '': { items: mine, warnings: [] } } })
+  await waitFor(() => expect(seenOf(none)).toEqual([{ '*': ['/a-review'] }]))
+})
+
+it('its step is chosen by hand', async () => {
+  const api = await factory([...libretto(), item('evidence', 'atril'), item('a-review', 'personal'), item('b-review', 'personal'), item('bad', 'personal', { broken: true })], {}, true, {}, { skillsSeen: { '*': ['/libretto:evidence', '/b-review'] }, skillSteps: { '/b-review': 'write-plan' } })
+  await waitFor(() => expect(line()).toBe('/a-review'))
+  expect([helpers('review-work'), helpers('write-plan')]).toEqual([['a-review Nueva'], ['b-review']])
+  const pick = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Paso de /a-review' })
+  expect([...pick.options].map((o) => o.text)).toEqual(['Encontrar', 'Acordar', 'Planear', 'Repartir', 'Releer', 'Construir', 'Revisar', 'Presentar', 'Guardar', 'Abrir la MR', 'En todos los pasos'])
+  fireEvent.change(pick, { target: { value: 'write-plan' } })
+  expect([helpers('review-work'), helpers('write-plan')]).toEqual([[], ['a-review Nueva', 'b-review']])
+  expect(api.ui.set).toHaveBeenLastCalledWith({ skillSteps: { '/a-review': 'write-plan' } })
+  expect(pick.value).toBe('write-plan')
+  // From its detail, and back to Atril's.
+  fireEvent.click(within(list()).getByRole('button', { name: '/b-review' }))
+  const step = within(screen.getByRole('complementary', { name: '/b-review' })).getByRole<HTMLSelectElement>('combobox', { name: 'Paso' })
+  expect([step.value, step.options[11]!.text]).toEqual(['write-plan', 'El que eligió Atril'])
+  fireEvent.change(step, { target: { value: '' } })
+  expect(api.ui.set).toHaveBeenLastCalledWith({ skillSteps: { '/b-review': null } })
+  expect([helpers('review-work'), step.value, step.options.length]).toEqual([['b-review'], 'review-work', 11])
+  // Not for the ones of Libretto, nor the broken ones.
+  fireEvent.click(within(list()).getByRole('button', { name: '/libretto:evidence' }))
+  expect(within(screen.getByRole('complementary', { name: '/libretto:evidence' })).queryByRole('combobox')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: /^Instaladas/ }))
+  fireEvent.click(screen.getByRole('button', { name: '/bad' }))
+  expect(within(screen.getByRole('complementary', { name: '/bad' })).queryByRole('combobox')).toBeNull()
 })
 
 it('the works are in the step they are at', async () => {

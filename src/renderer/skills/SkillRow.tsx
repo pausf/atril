@@ -30,6 +30,7 @@ export function SkillRow({
   id,
   use,
   busy,
+  fresh,
   onOpen,
   onSwitch
 }: {
@@ -37,6 +38,8 @@ export function SkillRow({
   id: string
   use?: SkillUse | null
   busy: boolean
+  /** K60: not seen before. */
+  fresh?: boolean
   onOpen: (el: HTMLButtonElement) => void
   /** K47: turns one's own on or off from its row. */
   onSwitch: () => void
@@ -52,6 +55,7 @@ export function SkillRow({
           {item.description ?? ''}
         </span>
         <span id={id} className="skr-m">
+          {fresh && <span className="tag new">{t('New@@skill')}</span>}
           {item.kind === 'command' && <span className="tag">{t('command')}</span>}
           {item.state !== 'on' && <span className="tag">{stateLabel(t, item.state)}</span>}
           {item.shadowedBy && <span className="tag lose">{item.shadowedBy === 'personal' ? t('Not loaded: the personal one wins') : t('Not loaded: the skill wins')}</span>}
