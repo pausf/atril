@@ -6,26 +6,25 @@ import { useT, type T } from '../ui'
 import { Markdown } from './Markdown'
 import { writeInBox } from './Next'
 
-/** W1945: one by work, there on coming back to it. `n` tells the one that is shown from one that was closed. */
+/** W1945: one by work, there on coming back to it. */
 interface Aside {
-  n: number
   question: string
   answer?: string | undefined
   error?: string | undefined
 }
 const { get, change, use } = byWork<{ aside: Aside | null }>({ aside: null })
-let last = 0
 
 const waits = (a: Aside | null): boolean => a !== null && a.answer === undefined && a.error === undefined
 
 function ask(work: string, question: string, t: T): void {
-  const n = ++last
-  change(work, { aside: { n, question } })
+  const asked: Aside = { question }
+  change(work, { aside: asked })
   void window.atril.chat
     .aside(work, question)
     .catch(() => ({ error: t('Atril could not do it. Try again.') }))
     .then((r) => {
-      if (get(work).aside?.n === n) change(work, { aside: { n, question, ...r } })
+      // Another, or none, by now: it was closed.
+      if (get(work).aside === asked) change(work, { aside: { question, ...r } })
     })
 }
 

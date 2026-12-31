@@ -393,7 +393,7 @@ export function Workspace({
           )}
         </div>
       </div>
-      {ws && !big && <AsideCard key={`aside ${ws.id}`} work={ws.id} takes={takesFiles(stopped, asks)} />}
+      {ws && !big && <AsideCard work={ws.id} takes={takesFiles(stopped, asks)} />}
       {ws && !big && stateOf(states, ws) === 'needs-you' && (
         <div className="term-ask">
           <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={onAsks} told={chat} />

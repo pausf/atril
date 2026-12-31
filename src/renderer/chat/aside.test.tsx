@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, AgentWait } from '../../preload/api'
 import { App } from '../App'
+import { setDraft } from '../given'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -107,12 +108,25 @@ it('with a question of the agent on its card it answers nothing', async () => {
   expect(card()!.compareDocumentPosition(document.querySelector('.ask')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
+it('a box that takes nothing asks nothing', async () => {
+  const only: AgentWait = { kind: 'question', questions: [{ question: '¿Cuáles?', header: '', multiSelect: false, options: [{ label: 'A', description: '', preview: 'a' }, { label: 'B', description: '' }] }], next: 0, idle: false, since: 1 }
+  for (const [state, wait] of [['stopped', undefined], ['needs-you', only]] as const) {
+    const { id, aside } = await boot(state, wait)
+    act(() => setDraft(id, { text: '/aside x' }))
+    await waitFor(() => expect(box().disabled, state).toBe(true))
+    fireEvent.submit(box().form!)
+    expect(aside.mock.calls, state).toEqual([])
+    cleanup()
+  }
+})
+
 it('the answer is read in a card and goes with a press', async () => {
   const { user, go, later } = await boot()
   expect(card()).toBeNull()
   let answer = later()
   await user.type(box(), '/aside ¿Qué?{Meta>}{Enter}{/Meta}')
   const status = within(card()!).getByRole('status')
+  expect(card()!.querySelector('b')!.textContent).toBe('Pregunta aparte')
   expect([card()!.querySelector('p')!.textContent, status.textContent, none(TAKE)]).toEqual(['¿Qué?', WAITS, null])
   expect(card()!.textContent).toMatch(/No entra en esta conversación, y Claude solo conoce lo último de ella/)
   await go(/^PF-2/)
@@ -122,6 +136,9 @@ it('the answer is read in a card and goes with a press', async () => {
   expect([within(card()!).getByRole('status').querySelector('strong')!.textContent, card()!.textContent!.includes(WAITS)]).toEqual(['cookie', false])
   await user.type(box(), 'x')
   expect(none(TAKE)).toBeNull()
+  await user.clear(box())
+  await user.type(box(), ' ')
+  expect(none(TAKE)).not.toBeNull()
   await user.clear(box())
   await act(async () => void fireEvent.paste(box(), { clipboardData: { files: [new File(['x'], 'a.png', { type: 'image/png' })], types: ['Files'] } }))
   expect(none(TAKE)).toBeNull()
@@ -148,6 +165,7 @@ it('what failed can be asked again', async () => {
   await user.type(box(), '/aside x{Meta>}{Enter}{/Meta}')
   await waitFor(() => expect(card()!.textContent).toContain('Claude no ha contestado a tiempo.'))
   expect([none(TAKE), card()!.textContent!.includes(WAITS)]).toEqual([null, false])
+  expect(within(card()!).getByRole('status').textContent).toBe('Claude no ha contestado a tiempo. Volver a intentar')
   aside.mockRejectedValueOnce(new Error('ipc'))
   await user.click(press('Volver a intentar'))
   expect(document.activeElement).toBe(box())

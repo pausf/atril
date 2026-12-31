@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { serveAnswers } from './answers'
 import { askAside } from './aside'
+import { setLang } from './lang'
 import type { RunOptions } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
@@ -35,7 +36,13 @@ it('a question apart goes with the last of the conversation', async () => {
   expect(given(run)).toEqual({ conversation: [{ who: 'person', text: 'Fix it' }, { who: 'agent', text: 'Done' }], question: 'What?' })
   const [cmd, args, opts] = run.mock.lastCall!
   expect([cmd, args[args.indexOf('--model') + 1], args[args.indexOf('--tools') + 1], args.includes('--strict-mcp-config'), opts!.timeoutMs, opts!.secret]).toEqual(['claude', 'sonnet', '', true, 60_000, true])
-  expect(args.at(-1)).toMatch(/Spanish/)
+  expect(JSON.parse(args[args.indexOf('--json-schema') + 1]!)).toEqual({ type: 'object', additionalProperties: false, required: ['answer'], properties: { answer: { type: 'string' } } })
+  const told = (): string[] => run.mock.lastCall![1].at(-1)!.split('\n')
+  expect(told().map((l) => /^(Your stdin is JSON|Answer only the question|You cannot read the project|Write in Spanish\.$)/.test(l))).toEqual([true, true, true, true])
+  setLang('en')
+  await askAside('w1', 'What?', run)
+  setLang('es')
+  expect(told().at(-1)).toBe('Write in English.')
   // The oldest go first, and all of what is left fits exactly.
   talk('w2', ['user', 'old'], ['assistant', 'a'.repeat(7000)], ['user', 'b'.repeat(5000)])
   await askAside('w2', 'What?', run)
