@@ -116,7 +116,8 @@ describe('theme', () => {
   it('the grafito palette has one accent and keeps contrast', () => {
     expect(css).toContain(`${GRAFITO} {`)
     expect(css).toContain(`${GRAFITO_DARK} {`)
-    const kept = /^(ed-\d+|jira|jira-2|on-jira|face-\w+|own-\w+|who-\d|on-who)$/
+    // `ink`: what is drawn on a photo, whose colours are no theme's.
+    const kept = /^(ink(-edge)?|ed-\d+|jira|jira-2|on-jira|face-\w+|own-\w+|who-\d|on-who)$/
     for (const [name, set] of [['light', grafitoLight], ['dark', grafitoDark]] as const) {
       for (const [token, value] of Object.entries(set)) {
         if (kept.test(token) || !/^(#|rgba?\()/.test(value)) continue
