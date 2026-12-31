@@ -1,6 +1,5 @@
 # What it asks you for: a key, or to sign in somewhere
 
-Queued: 2026-12-31
 Targets: workspaces
 Durable decisions: the four in Prior decisions below
 
@@ -121,6 +120,9 @@ Reading back what was kept: `security -i` does not say that it failed.
 
 ## Checklist
 
-- [ ] a key the agent asks for is kept and it is told how to read it · Closes: W1938, W1939, W1940
-- [ ] a key about to be sent is noticed · waits on box 1 · Closes: W1941
-- [ ] a sign-in has its card · Closes: W1942
+- [x] a key the agent asks for is kept and it is told how to read it · Closes: W1938, W1939, W1940
+  Evidence: window, main and rule tests, mutation, and a walk in the real app at three widths · Mutation: chat.ts 96.7% (29/30), keys.ts 100.0% (52/52), tools.ts 100.0% (0/0), key.ts 97.4% (38/39), SavedAsks.tsx 100.0% (17/17), Asks.tsx 100.0% (178/178), Chat.tsx 89.3% (25/28), AgentCard.tsx 100.0% (6/6), Next.tsx 100.0% (0/0), Composer.tsx 100.0% (3/3), Workspace.tsx 93.2% (41/44); survivors justified in the allowlist
+- [x] a key about to be sent is noticed · waits on box 1 · Closes: W1941
+  Evidence: window, main and rule tests, mutation, and a walk in the real app at three widths · Mutation: chat.ts 96.7% (29/30), keys.ts 100.0% (52/52), tools.ts 100.0% (0/0), key.ts 97.4% (38/39), SavedAsks.tsx 100.0% (17/17), Asks.tsx 100.0% (178/178), Chat.tsx 89.3% (25/28), AgentCard.tsx 100.0% (6/6), Next.tsx 100.0% (0/0), Composer.tsx 100.0% (3/3), Workspace.tsx 93.2% (41/44); survivors justified in the allowlist
+- [x] a sign-in has its card · Closes: W1942
+  Evidence: window, main and rule tests, mutation, and a walk in the real app at three widths · Mutation: chat.ts 96.7% (29/30), keys.ts 100.0% (52/52), tools.ts 100.0% (0/0), key.ts 97.4% (38/39), SavedAsks.tsx 100.0% (17/17), Asks.tsx 100.0% (178/178), Chat.tsx 89.3% (25/28), AgentCard.tsx 100.0% (6/6), Next.tsx 100.0% (0/0), Composer.tsx 100.0% (3/3), Workspace.tsx 93.2% (41/44); survivors justified in the allowlist
