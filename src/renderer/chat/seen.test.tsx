@@ -204,7 +204,8 @@ it('the files of a turn are one card', async () => {
   await vi.waitFor(() => expect(document.querySelectorAll('.ch-changed')).toHaveLength(1))
   // One alone is not added up.
   expect(head()).toBe('1 archivo cambiado')
-  expect(document.querySelector('.ch-in')!.lastElementChild!.className).toBe('ch-changed')
+  // Only the choice of what to see is under it.
+  expect(document.querySelector('.ch-in')!.lastElementChild!.previousElementSibling!.className).toBe('ch-changed')
   cleanup()
 
   // Deleted, and more than fit.
