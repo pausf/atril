@@ -27,3 +27,14 @@ it('the tone is said only when it is chosen', () => {
   const said = OWN.tone.slice(1).map((tone) => toneNote({ tone }))
   expect(new Set(said).size).toBe(said.length)
 })
+
+it('each tone is told in its own words, and a run of marks in the rules is one space', () => {
+  const told = (tone: (typeof OWN.tone)[number]): string => toneNote({ tone })!.split('no other rule. ')[1]!
+  expect(OWN.tone.slice(1).map(told)).toEqual([
+    'Be direct: the answer first, short sentences, nothing that can be left out.',
+    'Be warm and close, as a colleague who gets on well with them.',
+    'Be a teacher: say why, with a small example, and check that nothing was taken for granted.',
+    'Have a light sense of humour, never when something failed or was lost.'
+  ])
+  expect(ownOf({ rules: 'one\t\t\u0001two' })).toEqual({ rules: 'one two' })
+})

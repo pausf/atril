@@ -65,6 +65,16 @@ describe('workspaces', () => {
     expect(existsSync(join(home, 'wt'))).toBe(false)
   })
 
+  it('a command given instead of the agent gets the task as its last argument, and nothing without one', async () => {
+    const out = join(home, 'argv')
+    const argv = ['sh', '-c', `echo "$#" >> '${out}'; sleep 300`, 'x']
+    const said = (): string => (existsSync(out) ? readFileSync(out, 'utf8') : '')
+    await openWorktree({ repoId: 'demo', branch: 'feat/none', agent: 'claude', argv })
+    await until(() => said() === '0\n')
+    await openWorktree({ repoId: 'demo', branch: 'feat/one', agent: 'claude', task: 'do it', argv })
+    await until(() => said() === '0\n1\n')
+  })
+
   it('refuses an invalid branch name', async () => {
     const calls: string[][] = []
     const spy: Runner = (cmd, args, opts) => {

@@ -252,7 +252,6 @@ export function Say({ projects, states, subs, latest, said, onSaid, pressed, onA
       )}
       <form
         className="say"
-        data-thread="box"
         onSubmit={(e) => {
           e.preventDefault()
           send()

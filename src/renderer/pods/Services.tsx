@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { Pod, PodState, PodThing } from '../../preload/api'
 import { nameOf, podState } from '../../preload/pods-i18n'
@@ -31,12 +31,13 @@ interface Props {
 const countOf = (t: T, n: number): string => (n === 1 ? t('1 pod') : t('{n} pods', { n }))
 const stateName = (t: T, state: PodState): string => (state === 'down' ? t('Down@@pods') : podState(t, { state, reason: '' }))
 
-function Squares({ pods }: { pods: Pod[] }) {
+/** `onPod`: for the mouse, a square opens its pod; the keyboard has the rows under it. */
+function Squares({ pods, onPod }: { pods: Pod[]; onPod?: (p: Pod) => void }) {
   const t = useT()
   return (
     <span className="svc-pods" aria-hidden="true">
       {pods.slice(0, SQUARES).map((p) => (
-        <i key={p.name} className={p.state} />
+        <i key={p.name} className={p.state} title={`${p.name} · ${podState(t, p)}`} onClick={onPod && (() => onPod(p))} />
       ))}
       {pods.length > SQUARES && <small>{t('{n} more', { n: pods.length - SQUARES })}</small>}
     </span>
@@ -139,7 +140,7 @@ function Large({ of: s, says, open, now, bot, onPod }: { of: Service; says: stri
         <small>{s.ns}</small>
         <h2 title={s.name}>{s.name}</h2>
         <small>{countOf(t, s.pods.length)}</small>
-        <Squares pods={s.pods} />
+        <Squares pods={s.pods} onPod={onPod} />
         <span className="svc-says">{since === undefined ? says : `${t('{n} of {total} down', { n: down.length, total: s.pods.length })} · ${ago(t, Date.parse(since) / 1000, now)}`}</span>
         {s.deploying && <Rollouts of={[s.deploying]} onOpen={() => undefined} />}
       </div>
@@ -165,12 +166,16 @@ function List({ services, gone, says, bot, now, onPress, onLeave }: { services: 
   const t = useT()
   const [chosen, setChosen] = useState<PodState>()
   const [text, setText] = useState('')
+  // In a small window the cards leave it one row of room.
+  const top = useRef<HTMLElement>(null)
+  useEffect(() => void top.current!.scrollIntoView({ block: 'start' }), [])
   const has = STATES.map((state) => ({ state, n: services.filter((s) => s.state === state).length })).filter(({ n }) => n > 0)
   const only = has.some((h) => h.state === chosen) ? chosen : undefined
   const said = text.trim().toLowerCase()
   const shown = services.filter((s) => (!only || s.state === only) && [s.name, s.ns, ...s.pods.map((p) => p.name)].some((x) => x.toLowerCase().includes(said)))
   return (
     <section
+      ref={top}
       className="svc-list"
       aria-label={t('All the services')}
       onKeyDown={(e) => {

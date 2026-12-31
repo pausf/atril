@@ -183,6 +183,49 @@ describe('launchQa', () => {
     expect(await launchQa('nonqa001', f.run, undefined, undefined, null, ['ios'])).toMatchObject({ problem: { fix: 'pick-manual' } })
   })
 
+  it('only a test on several places, or on a page in a phone, is told to stay there', async () => {
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('iosqa001', ios(), 'ios'))
+    const f = fake()
+    await launchQa('webqa001', f.run)
+    await launchQa('iosqa001', f.run)
+    await launchQa('webqa001', f.run, undefined, undefined, null, ['android'])
+    const said = f.splits.map((x) => promptOf(x))
+    expect(said[0]).not.toContain('y solo ahí')
+    expect(said[1]).toMatch(/^Eres el QA de este \w+ en iOS\. Usa solo/)
+    expect(said[2]).toContain('Eres el QA de este trabajo en Android, y solo ahí')
+    expect(said[2]).not.toContain('a la vez')
+  })
+
+  it('places are opened only by a project that reaches them all', async () => {
+    seed(rec('iosqa001', ios()), rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'))
+    const f = fake()
+    expect(await launchQa('iosqa001', f.run, undefined, undefined, null, ['ios', 'chrome'])).toHaveProperty('error')
+    expect(await launchQa('webqa001', f.run, undefined, undefined, null, ['safari', 'android'])).toHaveProperty('error')
+    expect(f.splits).toEqual([])
+  })
+
+  it('of two pages that can open the places, the chosen one does', async () => {
+    const web = pkg({ scripts: ['dev'] })
+    const mono = project({ 'a/package.json': web, 'b/package.json': web })
+    seed(rec('monqa001', mono, 'mono'))
+    const f = fake()
+    await chooseTarget('monqa001', 'chrome:b')
+    for (const on of [['chrome'], ['ios']] as const) {
+      await launchQa('monqa001', f.run, undefined, undefined, null, [...on])
+      expect(f.splits.at(-1)).toContain(join(mono, 'b'))
+    }
+  })
+
+  it('only a work that is listed is stopped, and a second press says why not', async () => {
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('webqa002', project({}), 'two'))
+    const f = fake()
+    expect(await stopQa('gone0000', f.run)).toEqual({ error: 'Ese trabajo ya no existe' })
+    expect(await stopQa('webqa002', f.run)).toEqual({ ok: true })
+    const both = await Promise.all([launchQa('webqa001', f.run), launchQa('webqa001', f.run)])
+    expect(both).toContainEqual({ error: 'Ya hay un QA en marcha en este trabajo' })
+    expect(await launchQa('webqa001', f.run)).toEqual({ error: 'Ya hay un QA en marcha en este trabajo' })
+  })
+
   it('a chrome qa can be looked at and a safari one cannot', async () => {
     seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('andqa001', android()), rec('iosqa001', ios()))
     const f = fake()

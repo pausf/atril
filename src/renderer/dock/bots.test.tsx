@@ -78,3 +78,8 @@ it('without its bots at hand it only offers a new one, and without the app nothi
   render(<BotCorner data={{ state: 'missing' }} onPick={() => undefined} onNew={() => undefined} onAll={() => undefined} />)
   expect(document.querySelector('.corner')).toBeNull()
 })
+
+it('those that wait come before those that do not', async () => {
+  await open([bot('a'), bot('b'), bot('c'), bot('d', { waits: [allow('w1', 'ls')] }), bot('e', { waits: [allow('w2', 'ls')] })])
+  expect(faces().map((x) => x.split(' ')[0])).toEqual(['a', 'b', 'd', 'e'])
+})
