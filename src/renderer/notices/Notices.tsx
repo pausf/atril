@@ -132,7 +132,7 @@ export function Notices({ notices, open, waiting }: Props) {
     const days = new Map<string, ReactNode[]>()
     const carded = new Set<string>()
     for (const n of shown) {
-      const own = AGENT.has(n.kind) && n.workspaceId && waiting!.has(n.workspaceId) && !carded.has(n.workspaceId) ? n.workspaceId : undefined
+      const own = AGENT.has(n.kind) && waiting!.has(n.workspaceId!) && !carded.has(n.workspaceId!) ? n.workspaceId : undefined
       if (own) carded.add(own)
       const day = dayOf(t, locale, n.at, Date.now())
       days.set(day, [...(days.get(day) ?? []), row(n, own)])

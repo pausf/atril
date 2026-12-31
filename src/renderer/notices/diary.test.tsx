@@ -123,6 +123,7 @@ it('each row says its group and what it opens for', async () => {
   ]
   const api = await page(cases.map(([kind, o], i) => ({ ...notice(kind, '31T10:00', o), at: at('31T10:00') - i })))
   const rows = [...document.querySelectorAll('.notices-day li')]
+  expect(document.querySelector('.notices-day li')!.parentElement!.childNodes.length).toBe(cases.length)
   expect(rows.map((r, i) => [cases[i]![0], r.className, r.querySelector('.go')?.textContent])).toEqual(cases.map(([kind, , group, word]) => [kind, `is-${group}`, word]))
   fireEvent.click(rows[21]!.querySelector('button')!)
   expect(vi.mocked(window.atril.mr.open)).toHaveBeenCalledWith(u.url)

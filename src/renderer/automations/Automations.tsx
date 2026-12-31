@@ -61,7 +61,6 @@ export function Automations({ repos, shown, bots, sidebar, dock, ...actions }: P
       (d) => {
         setData(d)
         setFailed(null)
-        if (saved) setUnder(true)
         setPick((was) => {
           const now = saved ? { id: saved } : was
           const kept = typeof now === 'string' || d.items.some((a) => a.id === now?.id)
