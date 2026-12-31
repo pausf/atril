@@ -1996,7 +1996,11 @@ export interface ChatStep {
   lost?: true
   /** W1937: the name of the automation it kept. */
   automation?: string
+  /** W1942: the service whose page to sign in it was given. */
+  signIn?: { server: string; url: string }
 }
+/** W1939: how keeping a key went; `taken`, there is one with that name. */
+export type KeyKept = 'kept' | 'taken' | 'refused' | 'failed'
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 /** W1674: something that happened in the conversation and nobody said; `text` is Claude Code's own words. */
 export interface ChatEvent {
@@ -2094,6 +2098,8 @@ export interface ChatApi {
   find(workspaceId: string, words: string): Promise<ChatFinds | null>
   /** W1662: in every work, the latest first; null as above. */
   findAll(words: string): Promise<ChatSaid[] | null>
+  /** W1939 */
+  key(name: string, key: string, replace: boolean): Promise<KeyKept>
   kept(workspaceId: string): Promise<KeptMessage[]>
   /** W1649: keeps a message, or takes it away. */
   keep(workspaceId: string, message: KeptMessage, on: boolean): Promise<KeptAnswer>

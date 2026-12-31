@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { draftOf, messageOf, setDraft, take, useDraft, type Draft } from '../given'
 import { useT, useUi } from '../ui'
 import { SavedAsks } from '../asks/SavedAsks'
+import { KeyLine } from '../chat/Asks'
 import { useDictate } from '../dictation/Dictate'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
 import { AddFiles, Given } from './Given'
@@ -98,6 +99,10 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
   return (
     <form className="composer" onSubmit={submit}>
       {mentions.list}
+      <KeyLine text={text} onText={(to) => {
+        set({ text: to })
+        box.current!.focus()
+      }} />
       <div className={over ? 'composer-row over' : 'composer-row'}>
         <Given work={workspaceId} files={files} onGone={() => box.current!.focus()} />
         {over && <p className="given-drop">{t('Drop it to give it to Claude')}</p>}

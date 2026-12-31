@@ -20,7 +20,8 @@ interface Props {
   /** Tells the row whether the card is there, so it can join it and drop its own cut line. */
   onShown?: (shown: boolean) => void
   /** W1567: over the message box, which takes the answers in writing. Told the question that takes one, `pick` when only an option will do, or `instead` when words take the place of a permission; an end of turn hands it the focus (W202). */
-  onAsks?: (question: Asks) => void
+  /** `waits`: for an answer to a question or a permission, or nobody knows yet. */
+  onAsks?: (question: Asks, waits: boolean) => void
   /** W82: a card in «Todos» shows no multiSelect question. */
   skipMultiSelect?: boolean
   /** W1687: the conversation in view already says that Claude failed. */
@@ -221,9 +222,9 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const due = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
   const asks: Asks = wait?.kind === 'permission' ? 'instead' : !wait || !due || due.multiSelect || due.options.length === 0 ? null : takesText(due) ? wait.next : 'pick'
   useEffect(() => {
-    onAsks?.(asks)
-    return () => onAsks?.(null)
-  }, [asks, onAsks])
+    onAsks?.(asks, !turnEnd)
+    return () => onAsks?.(null, true)
+  }, [asks, turnEnd, onAsks])
 
   const which = wait && shown ? `${wait.since} ${wait.next} ${due?.question ?? wait.why ?? wait.kind}` : null
   const stopping = wait?.stop !== undefined

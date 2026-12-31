@@ -10673,6 +10673,30 @@ details.ch-on {
   gap: 9px;
   min-height: 28px;
 }
+.ch-key label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.ch-key label > * {
+  flex: none;
+}
+.ch-key input {
+  flex: 1;
+  min-width: 120px;
+  height: 28px;
+  padding: 0 9px;
+  color: var(--text);
+  font: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ch-key > small:not([role]) {
+  color: var(--sub);
+}
 .ch-runs {
   flex: none;
   width: 8px;

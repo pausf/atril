@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_ASK } from '../../preload/asks'
+import { keyIn } from '../../preload/key'
 import { Icon } from '../components/Icon'
 import { Problem, rejection } from '../components/Problem'
 import { useT } from '../ui'
@@ -84,6 +85,8 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
 
   const written = name.trim()
   const long = text.trim().length > MAX_ASK
+  // W1941: what is saved is a file of Atril's.
+  const secret = keyIn(text) !== undefined
   const names = Object.keys(asks ?? {}).sort((a, b) => a.localeCompare(b))
   const blanks = filling ? blanksOf(filling.text) : []
   const filled = blanks.every((b) => filling!.answers.get(b)?.trim())
@@ -168,7 +171,8 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
                 </ul>
               )}
               {long && <p>{t('What is in the box is too long to save: {n} characters at most.', { n: MAX_ASK })}</p>}
-              {text.trim() !== '' && !long && (
+              {secret && <p>{t('There is a key in the box: it is not saved.')}</p>}
+              {text.trim() !== '' && !long && !secret && (
                 <>
                   <label>
                     {t('Save what is in the box as')}

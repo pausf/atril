@@ -228,6 +228,10 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
     const { step, made } = steps.get(id) ?? {}
     if (step?.command !== undefined) Object.assign(step, tail)
     if (step && made && !step.failed) step.automation = made
+    // W1942
+    const server = step && !step.failed && /^mcp__(.+)__authenticate$/.exec(step.name)?.[1]
+    const url = server && 'out' in tail && /https:\/\/[^\s"'<>)\]]+/.exec(tail.out ?? '')?.[0]
+    if (url && URL.canParse(url)) step.signIn = { server: server.replace(/^claude_ai_/, '').replaceAll('_', ' '), url }
   }
   const left = [...shots].filter(([id]) => !steps.has(id))
   // Only this page's: a tool and its result are never further apart than one page. The first are the nearest to theirs.
