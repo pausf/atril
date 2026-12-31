@@ -4556,6 +4556,7 @@ Check: src/renderer/chat/aside.test.tsx «a question apart does not wait for a m
 Class: nit · rare · sticks
 Closed with the work stopped, its box cannot take the focus. Accepted: nothing else there takes it either, and the next Tab goes on from the same place.
 Check: none — accepted as it is
+
 ## 2026-12-31 · chat-asks-you · 6→7
 Class: should-fix · sometimes · sticks
 A button that floats was placed from the end of the whole chat, and what was added after the conversation came to be under it. It is placed from the end of what it floats over.

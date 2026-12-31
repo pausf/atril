@@ -13,7 +13,7 @@ it('the window reaches what answers an agent', () => {
   const run = vi.fn()
   serveAnswers({ handle: (channel, f) => void by.set(channel, f as never) }, run)
   const call = (name: string, ...args: unknown[]): unknown => by.get(`atril:status:${name}`)!({}, ...args)
-  expect([...by.keys()]).toEqual(['compose', 'tell', 'answer', 'background', 'allowed', 'askAgain'].map((n) => `atril:status:${n}`))
+  expect([...by.keys()]).toEqual(['status:compose', 'status:tell', 'status:answer', 'chat:aside', 'status:background', 'status:allowed', 'status:askAgain'].map((n) => `atril:${n}`))
   for (const [name, does, given, got] of [
     ['compose', status.composeAgent, ['w1', 'go'], ['w1', 'go', run]],
     // What is no text is nothing to say.
