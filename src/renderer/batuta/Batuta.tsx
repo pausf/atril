@@ -194,17 +194,13 @@ function bring(note: HTMLElement): (() => void) | undefined {
     const card = first()?.getBoundingClientRect()
     if (!card) return
     const all = column.getBoundingClientRect()
-    const under = card.bottom + FADE - all.bottom
-    // One that is above comes down, as little as shows it whole.
-    column.scrollTop += under > 0 ? under : Math.min(0, Math.max(under, card.top - HEADING - all.top))
+    // One that is above comes down, as little as shows it whole: its buttons go first.
+    column.scrollTop += Math.max(card.bottom + FADE - all.bottom, Math.min(0, card.top - HEADING - all.top))
   }
   const grown = new ResizeObserver(look)
-  const stop = (): void => {
-    grown.disconnect()
-    for (const by of MOVES) column.removeEventListener(by, stop)
-  }
+  const stop = (): void => grown.disconnect()
   setTimeout(stop, SETTLED_MS)
-  for (const by of MOVES) column.addEventListener(by, stop)
+  for (const by of MOVES) column.addEventListener(by, stop, { once: true })
   for (const x of column.querySelectorAll('.bt-work > *')) grown.observe(x)
   look()
   return stop

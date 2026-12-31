@@ -577,3 +577,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/batuta/panel.ts | OptionalChaining | button().focus — a panel is closed from itself or from its button, which is always there while it is open; an equivalent mutant
 - src/main/automations-script.ts | StringLiteral | "" — `setEncoding('')` is utf8 to Node, as `'utf8'` is, on either output; an equivalent mutant
 - src/renderer/automations/ScriptFields.tsx | ArrayDeclaration | ["Stryker was here"] — a list of dependencies with one constant text never changes, as an empty one: the effect runs at mount either way; an equivalent mutant
+- src/renderer/tour/Tour.tsx | ArrayDeclaration | [] — the design and the language are chosen in Settings, which the tour covers while it is open, so its steps are only made when it mounts; an equivalent mutant
