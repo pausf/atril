@@ -48,9 +48,11 @@ export function AsideCard({ work, takes }: { work: string; takes: boolean }) {
   const { text, files } = useDraft(work)
   if (!aside) return null
   const { question, answer, error } = aside
+  /** What was pressed goes away. */
+  const toBox = (): void => document.getElementById(composerId(work))!.focus()
   const close = (): void => {
     change(work, { aside: null })
-    document.getElementById(composerId(work))!.focus()
+    toBox()
   }
   return (
     <section className="ch-aside" aria-label={t('Question apart')}>
@@ -80,7 +82,10 @@ export function AsideCard({ work, takes }: { work: string; takes: boolean }) {
         {error !== undefined && (
           <>
             {error}{' '}
-            <button type="button" className="btn" onClick={() => ask(work, question, t)}>
+            <button type="button" className="btn" onClick={() => {
+                ask(work, question, t)
+                toBox()
+              }}>
               {t('Try again')}
             </button>
           </>

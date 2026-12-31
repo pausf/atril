@@ -84,6 +84,17 @@ it('a question apart is not sent to the agent', async () => {
   expect([box().value, note(), aside.mock.calls.length]).toEqual(['/aside x', 'Una pregunta aparte no lleva archivos.', 3])
 })
 
+it('a question apart does not wait for a message on its way', async () => {
+  const { user, id, aside, compose } = await boot()
+  let left: () => void = () => undefined
+  compose.mockImplementationOnce(() => new Promise((r) => (left = () => r({ ok: true }))))
+  await user.type(box(), 'Hola{Meta>}{Enter}{/Meta}')
+  fireEvent.change(box(), { target: { value: '/aside x' } })
+  await user.type(box(), '{Meta>}{Enter}{/Meta}')
+  expect([aside.mock.calls, compose.mock.calls]).toEqual([[[id, 'x']], [[id, 'Hola']]])
+  await act(async () => left())
+})
+
 it('with a question of the agent on its card it answers nothing', async () => {
   const wait: AgentWait = { kind: 'question', questions: [{ question: '¿Cuál?', header: '', multiSelect: false, options: [{ label: 'A', description: '' }, { label: 'B', description: '' }] }], next: 0, idle: false, since: 1 }
   const { user, id, aside } = await boot('needs-you', wait)
@@ -139,6 +150,7 @@ it('what failed can be asked again', async () => {
   expect([none(TAKE), card()!.textContent!.includes(WAITS)]).toEqual([null, false])
   aside.mockRejectedValueOnce(new Error('ipc'))
   await user.click(press('Volver a intentar'))
+  expect(document.activeElement).toBe(box())
   await waitFor(() => expect(card()!.textContent).toMatch(/Atril no ha podido/))
   await user.click(press('Volver a intentar'))
   await waitFor(() => expect(card()!.textContent).toContain('Because.'))

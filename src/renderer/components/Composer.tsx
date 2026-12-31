@@ -38,10 +38,11 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
   const going = question === null ? files : []
   const blank = (text.trim() === '' && going.length === 0) || going.some((f) => !f.path)
   const send = (): void => {
-    if (blank || stopped || busy || pick) return
-    // W1944: it answers nothing of the agent's.
+    if (stopped || pick) return
+    // W1944: it answers nothing of the agent's, nor waits for what is on its way to it.
     const apart = askedApart(workspaceId, text, t)
     if (apart !== undefined) return set({ note: apart, ...(apart === '' && { text: '' }) })
+    if (blank || busy) return
     const line = messageOf(text, going, folder, t)
     set({ busy: true })
     const undo = question === null ? onSending?.(line) : undefined

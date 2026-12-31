@@ -67,9 +67,9 @@ describe('quick replies', () => {
     const block = /@media \(max-height: 799px\) \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!.trim()])
     expect(rules).toEqual([
-      ['.panes:has(+ .term-ask .ask) .xterm-host', 'min-height: 96px;'],
-      ['.panes:has(+ .term-ask .ask)', 'min-height: 138px;']
+      ['.panes:has(~ .term-ask .ask) .xterm-host', 'min-height: 96px;'],
+      ['.panes:has(~ .term-ask .ask)', 'min-height: 138px;']
     ])
-    expect(css).toMatch(/^\.panes:has\(\+ \.term-ask \.ask\) \{\s*min-height: 222px;\s*\}/m)
+    expect(css).toMatch(/^\.panes:has\(~ \.term-ask \.ask\) \{\s*min-height: 222px;\s*\}/m)
   })
 })
