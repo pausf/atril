@@ -27,6 +27,8 @@ const open = async (own?: Own, more: Partial<UiState> = {}) => {
   const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/cart'), workspace('aaaaaaa2', 'feat/mail')], states: { aaaaaaa1: 'working', aaaaaaa2: 'needs-you' } }, { ...BASE, ...(own && { own }), ...more })
   render(<App />)
   await screen.findAllByText('feat/cart').catch(() => screen.findByRole('navigation', { name: 'Pantallas' }))
+  // The works may be there before what is kept has been read.
+  if ({ ...BASE, ...more }.look === 'dock') await waitFor(() => expect(document.querySelector('.docked')).toBeTruthy())
   return { user, api }
 }
 const personal = async (user: ReturnType<typeof userEvent.setup>, part?: string): Promise<void> => {
@@ -455,6 +457,5 @@ it('a work at a step of its change says the state only while it works', async ()
   mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/cart'), workspace('aaaaaaa2', 'feat/mail')], states: { aaaaaaa1: 'done', aaaaaaa2: 'working' }, flows: { aaaaaaa1: { ...at, checklist: undefined }, aaaaaaa2: at } } as never, { ...BASE, look: undefined, reviewed: {} })
   render(<App />)
   const row = (id: string): string => document.querySelector(`.col.left [data-work=${id}] .ws-row`)?.textContent ?? ''
-  await waitFor(() => expect(row('aaaaaaa2')).toContain('1 de 3 partes'))
-  expect([row('aaaaaaa1'), row('aaaaaaa2')]).toEqual(['feat/cartterminadoConstruir', 'feat/mailtrabajandotrabajando · Construir · 1 de 3 partes'])
+  await waitFor(() => expect([row('aaaaaaa1'), row('aaaaaaa2')]).toEqual(['feat/cartterminadoConstruir', 'feat/mailtrabajandotrabajando · Construir · 1 de 3 partes']))
 })
