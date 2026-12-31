@@ -9105,8 +9105,10 @@ button.fx-bt {
   color: var(--text);
 }
 /* K58: the factory: a piece a step with what helps plugged in, and the list beside. */
-.tasks-screen:not(.settings) > .fc {
+.tasks-screen.skills:has(> .fc) > :not(.screen-head, .modal, .skd, .skw-back) {
   max-width: 1420px;
+}
+.fc {
   container: factory / inline-size;
 }
 .fc-two {
@@ -9117,7 +9119,8 @@ button.fx-bt {
 }
 .fc ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  /* As many as fit, five at most. */
+  grid-template-columns: repeat(auto-fill, minmax(max(165px, 20% - 16px), 1fr));
   gap: 18px 20px;
   margin: 0;
   padding: 0;
@@ -9282,8 +9285,9 @@ button.fx-bt {
   font-weight: 600;
   text-align: left;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   cursor: pointer;
 }
 .fc-yes {
@@ -9428,7 +9432,7 @@ button.fx-bt {
   .fc-list {
     position: sticky;
     top: 70px;
-    max-height: calc(100vh - 230px);
+    max-height: calc(100vh - 345px);
   }
   .fc-rows {
     min-height: 0;
