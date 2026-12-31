@@ -100,8 +100,8 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
     <form className="composer" onSubmit={submit}>
       {mentions.list}
       <KeyLine text={text} onText={(to) => {
-        set({ text: to })
-        box.current!.focus()
+        set({ text: to(draftOf(workspaceId).text) })
+        box.current?.focus()
       }} />
       <div className={over ? 'composer-row over' : 'composer-row'}>
         <Given work={workspaceId} files={files} onGone={() => box.current!.focus()} />

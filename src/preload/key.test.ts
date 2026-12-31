@@ -2,10 +2,10 @@ import { expect, it } from 'vitest'
 import { isKeyName, keyAsked, keyIn, readKey } from './key'
 
 it('a key is asked for by its name in a sentence that asks', () => {
-  for (const text of ['I need STRIPE_SECRET_KEY to go on.', '¿Me pasas la `STRIPE_SECRET_KEY`?', 'Falta STRIPE_SECRET_KEY.', '- pásame STRIPE_SECRET_KEY', 'NEED: STRIPE_SECRET_KEY', 'Uses NODE_ENV. Give me NODE_ENV and STRIPE_SECRET_KEY, then API_TOKEN.', '```\nNEED OTHER_KEY\n```\nDefine STRIPE_SECRET_KEY'])
+  for (const text of ['I need STRIPE_SECRET_KEY to go on.', '¿Me pasas la `STRIPE_SECRET_KEY`?', 'Falta STRIPE_SECRET_KEY.', '- pásame STRIPE_SECRET_KEY', 'NEED: STRIPE_SECRET_KEY', 'Uses NODE_ENV. Give me NODE_ENV and STRIPE_SECRET_KEY, then API_TOKEN.', '```\nNEED OTHER_KEY\n```\nDefine STRIPE_SECRET_KEY', '- ```\n  NEED OTHER_KEY\n  ```\n- Define STRIPE_SECRET_KEY'])
     expect(keyAsked(text), text).toBe('STRIPE_SECRET_KEY')
   for (const word of ['needs', 'missing', 'set', 'provide', 'paste', 'necesito', 'necesita', 'dame', 'pon', 'give']) expect(keyAsked(`${word} API_TOKEN`), word).toBe('API_TOKEN')
-  for (const text of ['STRIPE_SECRET_KEY is read in pay.ts.', 'Settings reset the component: STRIPE_SECRET_KEY', 'What now?\nIt reads STRIPE_SECRET_KEY.', 'Shall I go on? It reads STRIPE_SECRET_KEY', 'Done! It reads STRIPE_SECRET_KEY', 'I need NODE_ENV.', 'I need the key.', 'I need KEY', 'I need stripe_secret_key', 'I need MONKEY_BARS', 'I need xAPI_KEY-2', '```sh\nset API_KEY\n```', ''])
+  for (const text of ['STRIPE_SECRET_KEY is read in pay.ts.', 'Settings reset the component: STRIPE_SECRET_KEY', 'What now?\nIt reads STRIPE_SECRET_KEY.', 'Shall I go on? It reads STRIPE_SECRET_KEY', 'Done! It reads STRIPE_SECRET_KEY', 'I need NODE_ENV.', 'I need the key.', 'I need KEY', 'I need stripe_secret_key', 'I need MONKEY_BARS', 'I need xAPI_KEY-2', '```sh\nset API_KEY\n```', '- one\n  ```sh\n  # set API_KEY\n  ```', '> ~~~\n> set API_KEY\n> ~~~', '```sh\nset API_KEY', '````\n```\nset API_KEY\n````', ''])
     expect(keyAsked(text), text).toBeUndefined()
 })
 

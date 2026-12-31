@@ -67,6 +67,13 @@ it('a key the agent asks for is given apart from the chat', async () => {
   await boot([says(NEED)], 'needs-you', { wait: wait('turn-end') })
   expect(card()).not.toBeNull()
   cleanup()
+  // Answered in the box: it does not come back while that is on its way.
+  const b = await boot([says(NEED)])
+  await b.user.type(box(), 'No')
+  vi.setSystemTime(NOW.getTime() + 1000)
+  await b.user.click(press('Enviar'))
+  expect([box().value, card()]).toEqual(['', null])
+  cleanup()
   const no: [string, ChatMessage[], AgentState?, More?][] = [
     ['answered', [says(NEED), mine('No')]],
     ['another text after it', [says(NEED), says('Never mind.')]],
@@ -114,6 +121,25 @@ it('the agent is told how to read it and never the key', async () => {
   expect([card(), document.activeElement, box().value]).toEqual([null, box(), ''])
   expect(compose.mock.calls).toEqual([[id, `He guardado STRIPE_SECRET_KEY en el llavero del Mac. Léela dentro del mando que la necesite, con ${READ}, y ni la muestres ni la escribas en un fichero.`]])
   cleanup()
+  // Another work is seen before it is kept: the agent is told all the same.
+  const slow = await boot([says(NEED)])
+  slow.key.mockImplementationOnce(() => new Promise((r) => (keep = () => r('kept'))))
+  await slow.user.type(field(), 'pk-1')
+  await slow.user.click(save())
+  await slow.go(/^PF-2/)
+  await act(async () => keep())
+  expect(slow.compose.mock.calls.map(([w]) => w)).toEqual([slow.id])
+  cleanup()
+  // What is written while the message fails to leave stays, before it.
+  const late = await boot([says(NEED)])
+  let fail: () => void = () => undefined
+  late.compose.mockImplementationOnce(() => new Promise((r) => (fail = () => r({ error: 'gone' }))))
+  await late.user.type(field(), 'pk-1')
+  await late.user.click(save())
+  await late.user.type(box(), 'Espera')
+  await act(async () => fail())
+  expect(box().value).toMatch(/^Espera\n\nHe guardado STRIPE_SECRET_KEY/)
+  cleanup()
   // Kept, and the message did not leave: it waits in the box.
   for (const no of [() => Promise.resolve({ error: 'gone' }), () => Promise.reject(new Error('ipc'))]) {
     const b = await boot([says(NEED)])
@@ -144,9 +170,13 @@ it('a key about to be sent is noticed and can be kept instead', async () => {
   key.mockResolvedValueOnce('taken')
   await user.click(press('Guardarla en el llavero'))
   await user.type(name(), '_2')
+  let keep: () => void = () => undefined
+  key.mockImplementationOnce(() => new Promise((r) => (keep = () => r('kept'))))
   await user.click(press('Guardarla en el llavero'))
+  await user.type(box(), ' ya')
+  await act(async () => keep())
   expect(key.mock.calls).toEqual([['MY_KEY', secret, false], ['MY_KEY_2', secret, false]])
-  expect([box().value, card(), document.activeElement, compose.mock.calls]).toEqual(['Usa $(security find-generic-password -s atril-MY_KEY_2 -w) aquí', null, box(), []])
+  expect([box().value, card(), document.activeElement, compose.mock.calls]).toEqual(['Usa $(security find-generic-password -s atril-MY_KEY_2 -w) aquí ya', null, box(), []])
 })
 
 it('a service that asks for a sign-in has its card', async () => {
@@ -164,7 +194,8 @@ it('a service that asks for a sign-in has its card', async () => {
   await user.click(press('Seguir sin él'))
   expect(within(sign()!).getByRole('alert').textContent).toMatch(/escribir al agente/)
   await user.click(press('Seguir sin él'))
-  expect([compose.mock.calls.at(-1), press('Seguir sin él').disabled]).toEqual([[id, 'Sigue sin figma: no voy a entrar.'], false])
+  // Its line takes a moment to come.
+  expect([compose.mock.calls.at(-1), sign()]).toEqual([[id, 'Sigue sin figma: no voy a entrar.'], null])
   act(() => api.pushChat(id, { messages: [mine('Sigue sin figma')] }))
   expect(sign()).toBeNull()
   cleanup()
