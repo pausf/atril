@@ -582,3 +582,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/automations/Week.tsx | ArrayDeclaration | ["Stryker was here"] — a list that never changes runs the effect once too; an equivalent mutant
 - src/renderer/automations/Week.tsx | LogicalOperator | run?.id && `${of.id}-${at}` — the key only tells React which button is which; nothing seen changes
 - src/renderer/automations/Week.tsx | StringLiteral | `` — the key only tells React which button is which; nothing seen changes
+- src/renderer/notices/Notices.tsx | ConditionalExpression | true — it would only note a work with no name, that no notice asks for; an equivalent mutant
