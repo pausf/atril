@@ -17267,7 +17267,7 @@ button.svc-open,
   display: none;
 }
 [data-own-steps='matters'] .ch-did:not(.live, :has(.bad)),
-[data-own-steps='matters'] .con:not(:has(.con-failed, .con-going)) {
+[data-own-steps='matters'] .con:not(:has(.con-failed, .con-going, .con-bad)) {
   display: none;
 }
 [data-own-width='narrow'] .docked .one-work {

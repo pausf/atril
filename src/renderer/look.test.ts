@@ -55,6 +55,7 @@ describe('the new look', () => {
       <details class="ch-did" id="bad"><span class="bad"></span></details>
       <div class="con" id="ran"><div class="con-one"></div></div>
       <div class="con" id="failed"><div class="con-one"></div><div class="con-one con-failed"></div></div>
+      <div class="con" id="folded"><button><span class="con-bad"></span></button><div class="con-one"></div></div>
       <div class="con" id="runs"><div class="con-one"><span class="con-going"></span></div></div>`
     const ids = (): string[] => [...document.querySelectorAll(gone)].map((e) => e.id)
     document.body.append(box)
