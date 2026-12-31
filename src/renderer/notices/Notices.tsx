@@ -123,7 +123,7 @@ export function Notices({ notices, open, waiting }: Props) {
             {t('Close its work')}
           </button>
         )}
-        {card && <AgentCard workspaceId={card} activityAt={latest[card]?.at} onShown={(on) => markAsking(card, on)} />}
+        {card && <AgentCard workspaceId={card} activityAt={latest[card]?.at} onShown={(on) => markAsking(card, on)} skipMultiSelect />}
       </li>
     )
   }

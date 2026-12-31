@@ -111,6 +111,18 @@ export function Automations({ repos, shown, bots, sidebar, dock, ...actions }: P
     pane.current!.focus()
   }, [pick, data, form])
 
+  // The buttons are drawn again in their new place: the focus goes with them.
+  const ways = useRef<HTMLDivElement>(null)
+  const switched = useRef(false)
+  const see = (days: boolean): void => {
+    switched.current = true
+    setByDays(days)
+  }
+  useEffect(() => {
+    if (switched.current) ways.current!.querySelector<HTMLElement>('[aria-pressed="true"]')!.focus()
+    switched.current = false
+  }, [byDays])
+
   const go = (to: Pick, run?: string): void => {
     kept.current = false
     pressed.current = true
@@ -166,15 +178,21 @@ export function Automations({ repos, shown, bots, sidebar, dock, ...actions }: P
     </p>
   )
 
+  const said = (
+    <>
+      {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
+      {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
+    </>
+  )
   const views = dock && items.length > 0 && (
-    <div className="seg auto-views" role="group" aria-label={t('How to see them')}>
-      <button type="button" aria-pressed={week} onClick={() => (setByDays(true), setUnder(false))}>
+    <div ref={ways} className="seg auto-views" role="group" aria-label={t('How to see them')}>
+      <button type="button" aria-pressed={week} onClick={() => (see(true), setUnder(false))}>
         {t('Week')}
       </button>
-      <button type="button" aria-pressed={!week && pick !== 'runs'} onClick={() => (setByDays(false), pick === 'runs' && go(choose(data!)))}>
+      <button type="button" aria-pressed={!week && pick !== 'runs'} onClick={() => (see(false), pick === 'runs' && go(choose(data!)))}>
         {t('List')}
       </button>
-      <button type="button" aria-pressed={!week && pick === 'runs'} onClick={() => (setByDays(false), go('runs'))}>
+      <button type="button" aria-pressed={!week && pick === 'runs'} onClick={() => (see(false), go('runs'))}>
         {t('All the runs')}
       </button>
     </div>
@@ -185,11 +203,10 @@ export function Automations({ repos, shown, bots, sidebar, dock, ...actions }: P
       {!week ? (
         <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} views={views} />
       ) : (
-        data && <Week items={items} runs={runs} on={items.filter((a) => a.on).length} chosen={under ? one?.id : undefined} onPick={(id, run) => go({ id }, run)} onNew={() => go('new')} views={views} />
+        data && <Week items={items} runs={runs} on={items.filter((a) => a.on).length} chosen={under ? one?.id : undefined} onPick={(id, run) => go({ id }, run)} onNew={() => go('new')} views={views} said={said} />
       )}
       <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} tabIndex={-1} className="tasks-screen auto-pane">
-        {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
-        {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
+        {!week && said}
         <div id="auto-panel" hidden={week && !under}>
           {one && (
             <>

@@ -18,6 +18,9 @@ it('the times of a week', () => {
   // From the day of its last run, whatever its hour.
   expect(read({ every: 'days', days: 2, at: 10 }, '2026-12-28T23:30', sun)).toEqual(['12-30 10:00', '01-01 10:00', '01-03 10:00'])
   expect(read({ every: 'days', days: 1, at: 10 }, '2026-12-28T01:00', '2026-12-30T10:00')).toEqual(['12-29 10:00', '12-30 10:00'])
+  // What a damaged file may hold ends too.
+  expect(times({ every: 'weekdays', at: 9 }, NaN, at(sun))).toEqual([])
+  for (const days of [0, undefined, NaN]) expect(times({ every: 'days', days, at: 9 } as When, at(mon), at(sun))).toEqual([])
   for (const when of [{ every: 'hour' }, { on: 'ci' }, { free: 10 }] as When[]) expect(read(when, mon, sun)).toEqual([])
 })
 

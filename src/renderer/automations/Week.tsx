@@ -18,6 +18,8 @@ interface Props {
   onPick: (id: string, run?: string) => void
   onNew: () => void
   views: ReactNode
+  /** What went wrong. */
+  said: ReactNode
 }
 
 interface Entry {
@@ -27,7 +29,7 @@ interface Entry {
 }
 
 /** AU50: this week, Monday first: what ran until now and what will run from now on. */
-export function Week({ items, runs, on, chosen, onPick, onNew, views }: Props) {
+export function Week({ items, runs, on, chosen, onPick, onNew, views, said }: Props) {
   const t = useT()
   const locale = useLocale()
   const [now, setNow] = useState(() => Date.now())
@@ -35,6 +37,8 @@ export function Week({ items, runs, on, chosen, onPick, onNew, views }: Props) {
     const timer = setInterval(() => setNow(Date.now()), MINUTE)
     return () => clearInterval(timer)
   }, [])
+  // What has just run is no longer to come.
+  useEffect(() => setNow(Date.now()), [runs])
   const today = new Date(now)
   const day = (n: number): Date => new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) + n)
   const days = Array.from({ length: 7 }, (_, n) => day(n))
@@ -63,6 +67,7 @@ export function Week({ items, runs, on, chosen, onPick, onNew, views }: Props) {
           {t('New automation')}
         </button>
       </header>
+      {said}
       <p className="lead">{t('Run this week: {n}. To come: {m}.', { n: done.length, m: next.length })}</p>
       {loose.length > 0 && (
         <ul className="auto-loose" aria-label={t('With no place in the days')}>

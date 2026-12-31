@@ -5,6 +5,8 @@ export function times(when: When, since: number, to: number): number[] {
   if (!('at' in when)) return []
   const found: number[] = []
   const step = when.every === 'days' ? when.days : 1
+  // A damaged file: it would never end.
+  if (!(since < to) || !(step >= 1)) return []
   const d = new Date(since)
   // What counts its days begins on the next; the others may still run today.
   for (let ahead = when.every === 'days' ? step : 0; ; ahead += step) {

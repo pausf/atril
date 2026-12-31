@@ -154,4 +154,11 @@ it('a question is answered in the diary', async () => {
   act(() => api.pushState('aaaaaaa1', 'working'))
   await waitFor(() => expect(document.querySelector('.notices-day .ask')).toBeNull())
   expect(ask!.querySelector('.detail')).not.toBeNull()
+  cleanup()
+  // One of several choices is answered in its work: there is nowhere to write it here.
+  const many = { ...wait, questions: [{ ...wait.questions[0]!, multiSelect: true }] }
+  await page([notice('ask', '31T15:00', { workspaceId: 'aaaaaaa1', detail: 'Te pregunta: Which colour?' })], { workspaces: works, states, waits: { aaaaaaa1: many } })
+  await act(async () => undefined)
+  expect(document.querySelector('.notices-day .ask')).toBeNull()
+  expect(document.querySelector('.notices-day .detail')!.textContent).toContain('Which colour?')
 })
