@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`skill-pieces` (K58): the skills plugged in each step, a list with switches, and new ones marked
+`chat-figures` (W1924): diagrams, bars and pages to try, in the chat
 
 ## Next
 
