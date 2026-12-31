@@ -4505,3 +4505,33 @@ Check: src/renderer/chat/goeson.test.tsx «the goal stands over the box until it
 Class: nit · sometimes · sticks
 Rows with the same button had the same name for a screen reader: each is described by its row's text.
 Check: src/renderer/chat/goeson.test.tsx «what runs in the background is listed and can be asked to stop»
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · rare · sticks
+After an answer that takes its time the box of the work was looked for with a `!`; another work was seen by then, and the message never left.
+Check: src/renderer/chat/asks.test.tsx «the agent is told how to read it and never the key»
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · sometimes · sticks
+The host of an address was cut at its end, which is where it says whose it is: `accounts.google.com.evil.tld` read as Google. An address one has to trust is shown whole.
+Check: none — how it wraps is only seen in the app, and it was looked at there
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · rare · sticks
+What was written while a key was being kept was lost: the words were changed as they were at the press. They are changed as they are when it ends.
+Check: src/renderer/chat/asks.test.tsx «a key about to be sent is noticed and can be kept instead»
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · sometimes · self-heals
+A card over the box came back under an answer that was on its way. Whatever hangs on the last message looks at `answered` too.
+Check: src/renderer/chat/asks.test.tsx «a key the agent asks for is given apart from the chat»
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · sometimes · self-heals
+Fenced code was known only at the start of a line and with its end: inside a list, a quote or never closed it was read as prose.
+Check: src/preload/key.test.ts «a key is asked for by its name in a sentence that asks»
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: nit · sometimes · sticks
+A button that sends came back before the chat had the line, and could be pressed twice.
+Check: src/renderer/chat/asks.test.tsx «a service that asks for a sign-in has its card»
