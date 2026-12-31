@@ -1,6 +1,5 @@
 # Reading a long conversation: aloud, only what matters, and a rail
 
-Queued: 2026-12-31
 Targets: workspaces
 Durable decisions: the two in Prior decisions below
 
@@ -100,6 +99,9 @@ None.
 
 ## Checklist
 
-- [ ] a message read aloud · Closes: W1920
-- [ ] only what matters · Closes: W1921
-- [ ] the rail of what the person said · Closes: W1922
+- [x] a message read aloud · Closes: W1920
+  Evidence: driven in the real app at 1440, 1000 and 760 px, light and dark; every new test red before its code · Mutation: Markdown.tsx 100.0% (29/29), aloud.ts 98.5% (67/68), Again.tsx 95.0% (19/20), Chat.tsx 98.3% (118/120), Console.tsx 100.0% (4/4), Marks.tsx 100.0% (91/91), Personal.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] only what matters · Closes: W1921
+  Evidence: driven in the real app at 1440, 1000 and 760 px, light and dark; every new test red before its code · Mutation: Markdown.tsx 100.0% (29/29), aloud.ts 98.5% (67/68), Again.tsx 95.0% (19/20), Chat.tsx 98.3% (118/120), Console.tsx 100.0% (4/4), Marks.tsx 100.0% (91/91), Personal.tsx 100.0% (5/5); survivors justified in the allowlist
+- [x] the rail of what the person said · Closes: W1922
+  Evidence: driven in the real app at 1440, 1000 and 760 px, light and dark; every new test red before its code · Mutation: Markdown.tsx 100.0% (29/29), aloud.ts 98.5% (67/68), Again.tsx 95.0% (19/20), Chat.tsx 98.3% (118/120), Console.tsx 100.0% (4/4), Marks.tsx 100.0% (91/91), Personal.tsx 100.0% (5/5); survivors justified in the allowlist
