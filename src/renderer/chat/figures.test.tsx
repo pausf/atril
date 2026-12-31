@@ -103,7 +103,7 @@ it('a table that is not of figures has no bars', () => {
     return md(...table(...rows)).querySelector('.bars') !== null
   }
   const many = (n: number): string[] => Array.from({ length: n }, (_, i) => `d${i} | ${i}`)
-  for (const rows of [['a | 1', 'b | 2.5'], ['a | €1', 'b | € 2'], ['a | 1 €', 'b | 2€'], ['a | 1%', 'b | 2%'], ['a | ` 1 `', 'b | 2'], ['a | $1', 'b | $2'], ['a | 1 GB', 'b | 2 GB'], many(2), many(12)]) expect(has(...rows), rows.join()).toBe(true)
+  for (const rows of [['a | 1', 'b | 2.5'], ['a | €1', 'b | € 2'], ['a | 1 €', 'b | 2€'], ['a | 1%', 'b | 2%'], ['a | `  1  `', 'b | 2'], ['a | $1', 'b | $2'], ['a | 1 GB', 'b | 2 GB'], many(2), many(12)]) expect(has(...rows), rows.join()).toBe(true)
   for (const rows of [['a | 1'], many(13), ['a | 1', 'b | two'], ['a | two', 'b | 1'], ['a | 1 ms', 'b | 2'], ['a | 1 ms', 'b | 2 s'], ['a | €1', 'b | 2'], ['a | 1.234', 'b | 2'], ['a | -1', 'b | 2'], ['a | 0', 'b | 0'], ['a | 1', 'b'], ['a | 1', 'b | 2 | 3'], ['a | 1 cats', 'b | 2 cats']]) expect(has(...rows), rows.join()).toBe(false)
   cleanup()
   expect(md('| a | b | c |', '|---|---|---|', '| x | 1 | 2 |', '| y | 1 | 2 |').querySelector('.bars')).toBeNull()

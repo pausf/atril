@@ -591,3 +591,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/skills/Skills.tsx | OptionalChaining | opener.current.isConnected — only a photo of development opens a detail nobody pressed; an equivalent mutant
 - src/renderer/chat/aloud.ts | ArrayDeclaration | ["Stryker was here"] — a word is no voice of the Mac, so the filter leaves none, as with no list; an equivalent mutant
 - src/renderer/chat/Again.tsx | ArrayDeclaration | [] — a message keeps its key while it is drawn, so the list never changes; an equivalent mutant
+- src/renderer/chat/diagram.ts | ArrayDeclaration | ["Stryker was here"] — a name that no link has moves no box; an equivalent mutant
+- src/renderer/chat/diagram.ts | ConditionalExpression | true — a node visited again gives the same loops and the same places, only later; an equivalent mutant
