@@ -1131,6 +1131,10 @@ One section less, and everything it did where one looks for it.
 - One leaves only what matters, and the steps that went well go.
 - One goes back to anything one said, from the edge of the chat.
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- What one chose in the factory, and what one has already seen there, is still so after opening Atril again.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2368,6 +2372,10 @@ In: which work is chosen as the window opens. Out: the section, the tab in front
 
 In: the chat of a work and of a project, in both designs. Out: the phone, the question aside, reading by itself what arrives, choosing the voice.
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+In: two keys of `ui.json`. Out: what the factory does with them (skills, K60).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3402,6 +3410,10 @@ The same screen draws both, so neither can drift from the other.
 - No word leaves the Mac to be read.
 - It reads one thing at a time, and never goes on out of sight of what stops it.
 - The rail does not take the scroll nor the width from the messages, and the keyboard reaches it.
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- A file edited by hand, or from another version, never breaks the window.
 
 ## Prior decisions
 
@@ -8196,6 +8208,10 @@ None that lasts.
 - Q: what goes on showing? → A: what failed, what is running, questions, tests, files and pictures (assumed)
 - Q: the question aside, of the same group? → A: apart: it asks Claude, and spends (assumed)
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- What was seen is kept by repo, with `*` for the ones that are in all: only so the first look at a repo is not all new.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11276,3 +11292,8 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1922** With four messages of the person or more in what is loaded, neither answers to a question nor still on their way, the chat shall show at its left edge, while the chat itself is 760 px wide or more, a rail named «What you said», with one mark for each of the newest 40, in their order; the one nearest above the middle of what is in sight shall be marked. A mark shall have as name the first 80 characters of its words in one line, or the names of its files when it has none, or «Your picture», and shall show them, with how long ago it was, while the pointer or the keyboard's focus is on it; pressed, it shall bring that message to the top of what is in sight, or as near as it can.
   Proof: src/renderer/chat/marks.test.tsx the rail has what the person said
   Proof: src/renderer/chat/marks.test.tsx a mark brings its message
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- **W1923** `ui.json` shall keep `skillSteps`, the step the person chose for a skill by its full name, and `skillsSeen`, by repo id or `*`, the full names already seen in the factory. A step that is not one of the ten nor `all`, a name that is not text of 1 to 200 characters, and a value of another shape shall be dropped on reading and on writing, alone; at most 1000 steps, 100 repos and 2000 names in each shall stay, the last ones. `skillSteps` shall be merged name by name, `null` forgets one; `skillsSeen` repo by repo.
+  Proof: src/main/ui.test.ts the steps chosen and the skills seen are kept clean

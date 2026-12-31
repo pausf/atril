@@ -4,6 +4,14 @@ import { useT, type T } from '../ui'
 /** `/name`, or `/plugin:name` for plugin and Atril items (K5). */
 export const fullName = (i: SkillItem): string => (i.plugin ? `/${i.plugin.split('@')[0]}:${i.name}` : `/${i.name}`)
 
+export const matches = (i: SkillItem, q: string): boolean => {
+  const needle = q.trim().toLowerCase()
+  return !needle || [i.name, i.description, i.whenToUse].some((s) => s?.toLowerCase().includes(needle))
+}
+
+/** K47: one's own are turned on or off one by one. */
+export const hasSwitch = (i: SkillItem): boolean => (i.origin === 'personal' || i.origin === 'project') && !i.shadowedBy
+
 export const stateLabel = (t: T, s: SkillState): string =>
   s === 'on' ? t('On@@fem') : s === 'name-only' ? t('Name only') : s === 'user-invocable-only' ? t('Only when you call it') : t('Off')
 
@@ -22,6 +30,7 @@ export function SkillRow({
   id,
   use,
   busy,
+  fresh,
   onOpen,
   onSwitch
 }: {
@@ -29,6 +38,8 @@ export function SkillRow({
   id: string
   use?: SkillUse | null
   busy: boolean
+  /** K60: not seen before. */
+  fresh?: boolean
   onOpen: (el: HTMLButtonElement) => void
   /** K47: turns one's own on or off from its row. */
   onSwitch: () => void
@@ -44,6 +55,7 @@ export function SkillRow({
           {item.description ?? ''}
         </span>
         <span id={id} className="skr-m">
+          {fresh && <span className="tag new">{t('New@@skill')}</span>}
           {item.kind === 'command' && <span className="tag">{t('command')}</span>}
           {item.state !== 'on' && <span className="tag">{stateLabel(t, item.state)}</span>}
           {item.shadowedBy && <span className="tag lose">{item.shadowedBy === 'personal' ? t('Not loaded: the personal one wins') : t('Not loaded: the skill wins')}</span>}
@@ -52,7 +64,7 @@ export function SkillRow({
           {use !== undefined && !item.shadowedBy && <span className="skr-u">{lastUsed(t, use)}</span>}
         </span>
       </button>
-      {(item.origin === 'personal' || item.origin === 'project') && !item.shadowedBy && (
+      {hasSwitch(item) && (
         <button
           type="button"
           role="switch"

@@ -4345,12 +4345,12 @@ Check: src/renderer/notices/diary.test.tsx «a question is answered in the diary
 ## 2026-12-31 · skill-factory · 6→7
 Class: should-fix · sometimes · sticks
 A list that shows its first few and orders them by state hides the very one just changed, and the focus with it: the last pressed stays in sight.
-Check: src/renderer/skills/factory.test.tsx «one turned off says so in its place»
+Check: src/renderer/skills/factory.test.tsx «one turned off comes unplugged in its place»
 
 ## 2026-12-31 · skill-factory · 6→7
 Class: should-fix · sometimes · sticks
 `?.focus()` on what a new view does not draw drops the focus in silence: each view says where it goes.
-Check: src/renderer/skills/factory.test.tsx «one turned off says so in its place»
+Check: src/renderer/skills/factory.test.tsx «one turned off comes unplugged in its place»
 
 ## 2026-12-31 · skill-factory · 6→7
 Class: should-fix · always · sticks
@@ -4362,6 +4362,45 @@ Class: nit · sometimes · sticks
 A margin does not part two words for who listens: a space does.
 Check: src/renderer/skills/factory.test.tsx «each step has what helps in it»
 
+## 2026-12-31 · skill-pieces · 6→7
+Class: blocks · always · sticks
+A dialog that takes the focus gives it back to what was pressed; a test that the element is still there does not prove it has the focus.
+Check: src/renderer/skills/factory.test.tsx «a switch in the list unplugs it in its piece»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: should-fix · always · sticks
+The number that orders by state is not the one that says the state: «Name only» goes among those on, and is not on.
+Check: src/renderer/skills/factory.test.tsx «each step has what helps in it»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: should-fix · sometimes · sticks
+What moves to another section is another button: on closing, look for it again by its name.
+Check: src/renderer/skills/factory.test.tsx «its step is chosen by hand»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: should-fix · always · sticks
+A promise at any width was drawn only in the wide one.
+Check: src/renderer/look.test.ts «the pieces go in rows and the list below when narrow»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: should-fix · always · sticks
+A second list of the same rows brings the keys of the first: the arrows, not only «/».
+Check: src/renderer/skills/factory.test.tsx «the search of the list»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: should-fix · sometimes · sticks
+A path makes no id: with a space in it, `aria-describedby` points at nothing.
+Check: src/renderer/skills/factory.test.tsx «the search of the list»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: should-fix · sometimes · sticks
+A plugin may be on only in one repo: the first time the repo is shown, it is not new.
+Check: src/renderer/skills/factory.test.tsx «the first time none is new»
+
+## 2026-12-31 · skill-pieces · 6→7
+Class: nit · rare · sticks
+A race is proved with something that runs the effect again while the answer is on its way, not by the answer alone.
+Check: src/renderer/skills/factory.test.tsx «the first time none is new»
 ## 2026-12-31 · chat-reading · 6→7
 Class: should-fix · often · self-heals
 What hides the steps that ended asks the state of the agent whether they ended, not the effect that says something is arriving.
