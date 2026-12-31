@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { mockApi } from '../mockApi'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import { Trials } from './Figures'
 import { linksIn, Markdown, saidIn } from './Markdown'
+
+vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
 
 beforeEach(() => {
   mockApi()
@@ -21,7 +24,10 @@ beforeEach(() => {
     setTimeout(() => this.dispatchEvent(new Event('close')))
   }
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const md = (...lines: string[]): HTMLElement => render(<Markdown text={lines.join('\n')} />).container
 const button = (name: string): HTMLElement => screen.getByRole('button', { name })
@@ -45,6 +51,10 @@ it('a flowchart is drawn', () => {
   // With no links, its boxes are said.
   md('```mermaid', 'graph TD', 'a[One]', 'b', '```')
   expect(screen.getByRole('img', { name: 'One; b' })).toBeTruthy()
+  expect(document.activeElement).toBe(document.body)
+  cleanup()
+  md('```mermaid', 'graph TD', 'e', 'a-->b', '```')
+  expect(screen.getByRole('img', { name: 'a → b; e' })).toBeTruthy()
   cleanup()
   // What cannot be read, or says it is something else, is code.
   expect(md(...flow).querySelector('pre')!.textContent).toBe(flow.slice(1, -1).join('\n'))
@@ -69,6 +79,7 @@ it('a diagram is made large and shows its text', async () => {
   expect(document.activeElement).toBe(button('Ver el diagrama'))
   fireEvent.click(button('Ver el diagrama'))
   expect(el.querySelector('dialog')).toBeTruthy()
+  expect(document.activeElement).toBe(button('Ver su texto'))
 })
 
 const table = (...rows: string[]): string[] => ['| Day | Failed |', '|---|---|', ...rows.map((r) => `| ${r} |`)]
@@ -163,4 +174,15 @@ it('a page that cannot be opened stays as code', async () => {
   fireEvent.click(button('Probarla aquí'))
   await waitFor(() => expect(el.querySelector('iframe')).toBeTruthy())
   expect([trial.mock.calls.length, screen.queryByRole('alert')]).toEqual([2, null])
+})
+
+it("only the agent's pages can be tried in the chat", async () => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+  const at = '2026-12-31T10:00:00Z'
+  mockApi({ workspaces: [workspace('fffffff1', 'PF-1')], states: { fffffff1: 'done' }, chat: { fffffff1: { messages: [{ kind: 'person', id: 'p', at, text: fence('<i>mine</i>') }, { kind: 'agent', id: 'a', at, text: fence(page) }], more: false, cursor: '' } } })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: /^PF-1/ }))
+  await screen.findByText(page)
+  expect(screen.getAllByRole('button', { name: 'Probarla aquí' }).map((b) => b.parentElement!.querySelector('pre')!.textContent)).toEqual([page])
 })

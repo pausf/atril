@@ -22,23 +22,21 @@ it('a page is served with nothing but itself', async () => {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
     'x-dns-prefetch-control': 'off',
-    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; sandbox allow-scripts"
+    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default; sandbox allow-scripts"
   })
   // Its kind first, then what is taken away, then the page.
-  const first = /^<!doctype html><style>html\{background:#fff;color:#000\}<\/style><script>(.*?)<\/script><b>Hi<\/b>$/.exec(await r.text())
-  const world: Record<string, unknown> = { RTCPeerConnection: 1, webkitRTCPeerConnection: 1, other: 1 }
-  const gone: string[] = []
-  const frames = ['one', 'two'].map((n) => ({ remove: () => void gone.push(n) }))
-  let changed: () => void = () => undefined
-  const observe = vi.fn()
-  const document = { querySelectorAll: (q: string) => (q === 'iframe' ? frames : []) }
-  new Function('globalThis', 'document', 'MutationObserver', first![1]!)(world, document, class { observe = observe; constructor(f: () => void) { changed = f } })
+  const first = /^<!doctype html><style>html\{background:#fff;color:#000\}<\/style><script>(.*?)<\/script><b>Hi<\/b>$/s.exec(await r.text())
+  const world: Record<string, unknown> = { RTCPeerConnection: 1, webkitRTCPeerConnection: 1, XSLTProcessor: 1, other: 1 }
+  const createPolicy = vi.fn()
+  new Function('globalThis', 'trustedTypes', first![1]!)(world, { createPolicy })
   expect(world).toEqual({ other: 1 })
-  // Nor a frame inside it, that would have them again.
-  expect(observe.mock.calls).toEqual([[document, { childList: true, subtree: true }]])
-  changed()
-  expect(gone).toEqual(['one', 'two'])
-  expect(await get(give('\n<!DOCTYPE html PUBLIC "x"><p>one<!doctype html>')).text()).toMatch(/^\n<!DOCTYPE html PUBLIC "x"><style>.*<\/script><p>one<!doctype html>$/)
+  // Nor a frame inside it, that would have them again: neither in its text nor in what it writes later.
+  const [name, rule] = createPolicy.mock.calls[0]!
+  expect(name).toBe('default')
+  expect(['Element innerHTML', 'HTMLIFrameElement srcdoc', 'Document write', 'Document writeln', 'Element setHTMLUnsafe'].map((to) => rule.createHTML('<b>a</b><IFRAME srcdoc=x></iframe>', 'TrustedHTML', to))).toEqual(['<b>a</b>&lt;IFRAME srcdoc=x>&lt;/iframe>', '', '', '', '<b>a</b>&lt;IFRAME srcdoc=x>&lt;/iframe>'])
+  expect([rule.createScript('x()'), rule.createScriptURL('y')]).toEqual(['x()', 'y'])
+  expect(await get(give('<p>a</p><iframe srcdoc="b"></iframe><fencedframe>')).text()).toMatch(/<p>a<\/p>&lt;iframe srcdoc="b">&lt;\/iframe>&lt;fencedframe>$/)
+  expect(await get(give('\n<!DOCTYPE html PUBLIC "x"><p>one<!doctype html>')).text()).toMatch(/^\n<!DOCTYPE html PUBLIC "x"><style>.*<\/script><p>one<!doctype html>$/s)
   expect((await get(give('<p>one</p><!doctype html>')).text()).startsWith('<!doctype html><style>')).toBe(true)
   expect(get('atril-trial://nobody/').status).toBe(404)
 })
