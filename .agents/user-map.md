@@ -175,6 +175,7 @@ Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
 Reach: rail click, palette «Skills».
 
 - Two tabs, «Instaladas {n}» and «Por instalar {n}» (`getByRole('tab', …)`, ← →), one search for both, the repo picker.
+- «Fábrica» (only with the dock, and first there): the ten steps from the task to the MR (`.fc`); each with what helps in it (pressed, its detail), what is off or only when called, and the works that are in it now (pressed, the work opens). «En todos los pasos» below.
 - «Instaladas»: kinds «Todo / Skills / Comandos», order, the four tiles, «Hay {n} que no usas.» (`getByRole('region', { name: 'Lo que no usas' })`: «Apagarlas», «Ver cuáles»), Libretto's eight phases as buttons, then the groups.
 - A row: `.skr` opens the detail; its switch is `getByRole('switch', { name: '/{name} activa' })`.
 - The detail (`.skd`): state, use, «Editar», «Duplicar» / «Hacer mi copia», «Borrar» (asks in place; then «Deshacer» for ten seconds).
