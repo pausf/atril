@@ -101,5 +101,7 @@ None.
 
 ## Checklist
 
-- [ ] which step each skill helps in · Closes: K54
-- [ ] the plan, with its helpers and its works · waits on box 1 · Closes: K45, K55, K56, K57
+- [x] which step each skill helps in · Closes: K54
+  Evidence: skills tests 62/62, window tests 1603/1603, typecheck and lint green · Mutation: Factory.tsx 99.5% (185/186), steps.ts 98.6% (69/70), App.tsx 100.0% (13/13), Room.tsx 100.0% (9/9), Skills.tsx 97.1% (33/34); survivors justified in the allowlist
+- [x] the plan, with its helpers and its works · waits on box 1 · Closes: K45, K55, K56, K57
+  Evidence: skills tests 62/62, window tests 1603/1603, typecheck and lint green · Mutation: Factory.tsx 99.5% (185/186), steps.ts 98.6% (69/70), App.tsx 100.0% (13/13), Room.tsx 100.0% (9/9), Skills.tsx 97.1% (33/34); survivors justified in the allowlist
