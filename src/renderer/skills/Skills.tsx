@@ -419,7 +419,14 @@ export function Skills() {
     rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]!.focus()
   }
   const newButton = (origin: 'personal' | 'project') => (
-    <button type="button" className="btn" onClick={() => guard(() => { setOpen(null); setCreating(origin) })}>
+    <button type="button" className="btn" onClick={(e) => {
+      const pressed = e.currentTarget
+      guard(() => {
+        opener.current = pressed
+        setOpen(null)
+        setCreating(origin)
+      })
+    }}>
       {origin === 'personal' ? t('New personal skill') : t('New project skill')}
     </button>
   )
@@ -661,7 +668,10 @@ export function Skills() {
       {creating && (
         <SkillNewDialog
           origin={creating}
-          onNo={() => setCreating(null)}
+          onNo={() => {
+            setCreating(null)
+            opener.current!.focus()
+          }}
           create={async (name) => {
             const d = await window.atril.skills.create({ origin: creating, repoId, name })
             if (repoId !== repoNow.current) return

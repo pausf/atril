@@ -137,3 +137,15 @@ describe('the new look', () => {
     expect(css).not.toContain('.kbd-line')
   })
 })
+
+const ruleOf = (selector: string): string => css.split(`\n${selector} {`)[1]!.split('}')[0]!
+it('the notice of missing tools is one line', () => {
+  expect(ruleOf('.doctor-chip')).toMatch(/flex: none;[^]*white-space: nowrap;/)
+})
+it('the column of works fades out at its end', () => {
+  const column = ruleOf('.works:not(.slim) > ul')
+  const fade = /mask-image: linear-gradient\(to bottom, transparent, var\(--text\) var\(--gone\) calc\(100% - (\d+)px\), transparent\);[^]*animation-timeline: scroll\(self\)/.exec(column)![1]
+  // At its end, what is under the fade is only room.
+  expect(column).toContain(`padding-bottom: ${fade}px`)
+  expect(ruleOf('.works > ul')).toContain('scrollbar-width: none')
+})

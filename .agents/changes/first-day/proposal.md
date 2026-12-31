@@ -12,6 +12,8 @@ Durable decisions: the two in Prior decisions below
 
 > Una herramienta por instalar de ve mal y choca con el chat,los agentes el último sale partidoc cache de tarifas
 
+> Puede que quede bien un scroll invisible? Scroll mad difuminada buena idea
+
 ## Reading
 
 Two cold QA passes went over all of 0.3 as a person who opens it for the first time, one in each look. Nothing blocks the
@@ -60,8 +62,9 @@ tour of its own for the dock (its steps, their order and the usual look's words 
 
 ## Verification criteria
 
-- **W1906** When Batuta opens, or a question or a permission comes, and the end of the first card that asks in a column (its buttons, not what is under it) is below what the column shows, the column shall scroll once, just enough for that end to be above the column's fade, even when the card is taller than the column; while that same one waits, it shall not be moved again, whatever else asks under it.
+- **W1906** When Batuta opens, or a question or a permission comes, and the end of the first card that asks in a column (its buttons, not what is under it) is below what the column shows, the column shall scroll just enough for that end to be above the column's fade, even when the card is taller than the column; what grows in the column in the 3 seconds after shall not hide it again, unless the person moves the column; after that, while that same one waits, it shall not be moved, whatever else asks under it.
   Proof: src/renderer/batuta/sight.test.tsx what asks comes into sight once
+  Proof: src/renderer/batuta/sight.test.tsx what grows under it does not hide it again
 - **W1907** While a work is working and the newest line of its activity is a question or a permission («Te pregunta: …» or «Claude te necesita»), the line of that work shall say «Working» in its place in the chat, in Batuta, in the works of the dock, in «All» and on the phone. The Activity tab, the notices and «What matters» tell what happened, and shall not change.
   Proof: src/preload/activity-i18n.test.ts an answered question is no longer said
   Proof: src/renderer/answered.test.tsx an answered work says it works wherever its line is
@@ -81,14 +84,14 @@ tour of its own for the dock (its steps, their order and the usual look's words 
   Proof: src/renderer/automations/script.test.tsx the agent is offered before the script
 - **W1914** In the dialog of a new task, the mode shall come right after what needs doing and its saved asks, before «Refine the request».
   Proof: src/renderer/inbox/own-task.test.tsx the mode is before what refines it
-- **W1915** While the dock is chosen, the tour shall have other words in six steps, that say: `rail`, that the screens are in the bar below, without Libretto nor Notices, and the bots at its right; `next-up`, that who waits for you is at the top left; `workspaces`, that the works are at the left and the projects behind the arrow beside «New task»; `flow`, that the panel opens with its button at the top right and has Code, Libretto, Tests and Activity; `notices`, that they are behind the bell; `usage`, that it is at the top. It shall leave out `libretto`. In the usual look its steps and words shall be those of W23.
+- **W1915** While the dock is chosen, the tour shall have other words in six steps, that say: `rail`, that the screens are in the bar below, without Libretto nor Notices, and the bots at its right; `next-up`, that who waits for you is at the top left; `workspaces`, that the works are at the left and the projects behind the arrow beside «New task», under the title «Your works»; `flow`, that the panel opens with its button at the top right and has Code, Libretto, Tests and Activity; `notices`, that they are behind the bell; `usage`, that it is at the top. It shall leave out `libretto`. In the usual look its steps and words shall be those of W23.
   Proof: src/renderer/tutorial.test.ts the tour of the dock names the dock
 - **W1916** While the dock is chosen and the tour is at a step that points inside the panel (`flow`, `stages`, `flow-checklist`, `flow-subagents`, `activity`), the panel shall be open, and it shall be as the person had it when the tour ends; `workspaces` and `new-work` shall point at the column of works and its button.
   Proof: src/renderer/tour/dock-tour.test.tsx the tour of the dock opens the panel it tells about
 - **W23** (amended) When Atril launches for the first time, it shall run the tutorial over the 26 steps of «Pasos» in that order (25 with the dock, W1915), after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; the `workspaces` step shall highlight the list of projects and tell the project, its tasks, the mark and the fact, and the `terminal` step the centre, naming the chat and the terminal; a step that is not optional and has no element (start-mode and palette always, mr-tools while no MR is listed) shows centred, and the optional steps whose target is missing are skipped (W540). One test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
   Proof: src/renderer/tutorial.test.ts the centre step names the chat and the terminal
-- **W1917** While the dock is chosen and the column of works, in Work or in QA, has more of them below what fits, its end shall fade out instead of cutting a card; once scrolled to its end, the last card shall be whole and without fade.
+- **W1917** While the dock is chosen and the column of works, in Work or in QA, has more of them below what fits, it shall show no scroll bar and its end shall fade out instead of cutting a card; once scrolled, what is gone above shall fade out too, and at its end the last card shall be whole and without fade.
   Proof: src/renderer/look.test.ts the column of works fades out at its end
 
 ## Approach

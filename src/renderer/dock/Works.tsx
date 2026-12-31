@@ -11,6 +11,7 @@ import { StepLine } from '../flow/Steps'
 import { fullName, nameOf, waysOf } from '../projects'
 import { useFolded, useT, useUi } from '../ui'
 import { WorkTrees } from './WorkTrees'
+import { workLine } from '../../preload/activity-i18n'
 
 interface Props {
   /** The ones not merged, in the sidebar's order. */
@@ -42,7 +43,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
   const open = useRef<HTMLLIElement>(null)
   useEffect(() => void open.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), [selected])
   return (
-    <div className={slim ? 'works slim' : 'works'}>
+    <div className={slim ? 'works slim' : 'works'} data-tour="workspaces">
       <ul aria-label={t('Works')}>
         {works.map((w) => {
           const on = w.id === selected
@@ -60,7 +61,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   <Icon name="worktree" size={13} />
                   <span>{w.branch}</span>
                 </p>}
-                {!slim && <p className="wk-says">{state === 'needs-you' ? <AgentCard workspaceId={w.id} activityAt={act?.at} compact /> : act?.text}</p>}
+                {!slim && <p className="wk-says">{state === 'needs-you' ? <AgentCard workspaceId={w.id} activityAt={act?.at} compact /> : act && workLine(act.text, state === 'working', t)}</p>}
                 {!slim && <StepLine flow={flows[w.id] ?? null} />}
                 <p className="wk-foot">
                   <b>{said(state, mark === 'unseen')}</b>
@@ -84,7 +85,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
         })}
       </ul>
       <div className="works-more">
-        <button type="button" aria-label={t('New task')} title={t('New task')} onClick={() => onNew()}>
+        <button type="button" aria-label={t('New task')} title={t('New task')} data-tour="new-work" onClick={() => onNew()}>
           <Icon name="plus" size={18} />
           {!slim && t('New task')}
         </button>

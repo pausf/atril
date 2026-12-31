@@ -57,7 +57,7 @@ import { inOrder, projectsOf } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
 import { focusRegion } from './focus'
-import { Tour } from './tour/Tour'
+import { IN_PANEL, Tour } from './tour/Tour'
 import { Palette } from './palette/Palette'
 import { paletteItems } from './palette/items'
 import { UiProvider, useT, useFolded, useUi, useWide } from './ui'
@@ -250,11 +250,15 @@ function Shell() {
   // F39: the enlarged code of one box, never stored. It lives where the terminal is, so only on «Uno».
   const [big, setBig] = useState<{ index: number; file?: string } | null>(null)
   // W522: below 1240 px the Libretto panel is a drawer; opening a box's code closes it so the code is not covered.
-  const [panelOpen, setPanelOpen] = useState(false)
+  const [panelAsked, setPanelOpen] = useState(false)
   const wide = useWide()
   const dock = ui?.look === 'dock'
   // W1882: with the dock the conversation has the whole width until the panel is asked for.
-  const [panelFolded, togglePanel] = useFolded(dock ? 'dock-panel' : 'panel', dock)
+  const [panelKept, togglePanel] = useFolded(dock ? 'dock-panel' : 'panel', dock)
+  // W1916: the tour opens what it tells about, and leaves it as it was.
+  const touring = dock && tourOpen && IN_PANEL.includes(reveal?.card ?? '')
+  const panelFolded = panelKept && !touring
+  const panelOpen = panelAsked || touring
   // W1573: hidden by the person; the tutorial, which points at it, and a list that cannot be read, which is told in it, show it meanwhile (W1574).
   const [barFolded, toggleBar] = useFolded('sidebar', false)
   // W1880: over the window, so never left open for the next start.
@@ -1087,7 +1091,7 @@ function Shell() {
         />
       )}
       {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setBig(null), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
-      {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
+      {tourOpen && <Tour dock={dock} startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
       {!dock && !ui?.own?.hide?.includes('top-usage') && <Footer works={workspaces} onOpen={openWorkspace} />}
       <Leave />

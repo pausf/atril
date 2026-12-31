@@ -44,3 +44,10 @@ export function localiseActivity(text: string, t: T): string {
   if ((d = after('Buscando ')) !== null) return t('Searching {detail}', { detail: d })
   return text
 }
+
+/** W1907, W1908: what a work is at. No hook tells that a question was answered: its line stays the newest while it goes on. */
+export function workLine(text: string, working: boolean, t: T): string {
+  if (working && (text === 'Claude te necesita' || text.startsWith('Te pregunta: '))) return t('Working')
+  const said = localiseActivity(text, t)
+  return /^(Claude dice|Te pregunta|Le has escrito): /.test(text) ? said.replace(/\*\*|`/g, '') : said // i18n-ignore: matches the hook's Spanish, never shown
+}

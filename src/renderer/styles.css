@@ -1149,6 +1149,8 @@ a:focus-visible,
 
 .doctor-chip {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   -webkit-app-region: no-drag;
 }
 .chip {
@@ -9301,6 +9303,16 @@ button.fx-bt {
 .skph-bad p {
   color: var(--text);
 }
+.skw input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
 .skw-act {
   display: flex;
   justify-content: flex-end;
@@ -13347,6 +13359,13 @@ button.svc-open,
   background: var(--card);
   font: 12px/1.6 var(--mono);
 }
+/* W1909: under the cards of the dock it has the height of the screen from the start, or there would be nothing to scroll; its lines, what is left. */
+.svc-under .pod-logs {
+  min-height: calc(100vh - 182px);
+}
+.svc-under .pod-said {
+  max-height: max(140px, min(620px, 100vh - 460px));
+}
 .pod-said li {
   display: grid;
   grid-template-columns: auto fit-content(14ch) minmax(0, 1fr);
@@ -16232,6 +16251,23 @@ button.svc-open,
 .works:not(.slim) > ul {
   flex-direction: column;
   overflow: hidden auto;
+  /* W1917: what goes on fades out: below, where at its end there is only room; above, once it is scrolled. */
+  padding-bottom: 30px;
+  scroll-padding-bottom: 30px;
+  mask-image: linear-gradient(to bottom, transparent, var(--text) var(--gone) calc(100% - 30px), transparent);
+  animation: gone linear both;
+  animation-timeline: scroll(self);
+  animation-range: 0 30px;
+}
+@property --gone {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes gone {
+  to {
+    --gone: 30px;
+  }
 }
 .works:not(.slim) .wk {
   flex: none;
@@ -17115,6 +17151,10 @@ button.svc-open,
   font-size: 13.5px;
 }
 @media (max-width: 899px) {
+  /* W1910: room for the notice of missing tools beside who waits. */
+  .in-bar .quota > span:first-child {
+    display: none;
+  }
   .bot-maker {
     grid-template-columns: minmax(0, 1fr);
   }

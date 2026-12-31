@@ -776,6 +776,20 @@ export const ES: Record<string, string> = {
   'Pick a theme: each card shows how it looks. Original and Graphite can also be Light, Dark or Auto, which follows your Mac. To see this tutorial again, go to Help → Tutorial or search for it with ⌘K.': 'Elige un tema: cada tarjeta enseña cómo queda. Original y Grafito pueden ser además Claro, Oscuro o Automático, que sigue a tu Mac. Para volver a ver este tutorial, ve a Ayuda → Tutorial o búscalo con ⌘K.',
   'Your Jira tasks': 'Tus tareas de Jira',
   'Your Claude quota': 'Tu cuota de Claude',
+  'The bar below has your screens: Work, Tasks, Board, MR, QA, Automations, Pods, Bots, Skills and Settings. Click one to switch; whatever you have in Work stays alive while you are elsewhere. The numbers say how many wait for you there, and your bots are at its right.':
+    'En la barra de abajo están tus pantallas: Trabajo, Tareas, Tablero, MR, QA, Automatizaciones, Pods, Bots, Skills y Ajustes. Pulsa una para cambiar; lo que tengas en Trabajo sigue vivo mientras estás en otra. Los números dicen cuántas cosas te esperan ahí, y a su derecha están tus bots.',
+  'At the top left you see how many wait for you and how many work alone. Click it, or press ⌘↩, to go to the first that waits.':
+    'Arriba a la izquierda ves cuántos te esperan y cuántos trabajan solos. Púlsalo, o usa ⌘↩, para ir al primero que te espera.',
+  'At the left are your works, each in a card with its project, its branch and how it goes: blue works, amber needs you, green is ready to review. The arrow beside «New task» opens your projects. When an agent needs you, your Mac tells you and its card shows the question; ⌘1 to ⌘9 pick the first nine.':
+    'A la izquierda están tus trabajos, cada uno en una tarjeta con su proyecto, su rama y cómo va: azul trabaja, ámbar te necesita, verde está por revisar. La flecha de al lado de «Nueva tarea» abre tus proyectos. Cuando un agente te necesita, tu Mac te avisa y su tarjeta enseña la pregunta; de ⌘1 a ⌘9 eliges los nueve primeros.',
+  'The button at the top right opens this panel, and closes it. Its tabs are Code, Libretto, Tests and Activity, and the arrow keys move between them. ⌘J brings you here.':
+    'El botón de arriba a la derecha abre este panel, y lo cierra. Sus pestañas son Código, Libretto, Pruebas y Actividad, y con las flechas pasas de una a otra. ⌘J te trae aquí.',
+  'The bell at the top right opens them: reviews requested from you, new comments, failing CI and agents that need you. Click one to go to its MR or work, and it is marked read; “Mark all read” clears them at once.':
+    'Los abre la campana de arriba a la derecha: revisiones que te piden, comentarios nuevos, CI que falla y agentes que te necesitan. Pulsa uno para ir a su MR o a su trabajo, y queda leído; «Marcar todo leído» los quita de una vez.',
+  'At the top you see how much Claude you have left now and this week. Press today’s tokens to see what they went on.':
+    'Arriba ves cuánto Claude te queda ahora y esta semana. Pulsa los tokens de hoy para ver en qué se han ido.',
+  'At the top goes your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.':
+    'Arriba va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora mismo no puedo leerla: la línea dice por qué y su botón lo arregla.',
   'At the bottom is your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.': 'Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.',
   'The skills and plugins of your Claude Code, from your Mac and from each repo: search them, turn them on or off and see when you last used each one. A new one is written with its editor. Reading them spends no quota.': 'Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. Las nuevas se escriben con su editor. Leerlas no gasta cuota.',
   'Your session': 'Tu sesión',
@@ -1639,6 +1653,7 @@ export const ES: Record<string, string> = {
   'You pick a work and see each criterion of its change as Pass, Fail or Untested. «Test live» opens a Claude alongside that walks through the app and leaves a report and screenshots; «See how» shows its steps, «Test this» repeats one criterion and «Mark as bug» takes it to Jira or to the agent.': 'Eliges un trabajo y ves cada criterio de su cambio con Pasa, Falla o Sin probar. «Probar en vivo» abre al lado un Claude que recorre la app y deja un informe y capturas; «Ver cómo» enseña sus pasos, «Probar este» repite un criterio y «Marcar como bug» lo lleva a Jira o al agente.',
   'Test live what each work builds, in a browser or an emulator.': 'Prueba en vivo lo que construye cada trabajo, en un navegador o emulador.',
   'Works': 'Trabajos',
+  'Your works': 'Tus trabajos',
   '{n} of {total} fail': 'Falla {n} de {total}',
   'Nothing is being tested now': 'Ahora no se está probando nada',
   'What it promises': 'Lo que promete',

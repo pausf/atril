@@ -316,7 +316,7 @@ export function Pods({ asked, notices, kept, compared, onCompared, onCluster, on
   const under = (
     <>
       {pod && <Detail key={key} pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} down={pod.state === 'down'} onAsk={() => askWhy(pod)} />} changed={<Changed cluster={cluster} ns={pod.ns} of={pod.of} />} task={pod.state === 'down' && <ToTask write={() => briefOf(pod)} onTask={onTask} />} usage={<Usage cluster={cluster} ns={pod.ns} name={pod.name} state={pod.state} tick={mine!.at} />} hidden={searching !== null} search={<button ref={toSearch} type="button" className="btn" onClick={() => setSearching(thing(pod))}>{t('Search in all of {name}', { name: nameOf(pod.of) })}</button>} />}
-      {searching && <Logs {...searching} onBack={back} />}
+      {searching && <Logs {...searching} rise={ui?.look === 'dock'} onBack={back} />}
     </>
   )
   const dock = ui?.look === 'dock'

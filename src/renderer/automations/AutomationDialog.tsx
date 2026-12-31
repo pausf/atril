@@ -127,7 +127,16 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
               <textarea rows={4} value={text} maxLength={2000} aria-invalid={bad('text')} onChange={(e) => setText(e.target.value)} />
             </label>
           ) : scripted ? (
-            <ScriptFields repoId={repoId} text={text} onText={setText} script={script} onScript={setScript} mend={mend} busy={busy} onBusy={setBusy} wrong={failed?.field} onFail={setFailed} />
+            <ScriptFields repoId={repoId} text={text} onText={setText} script={script} onScript={setScript} mend={mend} busy={busy} onBusy={setBusy} wrong={failed?.field} onFail={setFailed}>
+              {!from.id && (
+                <p>
+                  {t('For what a script cannot judge. It spends your plan each time it runs.')}{' '}
+                  <button type="button" className="linklike" onClick={() => onAgent({ name, text })}>
+                    {t('Ask an agent instead')}
+                  </button>
+                </p>
+              )}
+            </ScriptFields>
           ) : (
             !disk && <p>{about(t, from.kind)}.</p>
           )}
@@ -252,14 +261,6 @@ export function AutomationDialog({ from, mend, repos, onClose, onAgent, onSaved 
             {scripted && ` ${t('It runs on this Mac with your rights.')}`}
             {!scripted && (newYes || newErase) && ` ${t('It starts turned off.')}`}
           </p>
-          {scripted && !from.id && (
-            <p>
-              {t('For what a script cannot judge. It spends your plan each time it runs.')}{' '}
-              <button type="button" className="linklike" onClick={() => onAgent({ name, text })}>
-                {t('Ask an agent instead')}
-              </button>
-            </p>
-          )}
           <div className="auto-foot">
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
           {leaving ? (

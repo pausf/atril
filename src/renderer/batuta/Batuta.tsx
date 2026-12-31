@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { ActivityLine, AgentState, Bots, FlowStage, MrItem, SubagentEntry, WorkspaceView } from '../../preload/api'
-import { localiseActivity } from '../../preload/activity-i18n'
+import { workLine } from '../../preload/activity-i18n'
 import { mrOn } from '../../preload/mr-place'
 import { BotFaces } from './BotFaces'
 import { Heard } from './HeardPanel'
@@ -181,6 +181,28 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   )
 }
 
+/** W1906: the buttons of the first that asks in its column come above the fade, and stay there while what is in it settles or until the person moves it. */
+const FADE = 34
+const SETTLED_MS = 3000
+const MOVES = ['wheel', 'pointerdown', 'keydown']
+function bring(note: HTMLElement): (() => void) | undefined {
+  const column = note.closest<HTMLElement>('.bt-col')!
+  const first = (): Element => column.querySelector(".ask:is([data-kind='question'], [data-kind='permission'])")!
+  if (!note.contains(first())) return
+  const look = (): void => void (column.scrollTop += Math.max(0, (first()?.getBoundingClientRect().bottom ?? 0) + FADE - column.getBoundingClientRect().bottom))
+  const grown = new ResizeObserver(look)
+  const stop = (): void => {
+    grown.disconnect()
+    clearTimeout(late)
+    for (const by of MOVES) column.removeEventListener(by, stop)
+  }
+  const late = setTimeout(stop, SETTLED_MS)
+  for (const by of MOVES) column.addEventListener(by, stop)
+  for (const x of column.querySelectorAll('.bt-work > *')) grown.observe(x)
+  look()
+  return stop
+}
+
 /** W1804, W1805, W1807, W1819, W1825–W1827, W1857. */
 function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, onOpen, onChanges, clash, number, telling, mr, onMr }: { w: WorkspaceView; many: boolean; before: number; newest: string | undefined; stay: Stay; state: AgentState; stopped: boolean; flow: FlowStage | null | undefined; act: ActivityLine | undefined; subs: SubagentEntry[]; onOpen: () => void; onChanges: () => void; clash: ReactNode; number: number | undefined; telling: Told; mr: MrItem | undefined; onMr: (url: string) => void }) {
   const t = useT()
@@ -188,6 +210,9 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
   const now = useNow(30_000)
   const running = subs.filter((e) => e.endedAt === undefined).length
   const [question, setQuestion] = useState<Question | null | undefined>(undefined)
+  const note = useRef<HTMLDivElement>(null)
+  const asks = question?.holds ? question.key : null
+  useEffect(() => (asks === null ? undefined : bring(note.current!)), [asks])
   // W1827: what has to change for the plan and the review to be read again; nothing is read before the step is known.
   const step = flow === undefined ? null : `${state} ${flow?.stage} ${flow?.change} ${flow?.checklist?.closed}/${flow?.checklist?.total}`
   const planned = step !== null && state === 'needs-you' && question?.stop ? `${step} ${question.key}` : null
@@ -213,14 +238,14 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
         <StepLine flow={flow ?? null} />
         {!stopped && act && !asking.has(w.id) && (
           <p className="bt-act">
-            <span>{localiseActivity(act.text, t)}</span> <time>{ago(t, act.at, now)}</time>
+            <span>{workLine(act.text, state === 'working', t)}</span> <time>{ago(t, act.at, now)}</time>
           </p>
         )}
         {clash}
         {mr && <MrCard mr={mr} onMr={onMr} />}
         <Tells {...telling} place={w.id} />
       </div>
-      <div className="bt-note">
+      <div className="bt-note" ref={note}>
         {many && <p className="bt-of">{nameOf(w)}</p>}
         <Plan id={w.id} when={planned} />
         {state === 'needs-you' && (
