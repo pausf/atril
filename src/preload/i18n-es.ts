@@ -3607,5 +3607,16 @@ export const ES: Record<string, string> = {
   'Go on without {server}: I am not signing in.': 'Sigue sin {server}: no voy a entrar.',
   '{server} asks you to sign in': '{server} pide que entres',
   'Go on without it': 'Seguir sin él',
-  'There is a key in the box: it is not saved.': 'Hay una clave en la caja: no se guarda.'
+  'There is a key in the box: it is not saved.': 'Hay una clave en la caja: no se guarda.',
+  'A question apart has from 1 to {n} characters.': 'Una pregunta aparte tiene de 1 a {n} caracteres.',
+  'Claude did not answer.': 'Claude no ha contestado.',
+  'Write the question after it.': 'Escribe la pregunta detrás.',
+  'A question apart takes no files.': 'Una pregunta aparte no lleva archivos.',
+  'The question apart from before has no answer yet.': 'La pregunta aparte de antes aún no tiene respuesta.',
+  'Question apart': 'Pregunta aparte',
+  'It is not in this conversation, and Claude knows only the last of it.': 'No entra en esta conversación, y Claude solo conoce lo último de ella.',
+  'Take it to the message': 'Llevarla al mensaje',
+  'Claude is answering…': 'Claude está contestando…',
+  'aside@@command': 'aparte',
+  'A question without the agent, nor the conversation, knowing': 'Una pregunta sin que se entere el agente ni entre en la conversación'
 }

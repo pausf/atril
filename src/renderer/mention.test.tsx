@@ -239,8 +239,8 @@ it('a slash at the start offers what can be asked for', async () => {
   const asks = (): HTMLElement | null => screen.queryByRole('listbox', { name: 'Lo que puedes pedir' })
   const rows = (): (string | null)[] => (asks() ? within(asks()!).getAllByRole('option') : []).map((o) => o.textContent)
   await user.type(words(), '/')
-  await waitFor(() => expect(rows()).toEqual(['/nueva', '/compactAcorta la conversación para seguir con sitio', '/revisarHace revisar', '/libretto:review-workHace review-work']))
-  expect(within(asks()!).getAllByRole('option').map((o) => o.title)).toEqual(['', 'Acorta la conversación para seguir con sitio', 'Hace revisar', 'Hace review-work'])
+  await waitFor(() => expect(rows()).toEqual(['/aparteUna pregunta sin que se entere el agente ni entre en la conversación', '/nueva', '/compactAcorta la conversación para seguir con sitio', '/revisarHace revisar', '/libretto:review-workHace review-work']))
+  expect(within(asks()!).getAllByRole('option').map((o) => o.title)).toEqual(['Una pregunta sin que se entere el agente ni entre en la conversación', '', 'Acorta la conversación para seguir con sitio', 'Hace revisar', 'Hace review-work'])
   expect(vi.mocked(window.atril.skills.list).mock.calls).toEqual([[workspace(one, 'x').repoId]])
   await user.keyboard('rev')
   expect(rows()).toEqual(['/revisarHace revisar', '/libretto:review-workHace review-work'])
@@ -254,7 +254,7 @@ it('a slash at the start offers what can be asked for', async () => {
   await waitFor(() => expect(files()).toEqual(['README.md']))
   await user.clear(words())
   await user.type(words(), '/')
-  await waitFor(() => expect(rows()).toHaveLength(4))
+  await waitFor(() => expect(rows()).toHaveLength(5))
   await user.keyboard('{Escape}')
   expect([words().value, asks()]).toEqual(['/', null])
 
@@ -262,7 +262,22 @@ it('a slash at the start offers what can be asked for', async () => {
   vi.mocked(window.atril.skills.list).mockRejectedValue(new Error('x'))
   await user.clear(words())
   await user.type(words(), '/')
-  await waitFor(() => expect(rows()).toEqual(['/compactAcorta la conversación para seguir con sitio']))
+  await waitFor(() => expect(rows()).toEqual(['/aparteUna pregunta sin que se entere el agente ni entre en la conversación', '/compactAcorta la conversación para seguir con sitio']))
+})
+
+it('the list has the question apart', async () => {
+  const user = await boot()
+  const skill = (name: string) => ({ name, kind: 'skill', origin: 'personal', path: `/s/${name}`, description: '', body: '', state: 'on' })
+  vi.spyOn(window.atril.skills, 'list').mockResolvedValue({ warnings: [], items: ['ap', 'btw', 'Aside', 'aparte', 'apart-two'].map(skill) as never })
+  const rows = (): (string | null)[] => screen.queryAllByRole('option').map((o) => o.querySelector('b')!.textContent)
+  // First of those that match, though another is shorter; and those of the work with its names are not reached.
+  await user.type(words(), '/ap')
+  await waitFor(() => expect(rows()).toEqual(['/aparte', '/ap', '/apart-two']))
+  await user.keyboard('{Enter}')
+  expect(words().value).toBe('/aparte ')
+  await user.clear(words())
+  await user.type(words(), '/comp')
+  await waitFor(() => expect(rows()).toEqual(['/compact']))
 })
 
 it('the skills asked for are those of the repo of the work, or of none when the works cannot be read', async () => {
@@ -277,14 +292,14 @@ it('the skills asked for are those of the repo of the work, or of none when the 
   await user.clear(words())
   all.mockResolvedValue({ problem: 'x' } as never)
   await user.type(words(), '/')
-  await waitFor(() => expect(rows()).toEqual(['/archco', '/compact']))
+  await waitFor(() => expect(rows()).toEqual(['/aparte', '/archco', '/compact']))
   expect(list).toHaveBeenLastCalledWith(undefined)
   // Nor is a work that is no longer listed a reason to say nothing.
   await user.clear(words())
   list.mockClear()
   all.mockResolvedValueOnce([{ ...mine, id: 'other', repoId: 'first' }])
   await user.type(words(), '/')
-  await waitFor(() => expect(rows().sort()).toEqual(['/archco', '/compact']))
+  await waitFor(() => expect(rows().sort()).toEqual(['/aparte', '/archco', '/compact']))
   expect(list).toHaveBeenLastCalledWith(undefined)
 })
 

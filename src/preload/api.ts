@@ -1999,6 +1999,8 @@ export interface ChatStep {
   /** W1942: the service whose page to sign in it was given. */
   signIn?: { server: string; url: string }
 }
+/** W1943 */
+export type AsideAnswer = { answer: string } | Exclude<QuickAnswer, { ok: true }>
 /** W1939: how keeping a key went; `taken`, there is one with that name. */
 export type KeyKept = 'kept' | 'taken' | 'refused' | 'failed'
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
@@ -2100,6 +2102,8 @@ export interface ChatApi {
   findAll(words: string): Promise<ChatSaid[] | null>
   /** W1939 */
   key(name: string, key: string, replace: boolean): Promise<KeyKept>
+  /** W1943 */
+  aside(workspaceId: string, question: string): Promise<AsideAnswer>
   kept(workspaceId: string): Promise<KeptMessage[]>
   /** W1649: keeps a message, or takes it away. */
   keep(workspaceId: string, message: KeptMessage, on: boolean): Promise<KeptAnswer>

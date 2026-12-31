@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { draftOf, messageOf, setDraft, take, useDraft, type Draft } from '../given'
 import { useT, useUi } from '../ui'
 import { SavedAsks } from '../asks/SavedAsks'
+import { askedApart } from '../chat/Aside'
 import { KeyLine } from '../chat/Asks'
 import { useDictate } from '../dictation/Dictate'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
@@ -38,6 +39,9 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
   const blank = (text.trim() === '' && going.length === 0) || going.some((f) => !f.path)
   const send = (): void => {
     if (blank || stopped || busy || pick) return
+    // W1944: it answers nothing of the agent's.
+    const apart = askedApart(workspaceId, text, t)
+    if (apart !== undefined) return set({ note: apart, ...(apart === '' && { text: '' }) })
     const line = messageOf(text, going, folder, t)
     set({ busy: true })
     const undo = question === null ? onSending?.(line) : undefined

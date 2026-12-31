@@ -10697,6 +10697,34 @@ details.ch-on {
 .ch-key > small:not([role]) {
   color: var(--sub);
 }
+.ch-aside {
+  width: 100%;
+  max-width: var(--talk);
+  max-height: 40vh;
+  margin: 6px auto;
+  padding: 10px 14px;
+  overflow: auto;
+  background: var(--card);
+  border: 1px dashed var(--faint);
+  border-radius: 12px;
+}
+.ch-aside header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+.ch-aside small {
+  color: var(--sub);
+}
+.ch-aside header small {
+  flex: 1;
+}
+.ch-aside > p {
+  margin: 6px 0;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
 .ch-runs {
   flex: none;
   width: 8px;

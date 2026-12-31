@@ -262,6 +262,7 @@ export const ACTS: Tool[] = [
   }),
   theWork(ask('Take the files of a work back', 'go_back', 'back:go', 'Leaves the files of a work as they were at a kept point.', { work: WORK, point: text('The one asked to look_back'), seen: text('The `seen` that look_back gave') })),
   act('settle_back', 'back:settle', 'Gives up undoing the last going back.', { work: WORK }),
+  act('ask_aside', 'chat:aside', 'Asks Claude something about a conversation, with the last of what was said in it, without its agent knowing. It spends quota.', { work: WORK, question: text('The question') }),
   act('suggest_request', 'refine:ask', 'Has Claude put a request in better words. It spends quota.', { text: text('The request') }),
 
   act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(undefined), effort: maybe(EFFORT), branch: maybe(text('A branch of your own instead of the proposed one, to know what it would do')) }),

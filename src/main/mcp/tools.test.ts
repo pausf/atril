@@ -231,6 +231,11 @@ it('the models of dictation are used from outside', () => {
   expect(LEFT_OUT['atril:dictation:hear']).toMatch(/microphone/)
 })
 
+it('a question apart can be asked from outside', () => {
+  const aside = ACTS.find((t) => t.name === 'ask_aside')!
+  expect([aside.channel, aside.args.map(([n]) => n), /spends quota/.test(aside.say)]).toEqual(['atril:chat:aside', ['work', 'question'], true])
+})
+
 it('the lessons tool says what noCheck means', () => {
   const lessons = LOOKS.find((t) => t.name === 'project_lessons')!
   expect([lessons.channel, lessons.say]).toEqual(['atril:libretto:lessons', "A project's lessons; `noCheck` marks the ones without a working check."])

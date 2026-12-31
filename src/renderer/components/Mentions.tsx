@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { LinkCard } from '../../preload/api'
+import { ASIDES, asideOf } from '../../preload/aside'
 import { matching, matchingRef, wordAt, type Named } from '../mention'
 import { nameOf } from '../projects'
 import { fullName } from '../skills/SkillRow'
@@ -33,7 +34,7 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
   const [orders, setOrders] = useState<Choice[]>([])
   /** W1929: the MRs and the tasks a «#» can name. */
   const [refs, setRefs] = useState<{ mr: Choice[]; task: Choice[] }>({ mr: [], task: [] })
-  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, orders.length), ...matchingRef(refs.mr, word, REFS), ...matchingRef(refs.task, word, REFS)]
+  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, orders.length).sort((a, b) => Number(asideOf(b.writes) === '') - Number(asideOf(a.writes) === '')), ...matchingRef(refs.mr, word, REFS), ...matchingRef(refs.task, word, REFS)]
   // The list may come back shorter.
   const marked = Math.min(picked, shown.length - 1)
 
@@ -59,9 +60,9 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
     void window.atril.workspaces
       .list()
       .then((all) => window.atril.skills.list('problem' in all ? undefined : all.find((w) => w.id === work)?.repoId))
-      .then(({ items }) => items.filter((i) => i.userInvocable !== false && i.enabled !== false && i.state !== 'off' && !i.shadowedBy && !i.broken), () => [])
+      .then(({ items }) => items.filter((i) => i.userInvocable !== false && i.enabled !== false && i.state !== 'off' && !i.shadowedBy && !i.broken && !ASIDES.includes(i.name.toLowerCase())), () => [])
       .then((items) =>
-        setOrders([{ name: 'compact', writes: '/compact', of: t('Shortens the conversation to go on with room') }, ...items.map((i) => ({ name: i.name, writes: fullName(i), of: i.description ?? '' }))].map((o) => ({ ...o, path: o.writes })))
+        setOrders([{ name: t('aside@@command'), writes: `/${t('aside@@command')}`, of: t('A question without the agent, nor the conversation, knowing') }, { name: 'compact', writes: '/compact', of: t('Shortens the conversation to go on with room') }, ...items.map((i) => ({ name: i.name, writes: fullName(i), of: i.description ?? '' }))].map((o) => ({ ...o, path: o.writes })))
       )
   }
   /** The caret is somewhere else, or the words are others. */
