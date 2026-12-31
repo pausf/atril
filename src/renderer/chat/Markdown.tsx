@@ -265,7 +265,7 @@ const MANY = 600
 type Counter = { n: number; k: number }
 const nth = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties
 type Drawn = ReactElement<{ className?: string; children?: ReactNode }>
-const isWhole = (e: Drawn): boolean => e.type === Code || e.type === Diagram || e.type === Trial || e.type === Bars || e.type === 'hr' || e.props.className === 'md-table'
+const isWhole = (e: Drawn): boolean => e.type === 'hr' || e.props.className === 'md-table'
 
 /** W1486: each word of the text in a span with its number; code and tables stay whole. */
 function byWord(node: ReactNode, c: Counter): ReactNode {

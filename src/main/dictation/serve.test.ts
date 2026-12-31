@@ -67,7 +67,9 @@ it('every window is told and only they may listen', async () => {
   kept.deps!.changed(state)
   for (const w of electron.windows) expect(w.webContents.send.mock.calls).toEqual([['atril:dictation:changed', state]])
   const may = electron.session.defaultSession.setPermissionRequestHandler.mock.lastCall![0] as (c: unknown, p: string, done: (yes: boolean) => void, d: object) => void
-  const asks = (who: unknown): Promise<boolean> => new Promise((done) => may(who, 'media', done, { mediaTypes: ['audio'] }))
+  const asks = (who: unknown, isMainFrame = true): Promise<boolean> => new Promise((done) => may(who, 'media', done, { mediaTypes: ['audio'], isMainFrame }))
   expect([await asks({}), electron.systemPreferences.askForMediaAccess.mock.calls]).toEqual([false, []])
+  // Nor a page that is tried inside one of them (W1928).
+  expect([await asks(electron.windows[1]!.webContents, false), electron.systemPreferences.askForMediaAccess.mock.calls]).toEqual([false, []])
   expect([await asks(electron.windows[1]!.webContents), electron.systemPreferences.askForMediaAccess.mock.calls]).toEqual([true, [['microphone']]])
 })

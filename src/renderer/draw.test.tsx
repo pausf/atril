@@ -38,11 +38,11 @@ async function boot() {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} unobserve(): void {} })
   n += 1
   one = `ddddddd${n}`
-  mockApi({ workspaces: [workspace(one, 'PF-1')], states: { [one]: 'done' }, chat: { [one]: { messages: [], more: false, cursor: '' } } })
+  const api = mockApi({ workspaces: [workspace(one, 'PF-1')], states: { [one]: 'done' }, chat: { [one]: { messages: [], more: false, cursor: '' } } })
   const user = userEvent.setup()
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
-  return { user, give: vi.mocked(window.atril.chat.give) }
+  return { user, api, give: vi.mocked(window.atril.chat.give) }
 }
 const words = (): HTMLElement => screen.getByRole('textbox', { name: 'Escribe al agente' })
 const list = (): HTMLElement => screen.getByRole('list', { name: 'Archivos del mensaje' })
@@ -67,7 +67,7 @@ const paths = (box: HTMLElement): (string | null)[][] => [...box.querySelectorAl
 const button = (box: HTMLElement, name: string): HTMLButtonElement => within(box).getByRole('button', { name })
 
 it('a line is drawn over a photo and undone', async () => {
-  const { user, give: kept } = await boot()
+  const { user, api, give: kept } = await boot()
   let keep: () => void = () => undefined
   kept.mockImplementationOnce(() => new Promise((r) => (keep = () => r({ path: '/h/given/a.png' }))))
   await give('png')
@@ -103,6 +103,12 @@ it('a line is drawn over a photo and undone', async () => {
   await user.click(button(box, 'Deshacer'))
   expect([paths(box), button(box, 'Deshacer').disabled]).toEqual([[], true])
 
+  // Behind a modal dialog the browser gives the focus to nothing: it has to be gone by then.
+  const there: boolean[] = []
+  words().addEventListener('focus', () => there.push(document.querySelector('dialog') !== null))
+  // The menu's shortcuts wait too: the drawing would go with the work.
+  act(() => api.menu({ kind: 'tutorial' }))
+  expect(screen.getAllByRole('dialog')).toEqual([box])
   // Left as it was, with «Cancel» and with Escape, which the browser tells as a `close`.
   line(box, [110, 60])
   await user.click(button(box, 'Cancelar'))
@@ -111,7 +117,9 @@ it('a line is drawn over a photo and undone', async () => {
   expect(paths(again)).toEqual([])
   fireEvent(again, new Event('close'))
   expect([screen.queryByRole('dialog'), document.activeElement]).toEqual([null, words()])
-  expect([kept.mock.calls.length, asked]).toEqual([4, []])
+  expect([kept.mock.calls.length, asked, there]).toEqual([4, [], [false, false]])
+  act(() => api.menu({ kind: 'tutorial' }))
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
 })
 
 it('what was drawn takes the place of the photo', async () => {

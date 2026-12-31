@@ -38,6 +38,8 @@ it('a page is served with nothing but itself', async () => {
   expect(await get(give('<p>a</p><iframe srcdoc="b"></iframe><fencedframe>')).text()).toMatch(/<p>a<\/p>&lt;iframe srcdoc="b">&lt;\/iframe>&lt;fencedframe>$/)
   expect(await get(give('\n<!DOCTYPE html PUBLIC "x"><p>one<!doctype html>')).text()).toMatch(/^\n<!DOCTYPE html PUBLIC "x"><style>.*<\/script><p>one<!doctype html>$/s)
   expect((await get(give('<p>one</p><!doctype html>')).text()).startsWith('<!doctype html><style>')).toBe(true)
+  for (const blank of ['', '  \n']) expect(await get(give(`${blank}<!DOCTYPE html><b>`)).text()).toMatch(/^\s*<!DOCTYPE html><style>/)
+  expect(await get(give('one<!doctype html>two')).text()).toMatch(/^<!doctype html><style>[^]*<\/script>one<!doctype html>two$/)
   expect(get('atril-trial://nobody/').status).toBe(404)
 })
 
