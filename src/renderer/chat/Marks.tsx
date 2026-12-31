@@ -17,7 +17,6 @@ function nameOf(t: T, text: string): string {
 export function Marks({ messages, box, calm }: { messages: ChatMessage[]; box: RefObject<HTMLDivElement | null>; calm: () => boolean }) {
   const t = useT()
   const mine = messages.flatMap((m) => (m.kind === 'person' && m.asked === undefined ? [m] : [])).slice(-MOST)
-  const ids = mine.map((m) => m.id).join(' ')
   const [at, setAt] = useState<string>()
   const [over, setOver] = useState<string>()
   const [focused, setFocused] = useState<string>()
@@ -45,7 +44,7 @@ export function Marks({ messages, box, calm }: { messages: ChatMessage[]; box: R
       grows.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [ids])
+  }, [messages])
   if (few) return null
   return (
     <div className="ch-rail">

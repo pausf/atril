@@ -470,8 +470,8 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const goesOn = state === 'working' || state === 'needs-you'
   /** W1921: a turn that is only steps nobody sees has no heading either. */
   const unseen = (i: number): boolean => {
-    const m = all[i]
-    return own.steps === 'matters' && m?.kind === 'did' && !m.shots && m.steps.every((s) => !s.failed) && !(goesOn && i === all.length - 1) && !byAgent(all[i + 1]) && !turns.cards.has(i)
+    const m = all[i]!
+    return own.steps === 'matters' && m.kind === 'did' && !m.shots && m.steps.every((s) => !s.failed) && !(goesOn && i === all.length - 1) && !byAgent(all[i + 1]) && !turns.cards.has(i)
   }
   const between = (i: number): ReactNode => {
     const next = all[i + 1]

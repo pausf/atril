@@ -34,9 +34,10 @@ afterEach(() => {
 })
 
 let n = 0
+let push: ReturnType<typeof mockApi>['pushChat']
 async function boot(messages: ChatMessage[]) {
   const id = `ccccccc${++n}`
-  mockApi({ workspaces: [workspace(id, 'PF-1', true)], states: { [id]: 'done' }, chat: { [id]: { messages, more: false, cursor: '' } } }, { tutorialSeen: true, theme: 'light', folded: {}, look: 'dock' })
+  ;({ pushChat: push } = mockApi({ workspaces: [workspace(id, 'PF-1', true)], states: { [id]: 'done' }, chat: { [id]: { messages, more: false, cursor: '' } } }, { tutorialSeen: true, theme: 'light', folded: {}, look: 'dock' }))
   render(<App />)
   await waitFor(() => expect(document.querySelector('.docked')).not.toBeNull())
   fireEvent.click(await waitFor(() => document.querySelector(`.works [data-work="${id}"] button, .works button[data-work="${id}"]`)!))
@@ -51,11 +52,27 @@ it('the rail has what the person said', async () => {
   await boot([mine(0), mine(1), mine(2), answer])
   expect(rail()).toBeNull()
   cleanup()
-  await boot([mine(0, 'Do it\n\nlike   this'), { kind: 'agent', id: 'm1', at: at(1), text: 'Vale.' }, mine(2, 'x'.repeat(90)), mine(3, '\n\n- /home/given/w/1.png\n- ./docs/a.pdf'), mine(4), mine(5, '', { shots: [0] }), answer])
+  await boot([0, 1, 2, 3].map((i) => mine(i)))
+  expect(marks()).toHaveLength(4)
+  cleanup()
+  await boot([mine(0, ' Do it\n\nlike   this'), { kind: 'agent', id: 'm1', at: at(1), text: 'Vale.' }, mine(2, 'x'.repeat(90)), mine(3, '\n\n- /home/given/w/1.png\n- ./docs/a.pdf'), mine(4), mine(5, '', { shots: [0] }), answer])
   expect(marks().map((b) => b.getAttribute('aria-label'))).toEqual(['Do it like this', 'x'.repeat(80), '1.png, a.pdf', 'Say 4', 'Tu imagen'])
   cleanup()
   await boot(Array.from({ length: 45 }, (_, i) => mine(i)))
   expect(marks().map((b) => b.getAttribute('aria-label'))).toEqual(Array.from({ length: 40 }, (_, i) => `Say ${i + 5}`))
+})
+
+it('the marks follow what comes', async () => {
+  const messages = [0, 1, 2, 3].map((i) => mine(i))
+  await boot(messages)
+  scrolled = 400
+  fireEvent.scroll(document.querySelector('.ch-box')!)
+  expect(marks().at(-1)!.getAttribute('aria-current')).toBe('true')
+  await act(async () => push(`ccccccc${n}`, { messages: [...messages, mine(4)] }))
+  await waitFor(() => expect(marks()).toHaveLength(5))
+  scrolled = 500
+  fireEvent.scroll(document.querySelector('.ch-box')!)
+  expect(marks().map((b) => b.getAttribute('aria-current'))).toEqual([null, null, null, null, 'true'])
 })
 
 it('a mark brings its message', async () => {
@@ -95,7 +112,20 @@ it('a mark brings its message', async () => {
   gone.mockClear()
   fireEvent.click(second!)
   expect(gone).toHaveBeenCalledWith('m1', { block: 'start', behavior: 'smooth' })
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  fireEvent.click(second!)
+  expect(gone).toHaveBeenLastCalledWith('m1', { block: 'start', behavior: 'auto' })
   vi.useRealTimers()
+  // Nothing goes on looking once it has left.
+  const ask = vi.fn(() => 0)
+  const cancel = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', ask)
+  vi.stubGlobal('cancelAnimationFrame', cancel)
+  const box = document.querySelector('.ch-box')!
+  fireEvent.scroll(box)
+  expect(ask).toHaveBeenCalledTimes(1)
   cleanup()
-  expect(resized.size).toBe(0)
+  expect([resized.size, cancel.mock.calls]).toEqual([0, [[0]]])
+  fireEvent.scroll(box)
+  expect(ask).toHaveBeenCalledTimes(1)
 })

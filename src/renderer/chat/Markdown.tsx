@@ -233,17 +233,17 @@ export function linksIn(text: string): string[] {
   return out
 }
 
-const INLINES = new Set<unknown>(['strong', 'em', 's', Named])
+const INLINES = new Set<unknown>(['strong', 'em', 's', Named, Link])
 /** W1920: what a text says to who listens: a paragraph a line, no code between fences nor bare addresses. */
 export function saidIn(text: string): string[] {
   let out = ''
   const walk = (node: ReactNode): void => {
     if (typeof node === 'string') out += node.replaceAll('\n', ' ')
     else if (Array.isArray(node)) node.forEach(walk)
-    else if (isValidElement<{ url?: string; children?: ReactNode }>(node) && node.type !== Code) {
+    else if (isValidElement<{ url?: string; children?: ReactNode }>(node)) {
       const { url, children } = node.props
-      if (url === undefined || url !== children) walk(url !== undefined && Array.isArray(children) && children.join('') === url ? '' : children)
-      if (url === undefined && !INLINES.has(node.type)) out += '\n'
+      if (String(children) !== url) walk(children)
+      if (!INLINES.has(node.type)) out += '\n'
     }
   }
   walk(parse(text))

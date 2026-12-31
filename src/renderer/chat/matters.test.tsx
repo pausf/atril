@@ -75,6 +75,7 @@ it('a stretch that has not ended stays', async () => {
     await waitFor(() => expect(going()).toEqual([false, false, true, true]))
     // The first turn is only steps that nobody sees; the last goes on.
     expect(heads()).toBe(1)
+    expect(document.querySelector('.ch-me')!.compareDocumentPosition(document.querySelector('.ch-who')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   }
   draw([did('d1'), me('one'), did('d2')], 'done', 'matters')
   await open()

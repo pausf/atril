@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { Icon } from '../components/Icon'
+import { hush, listen, read, readingNow } from './aloud'
 import { saidIn } from './Markdown'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -14,7 +16,7 @@ const voice = (name: string, lang: string, localService = true): object => ({ na
 let voices: object[] = []
 let said: Said[] = []
 const heard = new Set<() => void>()
-const synth = { getVoices: () => voices, speak: vi.fn((one: Said) => void said.push(one)), cancel: vi.fn(), addEventListener: (_: string, on: () => void) => void heard.add(on), removeEventListener: (_: string, on: () => void) => void heard.delete(on) }
+const synth = { getVoices: () => voices, speak: vi.fn((one: Said) => void said.push(one)), cancel: vi.fn(), addEventListener: (what: string, on: () => void) => void (what === 'voiceschanged' && heard.add(on)), removeEventListener: (what: string, on: () => void) => void (what === 'voiceschanged' && heard.delete(on)) }
 
 beforeEach(() => {
   mockSystemTheme(false, true)
@@ -57,7 +59,15 @@ it('a message is read with the voice of the Mac', async () => {
   await boot()
   // Neither the person's nor the one with only code.
   expect(all(READ)).toHaveLength(2)
+  const drawn = (name: 'aloud' | 'stopped'): string => {
+    const r = render(<Icon name={name} size={15} />)
+    const html = r.container.innerHTML
+    r.unmount()
+    return html
+  }
+  expect([all(READ)[0]!.innerHTML, all(READ)[0]!.className]).toEqual([drawn('aloud'), ''])
   fireEvent.click(all(READ)[0]!)
+  expect([all(STOP)[0]!.innerHTML, all(STOP)[0]!.className]).toEqual([drawn('stopped'), 'on'])
   expect(said.map((s) => [s.text, s.voice!.name, s.lang])).toEqual([['Hecho', 'Mónica', 'es-ES'], ['He tocado dos cosas.', 'Mónica', 'es-ES']])
   expect([all(READ).length, all(STOP).length]).toEqual([1, 1])
   expect(all(STOP)[0]!.title).toBe(STOP)
@@ -112,7 +122,27 @@ it('the reading stops', async () => {
   await waitFor(() => expect(synth.cancel).toHaveBeenCalledTimes(2))
 })
 
+it('one reading at a time, whoever asks', () => {
+  const told = vi.fn()
+  const leave = listen(told)
+  voices = [voice('Paulina', 'es_MX'), voice('Mónica', 'es_ES')]
+  read('one', ['a', 'b'], 'es-ES')
+  expect([readingNow(), said.map((s) => s.voice!.name), told.mock.calls.length]).toEqual(['one', ['Mónica', 'Mónica'], 1])
+  // Leaving another message is not leaving this one.
+  hush('two')
+  expect([readingNow(), synth.cancel.mock.calls.length]).toEqual(['one', 0])
+  said[1]!.onend!()
+  expect([readingNow(), told.mock.calls.length]).toEqual(['', 2])
+  hush()
+  expect(synth.cancel).not.toHaveBeenCalled()
+  leave()
+  read('two', ['a'], 'es-ES')
+  hush('two')
+  expect([readingNow(), told.mock.calls.length]).toEqual(['', 2])
+})
+
 it('what is read has no code nor marks', () => {
+  expect(saidIn('See https://example.com/y')).toEqual(['See'])
   expect(saidIn('# Done\n\nI changed **two** things, `a.ts` and _b_, ~~c~~\nin [the page](https://example.com/x), https://example.com/y.\n\n```ts\nlet x\n```\n\n- one\n- two\n\n> said\n\n---\n\n| a | b |\n|---|---|\n| 1 | 2 |')).toEqual(['Done', 'I changed two things, a.ts and b, c in the page, .', 'one', 'two', 'said', 'a', 'b', '1', '2'])
   expect(saidIn('```\nx\n```')).toEqual([])
 })
