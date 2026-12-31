@@ -82,7 +82,7 @@ Three pieces in `Markdown.tsx`, each a block that falls back to what there is to
 
 ### Technical context
 
-`Markdown.tsx` turns text into React elements; `Code` is the block of today. `isWhole` keeps code and tables whole while a message arrives (W1486), and `saidIn` leaves code out of what is read aloud (W1920): the diagram and the page count as code; the table goes as a child of `Bars`, so that what walks the elements still finds it, and `linksIn` its links. `OpenWeb` is the precedent of a context that the phone changes. The window's policy is a `<meta>` in `src/renderer/index.html`: it gains `frame-src atril-trial:`. `guardPermissions` decides by window; it must look at the frame too. `src/main/index.ts` has a cap of lines: one line to register the scheme, one to serve it. The channel `atril:chat:try` goes to `LEFT_OUT` of the MCP list: it is for the window to paint.
+`Markdown.tsx` turns text into React elements; `Code` is the block of today. `isWhole` keeps code and tables whole while a message arrives (W1486), and `saidIn` leaves code out of what is read aloud (W1920): the diagram and the page count as code; the table goes as a child of `Bars`, so that what walks the elements still finds it, and `linksIn` its links. `OpenWeb` is the precedent of a context that the phone changes. The window's policy is a `<meta>` in `src/renderer/index.html`: it gains `frame-src atril-trial:`. `guardPermissions` decides by window; it must look at the frame too. `src/main/index.ts` has a cap of lines: one line to register the scheme, one to serve it. The channel `atril:chat:trial` goes to `LEFT_OUT` of the MCP list: it is for the window to paint.
 
 ### The approach
 

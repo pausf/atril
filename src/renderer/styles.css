@@ -11965,6 +11965,35 @@ p.ch-ev :is(span, code) {
 .fig:modal .fig-scroll {
   max-height: calc(92vh - 50px);
 }
+/* W1927: a page of the agent, on its own white sheet. */
+.fig-page {
+  display: block;
+  width: 100%;
+  height: 360px;
+  border: 0;
+}
+.fig:modal:has(.fig-page) {
+  width: 94vw;
+}
+.fig:modal .fig-page {
+  height: calc(92vh - 50px);
+}
+.fig-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.fig-text small {
+  color: var(--sub);
+}
+.fig-text [role='alert'] {
+  flex-basis: 100%;
+  color: var(--bad);
+}
+.fig-text .md-code {
+  flex: 0 0 100%;
+}
 .bars {
   display: grid;
   justify-items: start;

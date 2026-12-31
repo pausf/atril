@@ -12,7 +12,7 @@ function guarded(mac: () => Promise<boolean> = async () => true) {
   const session = { setPermissionRequestHandler: (f: Ask) => void (ask = f), setPermissionCheckHandler: (f: Check) => void (check = f) }
   const microphone = vi.fn(mac)
   guardPermissions(session as unknown as Session, (c) => c === (own as unknown), microphone)
-  return { microphone, asked: (c: object | null, permission: string, details = {}) => new Promise<boolean>((done) => ask(c, permission, done, details)), check: (c: object | null, permission: string, details = {}) => check(c, permission, 'file:///', details) }
+  return { microphone, asked: (c: object | null, permission: string, details = {}) => new Promise<boolean>((done) => ask(c, permission, done, { isMainFrame: true, ...details })), check: (c: object | null, permission: string, details = {}) => check(c, permission, 'file:///', { isMainFrame: true, ...details }) }
 }
 
 it("only sound and only to Atril's window", async () => {
@@ -32,4 +32,10 @@ it("only sound and only to Atril's window", async () => {
   // macOS has the last word.
   expect(await guarded(async () => false).asked(own, 'media', { mediaTypes: ['audio'] })).toBe(false)
   expect(await guarded(() => Promise.reject(new Error('no'))).asked(own, 'media', { mediaTypes: ['audio'] })).toBe(false)
+})
+
+it('a frame is given nothing', async () => {
+  const { asked, check, microphone } = guarded()
+  for (const p of ['media', 'clipboard-sanitized-write', 'fullscreen']) expect([await asked(own, p, { isMainFrame: false, mediaTypes: ['audio'] }), check(own, p, { isMainFrame: false, mediaType: 'audio' })], p).toEqual([false, false])
+  expect(microphone).not.toHaveBeenCalled()
 })

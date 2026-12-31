@@ -13,6 +13,7 @@ import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
 import { Next } from './Next'
 import { Places } from './Post'
+import { Trials } from './Figures'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { LiveCard, useLive } from './Live'
@@ -68,7 +69,9 @@ const Message = memo(function Message({ of, folder, m, live, going, runs, now }:
   if (m.kind === 'agent')
     return (
       <>
-        <Markdown text={m.text} live={live} />
+        <Trials value>
+          <Markdown text={m.text} live={live} />
+        </Trials>
         {!live && <Again work={of} id={m.id} at={m.at} who="agent" text={m.text} />}
         <Named workspaceId={of} message={m.id} text={m.text} />
         {!live && <Links text={m.text} />}

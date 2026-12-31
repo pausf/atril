@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { MAX_TRIAL } from '../../preload/trial'
 import { useT } from '../ui'
 import { BOX, layOut, type Flow } from './diagram'
 
@@ -24,7 +25,8 @@ function Figure({ name, tools, children }: { name: string; tools?: ReactNode; ch
     <dialog ref={box} open className="fig" role={large ? undefined : 'group'} aria-label={name} onClose={closed}>
       <div className="fig-h">
         <span>{name}</span>
-        {!large && tools}
+        {/* Hidden, not taken away: coming back, its `autoFocus` would take the focus. */}
+        <div hidden={large}>{tools}</div>
         <button ref={button} type="button" onClick={() => (large ? box.current!.close() : enlarge())}>
           {large ? t('Close') : t('Enlarge')}
         </button>
@@ -120,6 +122,45 @@ export function Bars({ bars, children }: { bars: Bar[]; children: ReactNode }) {
       ) : (
         children
       )}
+    </div>
+  )
+}
+
+/** W1927: only what the agent itself says in the chat of the Mac may be tried. */
+export const Trials = createContext(false)
+
+/** W1927: a page the agent proposes: its code, and on a press the page, in a frame that reaches nothing. */
+export function Trial({ page, code }: { page: string; code: ReactNode }) {
+  const t = useT()
+  const allowed = useContext(Trials)
+  const [at, setAt] = useState<string>()
+  const [seen, setSeen] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (!allowed || !page.trim() || new TextEncoder().encode(page).length > MAX_TRIAL) return code
+  const open = async (): Promise<void> => {
+    setFailed(false)
+    try {
+      setAt(await window.atril.chat.trial(page))
+      setSeen(true)
+    } catch {
+      setFailed(true)
+    }
+  }
+  if (at) {
+    return (
+      <Figure name={t('Page')} tools={<button type="button" autoFocus onClick={() => setAt(undefined)}>{t('See its code')}</button>}>
+        <iframe className="fig-page" title={t('Page of the agent')} src={at} sandbox="allow-scripts" referrerPolicy="no-referrer" />
+      </Figure>
+    )
+  }
+  return (
+    <div className="fig-text">
+      <button type="button" autoFocus={seen} onClick={() => void open()}>
+        {t('Try it here')}
+      </button>
+      <small>{t('It runs apart: it only knows its own text and what you type in it.')}</small>
+      {failed && <small role="alert">{t('The page could not be opened. Its code is below.')}</small>}
+      {code}
     </div>
   )
 }

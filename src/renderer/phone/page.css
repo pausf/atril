@@ -829,6 +829,18 @@ p.ch-ev,
 .fig:modal .fig-scroll {
   max-height: calc(92vh - 50px);
 }
+.fig-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.fig-text small {
+  color: var(--sub);
+}
+.fig-text .md-code {
+  flex: 0 0 100%;
+}
 .bars {
   display: grid;
   justify-items: start;

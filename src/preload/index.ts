@@ -188,6 +188,7 @@ const api: AtrilApi = {
     picture: (part) => ipcRenderer.invoke('atril:out:picture', part),
     toTask: (id, words) => ipcRenderer.invoke('atril:out:task', id, words),
     open: (url) => ipcRenderer.invoke('atril:chat:open', url),
+    trial: (page) => ipcRenderer.invoke('atril:chat:trial', page),
     onNews: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, news: ChatNews): void => cb(id, news)
       ipcRenderer.on('atril:chat:news', h)

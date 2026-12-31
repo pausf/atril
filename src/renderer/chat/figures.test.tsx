@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mockApi } from '../mockApi'
+import { Trials } from './Figures'
 import { linksIn, Markdown, saidIn } from './Markdown'
 
 beforeEach(() => {
@@ -109,4 +110,57 @@ it('a table seen as bars is still read and has its links', () => {
 it('what is drawn arrives whole', () => {
   const { container } = render(<Markdown text={['One two', '', ...good, '', ...table('a | 1', 'b | 2')].join('\n')} live />)
   expect([...container.querySelectorAll('.w')].map((w) => w.textContent)).toEqual(['One', 'two'])
+})
+
+const page = '<button>Back to the cart</button>'
+const said = (text: string, tried = true): HTMLElement => render(<Trials value={tried}><Markdown text={text} /></Trials>).container
+const fence = (text: string): string => ['```html', text, '```'].join('\n')
+
+it('a page is tried in its message', async () => {
+  const trial = (window.atril.chat.trial = vi.fn(async () => 'atril-trial://one/'))
+  const el = said(fence(page))
+  expect([el.querySelector('iframe'), el.querySelector('pre')!.textContent]).toEqual([null, page])
+  expect(el.querySelector('small')!.textContent).toBe('Va aparte: solo conoce su propio texto y lo que escribas en ella.')
+  expect([trial.mock.calls.length, document.activeElement]).toEqual([0, document.body])
+  fireEvent.click(button('Probarla aquí'))
+  const frame = await screen.findByTitle<HTMLIFrameElement>('Página del agente')
+  expect(trial.mock.calls).toEqual([[page]])
+  expect([frame.getAttribute('src'), el.querySelector('pre'), document.activeElement]).toEqual(['atril-trial://one/', null, button('Ver su código')])
+  // Large, it is the same frame: it does not start again.
+  const fig = screen.getByRole('group', { name: 'Página' }) as HTMLDialogElement
+  fireEvent.click(button('Ampliar'))
+  expect([fig.dataset['modal'], el.querySelector('iframe') === frame]).toEqual(['', true])
+  fireEvent.click(button('Cerrar'))
+  await waitFor(() => expect(document.activeElement).toBe(button('Ampliar')))
+  expect(el.querySelector('iframe')).toBe(frame)
+  fireEvent.click(button('Ver su código'))
+  expect([el.querySelector('iframe'), el.querySelector('pre')!.textContent, document.activeElement]).toEqual([null, page, button('Probarla aquí')])
+  cleanup()
+  // Not in what others say, nor empty, too large or in another language.
+  expect(said(fence(page), false).querySelector('.fig-text')).toBeNull()
+  expect(md(...fence(page).split('\n')).querySelector('.fig-text')).toBeNull()
+  expect(said(fence('é'.repeat(100 * 1024))).querySelector('.fig-text')).toBeTruthy()
+  expect(said(fence(`${'é'.repeat(100 * 1024)}a`)).querySelector('.fig-text')).toBeNull()
+  expect(said(fence('  ')).querySelector('.fig-text')).toBeNull()
+  expect(said(fence(page).replace('html', 'xml')).querySelector('.fig-text')).toBeNull()
+})
+
+it('the frame may only run scripts', async () => {
+  window.atril.chat.trial = async () => 'atril-trial://one/'
+  said(fence(page))
+  fireEvent.click(button('Probarla aquí'))
+  const frame = await screen.findByTitle('Página del agente')
+  expect([frame.getAttribute('sandbox'), frame.getAttribute('allow'), frame.getAttribute('referrerpolicy')]).toEqual(['allow-scripts', null, 'no-referrer'])
+})
+
+it('a page that cannot be opened stays as code', async () => {
+  const trial = (window.atril.chat.trial = vi.fn(async () => 'atril-trial://one/').mockRejectedValueOnce(new Error('empty or too large')))
+  const el = said(fence(page))
+  expect(screen.queryByRole('alert')).toBeNull()
+  fireEvent.click(button('Probarla aquí'))
+  expect((await screen.findByRole('alert')).textContent).toBe('No se ha podido abrir la página. Su código está debajo.')
+  expect([el.querySelector('iframe'), el.querySelector('pre')!.textContent]).toEqual([null, page])
+  fireEvent.click(button('Probarla aquí'))
+  await waitFor(() => expect(el.querySelector('iframe')).toBeTruthy())
+  expect([trial.mock.calls.length, screen.queryByRole('alert')]).toEqual([2, null])
 })
