@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useId, useState } from 'react'
 import type { AgentState, BackgroundTask, ChatMessage, ChatStep } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useDraft } from '../given'
@@ -13,7 +13,8 @@ const kept = new Map<string, string | null>()
 /** W1934: over the message box, while the agent is after it. */
 export function GoalLine({ work, messages, state, takes }: { work: string; messages: ChatMessage[]; state: AgentState | undefined; takes: boolean }) {
   const t = useT()
-  const [refused, setRefused] = useState<string>()
+  /** Of one goal: the next has nothing to do with it. */
+  const [refused, setRefused] = useState<{ goal: string; why: string }>()
   const [busy, setBusy] = useState(false)
   const said = goalOf(messages)
   if (said !== undefined) kept.set(work, said)
@@ -23,7 +24,7 @@ export function GoalLine({ work, messages, state, takes }: { work: string; messa
     setBusy(true)
     window.atril.status
       .compose(work, '/goal clear')
-      .then((r) => setRefused('error' in r ? r.error : undefined), () => setRefused(t('I could not write to the agent.')))
+      .then((r) => setRefused('error' in r ? { goal, why: r.error } : undefined), () => setRefused({ goal, why: t('I could not write to the agent.') }))
       .finally(() => setBusy(false))
   }
   return (
@@ -37,21 +38,27 @@ export function GoalLine({ work, messages, state, takes }: { work: string; messa
           {t('Remove goal')}
         </button>
       )}
-      {refused && <small role="alert">{refused}</small>}
+      {refused?.goal === goal && <small role="alert">{refused.why}</small>}
     </div>
   )
 }
 
-/** W1936: what the agent left running. `last`: read again when something new is said. */
+const READ_MS = 5000
+
+/** W1936: what the agent left running. `last`: read again when something new is said, and every little while: the hook writes after that, and says nothing. */
 export function Background({ work, last, state, takes }: { work: string; last: string | undefined; state: AgentState | undefined; takes: boolean }) {
   const t = useT()
   const [tasks, setTasks] = useState<BackgroundTask[]>([])
   const { text, files } = useDraft(work)
+  const id = useId()
   useEffect(() => {
     let live = true
-    window.atril.status.background(work).then((b) => live && setTasks(b), () => undefined)
+    const read = (): void => void window.atril.status.background(work).then((b) => live && setTasks((was) => (JSON.stringify(was) === JSON.stringify(b) ? was : b)), () => undefined)
+    read()
+    const again = setInterval(read, READ_MS)
     return () => {
       live = false
+      clearInterval(again)
     }
   }, [work, last, state])
   if (tasks.length === 0) return null
@@ -64,11 +71,11 @@ export function Background({ work, last, state, takes }: { work: string; last: s
         <span>{tasks[0]!.text}</span>
       </summary>
       <ul>
-        {tasks.map((b) => (
+        {tasks.map((b, i) => (
           <li key={b.id}>
-            <span title={b.text}>{b.text}</span>
+            <span id={`${id}${i}`} title={b.text}>{b.text}</span>
             {asks && (
-              <button type="button" className="btn" onClick={() => writeInBox(work, t('Stop what you have in the background: “{what}” ({id})', { what: b.text, id: b.id }))}>
+              <button type="button" aria-describedby={`${id}${i}`} className="btn" onClick={() => writeInBox(work, t('Stop what you have in the background: “{what}” ({id})', { what: b.text, id: b.id }))}>
                 {t('Ask it to stop')}
               </button>
             )}

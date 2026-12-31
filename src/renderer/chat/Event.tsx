@@ -23,8 +23,9 @@ function Halted({ work, e }: { work: string; e: ChatEvent }) {
   const [refused, setRefused] = useState<string>()
   useRefill(e.until)
   const waits = refills(e)
-  const other = useContext(Tunes) && waits
-  const alone = waits && Date.parse(e.until!) - Date.now() <= DAY
+  // With its session gone nothing goes on.
+  const other = useContext(Tunes) && waits && takes
+  const alone = waits && takes && Date.parse(e.until!) - Date.now() <= DAY
   const cant = [haltWords(t, locale, e), alone && t('Claude Code goes on by itself then if you leave it as it is.'), other && t('With another model it can go on now: choose it and tell it to go on.')].filter(Boolean).join(' ')
   const goes = !waits && takes && !text.trim() && files.length === 0
   return (
