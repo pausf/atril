@@ -1,6 +1,5 @@
 # Naming a task or an MR, and drawing on a photo
 
-Queued: 2026-12-31
 Targets: workspaces
 Durable decisions: the two in Prior decisions below
 
@@ -99,5 +98,7 @@ None.
 
 ## Checklist
 
-- [ ] an MR or a task named with «#» · Closes: W1929, W1930
-- [ ] a line drawn on a photo of the message · Closes: W1931, W1932
+- [x] an MR or a task named with «#» · Closes: W1929, W1930
+  Evidence: src/renderer/draw.test.tsx, src/renderer/mention.test.tsx and src/main/links.test.ts seen red then green; driven in the real app at 1440, 1000 and 760 px in both themes; one cold review, its findings fixed · Mutation: mention.ts 97.7% (42/43), links.ts 91.7% (11/12), App.tsx 100.0% (3/3), Draw.tsx 97.3% (72/74), Given.tsx 100.0% (22/22), Mentions.tsx 94.5% (52/55), given.ts 100.0% (21/21); survivors justified in the allowlist
+- [x] a line drawn on a photo of the message · Closes: W1931, W1932
+  Evidence: src/renderer/draw.test.tsx, src/renderer/mention.test.tsx and src/main/links.test.ts seen red then green; driven in the real app at 1440, 1000 and 760 px in both themes; one cold review, its findings fixed · Mutation: mention.ts 97.7% (42/43), links.ts 91.7% (11/12), App.tsx 100.0% (3/3), Draw.tsx 97.3% (72/74), Given.tsx 100.0% (22/22), Mentions.tsx 94.5% (52/55), given.ts 100.0% (21/21); survivors justified in the allowlist
