@@ -3578,5 +3578,9 @@ export const ES: Record<string, string> = {
   'Page of the agent': 'Página del agente',
   'Try it here': 'Probarla aquí',
   'It runs apart: it only knows its own text and what you type in it.': 'Va aparte: solo conoce su propio texto y lo que escribas en ella.',
-  'The page could not be opened. Its code is below.': 'No se ha podido abrir la página. Su código está debajo.'
+  'The page could not be opened. Its code is below.': 'No se ha podido abrir la página. Su código está debajo.',
+  'Draw on {name}': 'Dibujar sobre {name}',
+  'Draw on it': 'Dibujar encima',
+  'Draw a ring over what you mean': 'Rodea lo que quieras señalar',
+  'Done@@finish': 'Listo'
 }

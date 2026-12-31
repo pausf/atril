@@ -1,17 +1,26 @@
-import { useRef } from 'react'
-import { take, takeOut, type Item } from '../given'
+import { useRef, useState } from 'react'
+import { redraw, take, takeOut, type Item } from '../given'
 import { useT } from '../ui'
+import { Draw } from './Draw'
 import { Icon } from './Icon'
 
 /** W1605: what goes with the message, over its words. */
 export function Given({ work, files, onGone }: { work: string; files: Item[]; onGone: () => void }) {
   const t = useT()
+  const [drawing, setDrawing] = useState<Item | null>(null)
   if (files.length === 0) return null
   return (
+    <>
     <ul className="given" aria-label={t('Files in the message')}>
       {files.map((f) => (
         <li key={f.id} title={f.name}>
           {f.src ? <img src={f.src} alt={f.name} /> : <span>{f.name}</span>}
+          {/* A GIF would lose its movement. */}
+          {f.path && f.src && !f.src.startsWith('data:image/gif') && (
+            <button type="button" className="draw-on" aria-label={t('Draw on {name}', { name: f.name })} title={t('Draw on it')} onClick={() => setDrawing(f)}>
+              <Icon name="again" size={13} />
+            </button>
+          )}
           <button
             type="button"
             aria-label={t('Remove {name}', { name: f.name })}
@@ -25,6 +34,18 @@ export function Given({ work, files, onGone }: { work: string; files: Item[]; on
         </li>
       ))}
     </ul>
+    {drawing && (
+      <Draw
+        src={drawing.src!}
+        name={drawing.name}
+        onClose={(drawn) => {
+          setDrawing(null)
+          if (drawn) void redraw(work, drawing, drawn, t)
+          onGone()
+        }}
+      />
+    )}
+    </>
   )
 }
 

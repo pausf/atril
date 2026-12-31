@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { matching, wordAt, type Named } from '../mention'
+import type { LinkCard } from '../../preload/api'
+import { matching, matchingRef, wordAt, type Named } from '../mention'
 import { nameOf } from '../projects'
 import { fullName } from '../skills/SkillRow'
 import { useT } from '../ui'
@@ -12,6 +13,7 @@ interface Choice extends Named {
 }
 const FILES = 8
 const WORKS = 4
+const REFS = 5
 
 const parent = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1)
 /** The folder of another work as the agent can say it from its own: they are usually side by side. */
@@ -29,23 +31,31 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
   const [works, setWorks] = useState<Choice[]>([])
   /** W1891: what a «/» at the very start can ask for. */
   const [orders, setOrders] = useState<Choice[]>([])
-  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, orders.length)]
+  /** W1929: the MRs and the tasks a «#» can name. */
+  const [refs, setRefs] = useState<{ mr: Choice[]; task: Choice[] }>({ mr: [], task: [] })
+  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, orders.length), ...matchingRef(refs.mr, word, REFS), ...matchingRef(refs.task, word, REFS)]
   // The list may come back shorter.
   const marked = Math.min(picked, shown.length - 1)
 
-  const ask = (): void => {
+  const clear = (): void => {
     setMarked(0)
     setFiles([])
     setWorks([])
     setOrders([])
+    setRefs({ mr: [], task: [] })
+  }
+  const askNames = (): void => {
+    clear()
     void window.atril.chat.names(work).then((all) => setFiles(all.map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path, writes: `\`${path}\`` }))), () => undefined)
     void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${beside(folder, w.path)}\`)` }))), () => undefined)
   }
+  const askRefs = (): void => {
+    clear()
+    const choice = (c: LinkCard): Choice => ({ name: c.title!, path: c.ref, of: c.ref, writes: `${t('“{name}”', { name: c.title! })} (${c.url})` })
+    void window.atril.chat.known().then((all) => setRefs({ mr: all.filter((c) => c.kind === 'mr').map(choice), task: all.filter((c) => c.kind === 'task').map(choice) }), () => undefined)
+  }
   const askOrders = (): void => {
-    setMarked(0)
-    setFiles([])
-    setWorks([])
-    setOrders([])
+    clear()
     void window.atril.workspaces
       .list()
       .then((all) => window.atril.skills.list('problem' in all ? undefined : all.find((w) => w.id === work)?.repoId))
@@ -109,8 +119,8 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
       const { value, selectionStart: caret } = e.target
       const before = value.slice(0, caret)
       const order = before === '/'
-      const typed = takes && (e.nativeEvent as InputEvent).inputType === 'insertText' && (order || /(^|\s)@$/.test(before))
-      if (typed) (order ? askOrders : ask)()
+      const typed = takes && (e.nativeEvent as InputEvent).inputType === 'insertText' && (order || /(^|\s)[@#]$/.test(before))
+      if (typed) (order ? askOrders : before.endsWith('#') ? askRefs : askNames)()
       follow(value, caret, typed ? caret - 1 : at)
     },
     props: {

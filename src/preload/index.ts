@@ -179,6 +179,7 @@ const api: AtrilApi = {
     pathOf: (file) => webUtils.getPathForFile(file),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
     links: (urls) => ipcRenderer.invoke('atril:chat:links', urls),
+    known: () => ipcRenderer.invoke('atril:chat:known'),
     find: (id, words) => ipcRenderer.invoke('atril:chat:find', id, words),
     findAll: (words) => ipcRenderer.invoke('atril:chat:find-all', words),
     kept: (id) => ipcRenderer.invoke('atril:chat:kept', id),

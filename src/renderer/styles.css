@@ -44,6 +44,9 @@
   --face-brown: #8b5e3c;
   --face-asleep: #8a8d94;
   --face-eye: #fff;
+  /* Over a photo, whatever the theme. */
+  --ink: #e5322d;
+  --ink-edge: #fff;
   --who-0: #3f6fb5;
   --who-1: #9a5b1e;
   --who-2: #2f7d55;
@@ -2806,6 +2809,61 @@ svg.ask-look {
   background: var(--card);
   color: var(--text);
   cursor: pointer;
+}
+.given .draw-on {
+  top: auto;
+  bottom: -6px;
+}
+/* W1931: a line over a photo. */
+.draw {
+  max-width: none;
+  max-height: none;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+}
+.draw::backdrop {
+  background: var(--modal-scrim);
+}
+.draw-on-photo {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+}
+.draw-on-photo img {
+  display: block;
+  max-width: calc(94vw - 28px);
+  max-height: calc(92vh - 90px);
+  border-radius: 8px;
+  user-select: none;
+}
+.draw-on-photo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  touch-action: none;
+}
+.draw-on-photo .edge {
+  stroke: var(--ink-edge);
+}
+.draw-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+.draw-tools span {
+  flex: 1;
+  color: var(--sub);
+  font-size: 12.5px;
 }
 .given-drop {
   margin: 0 0 6px;

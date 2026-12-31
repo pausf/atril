@@ -2,9 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { AgentWait } from '../preload/api'
+import type { AgentWait, LinkCard } from '../preload/api'
 import { App } from './App'
-import { matching, wordAt } from './mention'
+import { matching, matchingRef, wordAt } from './mention'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 import { fold } from './palette/items'
 
@@ -286,4 +286,53 @@ it('the skills asked for are those of the repo of the work, or of none when the 
   await user.type(words(), '/')
   await waitFor(() => expect(rows().sort()).toEqual(['/archco', '/compact']))
   expect(list).toHaveBeenLastCalledWith(undefined)
+})
+
+it('a hash offers the requests and the tasks', async () => {
+  const user = await boot()
+  const mr = (n: number, title: string, ref = `acme/shop#${n}`): LinkCard => ({ url: `https://github.com/acme/shop/pull/${n}`, kind: 'mr', ref, title })
+  const task = (n: number, title: string): LinkCard => ({ url: `https://acme.atlassian.net/browse/SHOP-${n}`, kind: 'task', ref: `SHOP-${n}`, title })
+  const known = vi.mocked(window.atril.chat.known).mockResolvedValue([mr(9, 'Fotos'), mr(41, 'Págo en Safari'), mr(4, 'Tazas'), mr(12, 'Shop 41'), mr(5, 'E', 'web/shop!5'), mr(6, 'F'), task(41, 'El carrito'), task(7, 'Pagos'), ...[1, 2, 3, 8].map((n) => task(n, `T${n}`))])
+  const refs = (): (string | null)[] => (list() ? within(list()!).getAllByRole('option') : []).map((o) => o.querySelector('span')!.textContent)
+  await user.type(words(), 'mira #')
+  await screen.findByRole('listbox')
+  expect(refs()).toEqual(['acme/shop#9', 'acme/shop#41', 'acme/shop#4', 'acme/shop#12', 'web/shop!5', 'SHOP-41', 'SHOP-7', 'SHOP-1', 'SHOP-2', 'SHOP-3'])
+  expect(options()[1]).toBe('Págo en Safariacme/shop#41')
+  expect(window.atril.chat.names).not.toHaveBeenCalled()
+  // Its number or its key, its title, its reference.
+  await user.keyboard('4')
+  expect(refs()).toEqual(['acme/shop#41', 'acme/shop#4', 'acme/shop#12', 'SHOP-41'])
+  await user.keyboard('1')
+  expect(refs()).toEqual(['acme/shop#41', 'acme/shop#12', 'SHOP-41'])
+  await user.keyboard('{Backspace>2/}pago')
+  expect(refs()).toEqual(['acme/shop#41', 'SHOP-7'])
+  await user.keyboard('{Enter}')
+  expect(words().value).toBe('mira «Págo en Safari» (https://github.com/acme/shop/pull/41) ')
+  expect(list()).toBeNull()
+  // A title comes before the project it is of.
+  await user.keyboard('#shop')
+  expect(refs().slice(0, 3)).toEqual(['acme/shop#12', 'acme/shop#9', 'acme/shop#41'])
+  await user.keyboard('-7')
+  expect(refs()).toEqual(['SHOP-7'])
+  await user.keyboard('{Tab}')
+  expect(words().value).toMatch(/«Pagos» \(https:\/\/acme\.atlassian\.net\/browse\/SHOP-7\) $/)
+  // A heading, the middle of a word, and the other lists after it.
+  await user.clear(words())
+  await user.type(words(), '# uno a#')
+  expect([list(), known.mock.calls.length]).toEqual([null, 3])
+  await user.type(words(), ' @')
+  await waitFor(() => expect(files().length).toBe(8))
+  expect(refs()).not.toContain('acme/shop#9')
+  // Nothing read, or not to be asked.
+  for (const no of [() => known.mockResolvedValueOnce([]), () => known.mockRejectedValueOnce(new Error('ipc'))]) {
+    no()
+    await user.clear(words())
+    await user.type(words(), '#')
+    expect([words().value, list()]).toEqual(['#', null])
+  }
+})
+
+it('a request is matched by what one remembers of it', () => {
+  const refs = (word: string, most = 9): string[] => matchingRef([{ name: 'Órden 3', path: 'a/b#12' }, { name: 'X', path: 'a/orden!3' }, { name: 'Y', path: 'OPS2-31' }], word, most).map((r) => r.path)
+  expect([refs('3'), refs('ORD'), refs('ops'), refs('2'), refs('a/'), refs('z'), refs('', 2)]).toEqual([['a/orden!3', 'OPS2-31', 'a/b#12'], ['a/b#12', 'a/orden!3'], ['OPS2-31'], ['a/b#12', 'OPS2-31'], ['a/b#12', 'a/orden!3'], [], ['a/b#12', 'a/orden!3']])
 })

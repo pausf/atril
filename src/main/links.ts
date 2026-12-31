@@ -52,18 +52,26 @@ function cardOf(text: string, known: Known): LinkCard | null {
   return { url: href, kind: 'figma', ref: 'Figma', ...(title && { title }) }
 }
 
-export function cardsOf(urls: string[], known: Known): LinkCard[] {
+export function cardsOf(urls: string[], known: Known, most = MOST): LinkCard[] {
   const cards = new Map<string, LinkCard>()
   for (const url of urls) {
     const card = cardOf(url, known)
     // Two files of Figma may differ only in capitals.
     const same = card?.kind === 'mr' ? card.url.toLowerCase() : card?.url
     if (card && !cards.has(same!)) cards.set(same!, card)
-    if (cards.size === MOST) break
+    if (cards.size === most) break
   }
   return [...cards.values()]
 }
 
+/** W1930: what a «#» can name: what Atril last read, in the order of its lists. */
+export function namedOf(known: Known): LinkCard[] {
+  const { mrs, issues, jira } = known
+  const urls = [...(mrs ? [...mrs.mine, ...mrs.review, ...mrs.following].map((m) => m.url) : []), ...issues.map((i) => `${jira}/browse/${i.key}`)]
+  return cardsOf(urls, known, Infinity)
+}
+
 export function serveLinks(ipc: Pick<IpcMain, 'handle'>, known: () => Promise<Known>): void {
   ipc.handle('atril:chat:links', async (_e, urls: unknown) => (Array.isArray(urls) ? cardsOf(urls.filter((u) => typeof u === 'string'), await known()) : []))
+  ipc.handle('atril:chat:known', async () => namedOf(await known()))
 }
