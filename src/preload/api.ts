@@ -1273,6 +1273,8 @@ export interface StatusApi {
   list(): Promise<Record<string, AgentState>>
   /** What that workspace's agent waits for; null while it is not needs-you. */
   wait(workspaceId: string): Promise<AgentWait | null>
+  /** W1936: what the agent left running when it last stopped. */
+  background(workspaceId: string): Promise<BackgroundTask[]>
   /** W204: the composer's text, pasted into that workspace's agent pane, then Enter. */
   compose(workspaceId: string, text: string): Promise<QuickAnswer>
   /** W1810: kept for a subagent that runs; nothing is typed. */
@@ -1976,6 +1978,11 @@ export type MenuAction =
 export type Theme = 'light' | 'dark' | 'auto'
 export type { Palette }
 
+export interface BackgroundTask {
+  id: string
+  text: string
+}
+
 /** W1463: one tool the agent used. */
 export interface ChatStep {
   name: string
@@ -1988,6 +1995,8 @@ export interface ChatStep {
   out?: string
   more?: number
   lost?: true
+  /** W1937: the name of the automation it kept. */
+  automation?: string
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 /** W1674: something that happened in the conversation and nobody said; `text` is Claude Code's own words. */

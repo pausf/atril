@@ -1,7 +1,7 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AgentState, AgentWait, ClaudeFailure, QuickAnswer, QuickChoice, QuickReplies, WaitKind, WaitQuestion, WorkspaceView } from '../preload/api'
+import type { AgentState, AgentWait, ClaudeFailure, QuickAnswer, QuickChoice, QuickReplies, WaitKind, WaitQuestion, WorkspaceView, BackgroundTask } from '../preload/api'
 import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
 import { CONTROL, hasSession, paneDead, paneListedDead, paneText, pasteText, pressKey, sendKey, sendText } from './tmux'
@@ -48,6 +48,7 @@ interface HookFile {
   why?: unknown
   box?: unknown
   said?: unknown
+  background?: unknown
   /** W930: the hook's run of the same failing command. */
   stuck?: { cmd?: unknown; n?: unknown; key?: unknown; since?: unknown; at?: unknown }
   /** W218: written on every write by a hook that knows W220; absent from older files (W580). */
@@ -148,6 +149,12 @@ export async function waitingLine(session: string): Promise<{ at: number; text: 
   // W290: a stop behind its own background shell, written as working by the hook.
   if (file.state === 'working' && file.waiting === 'shell') return { at: file.at ?? 0, text: 'Esperando a una shell en segundo plano' } // i18n-ignore: an activity line, localised when shown
   return (await behindSubagent(session, file)) ? { at: file.at ?? 0, text: 'Esperando a un subagente' } : null // i18n-ignore: an activity line, localised when shown
+}
+
+/** W1936: what was still running at the agent's last stop. */
+export async function backgroundOf(session: string): Promise<BackgroundTask[]> {
+  const { background } = await hookFile(session)
+  return (Array.isArray(background) ? background : []).flatMap((b: Partial<BackgroundTask> | null) => (typeof b?.id === 'string' && typeof b.text === 'string' ? [{ id: b.id, text: b.text }] : []))
 }
 
 /** W932: stuck-visible — no pause mark, the file says working with no wait of its own, the same command failed 3 times. */

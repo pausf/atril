@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { vi } from 'vitest'
 import { Icon, type IconName } from './components/Icon'
-import type { AutomationResult, ScriptTried, ScriptWritten, FoundFile, Asked, PodCompare, PodLeft, PodLogs, PodsProblem, PodRollout, PodUsage, PodBrief, PodChange, KubeState, PodWatch, PodWhy, DictationAnswer, DictationId, DictationModel, DictationState, Heard, DoorState, Clusters, PhoneDoor, PodDetail, PodList, PodThing, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { BackgroundTask, AutomationResult, ScriptTried, ScriptWritten, FoundFile, Asked, PodCompare, PodLeft, PodLogs, PodsProblem, PodRollout, PodUsage, PodBrief, PodChange, KubeState, PodWatch, PodWhy, DictationAnswer, DictationId, DictationModel, DictationState, Heard, DoorState, Clusters, PhoneDoor, PodDetail, PodList, PodThing, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 import type { DrawnFaces } from '../preload/bot-faces'
 import type { BotLabel } from '../preload/bot-labels'
 
@@ -103,6 +103,7 @@ interface Options {
   lastOpen?: (ids: string[]) => Promise<string | null>
   /** What status.wait answers per workspace id; missing means not waiting. */
   waits?: Record<string, AgentWait>
+  background?: Record<string, BackgroundTask[]>
   /** What status.answer answers; missing means sent. */
   answer?: QuickAnswer
   /** Subagent entries per workspace id. */
@@ -600,6 +601,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     status: {
       list: async () => o.states ?? {},
       wait: async (id: string) => o.waits?.[id] ?? null,
+      background: vi.fn(async (id: string) => o.background?.[id] ?? []),
       compose: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       tell: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       answer: vi.fn(async (): Promise<QuickAnswer> => o.answer ?? { ok: true }),

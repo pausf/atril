@@ -33,6 +33,9 @@ const tuneOf = (c: Choice): Tune => ({
   ...(c.all && { all: true })
 })
 
+/** W1933: the chat asks for the card under its box. */
+export const openTune = (work: string): void => void window.dispatchEvent(new CustomEvent('atril-tune', { detail: work }))
+
 /** W1528–W1530: the model and the effort of a work, under its message box. */
 export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: () => void }) {
   const t = useT()
@@ -64,6 +67,19 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
   // The listener reads the draft of the moment it is pressed.
   const closing = useRef(close)
   closing.current = close
+  const show = (): void => {
+    from.current = JSON.stringify(tuneOf(now))
+    setDraft(now)
+  }
+  const showing = useRef(show)
+  showing.current = show
+  useEffect(() => {
+    const onAsk = (e: Event): void => {
+      if ((e as CustomEvent).detail === ws.id) showing.current()
+    }
+    window.addEventListener('atril-tune', onAsk)
+    return () => window.removeEventListener('atril-tune', onAsk)
+  }, [ws.id])
   const open = draft !== null
   useEffect(() => {
     const onDown = (e: MouseEvent): void => {
@@ -102,11 +118,8 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
         aria-label={[t('Model and effort: {model}, {level}', { model, level }), ws.tuning && t('from its next turn')].filter(Boolean).join(', ')}
         title={t('Model and effort')}
         onClick={() => {
-          if (!open) {
-            from.current = JSON.stringify(tuneOf(now))
-            return setDraft(now)
-          }
-          close()
+          if (open) close()
+          else show()
         }}
       >
         <Marks stop={now.stop} />

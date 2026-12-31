@@ -11,6 +11,7 @@ import { CodeLinks } from '../code/useCode'
 import { setDraft } from '../given'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
+import { Background, GoalLine, Made } from './GoesOn'
 import { Next } from './Next'
 import { Places } from './Post'
 import { Trials } from './Figures'
@@ -26,7 +27,7 @@ import { apart, countOf, didLabel } from './did'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
 import { daysOf, halts, lastSaid, turnsOf } from './turns'
-import { Event } from './Event'
+import { Event, Tunes } from './Event'
 import { Cut, eventLabel } from './Happened'
 import { useSubagentView } from '../flow/Subagents'
 
@@ -124,6 +125,7 @@ const Message = memo(function Message({ of, folder, m, live, going, runs, now }:
       )}
       <Console steps={ran} folder={folder} going={going} runs={runs} copy={copied} />
       {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
+      <Made steps={m.steps} />
     </>
   )
 })
@@ -177,7 +179,7 @@ function Steps() {
 
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, goTo, onFound }: { /** W1668: the message the search opens at; `n` is another each time. */ goTo?: (GoTo & { n: number }) | undefined; /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, tunes = false, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, goTo, onFound }: { /** W1933: the card of its model is under it. */ tunes?: boolean; /** W1668: the message the search opens at; `n` is another each time. */ goTo?: (GoTo & { n: number }) | undefined; /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const way = useContext(MrLinks)
   const { own } = useUi()
   const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
@@ -573,7 +575,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{talk ? t('Ask about the project. Claude can only read here: when something has to change, turn it into a task.') : t('Nothing said yet')}</p>}
               <BoxTakes value={takes}>
-                {rows}
+                <Tunes value={tunes}>{rows}</Tunes>
                 {live.live && !qa?.liveTab && <LiveCard key={id} id={id} {...live} live={live.live} />}
               </BoxTakes>
               {all.some((m) => m.kind === 'did') && <Steps />}
@@ -614,6 +616,12 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
         <button type="button" className="btn p ch-new" onClick={toEnd}>
           {t('New messages')}
         </button>
+      )}
+      {!stopped && unreadable === null && messages && (
+        <>
+          <GoalLine work={id} messages={messages} state={state} takes={takes} />
+          <Background work={id} last={messages.at(-1)?.id} state={state} takes={takes} />
+        </>
       )}
       {!unread && takes && unreadable === null && messages && !answered && <Next work={id} messages={messages} state={state} />}
     </section>

@@ -46,6 +46,7 @@ export const LOOKS: Tool[] = [
   tool('list_worktrees', 'ws:trees', 'The worktrees each work has made for itself, by its id: how far each one is and when it last moved.'),
   tool('list_clashes', 'radar:get', 'The works that change the same files.'),
   tool('list_off_plan', 'radar:outside', 'What each work changes that its plan did not name, by the id of the work.'),
+  tool('work_background', 'status:background', "What a work's agent left running when it last stopped: a server, long tests.", { work: WORK }),
   tool('work_question', 'status:wait', "What a work's agent is waiting for; null when it waits for nothing. Of a permission, `judged` says whether it looks safe and what it does.", { work: WORK }),
   tool('list_allowed', 'status:allowed', 'The kinds of command a work no longer asks for, since the person said “Always allow”.', { work: WORK }),
   tool('work_request', 'open:request', 'What a work was asked to do.', { work: WORK }),

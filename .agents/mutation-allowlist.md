@@ -598,3 +598,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Draw.tsx | BooleanLiteral | true — the pointer moves with no line drawn yet, so there is none to lengthen; an equivalent mutant
 - src/renderer/components/Draw.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
 - src/renderer/components/Mentions.tsx | ObjectLiteral | {} — the list opens only after `clear` has put both lists in it; an equivalent mutant
+- src/renderer/chat/goal.ts | ArrayDeclaration | ["Stryker was here"] — only the second and the third are read, and neither is there; an equivalent mutant
+- src/main/status.ts | ArrayDeclaration | ["Stryker was here"] — a word has no `id`, so nothing is listed, as with none; an equivalent mutant
+- src/renderer/chat/GoesOn.tsx | ConditionalExpression | false — the same list read again is drawn as it was; an equivalent mutant
+- src/renderer/components/Effort.tsx | ArrayDeclaration | [] — the message box has the key of its work, so the button is another for each; an equivalent mutant

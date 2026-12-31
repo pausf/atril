@@ -124,6 +124,18 @@ export function shellsRunning(tail) {
   return open.size > 0
 }
 
+/** W1935: what Claude Code says that still runs, but for the subagents, which have their own list. */
+export function runningOf(tasks) {
+  const flat = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
+  const cut = (v) => (v.length > 200 ? `${v.slice(0, 199)}…` : v)
+  return (Array.isArray(tasks) ? tasks : [])
+    .flatMap((x) => {
+      const said = flat(x?.description) || flat(x?.command)
+      return x?.status === 'running' && x.type !== 'subagent' && typeof x.id === 'string' && said ? [{ id: x.id, type: flat(x.type), text: cut(said) }] : []
+    })
+    .slice(0, 20)
+}
+
 /** W217: the instruction Claude continues with; English, never shown to the person. */
 export const reason = (open) =>
   `Not done yet: ${open.map((c) => `.agents/changes/${c.change}/proposal.md has ${c.open} open box${c.open === 1 ? '' : 'es'} under ## Checklist`).join('; ')}. ` +

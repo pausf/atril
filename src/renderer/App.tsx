@@ -829,6 +829,7 @@ function Shell() {
           openSettings: () => connect(),
           openRepos: () => connect('repos'),
           openConnection: connect,
+          openAutomations: () => setScreen('automations'),
           openJiraSettings: () => {
             setJiraOpen(true)
             connect()

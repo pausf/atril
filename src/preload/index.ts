@@ -422,6 +422,7 @@ const api: AtrilApi = {
   status: {
     list: () => ipcRenderer.invoke('atril:status:list'),
     wait: (id) => ipcRenderer.invoke('atril:status:wait', id),
+    background: (id) => ipcRenderer.invoke('atril:status:background', id),
     compose: (id, text) => ipcRenderer.invoke('atril:status:compose', id, text),
     tell: (id, agent, text) => ipcRenderer.invoke('atril:status:tell', id, agent, text),
     answer: (id, choice) => ipcRenderer.invoke('atril:status:answer', id, choice),
