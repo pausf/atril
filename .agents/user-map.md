@@ -128,6 +128,7 @@ Selectors:
 - `.ch-did` a stretch of steps, but its commands: icons with their count, what failed apart; its line opens the list. `.ch-changed` after a turn: a row per file changed, whose `summary` unfolds its change (`.ch-diff`); «Abrir archivo» opens its tab, and a line's number does it there with the box for a request; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
 - «Leer en voz alta» / «Dejar de leer» among the buttons of a message of the agent, with a voice of the Mac's own. `.ch-less` at the end (group «Pasos en el chat»): «Todo» / «Solo lo importante», also in Ajustes → A tu gusto → Chat. `.ch-rail` (nav «Lo que has dicho tú») at the left edge from four messages of yours and 760 px on: a mark each, that brings its message.
 - In a text (`Markdown`), also on the phone: a flowchart is `.fig` (group «Diagrama») with «Ver su texto» and «Ampliar» («Cerrar» or Escape); a table of figures has «Ver como barras» / «Ver la tabla» (`.bars`). Only in an agent's message on the Mac, a block `html` has «Probarla aquí» (`.fig-text`), and then `.fig-page` with «Ver su código» and «Ampliar».
+- Over the message box, one `.ch-on` each: «Meta» (group) while a `/goal` goes on, with «Quitar meta» unless the agent waits; and what runs in the background (`details`), each with «Pídele que lo pare», which writes in the box. The problem of a used up plan says when it refills and has «Usar otro modelo». An automation the agent kept is `.ch-made` (group «Automatización») with «Verla en Automatizaciones».
 
 ## Going back to a message (the chat)
 
@@ -179,7 +180,7 @@ Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
 Reach: rail click, palette «Skills».
 
 - Two tabs, «Instaladas {n}» and «Por instalar {n}» (`getByRole('tab', …)`, ← →), one search for both, the repo picker.
-- «Fábrica» (only with the dock, and first there): the ten steps from the task to the MR (`.fc`); each with what helps in it (pressed, its detail), what is off or only when called, and the works that are in it now (pressed, the work opens). «En todos los pasos» below.
+- «Fábrica» (only with the dock, and first there): a piece for each of the ten steps from the task to the MR (`.fc ol > li`), with the works in it (pressed, the work opens) and what helps plugged in (`.fc-help`: pressed, it is turned on or off, or its detail opens when it has no switch); «En todos los pasos» below. Beside, or below when narrow, `getByRole('region', { name: 'Lista de skills' })`: each one with its switch, its own search and «Plugins»; a press on a piece leaves only its own, «Ver todas» brings the rest back. What was not there is marked «Nueva», with its step to choose, also in the detail («Paso»).
 - «Instaladas»: kinds «Todo / Skills / Comandos», order, the four tiles, «Hay {n} que no usas.» (`getByRole('region', { name: 'Lo que no usas' })`: «Apagarlas», «Ver cuáles»), Libretto's eight phases as buttons, then the groups.
 - A row: `.skr` opens the detail; its switch is `getByRole('switch', { name: '/{name} activa' })`.
 - The detail (`.skd`): state, use, «Editar», «Duplicar» / «Hacer mi copia», «Borrar» (asks in place; then «Deshacer» for ten seconds).

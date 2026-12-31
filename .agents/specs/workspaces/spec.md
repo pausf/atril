@@ -1131,6 +1131,16 @@ One section less, and everything it did where one looks for it.
 - One leaves only what matters, and the steps that went well go.
 - One goes back to anything one said, from the edge of the chat.
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- What one chose in the factory, and what one has already seen there, is still so after opening Atril again.
+
+### Chat figures (chat-figures, 31 dic 2026)
+
+- One reads how something works in a drawing, and makes it large.
+- One sees which figure is the largest without reading them all.
+- One presses the button of a page the agent proposes, in the chat, with nothing to fear.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2368,6 +2378,14 @@ In: which work is chosen as the window opens. Out: the section, the tab in front
 
 In: the chat of a work and of a project, in both designs. Out: the phone, the question aside, reading by itself what arrives, choosing the voice.
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+In: two keys of `ui.json`. Out: what the factory does with them (skills, K60).
+
+### Chat figures (chat-figures, 31 dic 2026)
+
+In: flowcharts from the left or from the top and tables of two columns, wherever Atril draws a text (the chat, MRs, bots, the phone); pages in a block `html`, only of an agent's message in the Mac's chat. Out: the other kinds of diagram, bars of several series, pages that are files of the work, pages on the phone or in an MR, saving any of them as a picture, asking the agent to use them.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3402,6 +3420,17 @@ The same screen draws both, so neither can drift from the other.
 - No word leaves the Mac to be read.
 - It reads one thing at a time, and never goes on out of sight of what stops it.
 - The rail does not take the scroll nor the width from the messages, and the keyboard reaches it.
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- A file edited by hand, or from another version, never breaks the window.
+
+### Chat figures (chat-figures, 31 dic 2026)
+
+- No text of an agent becomes HTML in Atril's own page (W1472).
+- What cannot be read is shown as today, never half drawn.
+- No new dependency. Colours only from the theme, and never the only sign.
+- Everything by keyboard; what is drawn is said in words to who listens.
 
 ## Prior decisions
 
@@ -8196,6 +8225,32 @@ None that lasts.
 - Q: what goes on showing? → A: what failed, what is running, questions, tests, files and pictures (assumed)
 - Q: the question aside, of the same group? → A: apart: it asks Claude, and spends (assumed)
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- What was seen is kept by repo, with `*` for the ones that are in all: only so the first look at a repo is not all new.
+
+### Chat figures (chat-figures, 31 dic 2026)
+
+- Diagrams are read and laid out by Atril, flowcharts only, up to 30 boxes; beyond that the text is shown. A library is the way out if other kinds are asked for.
+- A page of an agent runs only in a frame of its own origin, with no network, after a press. It is the only text of an agent that ever runs.
+- Bars are another way to see a table, never in its place.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the library of mermaid | several MB, HTML and styles of its own in Atril's page, and colours that are not the theme's |
+| `srcdoc` for the page | it takes the policy of Atril's page, which forbids its scripts; opening that policy opens it for Atril |
+| a new block of code for charts | the agent would have to be told, and that spends; tables are what it writes already |
+| the page in the person's browser | it leaves the chat, with the network open |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: a library for the diagrams, or our own? → A: our own, for flowcharts only; any other kind stays as its text (assumed: a library weighs several MB and writes HTML of its own; if other kinds turn out to be common, this changes)
+- Q: where do the bars come from? → A: from a table of the message; the agent needs no new word for it (assumed)
+- Q: does a page run by itself? → A: never: on a press, each time (assumed)
+- Q: what may a page do? → A: be seen and touched; it reaches nothing of Atril, and is given no way to the internet (assumed)
+- Q: what if a page is made on purpose to get something out? → A: it has nothing of the person but what is typed in it; what the browser does not let us shut is named in W1928 (assumed, after the cold reading)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11276,3 +11331,33 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 - **W1922** With four messages of the person or more in what is loaded, neither answers to a question nor still on their way, the chat shall show at its left edge, while the chat itself is 760 px wide or more, a rail named «What you said», with one mark for each of the newest 40, in their order; the one nearest above the middle of what is in sight shall be marked. A mark shall have as name the first 80 characters of its words in one line, or the names of its files when it has none, or «Your picture», and shall show them, with how long ago it was, while the pointer or the keyboard's focus is on it; pressed, it shall bring that message to the top of what is in sight, or as near as it can.
   Proof: src/renderer/chat/marks.test.tsx the rail has what the person said
   Proof: src/renderer/chat/marks.test.tsx a mark brings its message
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- **W1923** `ui.json` shall keep `skillSteps`, the step the person chose for a skill by its full name, and `skillsSeen`, by repo id or `*`, the full names already seen in the factory. A step that is not one of the ten nor `all`, a name that is not text of 1 to 200 characters, and a value of another shape shall be dropped on reading and on writing, alone; at most 1000 steps, 100 repos and 2000 names in each shall stay, the last ones. `skillSteps` shall be merged name by name, `null` forgets one; `skillsSeen` repo by repo.
+  Proof: src/main/ui.test.ts the steps chosen and the skills seen are kept clean
+
+### Chat figures (chat-figures, 31 dic 2026)
+
+- **W1924** Where a text is drawn (W1472), a block of code whose language is `mermaid` and that is a flowchart Atril can read shall be drawn as a diagram: a box for each node with its text and an arrow for each link, with its label: with a head, but for `---`; dashed for `-.->`; thick for `==>`. Atril can read it when its first line is `graph` or `flowchart` with `LR`, `TD` or `TB`, each other line is a chain of nodes (`a`, `a[x]`, `a(x)`, `a([x])`, `a((x))`, `a{x}`, with or without quotes, a `<br>` in it being a space) joined by `-->`, `---`, `-.->` or `==>`, with or without `|label|`, or one to leave out (blank, `%%`, `style`, `classDef`, `class`, `linkStyle`), and it has 1 to 30 nodes, at most 60 links and no two from one node to itself. Any other shall show as code, as before.
+  Proof: src/renderer/chat/figures.test.tsx a flowchart is drawn
+  Proof: src/renderer/chat/diagram.test.ts what is no flowchart of ours stays as its text
+- **W1925** In a diagram each node shall be one place further than the furthest of those that point at it, to the right with `LR` and down with the others, leaving out the links that close a loop, in the order they are named; no two boxes shall be on top of one another. A link that closes a loop, that skips a place or that is not the first between the same two shall go round by the side of the boxes, and one from a node to itself shall come out of it and back, so that neither is under a box nor on another link. A text that does not fit in its box shall be cut and have it whole as its title. The diagram shall scroll in its own box when it is wider than the message, shall be said to who listens as its links in words and then the nodes that have none, and shall have «Enlarge», which opens it over the window at the largest size that fits, never less than its own, until Escape or «Close», the focus going back to «Enlarge»; and «See its text», which shows the code with its «Copy», and «See the diagram» back. Ceiling: jsdom has no layout, so that a text is cut and the size when large are measured in the real app.
+  Proof: src/renderer/chat/diagram.test.ts each box has a place of its own
+  Proof: src/renderer/chat/diagram.test.ts a link that closes a loop goes round
+  Proof: src/renderer/chat/figures.test.tsx a diagram is made large and shows its text
+- **W1926** Where a text is drawn, a table of two columns and 2 to 12 rows whose second one has a number in every row, and either the same unit in all of them (`%`, `ms`, `s`, `min`, `h`, `KB`, `MB`, `GB`, `€`, `$`, before or after it) or none in any, bold and code marks aside, none negative and one at least over zero, shall have «See as bars», which draws in the place of the table a bar for each row, in its order, as long as its number over the largest, with its name and what the table says; and «See the table» back. Seen either way, it shall be read aloud (W1920) and have the cards of its links (W1642) as the table does. A number is digits with at most one point or comma and one or two digits after it; one written in any other way, such as `1.234`, which may be either of two, shall leave the table without the button.
+  Proof: src/renderer/chat/figures.test.tsx a table is seen as bars
+  Proof: src/renderer/chat/figures.test.tsx a table that is not of figures has no bars
+  Proof: src/renderer/chat/figures.test.tsx a table seen as bars is still read and has its links
+- **W1927** In the chat of a work and in that of a project, a block of code of an agent's message whose language is `html` and whose text is at most 200 KB shall have «Try it here»; until it is pressed nothing of it shall run. When it is pressed, the page shall be shown in the place of its code, with «Enlarge», as in W1925 and without starting it again, and with «Close» always in sight, since while the page has the keys Escape is the page's; and «See its code», which stops it. If main refuses the page (it is empty or over 200 KB, or it is not Atril's window that asks) or cannot be asked, then the block shall stay as code and say that it could not be opened. On the phone, in an MR, in a bot's talk and in the message of a subagent there shall be no such button.
+  Proof: src/renderer/chat/figures.test.tsx a page is tried in its message
+  Proof: src/renderer/chat/figures.test.tsx a page that cannot be opened stays as code
+  Proof: src/renderer/chat/figures.test.tsx only the agent's pages can be tried in the chat
+- **W1928** Main shall serve a page (W1927) only at an address of a scheme of its own with a random name, given to the window for that text, and shall keep the last 20. It shall answer with a policy that lets it run its own scripts and styles and see pictures and fonts written in it (`data:`), and nothing else: no connection, no frame, no form, no address of another place, no look-up of names in advance; and before any script of the page it shall take away what the policy does not govern, `RTCPeerConnection` and its older names, and every way for the page to put in itself a frame with its own text, where they would be back. The window shall show it in a frame that may only run scripts, and shall let no frame of its own go to any other scheme; what a frame asks permission for shall be refused. An address it does not know shall be answered as not found. Ceiling: a page made on purpose may still find a way the browser does not let us shut, such as saying a name to the network; it knows nothing but its own text and what is typed in it, and Atril says so beside «Try it here».
+  Proof: src/main/trial.test.ts a page is served with nothing but itself
+  Proof: src/main/trial.test.ts only the last twenty are kept
+  Proof: src/main/trial.test.ts what is too large or not from the window is refused
+  Proof: src/main/trial.test.ts the window lets its frames go nowhere else
+  Proof: src/main/permissions.test.ts a frame is given nothing
+  Proof: src/renderer/chat/figures.test.tsx the frame may only run scripts
