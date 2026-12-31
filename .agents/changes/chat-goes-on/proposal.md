@@ -1,6 +1,5 @@
 # What goes on by itself: the plan's limit, a goal, things in the background, an automation made
 
-Queued: 2026-12-31
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 
@@ -115,7 +114,11 @@ None.
 
 ## Checklist
 
-- [ ] the plan's limit says when it goes on and offers another model · Closes: W1933
-- [ ] the goal stands over the box · Closes: W1934
-- [ ] what runs in the background, from the hook to its list · Closes: W1935, W1936
-- [ ] an automation made has its card · Closes: W1937
+- [x] the plan's limit says when it goes on and offers another model · Closes: W1933
+  Evidence: src/renderer/chat/goeson.test.tsx, src/renderer/chat/goal.test.ts, src/main/chat-automation.test.ts and src/main/status-background.test.ts seen red then green; driven in the real app at 1440, 1000 and 760 px in both themes; one cold review, its findings fixed · Mutation: tools.ts 100.0% (0/0), Event.tsx 100.0% (41/41), goal.ts 96.9% (31/32), Effort.tsx 94.7% (18/19), answers.ts 100.0% (3/3), chat.ts 97.9% (47/48), status.ts 93.8% (15/16), Chat.tsx 80.0% (12/15), App.tsx 100.0% (2/2), GoesOn.tsx 99.0% (98/99), Workspace.tsx 97.4% (37/38); survivors justified in the allowlist
+- [x] the goal stands over the box · Closes: W1934
+  Evidence: src/renderer/chat/goeson.test.tsx, src/renderer/chat/goal.test.ts, src/main/chat-automation.test.ts and src/main/status-background.test.ts seen red then green; driven in the real app at 1440, 1000 and 760 px in both themes; one cold review, its findings fixed · Mutation: tools.ts 100.0% (0/0), Event.tsx 100.0% (41/41), goal.ts 96.9% (31/32), Effort.tsx 94.7% (18/19), answers.ts 100.0% (3/3), chat.ts 97.9% (47/48), status.ts 93.8% (15/16), Chat.tsx 80.0% (12/15), App.tsx 100.0% (2/2), GoesOn.tsx 99.0% (98/99), Workspace.tsx 97.4% (37/38); survivors justified in the allowlist
+- [x] what runs in the background, from the hook to its list · Closes: W1935, W1936
+  Evidence: src/renderer/chat/goeson.test.tsx, src/renderer/chat/goal.test.ts, src/main/chat-automation.test.ts and src/main/status-background.test.ts seen red then green; driven in the real app at 1440, 1000 and 760 px in both themes; one cold review, its findings fixed · Mutation: tools.ts 100.0% (0/0), Event.tsx 100.0% (41/41), goal.ts 96.9% (31/32), Effort.tsx 94.7% (18/19), answers.ts 100.0% (3/3), chat.ts 97.9% (47/48), status.ts 93.8% (15/16), Chat.tsx 80.0% (12/15), App.tsx 100.0% (2/2), GoesOn.tsx 99.0% (98/99), Workspace.tsx 97.4% (37/38); survivors justified in the allowlist
+- [x] an automation made has its card · Closes: W1937
+  Evidence: src/renderer/chat/goeson.test.tsx, src/renderer/chat/goal.test.ts, src/main/chat-automation.test.ts and src/main/status-background.test.ts seen red then green; driven in the real app at 1440, 1000 and 760 px in both themes; one cold review, its findings fixed · Mutation: tools.ts 100.0% (0/0), Event.tsx 100.0% (41/41), goal.ts 96.9% (31/32), Effort.tsx 94.7% (18/19), answers.ts 100.0% (3/3), chat.ts 97.9% (47/48), status.ts 93.8% (15/16), Chat.tsx 80.0% (12/15), App.tsx 100.0% (2/2), GoesOn.tsx 99.0% (98/99), Workspace.tsx 97.4% (37/38); survivors justified in the allowlist
