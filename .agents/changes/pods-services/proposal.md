@@ -1,5 +1,4 @@
 Targets: pods
-Queued: 2026-12-30
 Durable decisions: none
 
 # Forty pods at a glance
@@ -92,4 +91,5 @@ None.
 
 ## Checklist
 
-- [ ] the services in cards and in a list, in the place of the namespaces · Closes: P104, P105, P106, P107, P108, P9
+- [x] the services in cards and in a list, in the place of the namespaces · Closes: P104, P105, P106, P107, P108, P9
+  Evidence: src/renderer/pods green, 82 tests; driven in the app with a made-up cluster of forty-odd pods, light and dark, 1440 and 1000 px · Mutation: Services.tsx 99.7% (353/354), group.ts 100.0% (42/42), Pods.tsx 98.0% (96/98), Rollouts.tsx 97.4% (37/38); survivors justified in the allowlist
