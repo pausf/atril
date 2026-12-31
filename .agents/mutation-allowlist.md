@@ -563,8 +563,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/dock/QaWorks.tsx | ArrayDeclaration | ["Stryker was here"] — the rows of a work with no report, read only for how it went: a plain word is neither failing nor passing, so it is still untested; an equivalent mutant
 - src/renderer/dock/QaWorks.tsx | ConditionalExpression | true — `of !== null` before asking whether the project is still there: no project is never among them; an equivalent mutant
 - src/renderer/dock/QaWorks.tsx | StringLiteral | "Stryker was here!" — the value of the list with no project chosen: it matches no option, and the first one, «All the projects», is shown all the same; an equivalent mutant
-- src/preload/own.ts | ConditionalExpression | true — whether a tone is chosen and is not the usual one: there is no sentence for «usual» nor for none, and an absent sentence is left out all the same; an equivalent mutant
-- src/preload/own.ts | StringLiteral | "" — the «usual» the tone is compared with: there is no sentence for it, so nothing is said either way; an equivalent mutant
 - src/main/qa-ask.ts | ArrowFunction | () => undefined — what a failed claim answers: undefined is as false as `false`; an equivalent mutant
 - src/main/found.ts | ArrowFunction | () => undefined — whether it runs, when `access` refuses: undefined is as false as `false`; an equivalent mutant
 - src/renderer/components/Composer.tsx | EqualityOperator | step <= 0 — an arrow steps -1 or 1, never 0; an equivalent mutant
