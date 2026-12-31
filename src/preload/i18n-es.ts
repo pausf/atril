@@ -3562,5 +3562,11 @@ export const ES: Record<string, string> = {
   'What helps in «{step}»': 'Lo que ayuda en «{step}»',
   'Your yes': 'Tu sí',
   'In every step': 'En todos los pasos',
-  'Show fewer': 'Ver menos'
+  'Show fewer': 'Ver menos',
+  'Read aloud': 'Leer en voz alta',
+  'Stop reading': 'Dejar de leer',
+  'Steps in the chat': 'Pasos en el chat',
+  'All@@steps': 'Todo',
+  'Only what matters': 'Solo lo importante',
+  'What you said': 'Lo que has dicho tú'
 }

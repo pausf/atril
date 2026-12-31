@@ -57,8 +57,8 @@ In: the chat of a work and of a project, in both designs. Out: the phone, the qu
   Proof: src/renderer/chat/matters.test.tsx only what matters is a choice of the look
   Proof: src/renderer/look.test.ts only what matters hides the steps that went well
 - **W1922** With four messages of the person or more in what is loaded, neither answers to a question nor still on their way, the chat shall show at its left edge, while the chat itself is 760 px wide or more, a rail named «What you said», with one mark for each of the newest 40, in their order; the one nearest above the middle of what is in sight shall be marked. A mark shall have as name the first 80 characters of its words in one line, or the names of its files when it has none, and shall show them, with how long ago it was, while the pointer or the focus is on it; pressed, it shall bring that message to the top of what is in sight, or as near as it can.
-  Proof: src/renderer/chat/rail.test.tsx the rail has what the person said
-  Proof: src/renderer/chat/rail.test.tsx a mark brings its message
+  Proof: src/renderer/chat/marks.test.tsx the rail has what the person said
+  Proof: src/renderer/chat/marks.test.tsx a mark brings its message
 
 ## Approach
 
@@ -68,7 +68,7 @@ Three small pieces in the chat's folder and one more choice in the person's look
 
 ### Technical context
 
-`src/renderer/chat/{Chat,Again}.tsx`, new `aloud.ts` and `Rail.tsx`, `src/preload/own.ts`, the settings of the look, styles, Spanish. The browser's `speechSynthesis`; tests with a double of it.
+`src/renderer/chat/{Chat,Again}.tsx`, new `aloud.ts` and `Marks.tsx`, `src/preload/own.ts`, the settings of the look, styles, Spanish. The browser's `speechSynthesis`; tests with a double of it.
 
 ### The approach
 

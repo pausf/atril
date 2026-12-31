@@ -4,7 +4,9 @@ import type { AgentState, ChatMessage, ChatPage, KeptMessage, OutPlaces } from '
 import { filesIn, nearer } from '../../preload/words'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
+import { hush } from './aloud'
+import { Marks } from './Marks'
 import { CodeLinks } from '../code/useCode'
 import { setDraft } from '../given'
 import { Links, MrLinks } from './Links'
@@ -153,6 +155,23 @@ export interface ChatQa extends Pending {
   /** W1703: the device under test is in front, beside the conversation or instead of it. */
   liveTab?: boolean
 }
+/** W1921: the same choice as in Settings, where it is missed. */
+function Steps() {
+  const t = useT()
+  const { own, setOwn } = useUi()
+  const less = own.steps === 'matters'
+  return (
+    <div className="ch-less" role="group" aria-label={t('Steps in the chat')}>
+      <button type="button" aria-pressed={!less} onClick={() => setOwn({ ...own, steps: undefined })}>
+        {t('All@@steps')}
+      </button>
+      <button type="button" aria-pressed={less} onClick={() => setOwn({ ...own, steps: 'matters' })}>
+        {t('Only what matters')}
+      </button>
+    </div>
+  )
+}
+
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
 export function Chat({ id, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, goTo, onFound }: { /** W1668: the message the search opens at; `n` is another each time. */ goTo?: (GoTo & { n: number }) | undefined; /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
@@ -401,6 +420,11 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   // W1513: the run goes where it happened: after the last message said before its time.
   const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
   const live = useLive(id, qa !== undefined && qa.shown !== false && !qa.liveTab)
+  // W1920: it is not heard from behind another tab, the terminal or another section.
+  const behind = qa?.shown === false
+  useEffect(() => {
+    if (behind) hush()
+  }, [behind])
   const tested = qa && report && report.entries.length > 0 ? report : null
   /** After the last message said by then; null while that is further up, in a page not asked for. */
   const placeOf = (ms: number): number | null => {
@@ -542,6 +566,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
                 {rows}
                 {live.live && !qa?.liveTab && <LiveCard key={id} id={id} {...live} live={live.live} />}
               </BoxTakes>
+              {all.some((m) => m.kind === 'did') && <Steps />}
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />
@@ -574,6 +599,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
           )}
         </div>
       </div>
+      {unreadable === null && messages && <Marks messages={messages} box={box} calm={isCalm} />}
       {unread && (
         <button type="button" className="btn p ch-new" onClick={toEnd}>
           {t('New messages')}

@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ChatMessage } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+
+vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
+const at = (n: number): string => new Date(Date.parse('2026-12-31T10:00:00Z') + n * 60_000).toISOString()
+
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+let n = 0
+async function boot(steps: boolean) {
+  const id = `bbbbbbb${++n}`
+  const messages: ChatMessage[] = [{ kind: 'agent', id: 'a', at: at(1), text: 'Vale.' }, ...(steps ? [{ kind: 'did' as const, id: 'd', at: at(2), steps: [{ name: 'Read', arg: 'a', failed: false }] }] : [])]
+  mockApi({ workspaces: [workspace(id, 'PF-1', true)], states: { [id]: 'done' }, chat: { [id]: { messages, more: false, cursor: '' } } }, { tutorialSeen: true, theme: 'light', folded: {}, look: 'dock', own: { corners: 'round' } })
+  render(<App />)
+  await waitFor(() => expect(document.querySelector('.docked')).not.toBeNull())
+  fireEvent.click(await waitFor(() => document.querySelector(`.works [data-work="${id}"] button, .works button[data-work="${id}"]`)!))
+  await screen.findByText('Vale.')
+}
+
+it('only what matters is a choice of the look', async () => {
+  await boot(true)
+  const pressed = (): (string | null)[] => within(screen.getByRole('group', { name: 'Pasos en el chat' })).getAllByRole('button').map((b) => `${b.textContent} ${b.getAttribute('aria-pressed')}`)
+  const root = (): (string | null)[] => ['steps', 'corners'].map((k) => document.documentElement.getAttribute(`data-own-${k}`))
+  expect(pressed()).toEqual(['Todo true', 'Solo lo importante false'])
+  expect(root()).toEqual([null, 'round'])
+  fireEvent.click(screen.getByRole('button', { name: 'Solo lo importante' }))
+  expect(pressed()).toEqual(['Todo false', 'Solo lo importante true'])
+  // The rest of the look stays.
+  expect(root()).toEqual(['matters', 'round'])
+  expect(window.atril.ui.set).toHaveBeenLastCalledWith({ own: { corners: 'round', steps: 'matters' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Todo' }))
+  expect(root()).toEqual([null, 'round'])
+  cleanup()
+  await boot(false)
+  expect(screen.queryByRole('group', { name: 'Pasos en el chat' })).toBeNull()
+  // The same, in Settings.
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /^Ajustes/ }))
+  fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })).getByText('A tu gusto'))
+  fireEvent.click(within(await screen.findByRole('group', { name: 'Partes' })).getByRole('button', { name: 'Chat' }))
+  await act(async () => fireEvent.click(within(screen.getByRole('group', { name: 'Pasos en el chat' })).getByRole('button', { name: 'Solo lo importante' })))
+  expect(root()[0]).toBe('matters')
+})
