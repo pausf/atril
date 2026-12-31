@@ -4194,6 +4194,7 @@ Check: src/renderer/batuta/threads.test.tsx «the baton points at whom it is wri
 Class: nit · always · sticks
 The drawn trace did not pass where the tip of the baton did at its lowest.
 Check: none — a drawing against an animation; it is looked at in the video
+
 ## 2026-12-30 · dock · 6→7
 Class: blocks · sometimes · sticks
 
@@ -4235,6 +4236,27 @@ Class: nit · always · sticks
 Hiding a header hid the only place that said auto, model and review. Before hiding a line, each thing it says is given another place.
 
 Check: src/renderer/dock/works.test.tsx «the open one says how it was started»
+
+## 2026-12-30 · dock-qa · 6→7
+Class: should-fix · sometimes · sticks
+An ask that replaces what runs stopped it before knowing whether the new one could start: check everything that can refuse first, end the old one last.
+Check: src/main/qa.test.ts «a test opens only the places asked for»
+
+## 2026-12-30 · dock-qa · 6→7
+Class: should-fix · sometimes · sticks
+A screen rebuilt from another's piece lost what the old one did by itself: one that passes tried again, the box with the fix, the filter by project.
+Check: src/renderer/dock/qa.test.tsx «what keeps a test from starting is said with its fix»
+
+## 2026-12-30 · own · 6→7
+Class: blocks · sometimes · sticks
+Wearing a ready look cleared the words the person had written, because a look was "everything they chose". What is kept with a name says what it is made of (`lookOf`), and what a person writes is never in it.
+Check: src/renderer/settings/personal.test.tsx «a style is saved, worn, taken away and gone back from»
+
+## 2026-12-30 · chat-write · 6→7
+Class: should-fix · sometimes · sticks
+The arrows took a typed "ok" for one brought back, because they compared words and not where they came from. Whether something came from the history is remembered, not guessed from its text.
+Check: src/renderer/chat/recall.test.tsx «the arrow up brings back what was said»
+
 ## 2026-12-30 · model-version · 6→7
 Class: nit · sometimes · sticks
 The header and the finished row went on printing the value itself, "claude-opus-5-5": giving a value a name reached the places where it is chosen and not the ones where it is only shown. The change looks for every reader of the value, not for its pickers.

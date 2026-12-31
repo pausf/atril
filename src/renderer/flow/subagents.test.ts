@@ -190,6 +190,31 @@ describe('subagents', () => {
     expect(document.activeElement).toBe(picked)
   })
 
+  it('when the subagents go with their work, the tab in their place takes the focus and keeps it', async () => {
+    const entries: SubagentEntry[] = [{ id: 'a1', type: 'explorer', startedAt: NOW - 80 }]
+    const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false)], flow: { stage: 'build', change: 'add-x', others: ['other'], checklist: { file: 'proposal.md', closed: 1, total: 2, firstOpen: 'now' } } as unknown as FlowStage, subagents: { aaaaaaa1: entries } })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Subagentes' }))
+    const tab = (): HTMLElement => screen.getByRole('tab', { name: 'Libretto' })
+    await act(async () => api.menu({ kind: 'select', index: 1 }))
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Subagentes' })).toBeNull())
+    expect([tab().getAttribute('aria-selected'), document.activeElement === tab()]).toEqual(['true', true])
+    await act(async () => api.menu({ kind: 'select', index: 0 }))
+    await screen.findByRole('tab', { name: 'Subagentes' })
+    expect(tab().getAttribute('aria-selected')).toBe('true')
+    expect(await screen.findByRole('button', { name: 'Ver en Libretto' })).toBeTruthy()
+  })
+
+  it('the other changes of a repo are offered while what is kept is still being read', async () => {
+    const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], flow: { stage: 'build', change: 'add-x', others: ['other'], checklist: { file: 'proposal.md', closed: 1, total: 2, firstOpen: 'now' } } as unknown as FlowStage })
+    vi.mocked(api.ui.get).mockReturnValue(new Promise(() => undefined))
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^PF-1/ }))
+    expect(await screen.findByRole('button', { name: /^(Ver en Libretto|Open in Libretto)$/ })).toBeTruthy()
+  })
+
   it("a stopped work's subagents read cut off", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(NOW * 1000)

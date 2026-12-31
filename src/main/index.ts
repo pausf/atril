@@ -24,12 +24,12 @@ import { heard, serveDoor } from './mcp/door'
 import { network } from './phone/network'
 import { servePhones } from './phone/server'
 import phonePage, { icon } from 'virtual:phone-page'
-import { launchQa } from './qa'
+import { createQaAsk, testOn } from './qa-ask'
 import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
 import { createQaDone, qaBug } from './qa-report'
 import { runFix } from './qa-fix'
-import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './notices'
+import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, unread, workName } from './notices'
 import { agentState, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
@@ -70,7 +70,7 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { serveJira } from './flow/comment'
-import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDraftsResult, MrLists, MrPage, MrReply, MrScoreState, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer } from '../preload/api'
+import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDraftsResult, MrLists, MrPage, MrReply, MrScoreState, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QaLaunchResult, QuickAnswer } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { fakeMrs, fakeNotices, fakeScores, fakeThreads, fakeSubagents, fakeSubagentLog, fakeDrafts, fakePage } from './snapshot-samples'
@@ -338,7 +338,8 @@ app.whenReady().then(async () => {
   serveDictation(ipcMain)
   servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage, icon: Buffer.from(icon, 'base64') }, (cb) => powerMonitor.on('resume', cb))
   const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion(), tell: (a) => tell(notices.onLeave(a)), changed: (shown) => (void notices.left(shown), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:leave:changed', shown))) })
-  const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
+  const notices = createNotices((items) => (app.setBadgeCount(unread(items)), wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
+  void notices.list().then((items) => app.setBadgeCount(unread(items)))
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
   const notifier = createNotifier({
     make: (o) => {
@@ -606,12 +607,14 @@ app.whenReady().then(async () => {
   setInterval(() => {
     if (qaDone.armed()) void qaDone.check().catch(() => undefined)
   }, 3000)
-  ipcMain.handle('atril:qa:launch', async (_e, id: unknown, key: unknown) => {
+  const launch = async (id: string, key?: unknown, on?: unknown): Promise<QaLaunchResult> => {
     const at = Date.now()
-    const r = await launchQa(String(id), run, undefined, typeof key === 'string' ? key : undefined)
-    if ('ok' in r) qaDone.arm(String(id), at)
+    const r = await testOn(id, key, on, run)
+    if ('ok' in r) qaDone.arm(id, at)
     return r
-  })
+  }
+  ipcMain.handle('atril:qa:launch', (_e, id: unknown, key: unknown, on: unknown) => launch(String(id), key, on))
+  void createQaAsk((id, on) => launch(id, undefined, on)).start()
   ipcMain.handle('atril:qa:fix', (_e, id: unknown, fix: unknown) => runFix(String(id), fix, { run, open: (url) => shell.openExternal(url) }))
   ipcMain.handle('atril:qa:bug', async (_e, id: unknown, req: QaBugRequest) =>
     qaBug(String(id), req, { run, creds: await savedJira(), board: (await secretStore.hasSecret('jira')).board ?? null })

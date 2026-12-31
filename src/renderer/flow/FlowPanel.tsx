@@ -1,11 +1,13 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { CodeChange, FlowStage, ToJiraResult } from '../../preload/api'
-import { useT, type T } from '../ui'
+import { useT, useUi, type T } from '../ui'
 import { Code, type Pick } from '../code/Code'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { NewTests } from './NewTests'
 import { ProofVideo } from './ProofVideo'
+import { TestsTab } from './TestsTab'
+import type { Pending } from '../qa/useReports'
 import { Boxes } from './Boxes'
 import { fixLabel, Problem, rejection } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
@@ -16,14 +18,19 @@ import { useSubagentView, type SubView } from './Subagents'
 import { BUILDING, type BoxesState } from './useFlow'
 import { WARN_AT } from './warn'
 
-const tabsOf = (t: T, subs: boolean) =>
+/** With the dock, the code first and the tests of the work with it (W1890). */
+const tabsOf = (t: T, subs: boolean, dock: boolean) =>
   [
+    ...(dock ? [{ id: 'code', label: t('Code'), title: t('Code') } as const] : []),
     { id: 'libretto', label: 'Libretto', title: t('Libretto flow') },
+    ...(dock ? [{ id: 'tests', label: t('Tests@@panel'), title: t('Tests@@panel') } as const] : []),
     { id: 'activity', label: t('Activity'), title: t('Activity') },
-    { id: 'code', label: t('Code'), title: t('Code') },
+    ...(dock ? [] : [{ id: 'code', label: t('Code'), title: t('Code') } as const]),
     ...(subs ? [{ id: 'subs', label: t('Subagents'), title: t('Subagents') } as const] : [])
   ] as const
 type TabId = ReturnType<typeof tabsOf>[number]['id']
+
+export type PanelTests = Pending & { onWork: (id: string) => void }
 
 interface PanelProps {
   /** The six steps, over either tab. */
@@ -45,6 +52,8 @@ interface PanelProps {
   subAsk: SubAsk
   /** W1525: false while the panel is hidden. */
   shown: boolean
+  /** W1890: given only with the dock. */
+  tests?: PanelTests
 }
 
 export interface SubAsk {
@@ -101,18 +110,19 @@ function useAsked<A>(workspaceId: string | null, call: (id: string) => Promise<A
   return { busy, answer, ask }
 }
 
-export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE, subAsk, shown }: PanelProps) {
+export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE, subAsk, shown, tests }: PanelProps) {
   const t = useT()
   const subs = useSubagentView(workspaceId, stopped)
-  const TABS = tabsOf(t, subs !== null)
-  const [chosen, setTab] = useState<TabId>('libretto')
-  const tab = chosen === 'subs' && !subs ? 'libretto' : chosen
+  const TABS = tabsOf(t, subs !== null, tests !== undefined)
+  const [chosen, setTab] = useState<TabId | null>(null)
+  const home = tests ? 'code' : 'libretto'
+  const tab = chosen === null || (chosen === 'subs' && !subs) || (chosen === 'tests' && !tests) ? home : chosen
   useEffect(() => {
     if (subs) return
     if (chosen === 'subs') {
-      setTab('libretto')
+      setTab(home)
       // The one that had the focus is gone: it goes to the tab that took its place.
-      if (document.activeElement === document.body) tabs.current['libretto']!.focus()
+      if (document.activeElement === document.body) tabs.current[home]!.focus()
     }
   }, [subs])
   // W1497: kept only while its tab and its work are.
@@ -199,6 +209,8 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
           <ActivityFeed workspaceId={workspaceId} />
         ) : tab === 'code' ? (
           workspaceId && <Code key={workspaceId} workspaceId={workspaceId} files={code.files} working={code.working} pick={picked?.of === workspaceId ? picked : null} onPick={pick} />
+        ) : tab === 'tests' && tests ? (
+          workspaceId && <TestsTab key={workspaceId} id={workspaceId} on={shown} {...tests} />
         ) : tab === 'subs' && subs ? (
           <TeamTab key={workspaceId} view={subs} on={shown} chosen={sub} onChoose={setSub} ask={subFocus} onAsked={() => setSubFocus(null)} />
         ) : (
@@ -211,6 +223,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
 
 function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'subAsk' | 'shown' | 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; onSub: (id: string) => void; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
   const t = useT()
+  const { ui } = useUi()
   const nav = useContext(NavigationContext)
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0
@@ -291,7 +304,7 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub,
         <p className="fmeta crow">
           <span>{flow.others.length === 1 ? t('1 more change in this repo') : t('{n} more changes in this repo', { n: flow.others.length })}</span>
           <button type="button" className="fmore" onClick={onOpenLibretto}>
-            {t('Open in Libretto')}
+            {ui?.look === 'dock' ? t('Open the queued ideas') : t('Open in Libretto')}
           </button>
         </p>
       )}

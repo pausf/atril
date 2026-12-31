@@ -4,14 +4,13 @@ import { stateOf, useFlows, useLatestActivity } from '../agents'
 import { AgentCard } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
 import { markOf } from '../components/Mark'
-import { stateWords } from '../components/StateLabel'
+import { useSaid } from '../components/StateLabel'
 import { useTrees } from '../components/Trees'
 import { ago } from '../flow/ActivityFeed'
 import { StepLine } from '../flow/Steps'
 import { fullName, nameOf, waysOf } from '../projects'
 import { useFolded, useT, useUi } from '../ui'
-
-const TREES = 3
+import { WorkTrees } from './WorkTrees'
 
 interface Props {
   /** The ones not merged, in the sidebar's order. */
@@ -30,6 +29,7 @@ interface Props {
 export function Works({ works, states, selected, files, onOpen, onNew, projects }: Props) {
   const t = useT()
   const { ui } = useUi()
+  const said = useSaid()
   const [slim, toggle] = useFolded('works', false)
   const flows = useFlows(works.map((w) => w.id))
   const latest = useLatestActivity()
@@ -49,11 +49,10 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
           const state = stateOf(states, w)
           const mark = markOf(state, flows[w.id], ui?.reviewed?.[w.id])
           const act = latest[w.id]
-          const mine = (trees[w.id] ?? []).toSorted((a, b) => b.at - a.at)
           return (
             <li key={w.id} ref={on ? open : undefined} className={`wk ${mark}${on ? ' on' : ''}`} data-work={w.id}>
               <div className="wk-main">
-                <button type="button" className="wk-open" aria-current={on || undefined} title={fullName(w)} onClick={() => onOpen(w.id)}>
+                <button type="button" className="wk-open" aria-current={on || undefined} title={slim ? `${fullName(w)} · ${said(state, mark === 'unseen')}` : fullName(w)} onClick={() => onOpen(w.id)}>
                   {nameOf(w)}
                 </button>
                 {!slim && <p className="wk-branch">
@@ -64,7 +63,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                 {!slim && <p className="wk-says">{state === 'needs-you' ? <AgentCard workspaceId={w.id} activityAt={act?.at} compact /> : act?.text}</p>}
                 {!slim && <StepLine flow={flows[w.id] ?? null} />}
                 <p className="wk-foot">
-                  <b>{mark === 'unseen' ? t('To review@@work') : stateWords(t, state)}</b>
+                  <b>{said(state, mark === 'unseen')}</b>
                   {!slim && on && files && files.length > 0 && (
                     <span className="wk-lines">
                       +{files.reduce((n, f) => n + f.added, 0)} −{files.reduce((n, f) => n + f.removed, 0)}
@@ -79,19 +78,7 @@ export function Works({ works, states, selected, files, onOpen, onNew, projects 
                   </button>
                 )}
               </div>
-              {!slim && mine.length > 0 && (
-                <div className="wk-trees">
-                  <p>{mine.length === 1 ? t('1 worktree') : t('{n} worktrees', { n: mine.length })}</p>
-                  {mine.slice(0, TREES).map((x) => (
-                    <button key={x.path} type="button" className="wk-tree" title={x.path} onClick={() => void window.atril.workspaces.revealTree(w.id, x.path).then((there) => there || look(), look)}>
-                      <Icon name="worktree" size={13} />
-                      <b>{x.name}</b>
-                      <small>{x.finished ? t('Finished@@worktree') : x.total ? t('{closed} of {total} parts', { closed: x.closed!, total: x.total }) : ago(t, x.at, now)}</small>
-                    </button>
-                  ))}
-                  {mine.length > TREES && <small>{t('{n} more', { n: mine.length - TREES })}</small>}
-                </div>
-              )}
+              {!slim && <WorkTrees of={w.id} trees={trees[w.id]} now={now} onGone={look} />}
             </li>
           )
         })}

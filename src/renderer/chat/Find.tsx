@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ChatFinds, ChatFound, KeptMessage } from '../../preload/api'
 import { flat, fold } from '../../preload/words'
-import { useLocale, useT } from '../ui'
+import { useLocale, useT, useUi } from '../ui'
 
 const PAUSE_MS = 200
 const START = 120
@@ -45,6 +45,7 @@ export function light(el: Element, words: string): () => void {
 /** W1647, W1650: the box over the conversation. `asked` changes each time it is asked for. */
 export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; asked: number; /** What it opens with. */ by?: string | undefined; goal: Goal | null; onGo: (id: string, words: string) => void; onClose: () => void }) {
   const t = useT()
+  const { own } = useUi()
   const locale = useLocale()
   const { kept, keep } = useContext(Keeping)
   const [words, setWords] = useState(by)
@@ -117,7 +118,7 @@ export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; 
             return (
               <li key={m.id}>
                 <button type="button" className="fi-row" aria-current={mine || undefined} onClick={() => onGo(m.id, searching ? sought : '')}>
-                  <b>{m.who === 'agent' ? 'Claude' : t('You@@speaker')}</b>
+                  <b>{m.who === 'agent' ? (own.claude ?? 'Claude') : t('You@@speaker')}</b>
                   {m.at && <time>{new Date(m.at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>}
                   <span>
                     {m.before}

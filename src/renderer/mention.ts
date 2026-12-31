@@ -6,9 +6,9 @@ export interface Named {
   path: string
 }
 
-/** W1611: the word that starts at the «@» in `at` and holds the caret, without the «@»; null if there is none. */
+/** W1611: the word that starts at the «@», or the «/» (W1891), in `at` and holds the caret, without it; null if there is none. */
 export function wordAt(text: string, at: number, caret: number): string | null {
-  const word = /^@(\S*)/.exec(text.slice(at))?.[1]
+  const word = /^[@/](\S*)/.exec(text.slice(at))?.[1]
   return word === undefined || caret <= at || caret > at + 1 + word.length ? null : word
 }
 

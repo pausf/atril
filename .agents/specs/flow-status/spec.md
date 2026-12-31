@@ -181,6 +181,10 @@ The person's words, from a message of the agent, are in the work's Jira task as 
 
 - With the window hidden nobody asks for the boxes, and coming back shows them at once.
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+The files that changed are the work's own.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -384,6 +388,10 @@ In: what pressing a branch does. Out: the branches themselves (F27) and their pe
 
 In: when they are asked. Out: how they are worked out (F46).
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+In: the change list. Out: how it is shown.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -543,6 +551,10 @@ Colours only as tokens; texts through `t()`.
 ### Atril at rest costs little (calm, 30 dic 2026)
 
 - In sight, everything as until now.
+
+### QA with the dock (dock-qa, 31 dic 2026)
+
+As in `proposal.md`.
 
 ## Prior decisions
 
@@ -1181,6 +1193,10 @@ Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 
 
 - **Hidden, the panel asks nothing**, 2026-12-30: no notice comes from it.
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+None new.
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1258,11 +1274,9 @@ Aterrizado**.
 
 ### File changes (add-file-changes, 9 nov 2026)
 
-- **F18** The change list shall contain every file that differs from the workspace's base commit
-  — committed, uncommitted, and untracked-but-not-ignored — each with its status (A, M or D; a
-  rename as D of the old path and A of the new) and its added and removed line counts (0 and 0
-  for a binary file, tracked or untracked).
+- **F18** The change list shall contain every file that differs from the workspace's base commit — committed, uncommitted, and untracked-but-not-ignored — each with its status (A, M or D; a rename as D of the old path and A of the new) and its added and removed line counts (0 and 0 for a binary file, tracked or untracked), and never another worktree that lives inside it.
   Proof: src/main/flow/changes.test.ts lists committed, uncommitted and untracked changes
+  Proof: src/main/flow/changes.test.ts another worktree inside is not a changed file
 - **F19** If the diff is asked for a path that is not in that workspace's change list, then Atril
   shall return no text without running any git command for that path.
   Proof: src/main/flow/changes.test.ts diff only for a listed file

@@ -49,6 +49,7 @@
   ["src/main/agent.test.ts", "automatic mode", "a request the guard refuses is not asked about"],
   ["src/main/agent.test.ts", "automatic mode", "the hook stays silent without the marker"],
   ["src/main/agent.test.ts", "subagents hook", "lessons are pointed out only when the repo keeps them"],
+  ["src/main/agent.test.ts", "subagents hook", "how to speak goes once, after the rest"],
   ["src/main/status-answers.test.ts", "answers", "each answer shape sends its own keys"],
   ["src/main/status-answers.test.ts", "answers", "a reply to a gone agent offers to reopen it"],
   ["src/main/status-answers.test.ts", "answers", "a card answer counts only once the agent leaves the prompt"],

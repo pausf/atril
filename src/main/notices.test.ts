@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MrItem, MrLists } from '../preload/api'
-import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, typeOf, workName } from './notices'
+import type { MrItem, MrLists, Notice } from '../preload/api'
+import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, typeOf, unread, workName } from './notices'
 import { clickTarget, example, present } from './notify'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -614,4 +614,9 @@ it('no two notices have the same time', async () => {
   const times = (await a.list()).map((n) => n.at)
   // The newest first, as they are listed.
   expect([times.length, new Set(times).size, times.slice().sort((x, y) => y - x)]).toEqual([3, 3, times])
+})
+
+it('the icon counts what is not read', () => {
+  const some = [{ read: false }, { read: true }, { read: false }] as Notice[]
+  expect([unread(some), unread(some.slice(1, 2)), unread([])]).toEqual([2, 0, 0])
 })

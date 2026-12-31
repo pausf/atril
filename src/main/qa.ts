@@ -6,7 +6,7 @@ import { agentArgv } from './agent'
 import { readCriteria } from './qa-criteria'
 import { t } from './lang'
 import { atrilHome, userHome } from './paths'
-import type { QaFix, QaKind, QaLaunchResult, QaPlatform, QaResult, QaShot, QaStatus, QaTarget } from '../preload/api'
+import type { QaFix, QaKind, QaLaunchResult, QaPlatform, QaResult, QaShot, QaStatus, QaTarget, QaTargets } from '../preload/api'
 import type { Runner } from './run'
 import { hasPane, killPane, splitCommand } from './tmux'
 import { keepBefore } from './qa-before'
@@ -255,8 +255,9 @@ export async function qaPrompt(target: QaTarget, places: Place[], path: string, 
   const vars = { platform: PLATFORM_LABEL[target.platform], command: target.command, target: what, shots }
   const names = places.map((p) => PLATFORM_LABEL[p.platform])
   const device = places[0]!.device
-  const several = places.length > 1 && [
-    t("You are this workspace's QA on {some} and {last} at once. Start the app with “{command}” and go through {target} on every one of them: a criterion passes only when it passes on all, and its note says where it fails. Save a screenshot of every step, giving its whole path: {shots}/ and a name that starts with the platform, chrome, android or ios. Do not change code or commit; when done, sum up what works and what does not.", { ...vars, some: names.slice(0, -1).join(', '), last: names.at(-1)! }),
+  // A web page on a phone alone also needs to be told how that phone reaches it.
+  const several = (places.length > 1 || (target.platform === 'chrome' && device !== undefined)) && [
+    places.length === 1 ? t("You are this workspace's QA on {last}, and only there. Start the app with “{command}” and go through {target}. Save a screenshot of every step, giving its whole path: {shots}/ and a name that starts with the platform, android or ios. Do not change code or commit; when done, sum up what works and what does not.", { ...vars, last: names[0]! }) : t("You are this workspace's QA on {some} and {last} at once. Start the app with “{command}” and go through {target} on every one of them: a criterion passes only when it passes on all, and its note says where it fails. Save a screenshot of every step, giving its whole path: {shots}/ and a name that starts with the platform, chrome, android or ios. Do not change code or commit; when done, sum up what works and what does not.", { ...vars, some: names.slice(0, -1).join(', '), last: names.at(-1)! }),
     places.map((p) => placeLine(p, target.platform === 'chrome', bridge)).join('\n')
   ].join('\n\n')
   const alone = !device
@@ -316,12 +317,21 @@ function platformsOf(target: QaTarget): QaPlatform[] {
   return [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)]
 }
 
-/** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. `only`: the criterion asked for, when it is one. */
-export async function launchQa(id: string, run: Runner, request?: string, key?: string, only: string | null = null): Promise<QaLaunchResult> {
+/** W1887: what opens the project on just these places: a target of its own for the first, or the page in the phones' browser. */
+function targetOn({ targets, chosen }: QaTargets, on: QaPlatform[], key?: string): QaTarget | undefined {
+  const reach = (x: QaTarget): boolean => on.every((p) => p === x.platform || x.others?.some((o) => o.platform === p) === true)
+  const can = targets.filter((x) => (key === undefined || x.key === key) && reach(x))
+  const own = can.filter((x) => on.includes(x.platform))
+  return [...own, ...can].find((x) => x.key === chosen && (own.length === 0 || own.includes(x))) ?? own[0] ?? can[0]
+}
+
+/** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. `only`: the criterion asked for, when it is one. `on`: W1887's places, instead of the ones chosen. */
+export async function launchQa(id: string, run: Runner, request?: string, key?: string, only: string | null = null, on?: QaPlatform[]): Promise<QaLaunchResult> {
   const ws = (await readRecords()).find((r) => r.id === id && r.mode !== 'review')
   if (!ws) return { error: t('That work no longer exists') }
   const listed = await qaTargets(id)
-  const target = listed?.targets.find((x) => x.key === (key ?? listed.chosen))
+  const target = on ? listed && targetOn(listed, on, key) : listed?.targets.find((x) => x.key === (key ?? listed.chosen))
+  if (!target && on && listed?.targets.length) return { error: t('This project cannot be tested on {places}', { places: on.map((p) => PLATFORM_LABEL[p]).join(', ') }) }
   if (!target && key !== undefined) return { error: t('That target does not exist') }
   if (!target)
     return fail(
@@ -333,8 +343,8 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
   if (starting.has(id)) return { error: t('A QA is already running in this work') }
   starting.add(id)
   try {
-    if (await qaLive(id, run)) return { error: t('A QA is already running in this work') }
-    const platforms = platformsOf(target)
+    if (!on && (await qaLive(id, run))) return { error: t('A QA is already running in this work') }
+    const platforms = on ?? platformsOf(target)
     const phones = platforms.filter(isPhone)
     const lists: QaDevice[][] = []
     let bridge = false
@@ -366,6 +376,8 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
         t('{branch} is using {device}', { device: lists[got.taken]![0]!.name, branch })
       )
     }
+    // What was being tested elsewhere ends only now, when nothing is left that could refuse the new places.
+    if (on) await endPane(id, run)
     const places: Place[] = platforms.map((platform) => (isPhone(platform) ? { platform, device: got[phones.indexOf(platform)]! } : { platform }))
     const shots = shotsDir(id)
     await mkdir(shots, { recursive: true })
@@ -405,12 +417,16 @@ export async function deviceHolder(id: string, run: Runner): Promise<string | nu
 }
 
 /** Kills only the QA pane and frees its device; its MCP file and screenshots stay. */
-export async function stopQa(id: string, run: Runner): Promise<QaResult> {
-  // The id names files under qa/: only a recorded workspace's id gets that far.
-  if (!(await readRecords()).some((r) => r.id === id)) return { error: t('That work no longer exists') }
+async function endPane(id: string, run: Runner): Promise<void> {
   const pane = (await text(paneFile(id)))?.trim()
   if (pane && (await hasPane(id, pane, run))) await killPane(pane, run)
   await rm(paneFile(id), { force: true })
+}
+
+export async function stopQa(id: string, run: Runner): Promise<QaResult> {
+  // The id names files under qa/: only a recorded workspace's id gets that far.
+  if (!(await readRecords()).some((r) => r.id === id)) return { error: t('That work no longer exists') }
+  await endPane(id, run)
   await forgetQa(id)
   await release(id)
   return { ok: true }

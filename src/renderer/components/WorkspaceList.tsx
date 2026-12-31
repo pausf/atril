@@ -1,6 +1,6 @@
 import { fullName, nameOf } from '../projects'
 import { useT, useUi, type T } from '../ui'
-import { StateLabel, stateWords } from './StateLabel'
+import { StateLabel, useSaid } from './StateLabel'
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { FlowStage, KeptWhy, RemoveResult, WorkspaceView, WorkTree } from '../../preload/api'
 import { modelTitle } from '../../preload/models'
@@ -79,6 +79,7 @@ export function WorkspaceList({ workspaces, flows = {}, trees = {}, onLook = () 
   const STAGES = stagesOf(t)
   const [asking, markAsking] = useAsking()
   const { ui } = useUi()
+  const said = useSaid()
   const contexts = useContextReadings(workspaces.map((w) => w.id))
   // W915: per work, while main answers and what it refused.
   const compacts = useCompact()
@@ -121,13 +122,13 @@ export function WorkspaceList({ workspaces, flows = {}, trees = {}, onLook = () 
         const full = !w.merged && !stopped && contextLevel(contexts[w.id]) === 'full' ? t('Context {n} %', { n: contexts[w.id]!.percent }) : null
         // W1455: one fact, the first that applies.
         const fact = over
-          ? stateWords(t, state)
+          ? said(state)
           : (full ??
             (mark === 'unseen'
-              ? t('To review@@work')
+              ? said(state, true)
               : stage
-                ? `${state === 'working' ? `${stateWords(t, state)} · ` : ''}${stage.label}${checklist ? ` · ${t('{closed} of {total} parts', { closed: checklist.closed, total: checklist.total })}` : ''}`
-                : stateWords(t, state)))
+                ? `${state === 'working' ? `${said(state)} · ` : ''}${stage.label}${checklist ? ` · ${t('{closed} of {total} parts', { closed: checklist.closed, total: checklist.total })}` : ''}`
+                : said(state)))
         const ended = state === 'done' ? latest[w.id]?.at : undefined
         const compactProblem = compacts.refusal(w.id)
         return (
@@ -138,7 +139,7 @@ export function WorkspaceList({ workspaces, flows = {}, trees = {}, onLook = () 
                   {w.merged ? w.branch : nameOf(w)}
                 </span>
                 {/* After the name: a screen reader hears which work before how it is; the grid draws it first. */}
-                {!w.merged && <Mark mark={mark === 'none' && state === 'done' ? 'done' : mark} words={mark === 'unseen' ? t('To review@@work') : stateWords(t, state)} />}
+                {!w.merged && <Mark mark={mark === 'none' && state === 'done' ? 'done' : mark} words={said(state, mark === 'unseen')} />}
                 {w.merged && (
                   <>
                     <span className="ws-meta">

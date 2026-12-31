@@ -289,3 +289,9 @@ it('what names a subagent goes to it and the rest to the work', async () => {
   vi.doUnmock('../status')
   vi.doUnmock('../tell')
 })
+
+it('a test can be asked for on some devices only', () => {
+  const start = tool('start_tests')
+  expect([start.channel, start.args.map(([n]) => n)]).toEqual(['atril:qa:launch', ['work', 'target', 'on']])
+  expect(start.args[2]![1]).toMatchObject({ type: 'array', minItems: 1, items: { type: 'string', enum: ['chrome', 'safari', 'android', 'ios'] }, or: undefined })
+})

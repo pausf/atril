@@ -6,7 +6,7 @@ import { fullName, nameOf, waysOf } from '../projects'
 import { Chat, type Sent, type ChatQa } from '../chat/Chat'
 import type { GoTo } from '../chat/Find'
 import { take } from '../given'
-import { useFolded, useT } from '../ui'
+import { useFolded, useT, useUi } from '../ui'
 import { Blank } from './Blank'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
@@ -20,6 +20,7 @@ import { EffortButton } from './Effort'
 import { Composer, takesFiles } from './Composer'
 import { tellChat } from '../code/asks'
 import { CodeLinks } from '../code/useCode'
+import { FilesOf } from '../chat/files'
 import { Opened } from './Opened'
 import { add, bring, drop, frontOf, keyOf, NO_TABS, OpenTab, Tabs, type Opened as Tab, type WorkTabs } from './Tabs'
 import { StuckLine } from './StuckLine'
@@ -162,6 +163,7 @@ export function Workspace({
   onForget?: (id: string) => Promise<RemoveResult>
 }) {
   const t = useT()
+  const { own } = useUi()
   const panes = useRef<HTMLDivElement>(null)
   const id = ws?.id ?? ''
   const compacts = useCompact()
@@ -366,10 +368,12 @@ export function Workspace({
           )}
           {ws && chat ? (
             <OpenTab.Provider value={openTab}>
+            <FilesOf.Provider value={ws.id}>
             <CodeLinks.Provider value={links}>
             {/* Its own key: with the bar's, a stopped work got two bars. */}
-            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
+            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? own.working ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
             </CodeLinks.Provider>
+            </FilesOf.Provider>
             </OpenTab.Provider>
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.

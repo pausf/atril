@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -97,6 +98,21 @@ it('the works fold into one line', async () => {
   expect(card(A).querySelector('.wk-trees')).toBeTruthy()
 })
 
+it('in one line the name has the room', async () => {
+  await open(A, [], null, {}, true)
+  expect(card(A).querySelector<HTMLElement>('.wk-open')!.title).toMatch(/ · trabajando$/)
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  const rule = (sel: string): string => css.split(`\n${sel} {`)[1]?.split('}')[0] ?? ''
+  expect(rule('.slim .wk .wk-foot')).toMatch(/position: absolute;\s*clip-path: inset\(50%\)/)
+  // At least so wide, scrolled when they do not fit, and each state with its shape.
+  expect(rule('.slim .wk,\n.slim .wk.on')).toContain('min-width: 150px')
+  expect(rule('.slim .wk:is(.you, .unseen) .wk-main::before')).toContain("content: '!'")
+  expect(rule('.slim .wk.unseen .wk-main::before')).toContain("content: '✓'")
+  expect(rule('.slim .wk.run .wk-main::before')).toContain('background: var(--run)')
+  expect(rule('.slim .wk-main::before')).toMatch(/border: 1\.5px[^}]*$/)
+  expect(css).toContain('.docked:has(.wk.on) .center:not(.overview) .whead {')
+})
+
 it('the open one says how it was started', async () => {
   await open(A, [], null, { auto: true, model: 'opus', mode: 'review' })
   expect(text(A, '.wk-ways')).toBe('Revisión · Opus · Auto')
@@ -159,4 +175,9 @@ it('the open one is brought into sight', async () => {
   } finally {
     delete (Element.prototype as Partial<Element>).scrollIntoView
   }
+})
+
+it('in one line a work not looked at says it is to be reviewed', async () => {
+  await open(null, [], null, {}, true, { [A]: 'working', [B]: 'done' })
+  expect(card(B).querySelector('.wk-open')!.getAttribute('title')).toMatch(/· Por revisar$/)
 })

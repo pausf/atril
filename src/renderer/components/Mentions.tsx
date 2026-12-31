@@ -2,6 +2,7 @@ import { useId, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, 
 import { flushSync } from 'react-dom'
 import { matching, wordAt, type Named } from '../mention'
 import { nameOf } from '../projects'
+import { fullName } from '../skills/SkillRow'
 import { useT } from '../ui'
 
 interface Choice extends Named {
@@ -26,7 +27,9 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
   const [picked, setMarked] = useState(0)
   const [files, setFiles] = useState<Choice[]>([])
   const [works, setWorks] = useState<Choice[]>([])
-  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS)]
+  /** W1891: what a «/» at the very start can ask for. */
+  const [orders, setOrders] = useState<Choice[]>([])
+  const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS), ...matching(orders, word, orders.length)]
   // The list may come back shorter.
   const marked = Math.min(picked, shown.length - 1)
 
@@ -34,8 +37,22 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
     setMarked(0)
     setFiles([])
     setWorks([])
+    setOrders([])
     void window.atril.chat.names(work).then((all) => setFiles(all.map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path, writes: `\`${path}\`` }))), () => undefined)
     void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${beside(folder, w.path)}\`)` }))), () => undefined)
+  }
+  const askOrders = (): void => {
+    setMarked(0)
+    setFiles([])
+    setWorks([])
+    setOrders([])
+    void window.atril.workspaces
+      .list()
+      .then((all) => window.atril.skills.list('problem' in all ? undefined : all.find((w) => w.id === work)?.repoId))
+      .then(({ items }) => items.filter((i) => i.userInvocable !== false && i.enabled !== false && i.state !== 'off' && !i.shadowedBy && !i.broken), () => [])
+      .then((items) =>
+        setOrders([{ name: 'compact', writes: '/compact', of: t('Shortens the conversation to go on with room') }, ...items.map((i) => ({ name: i.name, writes: fullName(i), of: i.description ?? '' }))].map((o) => ({ ...o, path: o.writes })))
+      )
   }
   /** The caret is somewhere else, or the words are others. */
   const follow = (value: string, caret: number, from: number | null): void => {
@@ -59,18 +76,18 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
 
   const list: ReactNode = shown.length > 0 && (
     // A press takes no focus from the box, nor one on its scroll bar.
-    <ul className="mentions" id={id} role="listbox" aria-label={t('What can be named')} onMouseDown={(e) => e.preventDefault()}>
+    <ul className="mentions" id={id} role="listbox" aria-label={orders.length > 0 ? t('What can be asked for') : t('What can be named')} onMouseDown={(e) => e.preventDefault()}>
       {shown.map((c, i) => (
         <li
           key={c.writes}
           id={`${id}${i}`}
           role="option"
           aria-selected={i === marked}
-          title={c.path}
+          title={c.path === c.writes ? c.of : c.path}
           ref={i === marked ? (el) => void el?.scrollIntoView({ block: 'nearest' }) : undefined}
           onMouseDown={() => choose(c)}
         >
-          <b>{c.name}</b>
+          <b>{c.path === c.writes ? c.writes : c.name}</b>
           <span>{c.of ?? c.path.slice(0, -c.name.length)}</span>
         </li>
       ))}
@@ -90,8 +107,10 @@ export function useMentions(work: string, folder: string, takes: boolean, text: 
     },
     onTyped(e: ChangeEvent<HTMLTextAreaElement>): void {
       const { value, selectionStart: caret } = e.target
-      const typed = takes && (e.nativeEvent as InputEvent).inputType === 'insertText' && /(^|\s)@$/.test(value.slice(0, caret))
-      if (typed) ask()
+      const before = value.slice(0, caret)
+      const order = before === '/'
+      const typed = takes && (e.nativeEvent as InputEvent).inputType === 'insertText' && (order || /(^|\s)@$/.test(before))
+      if (typed) (order ? askOrders : ask)()
       follow(value, caret, typed ? caret - 1 : at)
     },
     props: {

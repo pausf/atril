@@ -44,6 +44,13 @@ describe('file changes', () => {
     ])
   })
 
+  it('another worktree inside is not a changed file', async () => {
+    const { path, base } = repo()
+    git(path, 'worktree', 'add', '-q', '-b', 'other', join(path, 'wt', 'other'))
+    writeFileSync(join(path, 'wt', 'note.md'), 'a\n')
+    expect(await listChanges(path, base, run)).toEqual([{ path: 'wt/note.md', status: 'A', added: 1, removed: 0 }])
+  })
+
   it('diff only for a listed file', async () => {
     const { path, base } = repo()
     writeFileSync(join(path, 'a.txt'), 'uno\nDOS\n')

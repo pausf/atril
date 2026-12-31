@@ -1,6 +1,8 @@
-import { cloneElement, createContext, Fragment, isValidElement, memo, useContext, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, createContext, Fragment, isValidElement, memo, useContext, useEffect, useId, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { CodeLinks, named, NO_LINKS } from '../code/useCode'
+import type { FileWay, FoundFile } from '../../preload/api'
 import { useT } from '../ui'
+import { FilesOf, whereIs } from './files'
 
 /** W1472: only a web address is a link; main checks it again. */
 const isWeb = (url: string): boolean => URL.canParse(url) && ['http:', 'https:'].includes(new URL(url).protocol)
@@ -32,7 +34,7 @@ function inline(text: string): ReactNode[] {
     const [all, , code, alt, src, label, href, , bold, em, em2, struck, bare, mark] = m
     if (code !== undefined) out.push(<Named key={key} name={code.trim()}>{code.trim() || code}</Named>)
     else if (src !== undefined) out.push(isWeb(src) ? <Link key={key} url={src}>{alt || src}</Link> : all)
-    else if (href !== undefined) out.push(isWeb(href) ? <Link key={key} url={href}>{inline(label!)}</Link> : all)
+    else if (href !== undefined) out.push(isWeb(href) ? <Link key={key} url={href}>{inline(label!)}</Link> : <Named key={key} name={href} none={all}>{label}</Named>)
     else if (bold !== undefined) out.push(<strong key={key}>{inline(bold)}</strong>)
     else if (em !== undefined || em2 !== undefined) out.push(<em key={key}>{inline((em ?? em2)!)}</em>)
     else if (struck !== undefined) out.push(<s key={key}>{inline(struck)}</s>)
@@ -44,15 +46,67 @@ function inline(text: string): ReactNode[] {
 }
 
 /** W1499: inline code; a button when it names one of the files the work has changed. */
-function Named({ name, children }: { name: string; children?: ReactNode }) {
+function Named({ name, none, children }: { name: string; /** What is said when it is no file. */ none?: string; children?: ReactNode }) {
   const t = useT()
-  const { files, open } = useContext(CodeLinks)
+  const id = useId()
+  const links = useContext(CodeLinks)
+  const { files, open } = links
+  const inLink = links === NO_LINKS
+  const work = useContext(FilesOf)
+  const [found, setFound] = useState<FoundFile | null>(null)
+  useEffect(() => {
+    if (work === null || inLink) return
+    let live = true
+    void whereIs(work, name).then((f) => live && setFound(f))
+    return () => {
+      live = false
+    }
+  }, [work, name, inLink])
   const to = named(files, name)
-  if (!to) return <code>{children}</code>
+  const code = <code>{children}</code>
+  if (!to && !found) return none ?? code
   return (
-    <button type="button" className="code-name" title={t('See its code')} onClick={() => open(to.file, to.line)}>
-      <code>{children}</code>
-    </button>
+    <span className="code-at">
+      {to ? (
+        <button type="button" className="code-name" title={t('See its code')} onClick={() => open(to.file, to.line)}>
+          {code}
+        </button>
+      ) : (
+        <button type="button" className="code-name" title={t('What to do with this file')} popoverTarget={id}>
+          {code}
+        </button>
+      )}
+      {found && to && (
+        <button type="button" className="code-more" aria-label={t('What to do with {name}', { name })} popoverTarget={id}>
+          ▾
+        </button>
+      )}
+      {found && <FileMenu id={id} work={work!} name={name} found={found} />}
+    </span>
+  )
+}
+
+/** W1892: the browser places it, closes it and gives the focus back. */
+function FileMenu({ id, work, name, found }: { id: string; work: string; name: string; found: FoundFile }) {
+  const t = useT()
+  const [said, setSaid] = useState('')
+  const act = (way: FileWay): void => {
+    void window.atril.chat
+      .file(work, name, way)
+      .catch(() => false)
+      .then((ok) => {
+        if (!ok) setSaid(t('It could not be done: the file may have gone.'))
+        else if (way === 'copy') setSaid(t('Copied'))
+        else document.getElementById(id)?.hidePopover()
+      })
+  }
+  return (
+    <span id={id} className="code-menu" popover="auto" role="group" aria-label={name} onToggle={() => setSaid('')}>
+      <button type="button" onClick={() => act('finder')}>{t('Show in Finder')}</button>
+      {found.opens && <button type="button" onClick={() => act('open')}>{t('Open with its program')}</button>}
+      <button type="button" onClick={() => act('copy')}>{t('Copy its path')}</button>
+      <span role="status">{said}</span>
+    </span>
   )
 }
 

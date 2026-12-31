@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT } from '../ui'
 import { CodeLinks } from '../code/useCode'
+import { setDraft } from '../given'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
 import { Next } from './Next'
@@ -198,6 +199,11 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
     setArriving(NOBODY)
   }, [])
   useEffect(() => settle, [settle])
+  useEffect(() => {
+    const said = (messages ?? []).flatMap((m) => (m.kind === 'person' && m.asked === undefined ? [filesIn(m.text).words] : []))
+    // The same twice in a row is one step back.
+    setDraft(id, { said: said.filter((s, i) => s !== '' && s !== said[i - 1]) })
+  }, [id, messages])
   const box = useRef<HTMLDivElement>(null)
   const atEnd = useRef(true)
   /** Distance to the bottom to restore once an older page is above. */

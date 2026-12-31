@@ -559,6 +559,15 @@ describe('libretto screen', () => {
       expect(failed.compareDocumentPosition(screen.getByRole('region', { name: /^Lecciones/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('no lessons section while the ledger is still being read', async () => {
+      const api = mockApi({ repos, libretto: { web, api: { none: true } } })
+      lib(api).lessons.mockReturnValue(new Promise(() => undefined))
+      render(createElement(App))
+      await userEvent.setup().click(rail(/Libretto/))
+      await screen.findByText('add-discounts')
+      expect(screen.queryByRole('heading', { name: /^Lecciones/ })).toBeNull()
+    })
+
     it('a repo without Libretto shows no lessons section', async () => {
       const user = userEvent.setup()
       const api = mockApi({ repos, libretto: { web: { queued: [], inFlight: [] }, api: { none: true } } })

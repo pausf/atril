@@ -171,6 +171,31 @@ describe('ui store', () => {
     }
   })
 
+  it('what is to their taste stays key by key', async () => {
+    await patchUi({ own: { accent: 'pink', you: 'Ana' } })
+    await patchUi({ theme: 'dark' })
+    expect((await patchUi({ own: { font: 'serif' } })).own).toEqual({ accent: 'pink', font: 'serif', you: 'Ana' })
+    expect((await patchUi({ own: { accent: undefined, font: 'comic' } })).own).toEqual({ you: 'Ana' })
+    expect(await patchUi({ own: { you: '' } })).not.toHaveProperty('own')
+    expect((await patchUi({ own: 7 })).own).toBeUndefined()
+  })
+
+  it('up to forty looks are kept with their names', async () => {
+    const styles = { Mine: { theme: 'dark', palette: 'fog', own: { accent: 'teal', other: 1 } }, Odd: { theme: 'x', palette: 'y' }, ' ': { own: {} }, [`${'n'.repeat(41)}`]: { own: {} }, No: 7, Null: null }
+    expect((await patchUi({ styles })).styles).toEqual({ Mine: { theme: 'dark', palette: 'fog', own: { accent: 'teal' } }, Odd: { own: {} } })
+    await patchUi({ theme: 'light' })
+    expect(Object.keys((await readUi()).styles!)).toEqual(['Mine', 'Odd'])
+    const many = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`s${i}`, { own: {} }]))
+    expect(Object.keys((await patchUi({ styles: many })).styles!)).toEqual(Object.keys(many).slice(0, 40))
+    expect(await patchUi({ styles: {} })).not.toHaveProperty('styles')
+    expect(Object.keys((await patchUi({ styles: { ['n'.repeat(40)]: { own: {} } } })).styles!)).toEqual(['n'.repeat(40)])
+  })
+
+  it('a palette kept under its old name is read under the new one', async () => {
+    writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ palette: 'grafito' }))
+    expect((await readUi()).palette).toBe('graphite')
+  })
+
   it('the forge the mrs open on is kept', async () => {
     for (const forge of ['github', 'gitlab'] as const) {
       await patchUi({ mrForge: forge })

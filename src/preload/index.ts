@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { Asked, DictationState, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
@@ -19,6 +19,7 @@ const api: AtrilApi = {
     report: (r) => ipcRenderer.send('atril:crash:report', r),
     openLast: () => ipcRenderer.invoke('atril:crash:openLast')
   },
+  zoom: (factor) => webFrame.setZoomFactor(factor),
   ui: {
     get: () => ipcRenderer.invoke('atril:ui:get'),
     set: (patch) => ipcRenderer.invoke('atril:ui:set', patch)
@@ -171,6 +172,8 @@ const api: AtrilApi = {
     shot: (id, ref) => ipcRenderer.invoke('atril:chat:shot', id, ref),
     media: (id, path) => ipcRenderer.invoke('atril:chat:media', id, path),
     names: (id) => ipcRenderer.invoke('atril:chat:names', id),
+    where: (id, names) => ipcRenderer.invoke('atril:chat:where', id, names),
+    file: (id, name, way) => ipcRenderer.invoke('atril:chat:file', id, name, way),
     give: (id, bytes) => ipcRenderer.invoke('atril:chat:give', id, bytes),
     pathOf: (file) => webUtils.getPathForFile(file),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),

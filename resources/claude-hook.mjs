@@ -5,6 +5,7 @@ import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { accessSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, fstatSync, writeFileSync, writeSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
@@ -275,6 +276,39 @@ function unread(home, session, born) {
   return lines.length ? [UNREAD, ...lines].join('\n\n') : ''
 }
 
+// W1888: Atril's own order for an agent to have its work tested live; never a program: this hook answers it.
+const TEST = /^atril-test((?: (?:web|android|iphone))*)$/
+const PLACES = { web: 'chrome', android: 'android', iphone: 'ios' }
+const DEVICES = /\b(?:ios|iphone|ipad|android|m[oó]vil(?:es)?|simulador(?:es)?|simulators?|emulador(?:es)?|emulators?|chrome|navegador|browser|web|qa)\b/i
+const HOW_TO_TEST =
+  'If the person asks here for this work to be tested live on a device, run the command `atril-test` with only the devices they named: `web`, `android`, `iphone` (so «test it on iOS» is `atril-test iphone`); with none named, `atril-test` alone. Atril opens just those and shows them to the person. Do not open a simulator, an emulator or a browser yourself for it. If they do not ask for that, ignore this note.'
+const ANSWER_MS = 40_000
+
+/** What Atril says of it, once it has started or could not. */
+async function testLive(home, session, asked) {
+  const dir = join(home, 'test-ask')
+  const closed = 'Atril is not answering: it has to be open to test live. Tell the person.'
+  if (!existsSync(dir)) return closed
+  const name = `${session}-${process.pid}`
+  const file = join(dir, `${name}.json`)
+  const answer = join(dir, `${name}.answer`)
+  replace(file, JSON.stringify({ session, on: asked.split(' ').filter(Boolean).map((x) => PLACES[x]) }))
+  const until = Date.now() + ANSWER_MS
+  while (Date.now() < until) {
+    if (existsSync(answer)) {
+      const says = readFileSync(answer, 'utf8')
+      rmSync(answer, { force: true })
+      return says
+    }
+    await sleep(200)
+  }
+  // Taken and not answered yet: it is still opening it.
+  if (!existsSync(file)) return 'Atril is still opening it: the person will see it live in Atril. Do not ask for it again.'
+  rmSync(file, { force: true })
+  return closed
+}
+const quoted = (s) => `'${s.replace(/'/g, `'\\''`)}'`
+
 const FAILURES = ['limit', 'login', 'failed']
 const PATHS = ['Edit', 'Write', 'MultiEdit']
 
@@ -419,7 +453,8 @@ try {
   }
   if (event === 'UserPromptSubmit') {
     // Read before the list drops the ones that ended; one answer carries both.
-    const more = [tellMoved, unread].flatMap((say) => {
+    const howToTest = () => (DEVICES.test(payload?.prompt) && builds(home, name) ? HOW_TO_TEST : '')
+    const more = [tellMoved, unread, howToTest].flatMap((say) => {
       try {
         return say(home, name, born) || []
       } catch {
@@ -427,6 +462,11 @@ try {
       }
     })
     if (more.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: more.join('\n\n') } }))
+  }
+  const test = event === 'PreToolUse' && payload?.tool_name === 'Bash' && TEST.exec(lines(payload.tool_input?.command))
+  if (test) {
+    const says = await testLive(home, name, test[1])
+    writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput: { ...payload.tool_input, command: `echo ${quoted(says)}` } } }))
   }
   let blocked = null
   if (event === 'PreToolUse') {

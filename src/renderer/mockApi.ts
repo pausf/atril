@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { vi } from 'vitest'
 import { Icon, type IconName } from './components/Icon'
-import type { Asked, PodCompare, PodLeft, PodLogs, PodsProblem, PodRollout, PodUsage, PodBrief, PodChange, KubeState, PodWatch, PodWhy, DictationAnswer, DictationId, DictationModel, DictationState, Heard, DoorState, Clusters, PhoneDoor, PodDetail, PodList, PodThing, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { FoundFile, Asked, PodCompare, PodLeft, PodLogs, PodsProblem, PodRollout, PodUsage, PodBrief, PodChange, KubeState, PodWatch, PodWhy, DictationAnswer, DictationId, DictationModel, DictationState, Heard, DoorState, Clusters, PhoneDoor, PodDetail, PodList, PodThing, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 import type { DrawnFaces } from '../preload/bot-faces'
 import type { BotLabel } from '../preload/bot-labels'
 
@@ -152,6 +152,8 @@ interface Options {
   media?: Record<string, WorkMedia>
   /** What `chat.names` answers, by work. */
   names?: Record<string, string[]>
+  /** The files a message names that are there. */
+  found?: Record<string, FoundFile>
   /** Each work's changed files; what `code.file` answers, by path. */
   code?: Record<string, CodeChange[]>
   codeFiles?: Record<string, WorkFile>
@@ -304,6 +306,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     if (q) qa.set(id, { ...q, live })
   }
   const api = {
+    zoom: vi.fn(),
     ui,
     menu: {
       setState: vi.fn(),
@@ -657,6 +660,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       shot: vi.fn(async (_id: string, ref: string) => o.shots?.[ref] ?? null),
       media: vi.fn(async (_id: string, path: string) => o.media?.[path] ?? null),
       names: vi.fn(async (id: string) => o.names?.[id] ?? []),
+      where: vi.fn(async (_id: string, names: string[]) => names.map((n) => o.found?.[n] ?? null)),
+      file: vi.fn(async () => true),
       give: vi.fn(async (id: string): Promise<Given> => ({ path: `/given/${id}/1.png` })),
       pathOf: vi.fn((file: File) => (file.type.startsWith('image/') ? '' : `/disk/${file.name}`)),
       onNews: (cb: (id: string, news: ChatNews) => void) => {
@@ -706,7 +711,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return { ok: true }
       }),
       report: vi.fn(async (id: string) => reports.get(id) ?? null),
-      retest: vi.fn(async (): Promise<QaResult> => o.qaRetest ?? { ok: true }),
+      retest: vi.fn(async (): Promise<QaLaunchResult> => o.qaRetest ?? { ok: true }),
       before: vi.fn(async (): Promise<QaPair | null> => null),
       bug: vi.fn(async (): Promise<QaBugResult> => o.qaBug ?? { key: 'QA-1' }),
       // The choice is the repo's: every report listing that key opens on it.

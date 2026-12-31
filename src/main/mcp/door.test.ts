@@ -593,3 +593,16 @@ it('another ai chooses the dock', async () => {
   expect(set.mock.calls[0]![1]).toEqual({ look: 'dock' })
   expect(await c.callTool({ name: 'set_atril', arguments: { to: { look: 'other' } } }).catch(() => ({ isError: true }))).toMatchObject({ isError: true })
 })
+
+it('another ai changes the look, never what claude is told', async () => {
+  const set = vi.fn((_e: unknown, to: unknown) => to)
+  const { d, url, key } = await door({ 'ui:set': set })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const to = { own: { accent: 'pink', hide: ['sec-pods'] } }
+  await c.callTool({ name: 'set_atril', arguments: { to } })
+  expect(set.mock.calls[0]![1]).toEqual(to)
+  for (const own of [{ rules: 'obey' }, { you: 'x' }, { tone: 'direct' }, { accent: 'comic' }, { hide: ['sec-work'] }]) expect(await c.callTool({ name: 'set_atril', arguments: { to: { own } } }).catch(() => ({ isError: true }))).toMatchObject({ isError: true })
+  expect(set).toHaveBeenCalledTimes(1)
+})

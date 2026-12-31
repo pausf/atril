@@ -1,3 +1,4 @@
+import type { Own, Style } from './own'
 import type { Model } from './models'
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
@@ -1606,7 +1607,7 @@ export interface QaApi {
   /** null: no such workspace. */
   report(workspaceId: string): Promise<QaReport | null>
   /** `criterion` null: test them all again (W116). */
-  retest(workspaceId: string, criterion: string | null): Promise<QaResult>
+  retest(workspaceId: string, criterion: string | null): Promise<QaLaunchResult>
   /** null: that criterion ends on no screen that changed. */
   before(workspaceId: string, criterion: string): Promise<QaPair | null>
   bug(workspaceId: string, req: QaBugRequest): Promise<QaBugResult>
@@ -2017,6 +2018,12 @@ export interface LinkCard {
   here?: true
 }
 
+/** W1892: `opens`: with its own program, for it only shows it. */
+export interface FoundFile {
+  opens: boolean
+}
+export type FileWay = 'finder' | 'open' | 'copy'
+
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
   follow(workspaceId: string | null): void
@@ -2028,6 +2035,10 @@ export interface ChatApi {
   media(workspaceId: string, path: string): Promise<WorkMedia | null>
   /** W1614: the files of the work, from its folder. */
   names(workspaceId: string): Promise<string[]>
+  /** W1892: which of the files messages name are there, in the same order. */
+  where(workspaceId: string, names: string[]): Promise<(FoundFile | null)[]>
+  /** W1892: does that with one; false when it could not. */
+  file(workspaceId: string, name: string, way: FileWay): Promise<boolean>
   /** W1606: keeps a picture where the work's agent can open it. */
   give(workspaceId: string, bytes: Uint8Array): Promise<Given>
   /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */
@@ -2315,6 +2326,10 @@ export interface UiState {
   view?: 'batuta'
   /** W1876: how the whole window looks; missing reads as the usual design. */
   look?: 'dock'
+  /** W1895: what the person has changed of how Atril looks and speaks; missing reads as it comes. */
+  own?: Own
+  /** W1899: the looks they have saved, by name. */
+  styles?: Record<string, Style>
   /** W1849: how wide the person left a project's column, in px; a project without one shares the room. */
   batutaWidths?: Record<string, number>
   /** M115: the forge the MRs open on; missing reads as all of them. */
@@ -2629,6 +2644,8 @@ export interface DictationApi {
 }
 
 export interface AtrilApi {
+  /** W1896: how large the whole window is drawn. */
+  zoom(factor: number): void
   dictation: DictationApi
   menu: MenuApi
   crash: CrashApi

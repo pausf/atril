@@ -10,6 +10,7 @@ import { serveMedia } from './media'
 import { serveFind } from './chat-find'
 import { readRecords } from './workspaces'
 import { serveKept } from './kept'
+import { serveFound } from './found'
 import { serveNames } from './named'
 import { LONGEST, list, newest, obj, picturesOf, type Obj, type Picture } from './transcript'
 
@@ -472,6 +473,7 @@ export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (ur
   serveMedia(ipc)
   serveGiven(ipc)
   serveNames(ipc)
+  serveFound(ipc)
   serveFind(ipc, chatPage, readRecords)
   serveKept(ipc)
   ipc.handle('atril:chat:open', async (_e, url: unknown) => {

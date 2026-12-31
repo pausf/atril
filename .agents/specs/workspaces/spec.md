@@ -1095,6 +1095,22 @@ With the dock chosen there is no bar at the sides: the sections are below, with 
 
 In Batuta, over the box, a baton in a disc from which every thread leaves, dotted; it turns to whom the person writes to. What one agent tells another can be read without following it with the eyes.
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+One screen says what fails, in which work, shows the devices while they are tested, and has every button QA had.
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+Nobody has to know a skill's name by heart, nor write twice what they said, nor look for a file by hand.
+
+### To your taste (own, 31 dic 2026)
+
+Each person has Atril as they like it without losing anything of it, and can give their look to another.
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+One section less, and everything it did where one looks for it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2301,6 +2317,22 @@ In: the window's frame. Out: what each section draws inside, the chat, the phone
 
 In: the desktop. Out: the phone, and ten projects at once.
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+In: the layout of QA with the dock. Out: testing each worktree apart, recording from here, asking for a test in words, the times before; the usual look, which does not change.
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+In: the box of a work's chat and the messages of its conversation. Out: the phone, bots, «#», marking on a picture, and showing here a file that has not changed.
+
+### To your taste (own, 31 dic 2026)
+
+In: look, sections, cards, chat, tone, phrases, styles. Out: shortcuts, what Atril does alone, branch and commit style, putting the finished away; the phone.
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+In: the dock look. Out: the usual look, that keeps its section.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3302,6 +3334,22 @@ Without the choice, nothing changes on screen.
 ### The baton over the box (baton, 30 dic 2026)
 
 Only `transform` and `opacity` move, but for the dots of a line, as before.
+
+### QA with the dock (dock-qa, 31 dic 2026)
+
+Nothing QA does today is lost. The reports are asked for as the list of all the tests does: every 3 s and only on screen.
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+What a message says is untrusted: a name is resolved in main, links followed, before anything is done with it. No Claude calls.
+
+### To your taste (own, 31 dic 2026)
+
+Colours only as tokens. A style from outside is untrusted: only known values are read, and nothing Claude is told comes from it.
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+The same screen draws both, so neither can drift from the other.
 
 ## Prior decisions
 
@@ -7997,6 +8045,48 @@ Everything else of Batuta stays as it was (the person, 30 Dec).
 
 - Q: and when it is for all of them? → A: «Cuando vas avisar a todos los agentes vamos hacer una animación chula ya que la batuta no puede señalar a todos» · «Que hagas como un movimiento de los oesquetradores de música de verdad es decir lo dirdctoriess con su batuta»
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+- QA with the dock is the same screen in another order: one component with the state, so a fix of one look is a fix of both.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: works above or beside? → A: beside, as in Work, for the height
+- Q: how does an AI choose the device? → A: «desde la IA cuando le digo haz la pruebas en iOS» it picks iOS and only iOS is shown, not the three · «Recuerda que atril tiene que estar abierto en mcp»: one launch for both
+- Q: how are the bots seen? → A: of five sketches, «del muelle me gusta» (a bar of their own beside the dock) · «Me gusta la de habla en un bocadillo»
+- Q: notifications? → A: «tenemos que tener notificaciones»: the Mac's are there; the number on the icon was missing
+- Q: QA by worktree? → A: the worktrees are shown, the QA is still of the work: main tests one folder for each work (assumed)
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+- A file named in a message is never run by Atril: what opens is a closed list of kinds that a program only shows, without the permission to run, inside the work's folder.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: a file the agent has changed? → A: pressing it still shows its code beside the chat, and a small arrow has the rest: no press more than today (assumed)
+- Q: what may be opened? → A: only a file of the work that its program only shows; a script or an app is shown in Finder, never run (assumed)
+- Q: which orders of Claude Code itself? → A: `/compact` alone; the others need its terminal (assumed)
+
+### To your taste (own, 31 dic 2026)
+
+- What Claude is told in the person's name is written by the person alone: neither a style brought from outside nor another AI through MCP can set the tone, the name it calls them or their own words.
+- How to speak is given in the system prompt when a work starts or comes back; Atril never rewrites a message of Claude.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: are Claude's own messages rewritten? → A: no: how to speak is said to it when a work starts; what it has written is never changed (assumed)
+- Q: where does the bar go? → A: «La barra tiene que estar abajo»
+- Q: is the conversation a white sheet or grey? → A: «Vale no la primera de aquí me gusta»: a white sheet, with air over the bar
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+None that lasts.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: what QA found in the dock on 30 Dec → A: fixed here, W1902–W1905 (assumed)
+- Q: where do the checks of the specs go? → A: with the lessons: both say how well the repo's papers hold (assumed)
+- Q: does the name «Libretto» stay elsewhere in the dock? → A: no: search says «Queued ideas» and «Lessons», and the panel of a work «Open the queued ideas» (assumed)
+- Q: which half has what the old screen shared (the repo, refresh, «Start Libretto», the warning that `.agents/` is not in git, no repo yet)? → A: both, since each half needs a repo that follows Libretto (assumed)
+- Q: is the half remembered? → A: Skills comes back as it was left; Tasks opens on the person's tasks, which is what its button says (assumed)
+- Q: and the tour? → A: its own change, that points at the dock (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10926,7 +11016,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/dock/dock.test.tsx choosing a work anywhere closes the projects
   Proof: src/renderer/dock/dock.test.tsx without works the projects are still there
   Proof: src/renderer/dock/dock.test.tsx a close asked from outside opens the projects
-- **W1881** While the dock is chosen, the bots shall be beside it, up to four with their name and what they do, those that wait first, and a button to the rest; the first that waits shall say it in a bubble that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
+- **W1881** While the dock is chosen, the bots shall be in a bar of their own beside it, up to four in the order they always have, each with its face, its name and a dot that says whether it waits, works or rests, and what it does on pointing at it; those that wait shall never be left out by those that do not, and a button leads to the rest; the first that waits shall say it in a bubble over it that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
   Proof: src/renderer/dock/bots.test.tsx the bots say what they do
   Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
 - **W1882** While the dock is chosen, the conversation shall have the height first: the works beside it with all they say, or in one line above, each with its name and state, by a button; the box to write in one line until its words need more, and a line to read never wider than 1080 px; the panel at the right being hidden until it is asked for and then kept as it was left, and so the works.
@@ -10937,3 +11027,90 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 - **W1874** Over Batuta's box, in its middle, a baton shall stand in a disc, drawn with the threads (W1817) and hidden from a screen reader, turned to the foot of the column of the project the box writes to; straight up when that is none, several or one with no thread. While a message runs to one project it shall be turned to that one and beat once, and then go back; to several, on screen or not, it shall conduct a bar of four (down, left, right, up) with its tip drawing it, and the dots shall leave with the last beat. It shall follow the last message to leave and the window's size, and turn at once and not beat for who prefers less motion. One test holds a case per clause.
   Proof: src/renderer/batuta/threads.test.tsx the baton points at whom it is written to
+
+### QA with the dock (dock-qa, 31 dic 2026)
+
+- **W1883** While the dock is chosen, QA shall have its works in a column, those that fail first: each with its name, project, branch, worktrees, a mark for each criterion, how many fail, pass or are untested and since when; the first is open unless a notice asked for another, and pressing one opens it; above them, buttons with how many works fail, are untested and pass leave only those.
+  Proof: src/renderer/dock/qa.test.tsx the works of qa say how each went
+  Proof: src/renderer/dock/qa.test.tsx only those that fail are left
+- **W1884** While the dock is chosen, the middle of QA shall show the devices under test live, with taking control of them; with none, what would be opened and a button to test it live; below, how it is opened and the captures.
+  Proof: src/renderer/dock/qa.test.tsx what is tested is seen live
+  Proof: src/renderer/dock/qa.test.tsx with nothing live there is a button to start
+- **W1885** While the dock is chosen, the right of QA shall say what the change promises and how each point went, with its steps, before and after, trying it again, seeing how and marking it as a bug, and buttons to have it fixed, to test all again, to open the chat and to publish on the MR.
+  Proof: src/renderer/dock/qa.test.tsx each promise has its buttons
+  Proof: src/renderer/dock/qa.test.tsx what keeps a test from starting is said with its fix
+  Proof: src/renderer/dock/qa.test.tsx a work with no criteria has its chat at hand
+- **W1886** While the dock is chosen, each work of QA shall say where it is tested, Web, Android or iPhone, by its chosen target and the phones tested along with it, and each device seen live shall have its name and its shape.
+  Proof: src/renderer/dock/qa.test.tsx each work says where it is tested
+- **W1889** While there are notices not read, the icon of Atril in the Mac's Dock shall carry how many; with none, no number.
+  Proof: src/main/notices.test.ts the icon counts what is not read
+- **W1890** While the dock is chosen, the right panel shall open on the code and have a tab with what QA tested of the work and how it went, from which it is tested again, sent to be fixed and opened in QA; until something is asked for about a line, the code shall say how one or several are pointed at to tell Claude; in the usual look the panel stays as it was.
+  Proof: src/renderer/dock/panel.test.tsx the panel opens on the code and has its tests
+  Proof: src/renderer/dock/panel.test.tsx the usual panel is as it was
+  Proof: src/renderer/code/asks.test.tsx a line takes a request
+- **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall open just those, ending what that work was testing once nothing refuses them: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
+  Proof: src/main/qa.test.ts a test opens only the places asked for
+  Proof: src/main/qa.test.ts a place the project has not is said
+  Proof: src/main/qa-ask.test.ts only places are taken
+  Proof: src/main/qa-ask.test.ts the places go with the launch
+  Proof: src/main/mcp/tools.test.ts a test can be asked for on some devices only
+- **W1888** When the agent of a work runs `atril-test` with `web`, `android` or `iphone`, or none, its hook shall ask Atril for that work's test on those, wait at most 40 s and give the agent what Atril says instead of running a command, with no permission asked; and when the person's message names a device, a browser or QA, it shall tell the agent of that order. A review and a talk are not told.
+  Proof: src/main/qa-ask.test.ts the agent is answered
+  Proof: src/main/agent-hook-test.test.ts the agent asks for a test and hears of it
+  Proof: src/main/agent-hook-test.test.ts only a message about devices tells how
+
+### Writing in the chat (chat-write, 31 dic 2026)
+
+- **W1891** While the box is for a message (W1605), when the person types «/» as its first character, the box shall show over itself, with the keys, the match and the closing of W1611, `/compact` and the skills and commands the person can invoke in that work's project, each with what it is for; one that is off, broken, hidden by another or not for people shall not be there; choosing one shall write it and a space. A «/» anywhere else opens nothing. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx a slash at the start offers what can be asked for
+- **W1892** When a message of a work's conversation names, in inline code or in a link that is not a web address, with or without `:line` after it, a file or folder that is there, the name shall be a button with a menu to show it in Finder, to copy its path and, for a file of a kind that is only shown, to open it with its program; one that has changed keeps opening its code (W1499) and has the menu in an arrow beside it. If nothing can be done, then the menu shall say so.
+  Proof: src/renderer/chat/files.test.tsx a file named in a message can be shown opened and copied
+  Proof: src/renderer/chat/files.test.tsx a changed file keeps its press and has the rest beside
+- **W1894** The main process shall do that only for a name that, with its links followed, is inside the work's folder or the person's, and shall open only one inside the work's, of a kind that is only shown and that has no permission to run.
+  Proof: src/main/found.test.ts only what is really there is found and only what is shown opens
+  Proof: src/main/found.test.ts each way does its own and an unknown one nothing
+- **W1893** When the person presses the arrow up in an empty box, the box shall hold the last thing they said in that conversation, and one before with each press; the arrow down shall come back, to the empty box at the end; text that is being written shall not be changed.
+  Proof: src/renderer/chat/recall.test.tsx the arrow up brings back what was said
+
+### To your taste (own, 31 dic 2026)
+
+- **W1895** `ui.json` shall keep in `own` only the known choices that are not as Atril comes, and what the person writes in one line and cut at its length; a change shall touch only the keys it names. Settings shall have it as «To your taste», each choice worn at once; one that only the dock has shall say so in the usual look, and the sample shall have the shape Atril has now.
+  Proof: src/preload/own.test.ts only what is known and changed is kept
+  Proof: src/preload/own.test.ts what is written is short and in one line
+  Proof: src/main/ui.test.ts what is to their taste stays key by key
+  Proof: src/renderer/settings/personal.test.tsx a choice is worn at once and pressing the usual one takes it away
+- **W1896** While a section is taken out, the bar shall not have it, the search shall, and the one in front shall never be missing; Work and Settings shall not be offered to take out. Where Atril opens, what is above and the order of the works shall be the chosen ones.
+  Proof: src/renderer/settings/personal.test.tsx a section taken out leaves the bar and is still found
+  Proof: src/renderer/settings/personal.test.tsx what is above is there only when it is wanted
+  Proof: src/renderer/settings/personal.test.tsx atril opens where it was asked to
+  Proof: src/renderer/settings/personal.test.tsx the works go in the order asked for
+- **W1897** Where «↩» was chosen to send, ↩ alone shall send and ⇧↩ shall make a line; one that chooses in a list or ends an accent shall not send. The phrases written shall take the place of Atril's wherever a work of the person says how it goes in Work: on its card, on its row of the sidebar and in its header, in either look.
+  Proof: src/renderer/settings/personal.test.tsx the phrases are said in the usual look too
+  Proof: src/renderer/components/composer.test.tsx the return alone sends only when it was chosen
+  Proof: src/renderer/settings/personal.test.tsx its phrases and its name are the ones written
+- **W1898** When a work starts or comes back, the system shall tell Claude the tone, the name and the words chosen, in the one note it already gets, saying that they are never for code, commits, documents or messages to others; with nothing chosen, nothing.
+  Proof: src/preload/own.test.ts the tone is said only when it is chosen
+  Proof: src/main/agent.test.ts how to speak goes once, after the rest
+  Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
+- **W1899** The system shall keep up to forty looks with a name, and one more shall not be saved and shall say so; a look, saved, copied or brought, shall have no tone nor words of the person, and wearing one shall leave theirs as they are; what is not a style shall change nothing and say so. MCP's `set_atril` shall take the choices, never what Claude is told.
+  Proof: src/main/ui.test.ts up to forty looks are kept with their names
+  Proof: src/renderer/settings/personal.test.tsx a style is saved, worn, taken away and gone back from
+  Proof: src/renderer/settings/personal.test.tsx a style is shared without what is only of its person
+  Proof: src/main/mcp/door.test.ts another ai changes the look, never what claude is told
+
+### The sections of the dock (dock-sections, 31 dic 2026)
+
+- **W1900** While the dock is chosen, the bar shall have no Libretto: Tasks shall have the queued ideas and what is under way beside the tasks, and Skills the lessons and the check of the specs beside the skills, each by a button that says which is in front; what opened Libretto from a work shall open the ideas. Skills shall come back with the half it was left on, and Tasks with the person's tasks. In the usual look the section shall stay whole, and W104 and what other criteria say of the «Libretto» screen shall hold there; in the dock they hold for the half that has it.
+  Proof: src/renderer/dock/halves.test.tsx what opened Libretto opens the ideas
+  Proof: src/renderer/dock/halves.test.tsx the ideas are in tasks and the lessons in skills
+  Proof: src/renderer/dock/halves.test.tsx the usual look keeps its section whole
+- **W1901** While the dock is chosen, search (⌘K) shall offer «Queued ideas» and «Lessons» in the place of «Libretto», each opening its half; in the usual look it shall offer «Libretto» and neither of the two.
+  Proof: src/renderer/dock/halves.test.tsx search names the halves and not Libretto
+- **W1902** While the works are in one line, each shall be its name with a mark of its state, in its colour and with a shape of its own («!» needs you, «✓» to be reviewed, full while it works, empty otherwise), at least 150 px wide and scrolled when they do not fit, and its state in words in its title and for a screen reader. In «All», the header shall be over the cards and not on them.
+  Proof: src/renderer/dock/works.test.tsx in one line the name has the room
+- **W1903** While the projects are open over the dock, a press outside them, outside their button and outside a menu or dialog they opened shall close them, and reach what was pressed.
+  Proof: src/renderer/dock/dock.test.tsx a press outside closes the projects
+- **W1904** If a work has no test report, then its tests shall say no date.
+  Proof: src/renderer/qa/compare.test.tsx tests never run have no date
+- **W1905** While the dock is chosen and the window has room (W77), Automations shall have the person's own at the left, whether or not the usual look's sidebar was hidden.
+  Proof: src/renderer/dock/dock.test.tsx the automations keep their list at the left

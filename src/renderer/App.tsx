@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { AwaySummary, Bots as BotsData, DoctorReport, JiraIssue, MenuAction, NextItem, PodsAsked, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
@@ -65,6 +65,7 @@ import { askClose } from './components/WorkspaceList'
 import { isStopped, stateOf, useAgentStates } from './agents'
 import { Icon } from './components/Icon'
 import { BotCorner } from './dock/BotCorner'
+import { Halves } from './dock/Halves'
 import { Status } from './dock/Status'
 import { Works } from './dock/Works'
 
@@ -140,9 +141,10 @@ function Shell() {
   const [selected, setSelected] = useState<string | null>(null)
   const selectedWs = workspaces.find((w) => w.id === selected)
   const [asked, setScreen] = useState<Screen | null>(null)
+  const [learnt, setLearnt] = useState<'skills' | 'lessons'>('skills')
   // W1802: until something is opened, the design chosen says where. A list that cannot be read is told in Work's sidebar (W1574).
   const batuta = ui?.view === 'batuta' && wsProblem === null
-  const screen = asked === null ? (batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
+  const screen = asked === null ? (ui?.own?.opens && (ui.own.opens !== 'batuta' || batuta) ? ui.own.opens : batuta ? 'batuta' : 'work') : asked === 'batuta' && !batuta ? 'work' : asked
   /** W1816: Batuta's box; what did not arrive is there on coming back. */
   const [saying, setSaying] = useState(SILENT)
   /** W1833: what Batuta knows of each QA. */
@@ -535,10 +537,20 @@ function Shell() {
       flushSync(() => setDrawer(false))
       document.querySelector<HTMLElement>('.side-toggle')?.focus()
     }
+    const onPress = (e: PointerEvent): void => {
+      if (!(e.target as Element).closest('.col.left, .side-toggle, [role="menu"], [popover], .modal')) setDrawer(false)
+    }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
   }, [drawer])
-  const inWork = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)
+  const asListed = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)
+  // W1896: only the works' column; the sidebar is by project already.
+  const waits = (w: WorkspaceView): number => (stateOf(states, w) === 'needs-you' ? 0 : 1)
+  const inWork = ui?.own?.order === 'waiting' ? asListed.toSorted((a, b) => waits(a) - waits(b)) : ui?.own?.order === 'project' ? asListed.toSorted((a, b) => a.repoId.localeCompare(b.repoId)) : asListed
   const sideButton = <SideButton open={!focused && !sideHidden && (screen === 'work' || (wide && screen !== 'batuta'))} fits={sideFits} onClick={flipSide} dock={dock} />
 
   const go = (s: Screen): void => {
@@ -737,6 +749,12 @@ function Shell() {
     paletteItems({
       t,
       batuta,
+      lessons: dock
+        ? () => {
+            setLearnt('lessons')
+            go('skills')
+          }
+        : undefined,
       workspaces,
       states,
       mrs: mrs.result,
@@ -769,10 +787,19 @@ function Shell() {
           : undefined
     })
 
+  /** W1900: with the dock, Tasks has the ideas beside. */
+  const halves = (at: 'tasks' | 'libretto', half: ReactNode): ReactNode =>
+    dock ? (
+      <Halves name={t('Tasks')} halves={{ tasks: t('Your tasks'), libretto: t('Queued ideas') }} at={at} onPick={setScreen}>
+        {half}
+      </Halves>
+    ) : (
+      half
+    )
   const rail = <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} batuta={batuta} dock={dock ? { waiting: inWork.filter((w) => stateOf(states, w) === 'needs-you').length, tasks: next.filter((n) => n.kind === 'task').length } : undefined} />
   const barEnd = (
     <>
-      <Footer works={workspaces} onOpen={openWorkspace} inBar />
+      {!ui?.own?.hide?.includes('top-usage') && <Footer works={workspaces} onOpen={openWorkspace} inBar />}
       <button type="button" className="ibtn" aria-label={t('Search')} title={`${t('Search')} ⌘K`} onClick={() => setPalette('')}>
         <Icon name="find" size={16} />
       </button>
@@ -801,7 +828,7 @@ function Shell() {
           {focused ? (
             <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
           ) : dock ? (
-            <Status works={inWork} states={states} next={next[0]} onNext={() => openNext(next[0])} />
+            !ui?.own?.hide?.includes('top-waits') && <Status works={inWork} states={states} next={next[0]} onNext={() => openNext(next[0])} />
           ) : (
             <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
           )}
@@ -911,6 +938,7 @@ function Shell() {
                   onBig={(index, file) => setBig({ index, file })}
                   reportAsk={reportAsk}
                   subAsk={subAsk}
+                  tests={dock ? { pending: qaPending, setPending: setQaPending, onWork: showQa } : undefined}
                   shown={screen === 'work' && !all && (wide ? !panelFolded : panelOpen)}
                   code={{
                     files: codeFiles,
@@ -931,7 +959,8 @@ function Shell() {
               <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} mrs={mrs.result?.mine} onMr={openMr} />
             </QaOnBatuta.Provider>
           )}
-          {screen === 'tasks' && (
+          {/* One place for the two, so that the button just pressed stays, with the focus. */}
+          {(screen === 'tasks' || screen === 'libretto') && halves(screen, screen === 'libretto' ? <Libretto part={dock ? 'ideas' : undefined} onOpenProject={() => setOpeningProject({})} /> : (
             <Inbox
               inbox={inbox}
               repos={repos ?? []}
@@ -944,7 +973,7 @@ function Shell() {
               onNewTask={() => setDialog('task')}
               onOpenProject={(then) => setOpeningProject({ then })}
             />
-          )}
+          ))}
           {screen === 'board' && (
             <Board
               works={inOrder(repos ?? [], workspaces)}
@@ -965,13 +994,12 @@ function Shell() {
             />
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
-          {screen === 'libretto' && <Libretto onOpenProject={() => setOpeningProject({})} />}
-          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} onNewTask={() => newWork()} known={listed && wsProblem === null} />}
+          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} onNewTask={() => newWork()} known={listed && wsProblem === null} dock={dock} />}
           {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
           {screen === 'automations' && (
             <Automations
               bots={botRows}
-              sidebar={wide && !sideHidden}
+              sidebar={wide && (dock || !sideHidden)}
               repos={repos ?? []}
               shown={autoRun}
               works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}
@@ -990,7 +1018,14 @@ function Shell() {
               onTask={seedTask}
             />
           )}
-          {screen === 'skills' && <Skills />}
+          {screen === 'skills' &&
+            (dock ? (
+              <Halves name={t('Skills')} halves={{ skills: t('Skills'), lessons: t('Lessons') }} at={learnt} onPick={setLearnt}>
+                {learnt === 'skills' ? <Skills /> : <Libretto part="lessons" onOpenProject={() => setOpeningProject({})} />}
+              </Halves>
+            ) : (
+              <Skills />
+            ))}
           {screen === 'settings' && (
             <Settings reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
           )}
@@ -1052,7 +1087,7 @@ function Shell() {
       {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setBig(null), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
-      {!dock && <Footer works={workspaces} onOpen={openWorkspace} />}
+      {!dock && !ui?.own?.hide?.includes('top-usage') && <Footer works={workspaces} onOpen={openWorkspace} />}
       <Leave />
     </div>
   )

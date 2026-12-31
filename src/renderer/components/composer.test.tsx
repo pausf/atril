@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-import { createElement } from 'react'
+import { createElement, type ContextType } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuickAnswer } from '../../preload/api'
+import type { Own } from '../../preload/own'
 import { Composer } from './Composer'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { UiContext, useUi } from '../ui'
+import { setDraft } from '../given'
 import { NavigationContext } from '../settings/navigation'
 
 vi.mock('@xterm/xterm', () => ({
@@ -47,6 +50,47 @@ describe('composer', () => {
     await user.type(box(), 'azul{Meta>}{Enter}{/Meta}')
     expect(answer).toHaveBeenCalledWith('w1', { question: 0, other: 'azul' })
     expect([onSending.mock.calls, compose.mock.calls]).toEqual([[], []])
+  })
+
+  it('the return alone sends only when it was chosen', async () => {
+    const user = userEvent.setup()
+    const at = (own: Own) => (
+      <UiContext value={{ ...ui, own }}>
+        <Composer folder="/w" workspaceId="w1" stopped={false} />
+      </UiContext>
+    )
+    let ui!: ContextType<typeof UiContext>
+    const Take = (): null => ((ui = useUi()), null)
+    render(<Take />)
+    const { rerender } = render(at({}))
+    await user.type(box(), 'uno{Enter}dos')
+    expect([box().value, compose.mock.calls, box().placeholder.includes('⌘↩')]).toEqual(['uno\ndos', [], true])
+    rerender(at({ send: 'enter' }))
+    expect(box().placeholder).toMatch(/… {2}↩ envía$/)
+    await user.keyboard('{Shift>}{Enter}{/Shift}tres')
+    // The one that ends an accent is not a sending.
+    fireEvent.keyDown(box(), { key: 'Enter', isComposing: true })
+    fireEvent.keyDown(box(), { key: 'Enter', altKey: true })
+    expect(compose).not.toHaveBeenCalled()
+    await user.keyboard('{Enter}')
+    expect(compose.mock.calls).toEqual([['w1', 'uno\ndos\ntres']])
+  })
+
+  it('the box says what it is waiting for', () => {
+    const said = (asks: 'pick' | 'instead' | number | null): string => {
+      const r = render(<Composer folder="/w" workspaceId="w1" stopped={false} asks={asks} />)
+      const words = box().placeholder
+      r.unmount()
+      return words
+    }
+    expect([said(null), said(0), said('instead'), said('pick')]).toEqual(['Escribe al agente…  ⌘↩ envía', 'O escribe tu respuesta…  ⌘↩ envía', 'O dile qué hacer en su lugar…  ⌘↩ envía', 'Elige una de las opciones de arriba'])
+  })
+
+  it('a draft kept from before is not taken for one brought back', () => {
+    setDraft('kept', { text: 'dos', said: ['uno', 'dos'] })
+    render(<Composer folder="/w" workspaceId="kept" stopped={false} />)
+    fireEvent.keyDown(box(), { key: 'ArrowUp' })
+    expect(box().value).toBe('dos')
   })
 
   it('the composer sends to the agent', async () => {

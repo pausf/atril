@@ -45,7 +45,8 @@ async function entries(path: string, base: string, run: Runner, to?: string): Pr
     out.push({ path: file, status: letter === 'A' ? 'A' : letter === 'D' ? 'D' : 'M', ...(counts.get(file) ?? { added: 0, removed: 0 }), untracked: false })
   }
   if (others.code === 0) {
-    for (const file of nulFields(others.stdout)) out.push({ path: file, status: 'A', ...(await untrackedCounts(join(path, file))), untracked: true })
+    // Git lists another worktree inside this one as a folder, ended in a slash: it is another work's.
+    for (const file of nulFields(others.stdout)) if (!file.endsWith('/')) out.push({ path: file, status: 'A', ...(await untrackedCounts(join(path, file))), untracked: true })
   }
   // Code first: Libretto's own documents have their Spec and Plan buttons, so they go last.
   const docs = (p: string): number => (p.startsWith('.agents/') ? 1 : 0)

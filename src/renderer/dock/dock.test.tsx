@@ -45,7 +45,7 @@ it('the dock is chosen in settings', async () => {
 
 it('the sections are below with their names', async () => {
   const { user } = await open()
-  expect([...rail().querySelectorAll('.rname')].map((n) => n.textContent)).toEqual(['Trabajo', 'Tareas', 'Tablero', 'MR', 'Libretto', 'QA', 'Automatizaciones', 'Pods', 'Bots', 'Skills', 'Ajustes'])
+  expect([...rail().querySelectorAll('.rname')].map((n) => n.textContent)).toEqual(['Trabajo', 'Tareas', 'Tablero', 'MR', 'QA', 'Automatizaciones', 'Pods', 'Bots', 'Skills', 'Ajustes'])
   expect(rail().querySelector('.rbadge')!.textContent).toBe('1')
   expect(within(rail()).getByRole('button', { name: 'Trabajo: 1 te espera' })).toBeTruthy()
   expect(document.querySelector('.bell i')).toBeNull()
@@ -154,6 +154,41 @@ it('without works the projects are still there', async () => {
   expect(document.querySelector('.col.left')).toBeTruthy()
 })
 
+it('a press outside closes the projects', async () => {
+  const { user } = await open()
+  const side = (): HTMLElement | null => document.querySelector<HTMLElement>('.col.left')
+  const button = (): HTMLElement => screen.getByRole('button', { name: 'Proyectos' })
+  await user.click(button())
+  await user.click(side()!)
+  expect(side()).toBeTruthy()
+  // What they opened is theirs.
+  const menu = document.body.appendChild(document.createElement('div'))
+  menu.setAttribute('role', 'menu')
+  await user.click(menu)
+  menu.remove()
+  const back = document.body.appendChild(document.createElement('div'))
+  back.className = 'modal'
+  await user.click(back)
+  back.remove()
+  expect(side()).toBeTruthy()
+  await user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
+  expect([side(), document.querySelector('.work > .body')!.className.includes('no-panel')]).toEqual([null, false])
+  // Its own button closes them once: a press does not close and open again.
+  await user.click(button())
+  await user.click(button())
+  expect(side()).toBeNull()
+})
+
+it('the automations keep their list at the left', async () => {
+  const { user } = await open({ look: 'dock', folded: { sidebar: true } })
+  await user.click(within(rail()).getByRole('button', { name: 'Automatizaciones' }))
+  expect(await waitFor(() => document.querySelector('.autos')!.className)).toBe('autos')
+  expect(document.querySelector('.col.left.auto-side')).toBeTruthy()
+  // Coming back, the projects are not left open.
+  await user.click(within(rail()).getByRole('button', { name: /^Trabajo/ }))
+  expect(document.querySelector('.work .col.left')).toBeNull()
+})
+
 it('the bell and the bots are beside the bar', async () => {
   const bots = (n: number): Bot[] => [...Array(n).keys()].map((i) => ({ id: `b${i}`, name: `Bot ${i}`, waits: i < 2 ? [{ id: `w${i}`, kind: 'allow', what: 'Crear una tarea' }] : [], turns: [] }))
   const show = (n: number) => open(undefined, { notices: [{ id: 'n1', kind: 'done', at: 1, read: false, title: 'x' }] }, () => void vi.mocked(window.atril.bots.get).mockResolvedValue({ state: 'ok', bots: bots(n) }))
@@ -170,4 +205,63 @@ it('the bell and the bots are beside the bar', async () => {
   const few = await show(1)
   await few.user.click(await screen.findByRole('button', { name: 'Nuevo bot' }))
   expect(await screen.findByRole('dialog')).toBeTruthy()
+})
+
+const current = (): string | null | undefined => rail().querySelector('[aria-current]')?.querySelector('.rname')?.textContent
+const at = (name: string): HTMLElement => within(rail()).getByRole('button', { name: new RegExp(`^${name}`) })
+
+it('batuta is opened from its section, and never when it is off', async () => {
+  const on = await open({ look: 'dock', view: 'batuta' })
+  await on.user.click(at('Tareas'))
+  await on.user.click(at('Batuta'))
+  expect(current()).toBe('Batuta')
+  cleanup()
+  await open({ look: 'dock', own: { opens: 'batuta' } })
+  await screen.findAllByText('feat/cart')
+  expect(current()).toBe('Trabajo')
+})
+
+it('from qa a work with no criteria is one press from its conversation', async () => {
+  const report = { change: null, criteria: [], entries: [], at: 0, target: null, targets: [], note: null, branch: 'b', head: 'h' }
+  const { user } = await open({ look: 'dock' }, { qaReports: { aaaaaaa1: report, aaaaaaa2: report, aaaaaaa3: report } })
+  await user.click(at('QA'))
+  await user.click(await screen.findByRole('button', { name: 'Abrir el chat' }))
+  expect(current()).toBe('Trabajo')
+  expect(await screen.findByRole('region', { name: 'Conversación' })).toBeTruthy()
+})
+
+it('qa with no works offers a new one, and says nothing while the works cannot be read', async () => {
+  const none = await open({ look: 'dock' }, { workspaces: [] })
+  await none.user.click(at('QA'))
+  await none.user.click(within(document.querySelector<HTMLElement>('.qa-desk')!).getByRole('button', { name: 'Nueva tarea' }))
+  expect(await screen.findByRole('dialog')).toBeTruthy()
+  cleanup()
+  const broken = await open({ look: 'dock' }, { wsProblem: { error: 'No puedo leer workspaces.json', detail: '', fix: 'reveal', file: 'workspaces' } })
+  await broken.user.click(at('QA'))
+  await waitFor(() => expect(document.querySelector('.qa-desk')).toBeTruthy())
+  expect(document.querySelector('.qa-desk .blank')).toBeNull()
+})
+
+it('the ideas and the lessons with no project offer to open one', async () => {
+  const { user } = await open({ look: 'dock' }, { repos: [] })
+  for (const [section, part] of [['Tareas', 'Ideas en cola'], ['Skills', 'Lecciones']]) {
+    await user.click(at(section!))
+    await user.click(screen.getByRole('button', { name: part! }))
+    await user.click(await within(document.querySelector<HTMLElement>('.libretto')!).findByRole('button', { name: 'Abrir proyecto' }))
+    await screen.findByRole('dialog', { name: 'Abrir proyecto' })
+    await user.keyboard('{Escape}')
+  }
+})
+
+it('automations keeps its own list at the side, with the dock or with the bar open', async () => {
+  const side = async (more: Partial<UiState>, wide: boolean): Promise<boolean> => {
+    mockSystemTheme(false, wide)
+    const { user } = await open(more)
+    await user.click(at('Automatizaciones'))
+    await waitFor(() => expect(document.querySelector('.autos')).toBeTruthy())
+    const there = document.querySelector('.autos')!.className === 'autos'
+    cleanup()
+    return there
+  }
+  expect([await side({ look: 'dock' }, true), await side({ look: 'dock' }, false), await side({}, true)]).toEqual([true, false, true])
 })

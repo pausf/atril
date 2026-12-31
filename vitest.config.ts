@@ -23,6 +23,7 @@ export const SLOW = [
   'src/main/activity.test.ts',
   'src/main/agent-hook-stop.test.ts',
   'src/main/agent-hook-subagents.test.ts',
+  'src/main/agent-hook-test.test.ts',
   'src/main/agent-hook-waits.test.ts',
   'src/main/agent.test.ts',
   'src/main/away.test.ts',

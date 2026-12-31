@@ -1,4 +1,5 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
+import { HIDES, OWN } from '../../preload/own'
 import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
 import { MODELS } from '../../preload/models'
 import { CONTROL } from '../tmux'
@@ -309,7 +310,7 @@ export const ACTS: Tool[] = [
 
   act('take_tests', 'qa:take', "Takes a work's screen to try it by hand.", { work: WORK }),
   act('give_tests', 'qa:give', "Gives a work's screen back to its agent.", { work: WORK }),
-  act('start_tests', 'qa:launch', 'Starts what a work is tested on.', { work: WORK, target: maybe(text('Its key, as qa_status gives it')) }),
+  act('start_tests', 'qa:launch', 'Tests a work live. With `on`, only on those devices, and only those are seen; what was being tested elsewhere ends.', { work: WORK, target: maybe(text('Its key, as qa_status gives it')), on: maybe({ type: 'array', items: { type: 'string', enum: ['chrome', 'safari', 'android', 'ios'] }, minItems: 1, description: 'Only where the person said: `chrome` is the web, `ios` an iPhone' }) }),
   act('stop_tests', 'qa:stop', 'Stops what a work is tested on.', { work: WORK }),
   act('test_again', 'qa:retest', 'Has a check of a work tested again.', { work: WORK, check: text('The check') }),
   act('choose_target', 'qa:choose', 'Chooses what a work is tested on.', { work: WORK, target: text('Its key, as qa_status gives it') }),
@@ -400,7 +401,7 @@ export const ACTS: Tool[] = [
   act('cancel_dictation_model', 'dictation:cancel', 'Stops the model of dictation that is coming.'),
   act('use_dictation_model', 'dictation:use', 'Chooses the model that turns the voice into words, among those here.', { model: DICTATION }),
   act('delete_dictation_model', 'dictation:remove', 'Deletes a model of dictation; it can be downloaded again.', { model: DICTATION }),
-  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta'), look: oneOf('How the window looks: the usual bars at the sides, or the dock below', 'usual', 'dock') }, []) })
+  act('set_atril', 'ui:set', "Changes Atril's own choices.", { to: shape('What changes', { theme: oneOf('Light, dark or as the Mac', 'light', 'dark', 'auto'), language: oneOf('Language', 'es', 'en', 'system'), view: oneOf('The usual design, or the section with all the projects at once', 'usual', 'batuta'), look: oneOf('How the window looks: the usual bars at the sides, or the dock below', 'usual', 'dock') , own: shape('How it looks to their taste; what is not named stays', { ...Object.fromEntries(Object.entries(OWN).filter(([k]) => k !== 'tone').map(([k, values]) => [k, oneOf(`The first is how Atril comes: ${k}`, ...values)])), hide: { type: 'array', items: { type: 'string', enum: [...HIDES] }, description: 'All that is out of sight' } }, []) }, []) })
 ]
 
 const IN_FRONT = 'it opens a page or a program in front of the person'
@@ -443,6 +444,8 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:mcp:copy': DOOR,
   'atril:mcp:get': DOOR,
   'atril:mcp:renew': DOOR,
+  'atril:chat:file': IN_FRONT,
+  'atril:chat:where': "it only says whether a file named in a message can be pressed",
   'atril:mcp:turn': DOOR,
   'atril:mr:open': IN_FRONT,
   'atril:notices:closable': "it only says whether a button of the window is shown",
