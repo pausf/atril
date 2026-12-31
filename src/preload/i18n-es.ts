@@ -3568,5 +3568,10 @@ export const ES: Record<string, string> = {
   'Steps in the chat': 'Pasos en el chat',
   'All@@steps': 'Todo',
   'Only what matters': 'Solo lo importante',
-  'What you said': 'Lo que has dicho tú'
+  'What you said': 'Lo que has dicho tú',
+  'Diagram': 'Diagrama',
+  'See its text': 'Ver su texto',
+  'See the diagram': 'Ver el diagrama',
+  'See as bars': 'Ver como barras',
+  'See the table': 'Ver la tabla'
 }

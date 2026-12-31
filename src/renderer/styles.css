@@ -11847,6 +11847,169 @@ p.ch-ev :is(span, code) {
   cursor: pointer;
   user-select: text;
 }
+/* W1924, W1926: a diagram, a table as bars. */
+.fig {
+  position: static;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+}
+.fig-h {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 4px 14px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.fig-h span {
+  flex: 1;
+  color: var(--text);
+  font-weight: 600;
+}
+.fig-h button,
+.fig-text > button,
+.bars > button {
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--run-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fig-h button:hover,
+.fig-text > button:hover,
+.bars > button:hover {
+  background: var(--hover);
+}
+.fig-scroll {
+  overflow: auto;
+}
+.fig-draw {
+  position: relative;
+  margin: 0 auto;
+}
+.fig-draw svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 1.6;
+}
+.fig-draw .dashed > :first-child {
+  stroke-dasharray: 5 4;
+}
+.fig-draw .thick {
+  stroke-width: 3.2;
+}
+.fig-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 4px 9px;
+  border-radius: 11px;
+  background: var(--chip);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+.fig-box span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.fig-label {
+  position: absolute;
+  max-width: 96px;
+  padding: 0 5px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--sub);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.fig:modal {
+  position: fixed;
+  inset: 0;
+  width: fit-content;
+  min-width: min(420px, 94vw);
+  max-width: 94vw;
+  max-height: 92vh;
+  margin: auto;
+}
+.fig::backdrop {
+  background: var(--modal-scrim);
+}
+/* As large as it fits, never less than its own. */
+.fig:modal .fig-draw {
+  zoom: max(1, min(90vw / (var(--w) * 1px), 80vh / (var(--h) * 1px)));
+}
+.fig:modal .fig-scroll {
+  max-height: calc(92vh - 50px);
+}
+.bars {
+  display: grid;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.bars > button {
+  justify-self: start;
+}
+.bars > .md-table {
+  max-width: 100%;
+}
+.md .bars ul {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) minmax(56px, auto);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.bars li span {
+  overflow-wrap: anywhere;
+}
+.bars li > i {
+  height: 14px;
+  border-radius: 5px;
+  background: var(--chip);
+}
+.bars li > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--run);
+}
+.bars li > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .md-code {
   border: 1px solid var(--line);
   border-radius: 10px;

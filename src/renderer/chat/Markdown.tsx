@@ -2,6 +2,8 @@ import { cloneElement, createContext, Fragment, isValidElement, memo, useContext
 import { CodeLinks, named, NO_LINKS } from '../code/useCode'
 import type { FileWay, FoundFile } from '../../preload/api'
 import { useT } from '../ui'
+import { readFlow } from './diagram'
+import { Bars, Diagram, parts } from './Figures'
 import { FilesOf, whereIs } from './files'
 
 /** W1472: only a web address is a link; main checks it again. */
@@ -164,7 +166,11 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
       const end = new RegExp(`^\\s*${mark[0]}{${mark.length},}\\s*$`)
       for (i++; i < lines.length && !end.test(lines[i]!); i++) body.push(lines[i]!)
       i++
-      out.push(<Code key={key} lang={fence[2]!.trim().split(/\s/)[0]!} text={body.join('\n')} />)
+      const lang = fence[2]!.trim().split(/\s/)[0]!
+      const text = body.join('\n')
+      const code = <Code key={key} lang={lang} text={text} />
+      const flow = lang === 'mermaid' && readFlow(text)
+      out.push(flow ? <Diagram key={key} flow={flow} code={code} /> : code)
     } else if (head) {
       // The work's own title is the page's h1.
       const H = `h${Math.min(6, head[1]!.length + 1)}` as 'h2'
@@ -197,7 +203,8 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
       const heads = cells(line)
       const rows: string[][] = []
       for (i += 2; i < lines.length && lines[i]!.includes('|'); i++) rows.push(cells(lines[i]!))
-      out.push(
+      const lengths = heads.length === 2 && parts(rows)
+      const table = (
         <div key={key} className="md-table" tabIndex={0}>
           <table>
             <thead>
@@ -211,6 +218,7 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
           </table>
         </div>
       )
+      out.push(lengths ? <Bars key={key} bars={rows.map(([name, said], n) => ({ name: inline(name!), said: inline(said!), part: lengths[n]! }))}>{table}</Bars> : table)
     } else {
       const body = [line]
       for (i++; i < lines.length && lines[i]!.trim() && !starts(lines, i); i++) body.push(lines[i]!)
@@ -257,7 +265,7 @@ const MANY = 600
 type Counter = { n: number; k: number }
 const nth = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties
 type Drawn = ReactElement<{ className?: string; children?: ReactNode }>
-const isWhole = (e: Drawn): boolean => e.type === Code || e.type === 'hr' || e.props.className === 'md-table'
+const isWhole = (e: Drawn): boolean => e.type === Code || e.type === Diagram || e.type === Bars || e.type === 'hr' || e.props.className === 'md-table'
 
 /** W1486: each word of the text in a span with its number; code and tables stay whole. */
 function byWord(node: ReactNode, c: Counter): ReactNode {
