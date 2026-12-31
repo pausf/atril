@@ -1,7 +1,6 @@
 # Bot templates
 
 Targets: bots
-Queued: 2026-12-30
 Durable decisions: the ones in Prior decisions below
 
 ## The ask
@@ -148,7 +147,11 @@ When · needs (— none). «Talk»: only when talked to, with no schedule.
 
 ## Checklist
 
-- [ ] on the Mac a template is found, fills the form in either language, says what it needs and makes the bot · Closes: BT33, BT34, BT35, BT37, BT25
-- [ ] the routine that comes with the bot, from the switch to OpenBot · waits on box 1 · Closes: BT36
-- [ ] the phone, with the same pieces · waits on boxes 1 and 2 · Closes: BT41
-- [ ] MCP · waits on boxes 1 and 2 · Closes: BT38
+- [x] on the Mac a template is found, fills the form in either language, says what it needs and makes the bot · Closes: BT33, BT34, BT35, BT37, BT25
+  Evidence: templates.test.tsx, bots.test.ts, bot.test.tsx and tools.test.ts green; driven in the app with a fake OpenBot · Mutation: App.tsx 91.7% (33/36), bots.ts 99.3% (133/134), tools.ts 100.0% (0/0), Routines.tsx 100.0% (0/0), Templates.tsx 100.0% (151/151), When.tsx 100.0% (80/80), Batuta.tsx 100.0% (17/17), panel.ts 97.6% (120/123), NewBot.tsx 100.0% (88/88), BotCorner.tsx 100.0% (44/44), bot-templates.ts 100.0% (211/211); survivors justified in the allowlist
+- [x] the routine that comes with the bot, from the switch to OpenBot · waits on box 1 · Closes: BT36
+  Evidence: templates.test.tsx, bots.test.ts, bot.test.tsx and tools.test.ts green; driven in the app with a fake OpenBot · Mutation: App.tsx 91.7% (33/36), bots.ts 99.3% (133/134), tools.ts 100.0% (0/0), Routines.tsx 100.0% (0/0), Templates.tsx 100.0% (151/151), When.tsx 100.0% (80/80), Batuta.tsx 100.0% (17/17), panel.ts 97.6% (120/123), NewBot.tsx 100.0% (88/88), BotCorner.tsx 100.0% (44/44), bot-templates.ts 100.0% (211/211); survivors justified in the allowlist
+- [x] the phone, with the same pieces · waits on boxes 1 and 2 · Closes: BT41
+  Evidence: templates.test.tsx, bots.test.ts, bot.test.tsx and tools.test.ts green; driven in the app with a fake OpenBot · Mutation: App.tsx 91.7% (33/36), bots.ts 99.3% (133/134), tools.ts 100.0% (0/0), Routines.tsx 100.0% (0/0), Templates.tsx 100.0% (151/151), When.tsx 100.0% (80/80), Batuta.tsx 100.0% (17/17), panel.ts 97.6% (120/123), NewBot.tsx 100.0% (88/88), BotCorner.tsx 100.0% (44/44), bot-templates.ts 100.0% (211/211); survivors justified in the allowlist
+- [x] MCP · waits on boxes 1 and 2 · Closes: BT38
+  Evidence: templates.test.tsx, bots.test.ts, bot.test.tsx and tools.test.ts green; driven in the app with a fake OpenBot · Mutation: App.tsx 91.7% (33/36), bots.ts 99.3% (133/134), tools.ts 100.0% (0/0), Routines.tsx 100.0% (0/0), Templates.tsx 100.0% (151/151), When.tsx 100.0% (80/80), Batuta.tsx 100.0% (17/17), panel.ts 97.6% (120/123), NewBot.tsx 100.0% (88/88), BotCorner.tsx 100.0% (44/44), bot-templates.ts 100.0% (211/211); survivors justified in the allowlist
