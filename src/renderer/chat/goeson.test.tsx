@@ -60,6 +60,12 @@ it('a used up plan says when it goes on and offers another model', async () => {
   expect(problem().textContent).not.toMatch(OTHER)
   expect(within(problem()).queryByRole('button')).toBeNull()
   cleanup()
+  // Nobody is there to go on.
+  await boot([limit(2)], 'stopped')
+  expect(problem().textContent).toMatch(/hasta que se recargue el plan/)
+  expect(problem().textContent).not.toMatch(ALONE)
+  expect(problem().textContent).not.toMatch(OTHER)
+  cleanup()
   await boot([limit(-1)], 'needs-you')
   expect(problem().textContent).not.toMatch(ALONE)
   expect(problem().textContent).not.toMatch(OTHER)
@@ -80,6 +86,10 @@ it('the goal stands over the box until it is removed', async () => {
   vi.mocked(window.atril.status.compose).mockRejectedValueOnce(new Error('x'))
   await user.click(remove())
   expect(within(goal()!).getByRole('alert').textContent).toBe('No he podido escribir al agente.')
+  // What was said of one goal is not of the next.
+  await act(async () => api.pushChat(id, { messages: [cmd('/goal otra')] }))
+  expect(within(goal()!).queryByRole('alert')).toBeNull()
+  await act(async () => api.pushChat(id, { messages: [cmd('/goal que pasen las pruebas')] }))
   await user.click(remove())
   expect(within(goal()!).queryByRole('alert')).toBeNull()
   expect(remove().disabled).toBe(false)
@@ -101,12 +111,15 @@ it('the goal stands over the box until it is removed', async () => {
 
 it('what runs in the background is listed and can be asked to stop', async () => {
   const two = [{ id: 'b1', text: 'pnpm dev' }, { id: 'b2', text: 'Long tests' }]
+  const every = vi.spyOn(window, 'setInterval')
   const { api, user, id } = await boot([says('a')], 'done', (w) => ({ background: { [w]: two } }))
   const list = (): HTMLElement => screen.getByText('2 cosas de fondo').closest('details')!
   expect(within(list()).getByText('2 cosas de fondo').nextElementSibling!.textContent).toBe('pnpm dev')
   await user.click(screen.getByText('2 cosas de fondo'))
   expect(within(list()).getAllByRole('listitem').map((l) => l.querySelector('span')!.textContent)).toEqual(['pnpm dev', 'Long tests'])
-  await user.click(within(list()).getAllByRole('button', { name: 'Pídele que lo pare' })[1]!)
+  const stops = within(list()).getAllByRole('button', { name: 'Pídele que lo pare' })
+  expect(stops.map((b) => document.getElementById(b.getAttribute('aria-describedby')!)!.textContent)).toEqual(['pnpm dev', 'Long tests'])
+  await user.click(stops[1]!)
   expect(box().value).toBe('Para lo que tienes de fondo: «Long tests» (b2)')
   expect(window.atril.status.compose).not.toHaveBeenCalled()
   // It would write over what is there.
@@ -117,6 +130,10 @@ it('what runs in the background is listed and can be asked to stop', async () =>
   vi.mocked(window.atril.status.background).mockResolvedValue([])
   await act(async () => api.pushState(id, 'working'))
   expect(screen.queryByText(/de fondo$/)).toBeNull()
+  // The hook writes after the last words, and nothing else changes.
+  vi.mocked(window.atril.status.background).mockResolvedValue(two)
+  await act(async () => every.mock.calls.filter(([, ms]) => ms === 5000).forEach(([f]) => (f as () => void)()))
+  expect(screen.getByText('2 cosas de fondo')).toBeTruthy()
 })
 
 it('an automation made in the chat opens its screen', async () => {

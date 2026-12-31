@@ -10,6 +10,18 @@ afterEach(() => {
   cleanTmp()
 })
 
+it('a goal set while the agent worked is a command', async () => {
+  const home = tmp()
+  process.env['ATRIL_HOME'] = home
+  mkdirSync(join(home, 'transcripts'))
+  const file = join(home, 's.jsonl')
+  const queued = (prompt: string): string => JSON.stringify({ uuid: prompt, timestamp: '2026-12-31T10:00:00.000Z', type: 'attachment', attachment: { type: 'queued_command', origin: { kind: 'human' }, prompt } }) + '\n'
+  writeFileSync(join(home, 'transcripts', sessionName('w1')), file + '\n')
+  writeFileSync(file, queued('/goal pass') + queued('/goals') + queued('see /goal x'))
+  const page = await chatPage('w1')
+  expect('messages' in page && page.messages.map((m) => m.kind === 'person' && [m.text, m.command])).toEqual([['/goal pass', true], ['/goals', undefined], ['see /goal x', undefined]])
+})
+
 it('a kept automation gives its name', async () => {
   const home = tmp()
   process.env['ATRIL_HOME'] = home
