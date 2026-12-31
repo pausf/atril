@@ -1,5 +1,4 @@
 Targets: workspaces
-Queued: 2026-12-30
 Durable decisions: the one in Prior decisions below
 
 # Writing in the chat, and the files it names
@@ -72,5 +71,7 @@ What a message says is untrusted: a name is resolved in main, links followed, be
 
 ## Checklist
 
-- [ ] the «/» list and the arrow up · Closes: W1891, W1893
-- [ ] the files a message names · Closes: W1892, W1894
+- [x] the «/» list and the arrow up · Closes: W1891, W1893
+  Evidence: mention.test.tsx, recall.test.tsx, files.test.tsx and found.test.ts green; driven in the app · Mutation: App.tsx 93.2% (137/147), kinds.ts 91.7% (22/24), found.ts 99.0% (100/101), tools.ts 100.0% (0/0), qa-ask.ts 98.4% (60/61), files.ts 97.6% (41/42), QaWorks.tsx 98.1% (156/159), given.ts 100.0% (0/0), Personal.tsx 98.0% (395/403), Settings.tsx 100.0% (17/17), agent.ts 100.0% (29/29), chat.ts 100.0% (1/1), changes.ts 100.0% (8/8), notices.ts 100.0% (4/4), qa.ts 97.2% (104/107), tune.ts 100.0% (1/1), ui.ts 100.0% (73/73), workspaces.ts 100.0% (6/6), Again.tsx 100.0% (2/2), Chat.tsx 85.2% (23/27), Find.tsx 100.0% (7/7), Markdown.tsx 98.5% (67/68), Seen.tsx 100.0% (2/2), Code.tsx 100.0% (9/9), Composer.tsx 97.7% (130/133), Mentions.tsx 97.8% (91/93), Rail.tsx 100.0% (26/26), StateLabel.tsx 100.0% (19/19), Workspace.tsx 93.5% (29/31), WorkspaceList.tsx 100.0% (30/30), BotCorner.tsx 100.0% (47/47), Halves.tsx 100.0% (6/6), WorkTrees.tsx 100.0% (32/32), Works.tsx 100.0% (17/17), FlowPanel.tsx 97.9% (47/48), TestsTab.tsx 100.0% (11/11), Libretto.tsx 98.6% (68/69), mention.ts 100.0% (6/6), items.ts 100.0% (8/8), QaRun.tsx 100.0% (39/39), QaScreen.tsx 96.8% (151/156), Sample.tsx 100.0% (80/80), ui.tsx 100.0% (38/38), own.ts 100.0% (73/73); survivors justified in the allowlist
+- [x] the files a message names · Closes: W1892, W1894
+  Evidence: mention.test.tsx, recall.test.tsx, files.test.tsx and found.test.ts green; driven in the app · Mutation: App.tsx 93.2% (137/147), kinds.ts 91.7% (22/24), found.ts 99.0% (100/101), tools.ts 100.0% (0/0), qa-ask.ts 98.4% (60/61), files.ts 97.6% (41/42), QaWorks.tsx 98.1% (156/159), given.ts 100.0% (0/0), Personal.tsx 98.0% (395/403), Settings.tsx 100.0% (17/17), agent.ts 100.0% (29/29), chat.ts 100.0% (1/1), changes.ts 100.0% (8/8), notices.ts 100.0% (4/4), qa.ts 97.2% (104/107), tune.ts 100.0% (1/1), ui.ts 100.0% (73/73), workspaces.ts 100.0% (6/6), Again.tsx 100.0% (2/2), Chat.tsx 85.2% (23/27), Find.tsx 100.0% (7/7), Markdown.tsx 98.5% (67/68), Seen.tsx 100.0% (2/2), Code.tsx 100.0% (9/9), Composer.tsx 97.7% (130/133), Mentions.tsx 97.8% (91/93), Rail.tsx 100.0% (26/26), StateLabel.tsx 100.0% (19/19), Workspace.tsx 93.5% (29/31), WorkspaceList.tsx 100.0% (30/30), BotCorner.tsx 100.0% (47/47), Halves.tsx 100.0% (6/6), WorkTrees.tsx 100.0% (32/32), Works.tsx 100.0% (17/17), FlowPanel.tsx 97.9% (47/48), TestsTab.tsx 100.0% (11/11), Libretto.tsx 98.6% (68/69), mention.ts 100.0% (6/6), items.ts 100.0% (8/8), QaRun.tsx 100.0% (39/39), QaScreen.tsx 96.8% (151/156), Sample.tsx 100.0% (80/80), ui.tsx 100.0% (38/38), own.ts 100.0% (73/73); survivors justified in the allowlist
