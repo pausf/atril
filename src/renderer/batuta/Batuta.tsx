@@ -170,6 +170,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
           {!dock && bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
           {says && (
             <div className="bt-say">
+              <span className="bt-podium" data-thread="box" />
               <Say projects={projects} states={states} subs={subs} latest={latest} said={said} onSaid={onSaid} pressed={pressed} onAim={setAim} onSent={onSent} onWritable={clash.setWritable} />
             </div>
           )}

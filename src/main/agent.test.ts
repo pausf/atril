@@ -465,5 +465,7 @@ describe('subagents hook', () => {
     const both = agentArgv({ prompt: 'go', lessons: true, tone: 'softly' })
     expect(both.filter((x) => x === '--append-system-prompt')).toHaveLength(1)
     expect(after(both)).toMatch(/repitas\. softly$/)
+    expect(after(agentArgv({ prompt: 'go', talk: true }))).toMatch(/^Esta conversación es sobre el proyecto y no tiene tarea: solo puedes leer\..*desde Atril\.$/)
+    expect(after(agentArgv({ prompt: 'go', talk: false, tone: 'softly' }))).toBe('softly')
   })
 })

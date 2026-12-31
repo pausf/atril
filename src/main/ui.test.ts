@@ -188,6 +188,12 @@ describe('ui store', () => {
     const many = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`s${i}`, { own: {} }]))
     expect(Object.keys((await patchUi({ styles: many })).styles!)).toEqual(Object.keys(many).slice(0, 40))
     expect(await patchUi({ styles: {} })).not.toHaveProperty('styles')
+    expect(Object.keys((await patchUi({ styles: { ['n'.repeat(40)]: { own: {} } } })).styles!)).toEqual(['n'.repeat(40)])
+  })
+
+  it('a palette kept under its old name is read under the new one', async () => {
+    writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ palette: 'grafito' }))
+    expect((await readUi()).palette).toBe('graphite')
   })
 
   it('the forge the mrs open on is kept', async () => {

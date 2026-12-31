@@ -540,7 +540,7 @@ function Shell() {
       document.querySelector<HTMLElement>('.side-toggle')?.focus()
     }
     const onPress = (e: PointerEvent): void => {
-      if (!(e.target as Element).closest('.col.left, .side-toggle, [role="menu"], [popover], [aria-modal="true"]')) setDrawer(false)
+      if (!(e.target as Element).closest('.col.left, .side-toggle, [role="menu"], [popover], .modal')) setDrawer(false)
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPress)
@@ -961,7 +961,8 @@ function Shell() {
               <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} mrs={mrs.result?.mine} onMr={openMr} panel={batutaPanel} dock={dock} />
             </QaOnBatuta.Provider>
           )}
-          {screen === 'tasks' && halves('tasks',
+          {/* One place for the two, so that the button just pressed stays, with the focus. */}
+          {(screen === 'tasks' || screen === 'libretto') && halves(screen, screen === 'libretto' ? <Libretto part={dock ? 'ideas' : undefined} onOpenProject={() => setOpeningProject({})} /> : (
             <Inbox
               inbox={inbox}
               repos={repos ?? []}
@@ -974,8 +975,7 @@ function Shell() {
               onNewTask={() => setDialog('task')}
               onOpenProject={(then) => setOpeningProject({ then })}
             />
-          )}
-          {screen === 'libretto' && halves('libretto', <Libretto part={dock ? 'ideas' : undefined} onOpenProject={() => setOpeningProject({})} />)}
+          ))}
           {screen === 'board' && (
             <Board
               works={inOrder(repos ?? [], workspaces)}

@@ -12473,6 +12473,16 @@ p.ch-ev :is(span, code) {
 .tasks-screen.pods:not(.settings) > .svc-in:not(.screen-head, .modal, .skd, .skw-back, .sumup, .leave) {
   max-width: 1280px;
 }
+/* What is brought into sight goes under the head, that stays above; the search of the lines, with its title and its way back. */
+.tasks-screen.pods {
+  scroll-padding-top: 76px;
+}
+.tasks-screen.pods input[type='search'] {
+  scroll-margin-top: 90px;
+}
+.tasks-screen.pods .svc-list input {
+  scroll-margin-top: 0;
+}
 .svc-in {
   display: grid;
   gap: 18px;
@@ -12581,6 +12591,9 @@ button.svc-open,
   border-radius: 3px;
   background: var(--sub);
 }
+.svc.on .svc-pods i {
+  cursor: pointer;
+}
 .svc-pods i.down {
   background: var(--bad);
 }
@@ -12591,6 +12604,9 @@ button.svc-open,
   background: var(--run);
 }
 .svc.on ul {
+  /* What is under the card stays near, however many pods it has. */
+  max-height: 268px;
+  overflow-y: auto;
   margin: 0;
   padding: 0 6px 6px;
   list-style: none;
@@ -15126,7 +15142,9 @@ button.svc-open,
 .bt-threads path {
   fill: none;
   stroke: var(--thread, var(--faint));
-  stroke-width: 1;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 7;
 }
 .bt-threads g[data-kind='question'],
 .bt-threads g[data-kind='permission'] {
@@ -15141,7 +15159,87 @@ button.svc-open,
 }
 .bt-threads path.on {
   stroke: var(--run);
-  stroke-width: 1.5;
+  stroke-width: 2.5;
+}
+/* W1874: over the box, where every thread leaves from; it points at whom the box writes to. */
+.bt-podium {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.bt-baton > circle {
+  fill: var(--card);
+  stroke: var(--faint);
+}
+.bt-baton path {
+  stroke: var(--text);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+.bt-aims circle {
+  fill: var(--text);
+}
+.bt-aims {
+  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.bt-beat {
+  animation: bt-beat 0.7s ease-out;
+}
+/* A bar of four, to several at once: the baton grows out of its disc, held by its end. */
+.bt-pulse.last {
+  animation-delay: 1.4s;
+  animation-fill-mode: both;
+}
+.bt-four {
+  transform-origin: 0 9px;
+  animation: bt-four 1.7s cubic-bezier(0.45, 0, 0.3, 1);
+}
+@keyframes bt-four {
+  12% {
+    transform: translateY(-8px) scale(1.7);
+  }
+  28% {
+    transform: translateY(12px) scale(1.7) rotate(6deg);
+  }
+  46% {
+    transform: translateY(2px) scale(1.7) rotate(-62deg);
+  }
+  66% {
+    transform: translateY(2px) scale(1.7) rotate(62deg);
+  }
+  86% {
+    transform: translateY(-14px) scale(1.7);
+  }
+}
+.bt-baton .bt-trace {
+  stroke: var(--run);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: bt-trace 1.9s ease-in-out;
+}
+@keyframes bt-trace {
+  12% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 0.8;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes bt-beat {
+  25% {
+    transform: rotate(-24deg);
+  }
+  60% {
+    transform: rotate(12deg);
+  }
 }
 .bt-pulse {
   fill: var(--run);
@@ -15159,6 +15257,9 @@ button.svc-open,
 @media (prefers-reduced-motion: reduce) {
   .bt-pulse {
     display: none;
+  }
+  .bt-aims {
+    transition: none;
   }
 }
 /* W1848: a column that does not fit: its small cards side by side, then with only their name and time, the plan in its last line, and last the newest too; the rest stays for a screen reader. */
@@ -15253,8 +15354,8 @@ button.svc-open,
 }
 .bt-talk .bt-dashes {
   stroke: var(--run);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 5;
+  stroke-width: 2;
+  stroke-dasharray: 2 7;
   animation: bt-dash 1.2s linear infinite;
 }
 /* The message itself goes along it, twice. */
@@ -15287,25 +15388,17 @@ button.svc-open,
   offset-rotate: 0deg;
   /* It hangs from the line, that goes along the very top over the names. */
   offset-anchor: 50% 0;
+  /* It stays still, to be read: what moves are the dots of its line. */
+  offset-distance: 50%;
+  translate: 0 calc(var(--slot) * (100% + 4px));
   opacity: 0;
-  animation: bt-fly 4s ease-in-out 0.5s 2;
-}
-.bt-flights .edge {
-  offset-anchor: 100% 0;
+  animation: bt-fly 8s linear 0.5s;
 }
 @keyframes bt-fly {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  10%,
-  88% {
+  4%,
+  96% {
     opacity: 1;
     pointer-events: auto;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
   }
 }
 .bt-talk {
@@ -15313,7 +15406,7 @@ button.svc-open,
 }
 @keyframes bt-dash {
   to {
-    stroke-dashoffset: -10;
+    stroke-dashoffset: -9;
   }
 }
 @keyframes bt-come {
@@ -15387,11 +15480,8 @@ button.svc-open,
   }
 }
 /* W1854 */
-.bt-was {
-  fill: none;
+.bt-threads .bt-was {
   stroke: var(--run);
-  stroke-width: 1.4;
-  stroke-dasharray: 3 4;
 }
 .bt-sub:has([aria-pressed='true']) {
   border-color: var(--run);
@@ -15535,7 +15625,7 @@ button.svc-open,
   flex: none;
   align-items: flex-end;
   gap: 14px;
-  padding: 26px 14px 12px;
+  padding: 14px 14px 12px;
 }
 .bt-bots {
   flex: none;
@@ -16203,17 +16293,27 @@ button.svc-open,
   flex: none;
   width: 8px;
   height: 8px;
+  border: 1.5px solid var(--faint);
   border-radius: 50%;
-  background: var(--faint);
 }
 .slim .wk.run .wk-main::before {
+  border-color: var(--run);
   background: var(--run);
 }
-.slim .wk.you .wk-main::before {
-  background: var(--you-text);
+/* Each state has its shape: the colour alone does not say it. */
+.slim .wk:is(.you, .unseen) .wk-main::before {
+  content: '!' / '';
+  width: auto;
+  height: auto;
+  border: 0;
+  color: var(--you-text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
 }
 .slim .wk.unseen .wk-main::before {
-  background: var(--ok-text);
+  content: '✓' / '';
+  color: var(--ok-text);
 }
 .slim .wk .wk-foot {
   position: absolute;

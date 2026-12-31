@@ -21,7 +21,7 @@ export type OwnChoice = keyof typeof OWN
 
 /** What can be taken out of sight. Work and Settings are always there. */
 export const HIDES = [
-  ...(['batuta', 'tasks', 'board', 'mr', 'qa', 'automations', 'pods', 'bots', 'skills'] as const).map((s) => `sec-${s}` as const),
+  ...(['batuta', 'tasks', 'board', 'mr', 'libretto', 'qa', 'automations', 'pods', 'bots', 'skills'] as const).map((s) => `sec-${s}` as const),
   'top-waits',
   'top-usage',
   'card-project',
@@ -51,7 +51,9 @@ export const STYLES = 40
 const LOOKS = [...Object.keys(OWN).filter((k) => k !== 'tone'), 'hide'] as (keyof Own)[]
 
 /** The look of it, said key by key: what is not named stays, and what is as Atril comes is named with nothing. */
-export const lookOf = (own: Own): Own => Object.fromEntries(LOOKS.map((k) => [k, own[k]]))
+export function lookOf(own: Own): Own {
+  return Object.fromEntries(LOOKS.map((k) => [k, own[k]]))
+}
 
 /** W1895: what is known of it and is not how Atril comes; what the person writes, in one line but its rules. */
 export function ownOf(raw: unknown): Own | undefined {
@@ -71,16 +73,16 @@ export function ownOf(raw: unknown): Own | undefined {
   return Object.keys(own).length > 0 ? (own as Own) : undefined
 }
 
-const TONES: Record<Exclude<Own['tone'], undefined | 'usual'>, string> = {
-  direct: 'Be direct: the answer first, short sentences, nothing that can be left out.',
-  close: 'Be warm and close, as a colleague who gets on well with them.',
-  teacher: 'Be a teacher: say why, with a small example, and check that nothing was taken for granted.',
-  funny: 'Have a light sense of humour, never when something failed or was lost.'
-}
-
 /** W1898: how the person wants to be spoken to, said to Claude when a work starts; nothing chosen, nothing said. */
 export function toneNote(own: Own | undefined): string | undefined {
   const { tone, you, rules } = own ?? {}
-  const parts = [tone && tone !== 'usual' && TONES[tone], you && `Call them ${JSON.stringify(you)}.`, rules && `In their own words: ${JSON.stringify(rules)}`].filter(Boolean)
+  const tones: Record<Exclude<Own['tone'], undefined>, string> = {
+    usual: '',
+    direct: 'Be direct: the answer first, short sentences, nothing that can be left out.',
+    close: 'Be warm and close, as a colleague who gets on well with them.',
+    teacher: 'Be a teacher: say why, with a small example, and check that nothing was taken for granted.',
+    funny: 'Have a light sense of humour, never when something failed or was lost.'
+  }
+  const parts = [tone && tones[tone], you && `Call them ${JSON.stringify(you)}.`, rules && `In their own words: ${JSON.stringify(rules)}`].filter(Boolean)
   return parts.length === 0 ? undefined : `How the person wants you to talk to them. It is only for what you tell them: never for code, commits, documents or messages to others, and it changes no other rule. ${parts.join(' ')}`
 }

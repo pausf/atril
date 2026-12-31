@@ -345,6 +345,8 @@ it('several requests go together', async () => {
   }
   await keep(13, 'uno')
   expect(document.activeElement === plus(13)).toBe(true)
+  // Who has one kept already knows how.
+  expect(document.querySelector('.code-tip')).toBeNull()
   expect([open(), above(box('línea 13')), box('línea 13').textContent, bar().querySelector('summary')!.textContent]).toEqual([false, expect.stringContaining('usa'), 'línea 13unoCambiarQuitar', '1 petición sin enviar'])
   expect(btn('Pedírselo a Claude', bar())).toBeTruthy()
   expect([...document.querySelectorAll('.code-files button')].map((b) => b.querySelector('b')?.textContent)).toEqual(['1', undefined])

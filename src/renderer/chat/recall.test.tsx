@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
-import { draftOf } from '../given'
+import { draftOf, setDraft } from '../given'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -32,6 +32,9 @@ it('the arrow up brings back what was said', async () => {
     return box().value
   }
   expect(await press('{ArrowDown}')).toBe('')
+  // With nothing below, the arrow is left to the box; one that brings something back is not.
+  expect([fireEvent.keyDown(box(), { key: 'ArrowDown' }), fireEvent.keyDown(box(), { key: 'ArrowUp' })]).toEqual([true, false])
+  await user.clear(box())
   const seen: string[] = []
   for (const key of ['Up', 'Up', 'Up', 'Up', 'Up', 'Down', 'Down', 'Down', 'Down', 'Down']) seen.push(await press(`{Arrow${key}}`))
   expect(seen).toEqual(['tres\nlíneas', 'uno', 'dos', 'uno', 'uno', 'dos', 'uno', 'tres\nlíneas', '', ''])
@@ -44,6 +47,15 @@ it('the arrow up brings back what was said', async () => {
   await user.clear(box())
   await user.type(box(), 'uno')
   expect([await press('{ArrowUp}'), await press('{ArrowDown}')]).toEqual(['uno', 'uno'])
+  // Nor what someone else put in the box after one was brought back.
+  await user.clear(box())
+  await press('{ArrowUp}')
+  act(() => setDraft('aaaaaaa1', { text: 'de otro sitio' }))
+  expect(await press('{ArrowUp}')).toBe('de otro sitio')
+  // Nor what is typed the same as the second thing said.
+  await user.clear(box())
+  await user.type(box(), 'dos')
+  expect(await press('{ArrowUp}')).toBe('dos')
   // Inside one of several lines the arrow is the box's.
   await user.clear(box())
   await press('{ArrowUp}')
