@@ -127,6 +127,7 @@ Selectors:
 - `.con` (group «Comandos») the commands of a stretch, under its line: the latest three («Ver los n anteriores»), one `.con-one` each (`.con-failed` when it did) with «Copiar» and the end of its answer, `.con-out` («Ver n líneas más»). The phone draws the same.
 - `.ch-did` a stretch of steps, but its commands: icons with their count, what failed apart; its line opens the list. `.ch-changed` after a turn: a row per file changed, whose `summary` unfolds its change (`.ch-diff`); «Abrir archivo» opens its tab, and a line's number does it there with the box for a request; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
 - «Leer en voz alta» / «Dejar de leer» among the buttons of a message of the agent, with a voice of the Mac's own. `.ch-less` at the end (group «Pasos en el chat»): «Todo» / «Solo lo importante», also in Ajustes → A tu gusto → Chat. `.ch-rail` (nav «Lo que has dicho tú») at the left edge from four messages of yours and 760 px on: a mark each, that brings its message.
+- In a text (`Markdown`), also on the phone: a flowchart is `.fig` (group «Diagrama») with «Ver su texto» and «Ampliar» («Cerrar» or Escape); a table of figures has «Ver como barras» / «Ver la tabla» (`.bars`). Only in an agent's message on the Mac, a block `html` has «Probarla aquí» (`.fig-text`), and then `.fig-page` with «Ver su código» and «Ampliar».
 
 ## Going back to a message (the chat)
 
