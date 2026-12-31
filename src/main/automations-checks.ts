@@ -22,6 +22,8 @@ export interface Findings {
   clean?: CleanLine[]
   snapshots?: string[]
   worth?: boolean
+  /** AU42: of a script that did not end well, its last words. */
+  failed?: string[]
 }
 
 type Audit = { file: string; cmd: string; args: string[]; count: (out: unknown) => number | undefined }

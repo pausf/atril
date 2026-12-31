@@ -170,16 +170,20 @@ export interface AutomationDraft {
   /** Set when editing. */
   id?: string
   name: string
-  kind: 'repo' | 'stuck' | 'disk' | 'ask'
+  kind: 'repo' | 'stuck' | 'disk' | 'ask' | 'script'
   repoId?: string
   when: When
   text?: string
+  /** AU38: of `script`, for `/bin/bash`; `text` is what was asked for. */
+  script?: string
   /** AU27: of `disk`. */
   entries?: DiskEntry[]
   /** AU31: of `disk`, deletes by itself at its time. */
   erase?: boolean
   /** AU18: the bot a check wakes with what it finds, and what it is asked. */
   bot?: { id: string; name: string; ask: string }
+  /** AU46: of `script`, opens a Claude with what it finds. */
+  opens?: true
 }
 export interface Automation extends AutomationDraft {
   id: string
@@ -188,8 +192,12 @@ export interface Automation extends AutomationDraft {
   since: number
   /** AU6: the work of its last request; it waits while that is open. */
   workspaceId?: string
-  /** BT7: what its bot was last sent. */
+  /** BT7, AU46: what its bot, or a Claude, was last given. */
   sent?: string[]
+  /** AU39: of a script, the person approved what is kept. On disk, the hash of what they saw. */
+  approved?: string | true
+  /** AU47: failures in a row of a script. */
+  fails?: number
 }
 export interface AutomationRun {
   id: string
@@ -227,7 +235,17 @@ export interface Automations {
   deleting?: true
 }
 /** `id`: the one that `save` made. */
-export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' }
+export type AutomationResult = { ok: true; id?: string } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' | 'entries' | 'script' }
+/** AU44: what a script tried printed; `ok`, that it ended well. */
+export type ScriptTried = { lines: string[]; ok: boolean } | { error: string }
+/** AU43: what Claude writes a script from; `script` and `error`, of one that failed. */
+export interface ScriptAsk {
+  repoId: string
+  text: string
+  script?: string
+  error?: string
+}
+export type ScriptWritten = { script: string } | { error: string; detail: string }
 
 /** AU11: a task left in line, as «Nueva tarea» would start it. */
 export interface LineDraft {
@@ -268,6 +286,12 @@ export interface AutomationsApi {
   limit(percent: number): Promise<AutomationResult>
   /** AU30: deletes those lines, by their ids, of what that run found. */
   clean(run: string, ids: string[]): Promise<AutomationResult>
+  /** AU39: only what is `shown`, and turns it on. */
+  approve(id: string, shown: AutomationDraft): Promise<AutomationResult>
+  /** AU44: runs a text once and keeps nothing. */
+  tryScript(repoId: string, script: string): Promise<ScriptTried>
+  /** AU43: Claude writes one, or mends the one given. It spends the plan, once. */
+  writeScript(ask: ScriptAsk): Promise<ScriptWritten>
   line: {
     get(): Promise<Line>
     add(task: LineDraft): Promise<LineResult>
@@ -427,6 +451,8 @@ export interface WorkspaceRecord {
   mode: Mode | 'review'
   /** W1556: a conversation with the project, that can only read; its `mode` is `review`. */
   talk?: true
+  /** AU46: its agent asks before each command, whatever the person starts with. */
+  asks?: true
   path: string
   baseCommit: string
   /** W300: origin's default branch the work started from (`origin/main`), or the branch below (`refs/heads/…`); a size is measured from where HEAD left it (W303). */

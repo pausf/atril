@@ -7,10 +7,11 @@ import { AutomationList, type Pick } from './AutomationList'
 import { CleanBox } from './CleanBox'
 import { Line } from './Line'
 import { RunRow, wrong, type RunActions } from './RunRow'
-import { templates, whenText } from './when'
+import { templates, waits, whenText } from './when'
 
 const LIMITS = [25, 50, 75, 90]
-const NEW: AutomationDraft = { name: '', kind: 'ask', when: { every: 'weekdays', at: 9 }, text: '' }
+const NEW: AutomationDraft = { name: '', kind: 'script', when: { every: 'hour' }, text: '', script: '' }
+const ASK: AutomationDraft = { name: '', kind: 'ask', when: { every: 'weekdays', at: 9 }, text: '' }
 
 /** AU23: the first with something to look at, else the first. */
 function choose({ items, runs }: Data): Pick {
@@ -39,6 +40,8 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const [asked, setAsked] = useState<{ id: string }>()
   const [only, setOnly] = useState('')
   const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
+  /** AU47: what the script in the form failed with, for Claude to mend it. */
+  const [mend, setMend] = useState<string>()
   const row = useRef<HTMLLIElement>(null)
   const pane = useRef<HTMLElement>(null)
   const pressed = useRef(false)
@@ -88,7 +91,16 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
     pressed.current = false
   }, [pick])
 
+  /** Once one is kept, what opened its form may be gone, and the focus with it. */
+  const kept = useRef(false)
+  useEffect(() => {
+    if (!kept.current || form || document.activeElement !== document.body) return
+    kept.current = false
+    pane.current!.focus()
+  }, [pick, data, form])
+
   const go = (to: Pick): void => {
+    kept.current = false
     pressed.current = true
     setPick(to)
     setLit(undefined)
@@ -105,6 +117,11 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
       return next
     })
 
+  const close = (): void => {
+    setForm(null)
+    setMend(undefined)
+  }
+
   const items = data?.items ?? []
   const runs = data?.runs ?? []
   const one = typeof pick === 'object' ? items.find((a) => a.id === pick.id) : undefined
@@ -113,7 +130,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   const boxed = one?.kind === 'disk' && newest?.state === 'found' && newest.freed === undefined && newest.clean !== undefined
   const filters = [...new Set(runs.flatMap((r) => r.repoId ?? []))]
   const listed = runs.filter((r) => only === '' || (only === '!' ? wrong(r) : r.repoId === only.slice(1)))
-  const cost = ({ kind, bot }: AutomationDraft) => (bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
+  const cost = ({ kind, bot, opens }: AutomationDraft) => (opens ? <span className="tag">{t('Uses your plan when it finds something')}</span> : bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
   const head = (title: string, more?: ReactNode): ReactNode => (
     <header className="auto-head">
       <h2 title={title}>{title}</h2>
@@ -140,33 +157,44 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
   return (
     <div className={sidebar ? 'autos' : 'autos flat'}>
       <AutomationList items={items} runs={runs} on={data ? items.filter((a) => a.on).length : undefined} pick={pick} onPick={go} sidebar={sidebar} bots={bots} />
-      <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} className="tasks-screen auto-pane">
+      <section key={typeof pick === 'object' ? pick.id : pick} ref={pane} tabIndex={-1} className="tasks-screen auto-pane">
         {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
         {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
         <div id="auto-panel">
           {one && (
             <>
-              {head(one.name, <button type="button" role="switch" className="sw" aria-checked={one.on} aria-label={one.name} onClick={() => ask(window.atril.automations.turn(one.id, !one.on))} />)}
+              {head(one.name, !waits(one) && <button type="button" role="switch" className="sw" aria-checked={one.on} aria-label={one.name} onClick={() => ask(window.atril.automations.turn(one.id, !one.on))} />)}
               <p className="auto-meta auto-about">
                 {cost(one)}
                 <span>{whenText(t, locale, one.when)}</span>
                 <span>{one.repoId ?? (one.kind === 'disk' ? t('The whole Mac') : t('All the projects'))}</span>
               </p>
               <div className="auto-acts">
-                <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
-                  {t('Run now')}
-                </button>
+                {waits(one) ? (
+                  <button type="button" className="btn p" onClick={() => setForm(one)}>
+                    {t('Read and approve')}
+                  </button>
+                ) : (
+                  <button type="button" className="btn" disabled={newest?.state === 'running'} aria-label={t('Run «{name}» now', { name: one.name })} onClick={() => ask(window.atril.automations.run(one.id))}>
+                    {t('Run now')}
+                  </button>
+                )}
                 <button type="button" className="btn" aria-label={t('Edit «{name}»', { name: one.name })} onClick={() => setForm(one)}>
                   {t('Edit@@action')}
                 </button>
+                {one.kind === 'script' && newest?.state === 'failed' && (
+                  <button type="button" className="btn" onClick={() => (setMend(newest.lines.join('\n')), setForm(one))}>
+                    {t('Fix it with Claude')}
+                  </button>
+                )}
               </div>
-              {one.kind === 'ask' && limit}
+              {(one.kind === 'ask' || one.opens) && limit}
               {newest ? (
                 <ul className="auto-list runs" aria-label={t('Runs@@list')}>
                   <RunRow key={newest.id} run={newest} lit={newest.id === lit} row={row} boxed={boxed} {...actions} />
                 </ul>
               ) : (
-                <div className="empty">{one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
+                <div className="empty">{waits(one) ? t('Waits for your approval: it does not run until you read its script.') : one.on ? t('It has not run yet. Scheduled: {when}.', { when: whenText(t, locale, one.when) }) : t('It has not run yet, and it is off.')}</div>
               )}
               {boxed && <CleanBox key={newest!.id} run={newest!} wait={data?.deleting === true} onFail={setFailed} />}
               {older.length > 0 && (
@@ -238,7 +266,7 @@ export function Automations({ repos, shown, bots, sidebar, ...actions }: Props) 
           )}
         </div>
       </section>
-      {form && <AutomationDialog from={form} repos={repos} onClose={() => setForm(null)} onSaved={(id = form.id) => (setForm(null), load(id))} />}
+      {form && <AutomationDialog key={form.kind} from={form} mend={mend} repos={repos} onAgent={(typed) => setForm({ ...ASK, ...typed })} onClose={close} onSaved={(id = form.id) => ((kept.current = true), close(), load(id))} />}
     </div>
   )
 }

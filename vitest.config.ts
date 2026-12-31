@@ -3,6 +3,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 // W1321: test files that start a real process (tmux, git, node, the hook). They run in `slow`, after the rest;
 // `unit` refuses any process start (test/no-spawn.ts), so a file that needs one must be listed here.
 export const SLOW = [
+  'src/main/automations-script.test.ts',
   'evals/fixtures.test.ts',
   'evals/run.test.ts',
   'scripts/build-libretto-bin.test.ts',

@@ -572,3 +572,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Chat.tsx | ArithmeticOperator | i + 1 — a run of the same words is one step back whether its first or its last is kept: the list is the same; an equivalent mutant
 - src/renderer/pods/Services.tsx | ArrayDeclaration | ["Stryker was here"] — the effect depends on nothing: with a constant in its list it runs once all the same; an equivalent mutant
 - src/renderer/pods/Pods.tsx | OptionalChaining | ui.look — the window draws this screen only once what is kept has been read; an equivalent mutant
+- src/main/automations-script.ts | StringLiteral | "" — `setEncoding('')` is utf8 to Node, as `'utf8'` is, on either output; an equivalent mutant
+- src/renderer/automations/ScriptFields.tsx | ArrayDeclaration | ["Stryker was here"] — a list of dependencies with one constant text never changes, as an empty one: the effect runs at mount either way; an equivalent mutant

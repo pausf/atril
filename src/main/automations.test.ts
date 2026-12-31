@@ -31,6 +31,7 @@ function set() {
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
+  const began: (string[] | undefined)[] = []
   const woken: unknown[][] = []
   const urls: (string | undefined)[] = []
   const changed = vi.fn()
@@ -40,7 +41,7 @@ function set() {
     erase: async () => ({ freed: 0, left: [] }),
     room: async () => (s.asked++, s.room),
     wake: async (...w) => (woken.push(w), s.wake),
-    open: async (x, url) => (opened.push(x), urls.push(url), s.work),
+    open: async (x, url, found) => (opened.push(x), urls.push(url), began.push(found), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
     week: () => s.week,
     tell: (r) => void told.push(r),
@@ -49,7 +50,7 @@ function set() {
   })
   const one = async (): Promise<Automation> => (await a.get()).items[0]!
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
-  return { s, a, told, checked, opened, urls, woken, changed, one, last }
+  return { s, a, told, checked, opened, began, urls, woken, changed, one, last }
 }
 const disk: AutomationDraft = { name: 'Disco', kind: 'disk', entries: ['packages'], when: { every: 'days', days: 7, at: 10 } }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
@@ -566,7 +567,7 @@ it('a bot is woken only by news', async () => {
 it('the window reaches each action', async () => {
   const handlers: Record<string, (...a: unknown[]) => unknown> = {}
   const a = { get: vi.fn(), save: vi.fn(), turn: vi.fn(), remove: vi.fn(), run: vi.fn(), limit: vi.fn() }
-  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never)
+  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never, async () => fine, async () => ({ script: '' }))
   for (const [name, args] of [['get', []], ['save', [repo, true]], ['turn', ['x', true]], ['remove', ['x']], ['run', ['x']], ['limit', [25]]] as const) {
     handlers[`atril:auto:${name}`]!({}, ...args)
     expect(a[name]).toHaveBeenCalledWith(...args)
@@ -765,4 +766,285 @@ it('the room is asked only for one that waits for it, and counted from its own l
   s.room = 19e9
   await a.tick()
   expect(checked).toEqual(['Semana', 'Poco'])
+})
+
+const script: AutomationDraft = { name: 'Pagos', kind: 'script', repoId: 'shop', when: { every: 'hour' }, text: 'Avisa si falla el pago', script: 'echo hola\n' }
+/** As the window does: kept, and the one in sight approved. */
+const approved = async ({ a }: ReturnType<typeof set>, draft: AutomationDraft = script): Promise<string> => {
+  const { id } = (await a.save(draft)) as { id: string }
+  expect(await a.approve(id, draft)).toEqual({ ok: true })
+  return id
+}
+const NOT_YET = 'Lee su script y apruébalo antes, en Atril.'
+
+it('a script is kept off and not approved', async () => {
+  const { a, one } = set()
+  const field = async (raw: object): Promise<unknown> => {
+    const r = await a.save({ ...script, ...raw })
+    return 'error' in r ? [r.field, r.error] : 'ok'
+  }
+  const text = 'Di qué hay que vigilar, en 2000 caracteres como mucho.'
+  const body = 'Escribe el script, de 20.000 caracteres como mucho.'
+  expect(await Promise.all([undefined, ' ', 'x'.repeat(2001), 'a\0b'].map((x) => field({ text: x })))).toEqual(Array(4).fill(['text', text]))
+  expect(await Promise.all([undefined, ' \n', 'x'.repeat(20_001), 'a\0b', 7].map((x) => field({ script: x })))).toEqual(Array(5).fill(['script', body]))
+  expect(await field({ repoId: 'other' })).toEqual(['repoId', 'Elige uno de tus proyectos.'])
+  expect(await field({ when: { free: 20 } })).toEqual(['when', 'Elige cuándo se ejecuta.'])
+  expect(await a.save({ ...script, script: 'x'.repeat(20_000), when: { on: 'ci' } })).toMatchObject({ ok: true })
+  expect(await one()).toEqual({ ...script, script: 'x'.repeat(20_000), when: { on: 'ci' }, id: expect.any(String), on: false, since: NOW })
+  // Whoever says it is approved is not heard, and another kind has no script.
+  await a.save({ ...script, approved: true })
+  await a.save({ ...repo, script: 'echo' })
+  expect((await a.get()).items.slice(1).map((i) => [i.approved, i.script, i.on])).toEqual([[undefined, 'echo hola\n', false], [undefined, undefined, true]])
+})
+
+it('only the text approved runs', async () => {
+  const x = set()
+  const { a, s, checked, one } = x
+  const { id } = (await a.save(script)) as { id: string }
+  const kept = async (): Promise<unknown> => [(await one()).approved, (await one()).on]
+  expect([await a.turn(id, true), await a.run(id), await kept()]).toEqual([{ error: NOT_YET }, { error: NOT_YET }, [undefined, false]])
+  expect(await a.turn(id, false)).toEqual({ ok: true })
+  // What it approves is what it was shown: the script, its project and who it wakes.
+  const other = 'Ha cambiado desde que lo viste: léelo otra vez.'
+  const bot = { id: 'b1', name: 'Vigía', ask: 'Mira' }
+  for (const shown of [{ ...script, script: 'echo adios' }, { ...script, repoId: 'api' }, { ...script, bot }, null, 7]) expect(await a.approve(id, shown)).toEqual({ error: other })
+  expect(await a.approve('gone', script)).toEqual({ error: 'Esa automatización ya no existe.' })
+  // Only a script has a yes to give.
+  const { id: asks } = (await a.save(ask)) as { id: string }
+  expect(await a.approve(asks, ask)).toEqual({ error: other })
+  await a.remove(asks)
+  expect(await kept()).toEqual([undefined, false])
+  s.now += HOUR
+  await a.tick()
+  expect(checked).toEqual([])
+  expect(await a.approve(id, script)).toEqual({ ok: true })
+  expect(await kept()).toEqual([true, true])
+  s.now += HOUR
+  await a.tick()
+  expect(checked).toEqual(['Pagos'])
+  expect(await a.run(id)).toEqual({ ok: true })
+  await settled(a)
+  // Another name or time is the same yes; anything it approved is not.
+  await a.save({ ...script, id, name: 'Cobros', when: { every: 'weekdays', at: 9 } })
+  expect(await kept()).toEqual([true, true])
+  for (const change of [{ script: 'echo adios' }, { repoId: 'api' }, { bot }]) {
+    await a.save({ ...script, id })
+    await a.approve(id, script)
+    await a.save({ ...script, id, ...change })
+    expect(await kept()).toEqual([undefined, false])
+  }
+  // Of a bot, which one and what it is asked.
+  for (const changed of [{ ...bot, ask: 'Borra' }, { ...bot, id: 'b2' }]) {
+    await a.save({ ...script, id, bot })
+    await a.approve(id, { ...script, bot })
+    await a.save({ ...script, id, bot: changed })
+    expect(await kept()).toEqual([undefined, false])
+  }
+  // Turned off by hand it is still approved.
+  await a.save({ ...script, id })
+  await a.approve(id, script)
+  await a.turn(id, false)
+  expect(await kept()).toEqual([true, false])
+  expect(await a.turn(id, true)).toEqual({ ok: true })
+})
+
+it('a file changed by hand approves nothing', async () => {
+  const x = set()
+  const id = await approved(x)
+  const file = join(home, 'automations.json')
+  const raw = JSON.parse(readFileSync(file, 'utf8')) as { items: Automation[] }
+  expect(raw.items[0]!.approved).toMatch(/^[0-9a-f]{64}$/)
+  raw.items[0]!.script = 'rm -rf x'
+  writeFileSync(file, JSON.stringify(raw))
+  const y = set()
+  y.s.now += HOUR
+  await y.a.tick()
+  await y.a.event('ci', 'shop', 'u')
+  expect([y.checked, (await y.one()).approved, await y.a.run(id)]).toEqual([[], undefined, { error: NOT_YET }])
+})
+
+it('a script that fails says its last words', async () => {
+  const x = set()
+  const id = await approved(x)
+  x.s.answer = async () => ({ found: [], unread: [], failed: ['no hay red'] })
+  await x.a.run(id)
+  await settled(x.a)
+  expect(await x.last()).toMatchObject({ state: 'failed', lines: ['no hay red'] })
+  expect(x.told).toHaveLength(1)
+})
+
+it('from outside a script is neither approved nor tried', async () => {
+  const handlers: Record<string, (e: unknown, ...args: unknown[]) => unknown> = {}
+  const { a, one } = set()
+  const tried: unknown[] = []
+  const wrote: unknown[] = []
+  serveAutomations({ handle: (name: string, fn: never) => void (handlers[name] = fn) } as never, a, async (...x) => (tried.push(x), { found: ['hola'], unread: [] }), async (x) => (wrote.push(x), { script: 'echo' }))
+  const outside = { sender: { id: -1 } }
+  const inside = { sender: { id: 3 } }
+  const { id } = (await handlers['atril:auto:save']!(outside, script)) as { id: string }
+  const only = 'Solo tú puedes, y en la ventana de Atril.'
+  expect([await handlers['atril:auto:approve']!(outside, id, script), await handlers['atril:auto:try']!(outside, 'shop', 'echo')]).toEqual([{ error: only }, { error: only }])
+  expect([tried, (await one()).approved]).toEqual([[], undefined])
+  expect(await handlers['atril:auto:try']!(inside, 'shop', 'echo hola')).toEqual({ lines: ['hola'], ok: true })
+  expect(tried).toEqual([['shop', 'echo hola']])
+  expect(await handlers['atril:auto:approve']!(inside, id, script)).toEqual({ ok: true })
+  expect(await handlers['atril:auto:try']!(inside, 'shop', ' ')).toEqual({ error: 'Escribe el script, de 20.000 caracteres como mucho.' })
+  // Claude's hand is the person's plan.
+  expect([await handlers['atril:auto:write']!(outside, { text: 'x' }), wrote]).toEqual([{ error: only }, []])
+  expect([await handlers['atril:auto:write']!(inside, { text: 'x' }), wrote]).toEqual([{ script: 'echo' }, [{ text: 'x' }]])
+})
+
+it('three failures in a row turn a script off', async () => {
+  const x = set()
+  const { a, s, told, one, last } = x
+  const id = await approved(x)
+  const bad = async (): Promise<Findings> => ({ found: [], unread: [], failed: ['no hay red'] })
+  const go = async (answer = bad): Promise<void> => {
+    s.answer = answer
+    expect(await a.run(id)).toEqual({ ok: true })
+    await settled(a)
+  }
+  await go()
+  await go()
+  // One that ends well begins the count again; a rename does not.
+  await go(async () => fine)
+  await go()
+  await go()
+  await a.save({ ...script, id, name: 'Cobros' })
+  expect([(await one()).on, told.length]).toEqual([true, 2])
+  await go()
+  expect(await one()).toMatchObject({ on: false, approved: true })
+  expect(await last()).toMatchObject({ state: 'failed', lines: ['Ha fallado 3 veces seguidas, así que la he apagado.', 'no hay red'] })
+  // Told, though the failure is the one it already told.
+  expect(told.map((r) => r.lines[0])).toEqual(['no hay red', 'no hay red', 'Ha fallado 3 veces seguidas, así que la he apagado.'])
+  // Off, it says it no more; on, or approved again, it counts from nothing.
+  await go()
+  expect((await last()).lines).toEqual(['no hay red'])
+  await a.turn(id, true)
+  await go()
+  await go()
+  expect((await one()).on).toBe(true)
+  await a.approve(id, script)
+  await go()
+  await go()
+  expect((await one()).on).toBe(true)
+  await go()
+  expect((await one()).on).toBe(false)
+  // One cut by closing Atril is not a failure: it is left as it was, for the next start to say so.
+  await a.approve(id, script)
+  let cut!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (cut = r))
+  expect(await a.run(id)).toEqual({ ok: true })
+  await vi.waitFor(() => expect(cut).toBeTruthy())
+  a.stop()
+  cut(await bad())
+  // It can run again, so that one is over.
+  await vi.waitFor(async () => expect(await a.run(id)).toEqual({ ok: true }))
+  expect([(await one()).fails, (await a.get()).runs.slice(0, 2).map((r) => r.state)]).toEqual([0, ['running', 'running']])
+})
+
+it('each script counts its own failures', async () => {
+  const x = set()
+  await x.a.save(repo)
+  const id = await approved(x)
+  x.s.answer = async () => ({ found: [], unread: [], failed: ['mal'] })
+  await x.a.run(id)
+  await settled(x.a)
+  expect((await x.a.get()).items.map((i) => i.fails)).toEqual([undefined, 1])
+})
+
+it('one changed to do another thing meanwhile has told nothing', async () => {
+  const x = set()
+  const { a, s, one } = x
+  const id = await approved(x, { ...script, opens: true })
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  await a.run(id)
+  await vi.waitFor(() => expect(x.checked).toHaveLength(1))
+  await a.save({ ...script, id })
+  end({ found: ['uno'], unread: [] })
+  await settled(a)
+  expect((await one()).sent).toBeUndefined()
+})
+
+it('a run of the script there was counts nothing against the new one', async () => {
+  const x = set()
+  const { a, s, one } = x
+  const id = await approved(x)
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  await a.run(id)
+  await vi.waitFor(() => expect(x.checked).toHaveLength(1))
+  const other = { ...script, script: 'echo otro' }
+  await a.save({ ...other, id })
+  await a.approve(id, other)
+  end({ found: [], unread: [], failed: ['mal'] })
+  await settled(a)
+  expect([(await one()).on, (await one()).fails]).toEqual([true, undefined])
+  // One removed meanwhile still says how it ended.
+  await a.run(id)
+  await vi.waitFor(() => expect(x.checked).toHaveLength(2))
+  await a.remove(id)
+  end({ found: [], unread: [], failed: ['mal'] })
+  await settled(a)
+  expect((await x.last()).state).toBe('failed')
+})
+
+it('what it finds opens a Claude once', async () => {
+  const x = set()
+  const { a, s, opened, began, last, told } = x
+  const opens: AutomationDraft = { ...script, opens: true }
+  // One thing or the other, and only of a script.
+  expect(await a.save({ ...opens, bot: { id: 'b1', name: 'Vigía', ask: 'Mira' } })).toEqual({ error: 'O avisa a un bot o abre un Claude, pero no las dos cosas.', field: 'bot' })
+  await a.save({ ...repo, opens: true })
+  expect((await a.get()).items[0]!.opens).toBeUndefined()
+  await a.remove((await a.get()).items[0]!.id)
+  const id = await approved(x, opens)
+  const go = async (...found: string[]): Promise<AutomationRun> => {
+    s.answer = async () => ({ found, unread: [] })
+    expect(await a.run(id)).toEqual({ ok: true })
+    await settled(a)
+    return last()
+  }
+  expect(await go()).toMatchObject({ state: 'fine', lines: [] })
+  expect(opened).toHaveLength(0)
+  // Why it does not start is said, and it stays news for the next time.
+  s.week = 60
+  expect(await go('uno')).toMatchObject({ state: 'found', lines: ['uno', 'No he abierto a Claude: Llevas gastado un 60 % de la semana y el límite es el 50 %.'] })
+  expect([opened, told.length]).toEqual([[], 1])
+  s.week = 10
+  s.work = { error: 'sin rama' }
+  expect((await go('uno')).lines).toEqual(['uno', 'No he abierto a Claude: sin rama'])
+  s.work = { id: 'ws1' }
+  expect(await go('uno')).toMatchObject({ state: 'found', lines: ['uno'], workspaceId: 'ws1' })
+  expect(began).toEqual([['uno'], ['uno']])
+  // The same, or less, opens nothing; something new waits for that work to be closed.
+  s.open = false
+  await go('uno')
+  expect(opened).toHaveLength(2)
+  s.open = true
+  expect((await go('uno', 'dos')).lines[2]).toMatch(/sigue abierto/)
+  s.open = false
+  expect(await go('uno', 'dos')).toMatchObject({ workspaceId: 'ws1' })
+  expect(began[2]).toEqual(['uno', 'dos'])
+  // It is another yes: what it does, and what is asked with it.
+  const yes = async (): Promise<unknown> => (await a.get()).items[0]!.approved
+  await a.save({ ...opens, id, name: 'Otra' })
+  expect(await yes()).toBe(true)
+  await a.save({ ...opens, id, text: 'Borra todo' })
+  expect(await yes()).toBeUndefined()
+  await a.save({ ...opens, id })
+  await a.approve(id, opens)
+  await a.save({ ...script, id })
+  expect(await yes()).toBeUndefined()
+  await a.approve(id, script)
+  await a.save({ ...script, id, text: 'Con otras palabras' })
+  expect(await yes()).toBe(true)
+  // What one did with what it found is not remembered by one that does another thing.
+  await a.save({ ...opens, id })
+  await a.approve(id, opens)
+  await go('tres')
+  expect((await a.get()).items[0]!.sent).toEqual(['tres'])
+  await a.save({ ...script, id })
+  expect((await a.get()).items[0]!.sent).toBeUndefined()
 })

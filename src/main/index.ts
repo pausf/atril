@@ -813,6 +813,7 @@ app.whenReady().then(async () => {
   const away = createAway({ run })
   ipcMain.handle('atril:away:visit', (_e, id: unknown) => away.visit(typeof id === 'string' ? id : null))
   app.on('before-quit', () => away.stampNow())
+  app.on('will-quit', () => autos.stop())
   void activity.start()
   const subagents = createSubagents({ emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries)) })
   serveCode(ipcMain, codeOf, run)

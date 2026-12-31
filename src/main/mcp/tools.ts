@@ -165,7 +165,7 @@ const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool
 const byId = (field: string) => (list: unknown, args: Row) => rows(list).find((r) => r['id'] === args[field])
 /** Which work, by the names the person knows it by. */
 const theWork = (t: Tool, when?: Tool['when']): Tool => seeing(t, 'ws:list', [], (list, args) => some(byId('work')(list, args), 'title', 'branch', 'jiraKey', 'path', 'auto'), when)
-const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'entries', 'erase', 'bot', 'repoId', 'on', 'auto'))
+const theAutomation = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => some(byId('automation')(obj(a)['items'], args), 'name', 'kind', 'when', 'text', 'script', 'opens', 'approved', 'entries', 'erase', 'bot', 'repoId', 'on', 'auto'))
 /** AU34: each line with its size, as its run says it. */
 const theClean = (t: Tool): Tool => seeing(t, 'auto:get', [], (a, args) => {
   const run = rows(obj(a)['runs']).find((r) => r['id'] === args['run'])
@@ -359,7 +359,7 @@ export const ACTS: Tool[] = [
   theBot(theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } }))),
   theBot(theRoutine(ask('Turn a routine on or off', 'turn_routine', 'bots:turn-routine', 'Turns a routine of a bot on or off.', { bot: BOT, routine: text('Its id'), on: bool('Whether it runs') }))),
 
-  ask('Keep an automation', 'save_automation', 'auto:save', 'Creates or changes an automation.', { automation: { type: 'object', description: 'As list_automations gives it; without `id`, a new one', properties: {}, additionalProperties: true }, run: { ...bool('Also run it now'), or: false } }),
+  ask('Keep an automation', 'save_automation', 'auto:save', 'Creates or changes an automation. One of kind `script` (`text`, what to watch; `script`, for /bin/bash: each line it prints is a finding; `opens`: true, a Claude looks at what it finds) waits until the person approves it in Atril.', { automation: { type: 'object', description: 'As list_automations gives it; without `id`, a new one', properties: {}, additionalProperties: true }, run: { ...bool('Also run it now'), or: false } }),
   theAutomation(ask('Run an automation', 'run_automation', 'auto:run', 'Runs an automation now.', { automation: AUTOMATION })),
   theAutomation(ask('Turn an automation on or off', 'turn_automation', 'auto:turn', 'Turns an automation on or off.', { automation: AUTOMATION, on: bool('Whether it runs') })),
   theAutomation(ask('Delete an automation', 'delete_automation', 'auto:remove', 'Deletes an automation.', { automation: AUTOMATION })),
@@ -416,6 +416,9 @@ const PHOTOS = 'it is only for taking photos of Atril'
 const BY_ITSELF = "whoever uses the MCP finds and reads the Mac's files by itself"
 export const LEFT_OUT: Record<string, string> = {
   'atril:away:visit': "it says which work the person has in front",
+  'atril:auto:approve': 'a script runs with the rights of the person, so only they say yes to it, reading it in the window',
+  'atril:auto:try': 'it runs a text nobody has approved: save_automation keeps it for the person to read',
+  'atril:auto:write': "it spends the person's plan, and another AI can write a script by itself",
   'atril:bots:draw': 'what it answers is for the window to paint; dress_bot takes any picture',
   'atril:bots:guess': "it spends the person's plan on something the other AI already knows: new_bot takes its label",
   'atril:bots:is-new': 'which of the bots is the one that was asked for is known only by the person who made it',

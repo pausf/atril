@@ -179,6 +179,7 @@ it('it opens on the one with something to look at', async () => {
   // One just saved is the one chosen, though main tells of it before the dialog has its answer.
   await user.click(row(/Nueva automatización$/))
   await user.click(within(pane()).getByRole('button', { name: 'Escribir la mía' }))
+  await user.click(screen.getByRole('button', { name: 'Mejor pedírselo a un agente' }))
   const form = within(screen.getByRole('dialog', { name: 'Nueva automatización' }))
   await user.type(form.getByLabelText('Nombre'), 'Mía')
   await user.type(form.getByLabelText('Qué tiene que hacer'), 'Mira')
@@ -235,6 +236,7 @@ it('templates, runs and the line are in the list', async () => {
   expect(within(pane()).getByText('Lo que Atril hace solo mientras está abierto. Nunca fusiona, sube ni publica.')).toBeTruthy()
   expect(pane().querySelectorAll('.auto-tpls button')).toHaveLength(15)
   await user.click(within(pane()).getByRole('button', { name: 'Escribir la mía' }))
+  await user.click(screen.getByRole('button', { name: 'Mejor pedírselo a un agente' }))
   expect((within(screen.getByRole('dialog', { name: 'Nueva automatización' })).getByLabelText('Nombre') as HTMLInputElement).value).toBe('')
   await user.keyboard('{Escape}')
 

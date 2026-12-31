@@ -145,6 +145,15 @@ it("a session in the person's folder goes on with its own conversation", async (
   }
 })
 
+it('one that asks before each command goes on asking', async () => {
+  const base = { repoId: 'shop', branch: 'main', path: shop, baseCommit: 'abc', agent: 'claude', paneId: '%1', createdAt: 1, mode: 'in-place' }
+  writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ ...base, id: 'a', session: 'atril-a', asks: true }, { ...base, id: 'b', session: 'atril-b' }] }))
+  await reopenWorkspace('a', {}, run)
+  expect(after('--permission-mode')).toBe('default')
+  await reopenWorkspace('b', {}, run)
+  expect(argv()).not.toContain('--permission-mode')
+})
+
 it('what was said becomes a request', async () => {
   const work = { id: 't', repoId: 'shop', branch: 'main', mode: 'review', talk: true, path: shop, baseCommit: 'abc', agent: 'claude', session: 'atril-t', paneId: '%1', createdAt: 1 }
   const list = (over: object = {}): void => writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ ...work, ...over }] }))

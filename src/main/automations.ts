@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { Automation, AutomationDraft, AutomationResult, AutomationRun, Automations, CleanLine, DiskEntry, When } from '../preload/api'
+import type { Automation, AutomationDraft, AutomationResult, AutomationRun, Automations, CleanLine, DiskEntry, ScriptTried, ScriptWritten, When } from '../preload/api'
 import { sizeText } from '../preload/size'
 import type { Findings } from './automations-checks'
 import { getLang, t } from './lang'
@@ -10,6 +10,8 @@ import { atrilHome } from './paths'
 
 const KEEP = 200
 const HOUR = 3_600_000
+/** AU47: how many failures in a row turn a script off. */
+const FAILS = 3
 const GB = 1e9
 const TICK_MS = 30_000
 export const LIMITS: readonly number[] = [25, 50, 75, 90]
@@ -37,14 +39,27 @@ function whenOf(raw: unknown): When | null {
   return null
 }
 
+export const SCRIPT = 20_000
+const noScript = (): string => t('Write the script, in 20,000 characters at most.')
+export const isText = (v: unknown, most: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= most && !v.includes('\0')
+
+/** AU39: what the person says yes to: the text, where it runs and what is done with what it finds; of a Claude, with what it is asked. */
+function seal(shown: unknown): string {
+  const { script, repoId, bot, opens, text } = Object(shown) as Partial<AutomationDraft>
+  return createHash('sha256').update(JSON.stringify([script, repoId, bot ? [bot.id, bot.ask] : null, opens ? text : null])).digest('hex')
+}
+/** Asked each time: the file may have been changed by others. */
+const mayRun = (a: Automation): boolean => a.kind !== 'script' || a.approved === seal(a)
+const notYet = (): string => t('Read its script and approve it first, in Atril.')
+
 /** AU1: the draft with only its own fields, or what is wrong and where. */
 export function draftOf(raw: unknown, repos: readonly string[]): AutomationDraft | Extract<AutomationResult, { error: string }> {
   const d = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   const name = typeof d['name'] === 'string' ? d['name'].trim() : ''
-  const kind = (['repo', 'stuck', 'disk', 'ask'] as const).find((k) => k === d['kind'])
+  const kind = (['repo', 'stuck', 'disk', 'ask', 'script'] as const).find((k) => k === d['kind'])
   if (!kind || name === '' || name.length > 80) return { error: t('Give it a name of 80 characters at most.'), field: 'name' }
   /** Of one project; `stuck` and `disk` are of the whole Mac. */
-  const local = kind === 'repo' || kind === 'ask'
+  const local = kind === 'repo' || kind === 'ask' || kind === 'script'
   const repoId = local ? repos.find((r) => r === d['repoId']) : undefined
   if (local && !repoId) return { error: t('Choose one of your projects.'), field: 'repoId' }
   const when = whenOf(d['when'])
@@ -54,10 +69,14 @@ export function draftOf(raw: unknown, repos: readonly string[]): AutomationDraft
   if (kind === 'disk' && (entries.length === 0 || !chosen.every((c) => (ENTRIES as readonly unknown[]).includes(c)))) return { error: t('Choose what it can delete.'), field: 'entries' }
   const text = typeof d['text'] === 'string' ? d['text'].trim() : ''
   if (kind === 'ask' && (text === '' || text.length > 2000 || text.includes('\0'))) return { error: t('Say what it has to do, in 2000 characters at most.'), field: 'text' }
+  if (kind === 'script' && !isText(text, 2000)) return { error: t('Say what there is to watch, in 2000 characters at most.'), field: 'text' }
+  if (kind === 'script' && !isText(d['script'], SCRIPT)) return { error: noScript(), field: 'script' }
   const b = d['bot'] as Record<string, unknown> | null | undefined
   const bot = b ? { id: b['id'], name: b['name'], ask: typeof b['ask'] === 'string' ? b['ask'].trim() : '' } : undefined
   if (bot && (kind === 'ask' || typeof bot.id !== 'string' || typeof bot.name !== 'string' || bot.ask === '' || bot.ask.length > 2000)) return { error: t('Say what to ask the bot, in 2000 characters at most.'), field: 'bot' }
-  return { name, kind, when, ...(repoId && { repoId }), ...(kind === 'ask' && { text }), ...(kind === 'disk' && { entries, erase: d['erase'] === true }), ...(bot && { bot: bot as NonNullable<AutomationDraft['bot']> }) }
+  const opens = kind === 'script' && d['opens'] === true
+  if (opens && bot) return { error: t('Either it tells a bot or it opens a Claude, not both.'), field: 'bot' }
+  return { name, kind, when, ...(repoId && { repoId }), ...((kind === 'ask' || kind === 'script') && { text }), ...(kind === 'script' && { script: d['script'] as string }), ...(kind === 'disk' && { entries, erase: d['erase'] === true }), ...(bot && { bot: bot as NonNullable<AutomationDraft['bot']> }), ...(opens && { opens: true as const }) }
 }
 
 /** AU2: whether one of its times lies between `since` and `now`; an event has none. */
@@ -98,15 +117,15 @@ const cleanable = (s: Stored, r: AutomationRun): boolean => r.state === 'found' 
 interface Deps {
   repos: () => Promise<string[]>
   /** The free checks. */
-  check: (a: Automation) => Promise<Findings>
+  check: (a: Automation, url?: string) => Promise<Findings>
   /** AU30: deletes those lines of a clean; `snapshots`, the ones it counted. */
   erase: (lines: CleanLine[], snapshots: string[]) => Promise<{ freed: number | null; left: string[] }>
   /** AU28: free bytes of the disk; null when it cannot be read. */
   room: () => Promise<number | null>
   /** BT7: sends a bot what was found. */
   wake: (botId: string, ask: string, lines: string[]) => Promise<{ ok: true } | { error: string }>
-  /** AU6: opens the work; its id, or why not. AU3: `url`, the MR of the event. */
-  open: (a: Automation, url?: string) => Promise<{ id: string } | { error: string }>
+  /** AU6: opens the work; its id, or why not. AU3: `url`, the MR of the event. AU46: `found`, what its script printed. */
+  open: (a: Automation, url?: string, found?: string[]) => Promise<{ id: string } | { error: string }>
   /** Whether that work is still in the list. */
   isOpen: (workspaceId: string) => Promise<boolean>
   /** Percent of the week spent; null when unknown. */
@@ -121,6 +140,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
   let state: Promise<Stored> | undefined
   let queue: Promise<unknown> = Promise.resolve()
   const running = new Set<string>()
+  let closing = false
   /** AU31: one deletion after the other, and how many there are. */
   let deletions: Promise<unknown> = Promise.resolve()
   let deleting = 0
@@ -236,17 +256,24 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       const r = await open(a, url)
       return 'error' in r ? { state: 'failed', lines: [r.error] } : { state: 'started', lines: [], workspaceId: r.id }
     }
-    const { found, unread, clean, snapshots, worth = found.length > 0 } = await check(a)
+    const { found, unread, clean, snapshots, failed, worth = found.length > 0 } = await check(a, url)
+    if (failed) return { state: 'failed', lines: failed }
     const lines = [...found, ...unread.map((what) => t('I could not look at {what}.', { what }))]
     const state = worth ? 'found' : unread.length ? 'failed' : 'fine'
     const out = { state, lines, ...(clean && { clean }), ...(snapshots && { snapshots }) } as const
-    if (!a.bot) return out
+    if (!a.bot && !a.opens) return out
     const sent = a.sent ?? []
     // Of a clean the sizes move every time: what is news is another thing to delete.
     const keys = !clean ? found : worth ? clean.map((l) => l.id) : []
     // What went away is news when it is back; what could not be looked at may still be there.
     const still = unread.length ? sent : sent.filter((l) => keys.includes(l))
     if (keys.every((l) => sent.includes(l))) return { ...out, sent: still }
+    if (!a.bot) {
+      const why = unwritten ?? (await refusal(a))
+      const r = why ? { error: why } : await open(a, url, found)
+      if ('error' in r) return { ...out, lines: [...lines, t('I did not open Claude: {why}', { why: r.error })], sent: still }
+      return { ...out, workspaceId: r.id, sent: [...new Set([...still, ...keys])] }
+    }
     const r = unwritten ? { error: unwritten } : await wake(a.bot.id, a.bot.ask, found)
     // Not sent is not told: the next run tries again.
     if ('error' in r) return { ...out, lines: [...lines, t('I could not tell {name}: {why}', { name: a.bot.name, why: r.error })], sent: still }
@@ -265,6 +292,8 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         s.runs.unshift(mine)
       }).then(() => undefined, (err: unknown) => `${t('I could not save the change.')} ${wordsOf(err)}`)
       const { sent, ...end } = await outcome(a, url, unwritten).catch((err: unknown) => ({ state: 'failed' as const, lines: [wordsOf(err)], sent: undefined }))
+      // AU47: what closing cut is not how it ended; the next start says it (AU7).
+      if (closing) return
       let done: AutomationRun = { ...mine, ...end, ms: now() - at }
       let erased = false
       if (timed && a.erase && done.state === 'found' && done.clean) {
@@ -279,16 +308,27 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         }
       }
       let news = false
+      let off = false
       await change((s) => {
+        const mineNow = s.items.find((i) => i.id === a.id)
+        // AU47: one approved again meanwhile is another script.
+        if (mineNow?.kind === 'script' && mineNow.approved === a.approved) {
+          mineNow.fails = done.state === 'failed' ? (mineNow.fails ?? 0) + 1 : 0
+          off = mineNow.on && mineNow.fails >= FAILS
+          if (off) {
+            mineNow.on = false
+            done = { ...done, lines: [t('It failed {n} times in a row, so I turned it off.', { n: FAILS }), ...done.lines] }
+          }
+        }
         const before = s.runs.find(ofThe(a.id))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
         // One edited meanwhile may name another bot.
-        if (sent) s.items = s.items.map((i) => (i.id === a.id && sameBot(i, a) ? { ...i, sent } : i))
+        if (sent) s.items = s.items.map((i) => (i.id === a.id && sameBot(i, a) && i.opens === a.opens ? { ...i, sent } : i))
         news = before?.state !== done.state || same(before.lines) !== same(done.lines)
       }).catch(() => undefined)
       // AU31: one that deleted tells what it freed, in place of what it found.
-      if (erased || (news && (done.state === 'found' || done.state === 'failed'))) tell(done)
+      if (erased || off || (news && (done.state === 'found' || done.state === 'failed'))) tell(done)
     } finally {
       running.delete(a.id)
     }
@@ -313,11 +353,12 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       if (!('free' in a.when)) return due(a.when, 'every' in a.when && a.when.every === 'days' ? (last?.at ?? a.since) : a.since, at)
       return free !== null && free < a.when.free * GB && (!last || at - last.at >= 24 * HOUR)
     }
-    await Promise.all(items.filter((a) => a.on && ripe(a) && !(a.kind === 'ask' && week() === null)).map((a) => run(a, undefined, true)))
+    await Promise.all(items.filter((a) => a.on && mayRun(a) && ripe(a) && !(a.kind === 'ask' && week() === null)).map((a) => run(a, undefined, true)))
   }
   const launch = async (id: unknown): Promise<AutomationResult> => {
     const a = (await read()).items.find((i) => i.id === id)
     if (!a) return { error: t('That automation no longer exists.') }
+    if (!mayRun(a)) return { error: notYet() }
     if (running.has(a.id)) return { error: t('It is already running.') }
     void run(a)
     return { ok: true }
@@ -327,7 +368,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     tick,
     /** AU3: the project it happened in. */
     event: async (on: 'merged' | 'ci', repoId: string, url: string): Promise<void> => {
-      await Promise.all((await read()).items.filter((a) => a.on && a.repoId === repoId && 'on' in a.when && a.when.on === on).map((a) => run(a, url)))
+      await Promise.all((await read()).items.filter((a) => a.on && mayRun(a) && a.repoId === repoId && 'on' in a.when && a.when.on === on).map((a) => run(a, url)))
     },
     /** AU3: whether an event is worth asking the forge about. */
     waitsFor: async (on: 'merged' | 'ci'): Promise<boolean> => (await read()).items.some((a) => a.on && 'on' in a.when && a.when.on === on),
@@ -335,7 +376,8 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     get: async (): Promise<Automations> => {
       await queue
       const { items, runs, limit } = await read()
-      return { items, runs, limit, week: week(), ...(aside && { aside }), ...(deleting > 0 && { deleting: true as const }) }
+      const said = items.map(({ approved, ...a }) => ({ ...a, ...(approved && mayRun({ ...a, approved }) && { approved: true as const }) }))
+      return { items: said, runs, limit, week: week(), ...(aside && { aside }), ...(deleting > 0 && { deleting: true as const }) }
     },
     /** AU34: `outside`, whoever is not the window, neither sets nor changes one that deletes by itself. */
     save: async (raw: unknown, andRun?: unknown, outside?: boolean): Promise<AutomationResult> => {
@@ -347,11 +389,12 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
       if (andRun === true && running.has(id as string)) return { error: t('It is already running.') }
       const fresh = randomUUID()
       const kept = await (id === undefined
-        ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask' && !d.bot && !d.erase, since: now() }), { ok: true as const }))
+        ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask' && d.kind !== 'script' && !d.bot && !d.erase, since: now() }), { ok: true as const }))
         : // What it asks changed under a switch that was turned on for something else.
           only(id, (a, s) => {
             if (outside && a.erase) return { error: onlyYou() }
-            s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && sameBot(d, a) && sameErase(d, a), since: now(), ...(a.sent && sameBot(d, a) && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }) } : i))
+            const yes = a.approved === seal(d)
+            s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && (d.kind !== 'script' || yes) && sameBot(d, a) && sameErase(d, a), since: now(), ...(a.sent && sameBot(d, a) && d.opens === a.opens && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }), ...(yes && { approved: a.approved, ...(a.fails && { fails: a.fails }) }) } : i))
           }))
       const r = andRun === true && 'ok' in kept ? await launch(id ?? fresh) : kept
       return id === undefined && 'ok' in r ? { ...r, id: fresh } : r
@@ -360,7 +403,15 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     turn: (id: unknown, on: unknown, outside?: boolean): Promise<AutomationResult> =>
       only(id, (a) => {
         if (outside && on === true && a.erase) return { error: onlyYou() }
-        Object.assign(a, { on: on === true, since: now() })
+        if (on === true && !mayRun(a)) return { error: notYet() }
+        Object.assign(a, { on: on === true, since: now(), ...(a.fails && { fails: 0 }) })
+      }),
+    /** AU39: the yes to what the window shows, that must be what is kept. */
+    approve: (id: unknown, shown: unknown): Promise<AutomationResult> =>
+      only(id, (a) => {
+        const approved = seal(shown)
+        if (a.kind !== 'script' || approved !== seal(a)) return { error: t('It has changed since you saw it: read it again.') }
+        Object.assign(a, { approved, on: true, since: now(), ...(a.fails && { fails: 0 }) })
       }),
     /** AU30. */
     clean: async (runId: unknown, ids: unknown): Promise<AutomationResult> => {
@@ -380,14 +431,32 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
     start: (): void => {
       timer = setInterval(() => void tick().catch(() => undefined), TICK_MS)
     },
-    stop: (): void => clearInterval(timer)
+    stop: (): void => {
+      closing = true
+      clearInterval(timer)
+    }
   }
 }
 
 /** MC10: who comes through the door, or from a phone, has a number under zero. */
 const isOutside = (e: unknown): boolean => ((e as { sender?: { id: number } }).sender?.id ?? 0) < 0
 
-export function serveAutomations(ipc: Pick<IpcMain, 'handle'>, a: ReturnType<typeof createAutomations>): void {
+/** AU40: runs a text that is not kept. */
+type Try = (repoId: unknown, script: string) => Promise<Findings>
+/** AU43. */
+type Write = (ask: unknown) => Promise<ScriptWritten>
+
+export function serveAutomations(ipc: Pick<IpcMain, 'handle'>, a: ReturnType<typeof createAutomations>, attempt: Try, write: Write): void {
+  const byWindow = () => ({ error: t('Only you can, and in the window of Atril.') })
+  ipc.handle('atril:auto:approve', (e, id: unknown, shown: unknown) => (isOutside(e) ? byWindow() : a.approve(id, shown)))
+  ipc.handle('atril:auto:try', async (e, repoId: unknown, script: unknown): Promise<ScriptTried> => {
+    if (isOutside(e)) return byWindow()
+    if (!isText(script, SCRIPT)) return { error: noScript() }
+    const { found, failed } = await attempt(repoId, script)
+    return { lines: failed ?? found, ok: !failed }
+  })
+  // It spends the person's plan: another AI writes its own.
+  ipc.handle('atril:auto:write', (e, ask: unknown) => (isOutside(e) ? byWindow() : write(ask)))
   ipc.handle('atril:auto:get', () => a.get())
   ipc.handle('atril:auto:save', (e, draft: unknown, andRun: unknown) => (isOutside(e) ? a.save(draft, andRun, true) : a.save(draft, andRun)))
   ipc.handle('atril:auto:turn', (e, id: unknown, on: unknown) => (isOutside(e) ? a.turn(id, on, true) : a.turn(id, on)))

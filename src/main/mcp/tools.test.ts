@@ -142,7 +142,7 @@ it('from outside nobody chooses the mode', () => {
 it('what is behind each name is shown', () => {
   const work = [{ id: 'w', title: 'Cart', branch: 'b', jiraKey: 'SHOP-1', path: '/p', auto: true, baseCommit: 'c' }, { id: 'v' }]
   const theWork = { title: 'Cart', branch: 'b', jiraKey: 'SHOP-1', path: '/p', auto: true }
-  const autos = { items: [{ id: 'a', name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false, since: 1 }] }
+  const autos = { items: [{ id: 'a', name: 'Health', kind: 'script', when: 'daily', text: 'look', script: 'echo', opens: true, approved: true, bot: 'b', repoId: 'web', on: true, auto: false, since: 1 }] }
   const routines = [{ id: 'r', name: 'Nightly', instruction: 'look', schedule: '0 3 * * *', active: true }]
   const drafts = { stale: false, drafts: [{ id: 'd', file: 'a.ts', line: 3, text: 'hm', state: 'open' }] }
   const bots = { state: 'ok', bots: [{ id: 'b', name: 'Ada', waits: [{ id: 'first', kind: 'allow', what: 'delete' }, { id: 'q', kind: 'allow', what: 'install' }] }] }
@@ -152,7 +152,7 @@ it('what is behind each name is shown', () => {
   const args = { thread: 't', comment: 'c2', run: 'run', ids: ['pnpm', 'npm'], work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
   const cases: [string, string, unknown, unknown, unknown][] = [
     ...['write_to_agent', 'answer_question', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task', 'create_mr', 'update_branch', 'add_target', 'report_failure'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
-    ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false }, { items: [] }]),
+    ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'script', when: 'daily', text: 'look', script: 'echo', opens: true, approved: true, bot: 'b', repoId: 'web', on: true, auto: false }, { items: [] }]),
     ...['run_routine', 'turn_routine'].flatMap((n): [string, string, unknown, unknown, unknown][] => [[n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', schedule: '0 3 * * *', active: true }, { error: 'x' }], [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]]),
     ['forget_new_bot', 'bots:get', waits, { name: 'Lynx', text: 'look' }, bots],
     ...['tell_bot', 'instruct_bot', 'add_routine'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]),
@@ -246,7 +246,7 @@ it('deleting what a clean found asks the person', async () => {
   try {
     const autos = createAutomations({ repos: async () => [], check: async () => ({ found: [], unread: [] }), erase: async () => ({ freed: 0, left: [] }), room: async () => null, wake: async () => ({ ok: true }), open: async () => ({ id: 'w' }), isOpen: async () => false, week: () => 0, tell: () => undefined, changed: () => undefined })
     const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
-    serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, autos)
+    serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, autos, async () => ({ found: [], unread: [] }), async () => ({ script: '' }))
     const from = (id: number) => (name: string, ...a: unknown[]) => handlers[`atril:auto:${name}`]!({ sender: { id } }, ...a)
     const outside = from(-1)
     const window = from(1)
@@ -294,4 +294,13 @@ it('a test can be asked for on some devices only', () => {
   const start = tool('start_tests')
   expect([start.channel, start.args.map(([n]) => n)]).toEqual(['atril:qa:launch', ['work', 'target', 'on']])
   expect(start.args[2]![1]).toMatchObject({ type: 'array', minItems: 1, items: { type: 'string', enum: ['chrome', 'safari', 'android', 'ios'] }, or: undefined })
+})
+
+it('another program cannot approve a script', () => {
+  expect([LEFT_OUT['atril:auto:approve'], LEFT_OUT['atril:auto:try'], LEFT_OUT['atril:auto:write']]).toEqual([expect.stringMatching(/only they say yes/), expect.stringMatching(/nobody has approved/), expect.stringMatching(/spends the person's plan/)])
+  expect([...LOOKS, ...ACTS].filter((t) => ['atril:auto:approve', 'atril:auto:try', 'atril:auto:write'].includes(t.channel))).toEqual([])
+  expect(tool('save_automation').say).toMatch(/waits until the person approves it/)
+  // Whoever gives the leave to run it reads it.
+  const item = { id: 'a', name: 'Pagos', kind: 'script', script: 'echo hola' }
+  expect(tool('run_automation').sees![0]!.pick({ items: [item] }, { automation: 'a' })).toEqual({ name: 'Pagos', kind: 'script', script: 'echo hola' })
 })

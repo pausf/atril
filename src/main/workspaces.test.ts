@@ -720,6 +720,15 @@ describe('workspaces', () => {
       }
     }
 
+    it('one that asks before each command asks again when reopened', async () => {
+      const spy = agentSpy(run)
+      const r = await openWorktree({ repoId: 'demo', branch: 'feat/asks', agent: 'claude', asks: true }, spy.run)
+      if (!('workspace' in r)) throw new Error(r.error)
+      tmuxOut(sock, 'kill-session', '-t', `=${r.workspace.session}`)
+      await reopenWorkspace(r.workspace.id, {}, spy.run)
+      expect(flag(spy.argvs.at(-1)!, '--permission-mode')).toBe('default')
+    })
+
     it('a stopped work reopens where it was', async () => {
       const spy = agentSpy(run)
       const r = await openWorktree({ repoId: 'demo', branch: 'feat/back', agent: 'claude', model: 'sonnet', effort: 'low', auto: true }, spy.run)
