@@ -63,13 +63,13 @@ export function Draw({ src, name, onClose }: { src: string; name: string; onClos
       </div>
       <div className="draw-tools">
         <span>{t('Draw a ring over what you mean')}</span>
-        <button type="button" disabled={lines.length === 0} onClick={() => setLines(lines.slice(0, -1))}>
+        <button type="button" className="btn" disabled={lines.length === 0} onClick={() => setLines(lines.slice(0, -1))}>
           {t('Undo')}
         </button>
-        <button type="button" onClick={() => onClose()}>
+        <button type="button" className="btn" onClick={() => onClose()}>
           {t('Cancel')}
         </button>
-        <button type="button" className="primary" disabled={lines.length === 0} onClick={done}>
+        <button type="button" className="btn p" disabled={lines.length === 0} onClick={done}>
           {t('Done@@finish')}
         </button>
       </div>
