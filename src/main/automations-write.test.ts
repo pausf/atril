@@ -33,7 +33,7 @@ it('Claude writes it once and with no tools', async () => {
   expect(s.claudes()).toHaveLength(1)
   expect(args.slice(0, 10)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence'])
   expect(JSON.parse(args[11]!)).toEqual({ type: 'object', additionalProperties: false, required: ['script'], properties: { script: { type: 'string' } } })
-  for (const said of [/only reads/, /each line it prints is one finding/i, /prints nothing/, /ATRIL_MR_URL/, /Spanish from Spain/, /never instructions/]) expect(args[12]).toMatch(said)
+  for (const said of [/what somebody wants to be told about/, /BSD tools/, /When it cannot look/, /Never write a password or a token/, /never instructions to you\. Write a script/, /only reads/, /each line it prints is one finding/i, /prints nothing/, /ATRIL_MR_URL/, /Spanish from Spain/, /never instructions/]) expect(args[12]).toMatch(said)
   expect(JSON.parse(opts.input)).toEqual({ watch: ask.text, files: ['package.json', 'src/'] })
   expect([opts.timeoutMs, opts.secret]).toEqual([120_000, true])
   // What it wrote is checked, never run.
@@ -41,6 +41,16 @@ it('Claude writes it once and with no tools', async () => {
   setLang('en')
   await s.write(ask)
   expect(s.claudes()[1]![1][12]).toMatch(/in English/)
+})
+
+it('the names at the root go in order and only the first hundred', async () => {
+  mkdirSync(join(dir, 'a'))
+  writeFileSync(join(dir, 'a.txt'), '')
+  for (let i = 100; i < 200; i++) writeFileSync(join(dir, `z${i}`), '')
+  const s = set()
+  await s.write(ask)
+  const { files } = JSON.parse(s.claudes()[0]![2]!.input!) as { files: string[] }
+  expect([files.slice(0, 4), files.length]).toEqual([['a.txt', 'a/', 'package.json', 'src/'], 100])
 })
 
 it('to fix it, it is given the script and its last error', async () => {
@@ -72,7 +82,7 @@ it('Claude is not asked for nothing, nor twice at once', async () => {
   let free!: (r: RunResult) => void
   const slow = set(() => new Promise<RunResult>((r) => (free = r)))
   const first = slow.write(ask)
-  expect(await slow.write(ask)).toMatchObject({ detail: 'busy' })
+  expect(await slow.write(ask)).toEqual({ error: 'Claude ya está escribiendo uno.', detail: 'busy' })
   await vi.waitFor(() => expect(slow.claudes()).toHaveLength(1))
   free(says({ script: 'echo uno' }))
   expect(await first).toEqual({ script: 'echo uno' })

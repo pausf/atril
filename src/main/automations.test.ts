@@ -809,6 +809,10 @@ it('only the text approved runs', async () => {
   const bot = { id: 'b1', name: 'Vigía', ask: 'Mira' }
   for (const shown of [{ ...script, script: 'echo adios' }, { ...script, repoId: 'api' }, { ...script, bot }, null, 7]) expect(await a.approve(id, shown)).toEqual({ error: other })
   expect(await a.approve('gone', script)).toEqual({ error: 'Esa automatización ya no existe.' })
+  // Only a script has a yes to give.
+  const { id: asks } = (await a.save(ask)) as { id: string }
+  expect(await a.approve(asks, ask)).toEqual({ error: other })
+  await a.remove(asks)
   expect(await kept()).toEqual([undefined, false])
   s.now += HOUR
   await a.tick()
@@ -827,6 +831,13 @@ it('only the text approved runs', async () => {
     await a.save({ ...script, id })
     await a.approve(id, script)
     await a.save({ ...script, id, ...change })
+    expect(await kept()).toEqual([undefined, false])
+  }
+  // Of a bot, which one and what it is asked.
+  for (const changed of [{ ...bot, ask: 'Borra' }, { ...bot, id: 'b2' }]) {
+    await a.save({ ...script, id, bot })
+    await a.approve(id, { ...script, bot })
+    await a.save({ ...script, id, bot: changed })
     expect(await kept()).toEqual([undefined, false])
   }
   // Turned off by hand it is still approved.
@@ -932,6 +943,30 @@ it('three failures in a row turn a script off', async () => {
   expect([(await one()).fails, (await a.get()).runs.slice(0, 2).map((r) => r.state)]).toEqual([0, ['running', 'running']])
 })
 
+it('each script counts its own failures', async () => {
+  const x = set()
+  await x.a.save(repo)
+  const id = await approved(x)
+  x.s.answer = async () => ({ found: [], unread: [], failed: ['mal'] })
+  await x.a.run(id)
+  await settled(x.a)
+  expect((await x.a.get()).items.map((i) => i.fails)).toEqual([undefined, 1])
+})
+
+it('one changed to do another thing meanwhile has told nothing', async () => {
+  const x = set()
+  const { a, s, one } = x
+  const id = await approved(x, { ...script, opens: true })
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  await a.run(id)
+  await vi.waitFor(() => expect(x.checked).toHaveLength(1))
+  await a.save({ ...script, id })
+  end({ found: ['uno'], unread: [] })
+  await settled(a)
+  expect((await one()).sent).toBeUndefined()
+})
+
 it('a run of the script there was counts nothing against the new one', async () => {
   const x = set()
   const { a, s, one } = x
@@ -946,6 +981,13 @@ it('a run of the script there was counts nothing against the new one', async () 
   end({ found: [], unread: [], failed: ['mal'] })
   await settled(a)
   expect([(await one()).on, (await one()).fails]).toEqual([true, undefined])
+  // One removed meanwhile still says how it ended.
+  await a.run(id)
+  await vi.waitFor(() => expect(x.checked).toHaveLength(2))
+  await a.remove(id)
+  end({ found: [], unread: [], failed: ['mal'] })
+  await settled(a)
+  expect((await x.last()).state).toBe('failed')
 })
 
 it('what it finds opens a Claude once', async () => {
@@ -998,4 +1040,11 @@ it('what it finds opens a Claude once', async () => {
   await a.approve(id, script)
   await a.save({ ...script, id, text: 'Con otras palabras' })
   expect(await yes()).toBe(true)
+  // What one did with what it found is not remembered by one that does another thing.
+  await a.save({ ...opens, id })
+  await a.approve(id, opens)
+  await go('tres')
+  expect((await a.get()).items[0]!.sent).toEqual(['tres'])
+  await a.save({ ...script, id })
+  expect((await a.get()).items[0]!.sent).toBeUndefined()
 })

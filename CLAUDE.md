@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`pods-by-service` (P104): pods by service
+`auto-scripts` (AU38): automations as scripts
 
 ## Next
 

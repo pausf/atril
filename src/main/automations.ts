@@ -393,7 +393,7 @@ export function createAutomations({ repos, check, erase, room, wake, open, isOpe
         : // What it asks changed under a switch that was turned on for something else.
           only(id, (a, s) => {
             if (outside && a.erase) return { error: onlyYou() }
-            const yes = d.kind === 'script' && a.approved === seal(d)
+            const yes = a.approved === seal(d)
             s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && (d.kind !== 'script' || yes) && sameBot(d, a) && sameErase(d, a), since: now(), ...(a.sent && sameBot(d, a) && d.opens === a.opens && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }), ...(yes && { approved: a.approved, ...(a.fails && { fails: a.fails }) }) } : i))
           }))
       const r = andRun === true && 'ok' in kept ? await launch(id ?? fresh) : kept

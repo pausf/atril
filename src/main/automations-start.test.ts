@@ -51,6 +51,10 @@ it('a run reads the code of today and only reads', () => {
   const long = promptOf({ name: 'Pagos', text: 'Mira' }, undefined, Array.from({ length: 50 }, () => 'ñ'.repeat(299)))
   expect(long.match(/ñ{299}\n/g)).toHaveLength(10)
   expect(long).toMatch(/ñ\ny 40 más\n<\/output>$/)
+  // Each line takes its end too, and what fits exactly is kept.
+  const full = promptOf({ name: 'Pagos' }, undefined, [...Array.from({ length: 10 }, () => 'a'.repeat(599)), 'z'])
+  expect(full).toMatch(/a{599}\ny 1 más\n<\/output>$/)
+  expect(full.match(/a{599}\n/g)).toHaveLength(10)
 })
 
 it('where a repo is comes from its remote', async () => {
@@ -185,7 +189,7 @@ it('what a script finds opens a Claude that asks before each command', async () 
   const shop = tmp()
   writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'shop', path: shop }] }))
   const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
-  startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run: async () => ({ code: 1, stdout: '', stderr: '' }), lists: async () => null, usage: () => ({ fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 1, resetsAt: null } }), tell: () => undefined, changed: () => undefined, wake: async () => ({ ok: true as const }) })
+  const autos = startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run: async () => ({ code: 1, stdout: '', stderr: '' }), lists: async () => null, usage: () => ({ fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 1, resetsAt: null } }), tell: () => undefined, changed: () => undefined, wake: async () => ({ ok: true as const }) })
   const open = vi.mocked(openWorktree)
   open.mockReset()
   open.mockResolvedValue({ workspace: { id: 'w1' } } as never)
@@ -201,7 +205,24 @@ it('what a script finds opens a Claude that asks before each command', async () 
   // Tried, it runs the same way.
   expect(await handlers['atril:auto:try']!({}, 'shop', 'echo dos')).toEqual({ lines: ['uno'], ok: true })
   expect(ran).toHaveBeenLastCalledWith({ cwd: shop, text: 'echo dos' })
+  // Set off by an MR, the script is told which.
+  const merged = { ...draft, when: { on: 'merged' } }
+  await handlers['atril:auto:save']!({}, { ...merged, id })
+  await handlers['atril:auto:approve']!({}, id, merged)
+  await autos.event('merged', 'shop', 'https://forge.test/mr/1')
+  expect(ran).toHaveBeenLastCalledWith({ cwd: shop, text: 'echo uno', url: 'https://forge.test/mr/1' })
   open.mockReset()
+})
+
+it('Claude writes a script from what is in its project', async () => {
+  const shop = tmp()
+  writeFileSync(join(shop, 'pay.ts'), '')
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'shop', path: shop }] }))
+  const run = vi.fn<Runner>(async (cmd) => ({ code: 0, stdout: cmd === 'claude' ? JSON.stringify({ structured_output: { script: 'echo x' } }) : '', stderr: '' }))
+  const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
+  startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run, lists: async () => null, usage: () => ({ error: 'x' }) as unknown as UsageResult, tell: () => undefined, changed: () => undefined, wake: async () => ({ ok: true as const }) })
+  expect(await handlers['atril:auto:write']!({}, { repoId: 'shop', text: 'Mira' })).toEqual({ script: 'echo x' })
+  expect(JSON.parse((run.mock.calls[0]![2] as { input: string }).input)).toEqual({ watch: 'Mira', files: ['pay.ts'] })
 })
 
 it('a work of the line that only waits for its own shell lets the next one go', async () => {
