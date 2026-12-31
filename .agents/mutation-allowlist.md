@@ -570,3 +570,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/files.ts | ConditionalExpression | true — `waiting.length === 1` before queueing the flush: a second flush finds nothing waiting and asks nothing; an equivalent mutant
 - src/renderer/chat/Markdown.tsx | ArrowFunction | () => undefined — what a refused file action answers: undefined is as false as `false`; an equivalent mutant
 - src/renderer/chat/Chat.tsx | ArithmeticOperator | i + 1 — a run of the same words is one step back whether its first or its last is kept: the list is the same; an equivalent mutant
+- src/renderer/pods/Services.tsx | ArrayDeclaration | ["Stryker was here"] — the effect depends on nothing: with a constant in its list it runs once all the same; an equivalent mutant
+- src/renderer/pods/Pods.tsx | OptionalChaining | ui.look — the window draws this screen only once what is kept has been read; an equivalent mutant

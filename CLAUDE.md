@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`dock-sections` (W1900): the sections of the dock
+`pods-by-service` (P104): pods by service
 
 ## Next
 
