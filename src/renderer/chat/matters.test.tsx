@@ -11,6 +11,7 @@ const at = (n: number): string => new Date(Date.parse('2026-12-31T10:00:00Z') + 
 beforeEach(() => {
   mockSystemTheme(false, true)
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+  vi.stubGlobal('IntersectionObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
   cleanup()
@@ -50,4 +51,39 @@ it('only what matters is a choice of the look', async () => {
   fireEvent.click(within(await screen.findByRole('group', { name: 'Partes' })).getByRole('button', { name: 'Chat' }))
   await act(async () => fireEvent.click(within(screen.getByRole('group', { name: 'Pasos en el chat' })).getByRole('button', { name: 'Solo lo importante' })))
   expect(root()[0]).toBe('matters')
+})
+
+it('a stretch that has not ended stays', async () => {
+  const id = `bbbbbbb${++n}`
+  const did = (key: string, more = {}): ChatMessage => ({ kind: 'did', id: key, at: at(2), steps: [{ name: 'Read', arg: 'a', failed: false }, { name: 'Bash', arg: 'ls', command: 'ls', failed: false, ...more }] })
+  const me = (key: string): ChatMessage => ({ kind: 'person', id: key, at: at(1), text: key })
+  const draw = (messages: ChatMessage[], state: 'working' | 'needs-you' | 'done', steps?: 'matters') => {
+    cleanup()
+    mockApi({ workspaces: [workspace(id, 'PF-1', true)], states: { [id]: state }, chat: { [id]: { messages, more: false, cursor: '' } } }, { tutorialSeen: true, theme: 'light', folded: {}, look: 'dock', ...(steps && { own: { steps } }) })
+    render(<App />)
+  }
+  const open = async (): Promise<void> => {
+    await waitFor(() => expect(document.querySelector('.docked')).not.toBeNull())
+    fireEvent.click(await waitFor(() => document.querySelector(`.works [data-work="${id}"] button, .works button[data-work="${id}"]`)!))
+    await waitFor(() => expect(document.querySelector('.ch-did')).not.toBeNull())
+  }
+  const going = (): boolean[] => [...document.querySelectorAll('.ch-did, .con')].map((e) => e.classList.contains('going'))
+  const heads = (): number => document.querySelectorAll('.ch-who').length
+  for (const state of ['working', 'needs-you'] as const) {
+    draw([did('d1'), me('one'), did('d2')], state, 'matters')
+    await open()
+    await waitFor(() => expect(going()).toEqual([false, false, true, true]))
+    // The first turn is only steps that nobody sees; the last goes on.
+    expect(heads()).toBe(1)
+  }
+  draw([did('d1'), me('one'), did('d2')], 'done', 'matters')
+  await open()
+  expect([going(), heads()]).toEqual([[false, false, false, false], 0])
+  draw([did('d1'), me('one'), did('d2')], 'done')
+  await open()
+  expect(heads()).toBe(2)
+  // What failed, what left a picture and what goes on talking keep theirs.
+  draw([did('d1', { failed: true }), me('one'), { ...did('d2'), shots: [0] } as unknown as ChatMessage, me('two'), did('d3'), { kind: 'agent', id: 'a', at: at(3), text: 'Vale.' }], 'done', 'matters')
+  await open()
+  expect(heads()).toBe(3)
 })

@@ -15,6 +15,7 @@ import { placesOf } from './Seen'
 
 const NOW = new Date(2026, 11, 26, 12, 0)
 beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
   mockSystemTheme(false)
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
 })

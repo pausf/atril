@@ -10359,8 +10359,8 @@ button.skct[aria-pressed='true'] {
 }
 .ch-rail button {
   position: relative;
-  flex: 0 1 12px;
-  width: 20px;
+  flex: 0 1 24px;
+  width: 24px;
   min-height: 4px;
   padding: 0;
   border: 0;
@@ -10397,6 +10397,7 @@ button.skct[aria-pressed='true'] {
   font: inherit;
   font-size: 12.5px;
   text-align: left;
+  overflow-wrap: anywhere;
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -17267,8 +17268,8 @@ button.svc-open,
 [data-own-commands='hidden'] .con {
   display: none;
 }
-[data-own-steps='matters'] .ch-did:not(.live, :has(.bad)),
-[data-own-steps='matters'] .con:not(:has(.con-failed, .con-going, .con-bad)) {
+[data-own-steps='matters'] .ch-did:not(.live, .going, :has(.bad)),
+[data-own-steps='matters'] .con:not(.going, :has(.con-failed, .con-bad)) {
   display: none;
 }
 [data-own-width='narrow'] .docked .one-work {

@@ -48,7 +48,7 @@ const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight
 
 const copied = (text: string): Promise<boolean> => navigator.clipboard.writeText(text).then(() => true, () => false)
 
-const Message = memo(function Message({ of, folder, m, live, runs, now }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** Its commands without an answer go on. */ runs: boolean; /** W1677: it left the agent without going on, and nothing came after it. */ now: boolean }) {
+const Message = memo(function Message({ of, folder, m, live, going, runs, now }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** W1921: the stretch under way, that has not ended. */ going: boolean; /** Its commands without an answer go on. */ runs: boolean; /** W1677: it left the agent without going on, and nothing came after it. */ now: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -91,7 +91,7 @@ const Message = memo(function Message({ of, folder, m, live, runs, now }: { of: 
   return (
     <>
       {rest.length > 0 && (
-        <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
+        <details className={`ch-did${live ? ' live' : ''}${going ? ' going' : ''}`} open={open}>
           <summary
             onClick={(e) => {
               e.preventDefault()
@@ -119,7 +119,7 @@ const Message = memo(function Message({ of, folder, m, live, runs, now }: { of: 
           </ul>
         </details>
       )}
-      <Console steps={ran} folder={folder} runs={runs} copy={copied} />
+      <Console steps={ran} folder={folder} going={going} runs={runs} copy={copied} />
       {m.shots && <Shots workspaceId={of} message={m.id} refs={m.shots} />}
     </>
   )
@@ -176,6 +176,7 @@ const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
 export function Chat({ id, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, goTo, onFound }: { /** W1668: the message the search opens at; `n` is another each time. */ goTo?: (GoTo & { n: number }) | undefined; /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const way = useContext(MrLinks)
+  const { own } = useUi()
   const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
   useEffect(() => {
     void window.atril.chat.places(id).catch(() => NOWHERE).then(setPlaces)
@@ -466,12 +467,18 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   /** A card of the day before goes before the day the message opens. */
   const dayAfter = (i: number): boolean => (cardAt(i - 1)?.[1] ?? NaN) < days.get(i)!
   /** What goes between a message and the one after it; before all, with -1. */
+  const goesOn = state === 'working' || state === 'needs-you'
+  /** W1921: a turn that is only steps nobody sees has no heading either. */
+  const unseen = (i: number): boolean => {
+    const m = all[i]
+    return own.steps === 'matters' && m?.kind === 'did' && !m.shots && m.steps.every((s) => !s.failed) && !(goesOn && i === all.length - 1) && !byAgent(all[i + 1]) && !turns.cards.has(i)
+  }
   const between = (i: number): ReactNode => {
     const next = all[i + 1]
     const card = cardAt(i)
     let who = i
     while (all[who]?.kind === 'event') who--
-    const speaks = !byAgent(all[who]) && (card || byAgent(next))
+    const speaks = !byAgent(all[who]) && (card || (byAgent(next) && !unseen(i + 1)))
     return (
       <>
         {turns.cards.has(i) && <Files work={id} files={turns.cards.get(i)!} />}
@@ -487,7 +494,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
         {dayAfter(i) && <Day day={days.get(i)!} />}
         {/* W1648: to find it by, whatever it is drawn as. */}
         <span hidden data-message={m.id} />
-        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} runs={state === 'working' && m.id === lastDid} now={m === halt} />
+        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} going={goesOn && i === all.length - 1} runs={state === 'working' && m.id === lastDid} now={m === halt} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
       </Fragment>
