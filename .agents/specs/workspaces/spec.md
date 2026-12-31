@@ -1103,6 +1103,10 @@ One screen says what fails, in which work, shows the devices while they are test
 
 Nobody has to know a skill's name by heart, nor write twice what they said, nor look for a file by hand.
 
+### To your taste (own, 31 dic 2026)
+
+Each person has Atril as they like it without losing anything of it, and can give their look to another.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2317,6 +2321,10 @@ In: the layout of QA with the dock. Out: testing each worktree apart, recording 
 
 In: the box of a work's chat and the messages of its conversation. Out: the phone, bots, «#», marking on a picture, and showing here a file that has not changed.
 
+### To your taste (own, 31 dic 2026)
+
+In: look, sections, cards, chat, tone, phrases, styles. Out: shortcuts, what Atril does alone, branch and commit style, putting the finished away; the phone.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3326,6 +3334,10 @@ Nothing QA does today is lost. The reports are asked for as the list of all the 
 ### Writing in the chat (chat-write, 31 dic 2026)
 
 What a message says is untrusted: a name is resolved in main, links followed, before anything is done with it. No Claude calls.
+
+### To your taste (own, 31 dic 2026)
+
+Colours only as tokens. A style from outside is untrusted: only known values are read, and nothing Claude is told comes from it.
 
 ## Prior decisions
 
@@ -8041,6 +8053,16 @@ Everything else of Batuta stays as it was (the person, 30 Dec).
 - Q: what may be opened? → A: only a file of the work that its program only shows; a script or an app is shown in Finder, never run (assumed)
 - Q: which orders of Claude Code itself? → A: `/compact` alone; the others need its terminal (assumed)
 
+### To your taste (own, 31 dic 2026)
+
+- What Claude is told in the person's name is written by the person alone: neither a style brought from outside nor another AI through MCP can set the tone, the name it calls them or their own words.
+- How to speak is given in the system prompt when a work starts or comes back; Atril never rewrites a message of Claude.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: are Claude's own messages rewritten? → A: no: how to speak is said to it when a work starts; what it has written is never changed (assumed)
+- Q: where does the bar go? → A: «La barra tiene que estar abajo»
+- Q: is the conversation a white sheet or grey? → A: «Vale no la primera de aquí me gusta»: a white sheet, with air over the bar
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -11025,3 +11047,29 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/found.test.ts each way does its own and an unknown one nothing
 - **W1893** When the person presses the arrow up in an empty box, the box shall hold the last thing they said in that conversation, and one before with each press; the arrow down shall come back, to the empty box at the end; text that is being written shall not be changed.
   Proof: src/renderer/chat/recall.test.tsx the arrow up brings back what was said
+
+### To your taste (own, 31 dic 2026)
+
+- **W1895** `ui.json` shall keep in `own` only the known choices that are not as Atril comes, and what the person writes in one line and cut at its length; a change shall touch only the keys it names. Settings shall have it as «To your taste», each choice worn at once; one that only the dock has shall say so in the usual look, and the sample shall have the shape Atril has now.
+  Proof: src/preload/own.test.ts only what is known and changed is kept
+  Proof: src/preload/own.test.ts what is written is short and in one line
+  Proof: src/main/ui.test.ts what is to their taste stays key by key
+  Proof: src/renderer/settings/personal.test.tsx a choice is worn at once and pressing the usual one takes it away
+- **W1896** While a section is taken out, the bar shall not have it, the search shall, and the one in front shall never be missing; Work and Settings shall not be offered to take out. Where Atril opens, what is above and the order of the works shall be the chosen ones.
+  Proof: src/renderer/settings/personal.test.tsx a section taken out leaves the bar and is still found
+  Proof: src/renderer/settings/personal.test.tsx what is above is there only when it is wanted
+  Proof: src/renderer/settings/personal.test.tsx atril opens where it was asked to
+  Proof: src/renderer/settings/personal.test.tsx the works go in the order asked for
+- **W1897** Where «↩» was chosen to send, ↩ alone shall send and ⇧↩ shall make a line; one that chooses in a list or ends an accent shall not send. The phrases written shall take the place of Atril's wherever a work of the person says how it goes in Work: on its card, on its row of the sidebar and in its header, in either look.
+  Proof: src/renderer/settings/personal.test.tsx the phrases are said in the usual look too
+  Proof: src/renderer/components/composer.test.tsx the return alone sends only when it was chosen
+  Proof: src/renderer/settings/personal.test.tsx its phrases and its name are the ones written
+- **W1898** When a work starts or comes back, the system shall tell Claude the tone, the name and the words chosen, in the one note it already gets, saying that they are never for code, commits, documents or messages to others; with nothing chosen, nothing.
+  Proof: src/preload/own.test.ts the tone is said only when it is chosen
+  Proof: src/main/agent.test.ts how to speak goes once, after the rest
+  Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
+- **W1899** The system shall keep up to forty looks with a name, and one more shall not be saved and shall say so; a look, saved, copied or brought, shall have no tone nor words of the person, and wearing one shall leave theirs as they are; what is not a style shall change nothing and say so. MCP's `set_atril` shall take the choices, never what Claude is told.
+  Proof: src/main/ui.test.ts up to forty looks are kept with their names
+  Proof: src/renderer/settings/personal.test.tsx a style is saved, worn, taken away and gone back from
+  Proof: src/renderer/settings/personal.test.tsx a style is shared without what is only of its person
+  Proof: src/main/mcp/door.test.ts another ai changes the look, never what claude is told

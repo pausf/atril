@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-write` (W1891): writing in the chat
+`own` (W1895): to your taste
 
 ## Next
 
