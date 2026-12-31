@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`bot-templates` (BT33): bot templates
+`first-day` (W1906): what a first day trips on
 
 ## Next
 
