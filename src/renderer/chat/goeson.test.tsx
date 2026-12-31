@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, ChatMessage } from '../../preload/api'
 import { App } from '../App'
+import { openTune } from '../components/Effort'
+import { setDraft } from '../given'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -43,6 +45,7 @@ const ALONE = /sigue solo a esa hora si lo dejas como está/, OTHER = /Con otro 
 it('a used up plan says when it goes on and offers another model', async () => {
   const { user } = await boot([says('a'), limit(24)], 'needs-you')
   expect(problem().textContent).toMatch(/hasta que se recargue el plan/)
+  expect(problem().textContent).toMatch(/\. Claude Code sigue/)
   expect(problem().textContent).toMatch(ALONE)
   expect(problem().textContent).toMatch(OTHER)
   await user.click(within(problem()).getByRole('button', { name: 'Usar otro modelo' }))
@@ -75,6 +78,7 @@ it('a used up plan says when it goes on and offers another model', async () => {
 it('the goal stands over the box until it is removed', async () => {
   const { api, user, id } = await boot([cmd('/goal que pasen las pruebas'), says('Voy')], 'working')
   expect(within(goal()!).getByTitle('que pasen las pruebas').textContent).toBe('que pasen las pruebas')
+  expect(goal()!.querySelector('b')!.textContent).toBe('Meta')
   // Its own words out of what is read: it is still known.
   await act(async () => api.pushChat(id, { page: { messages: [says('Sigo')], more: false, cursor: '' } }))
   expect(goal()).toBeTruthy()
@@ -90,7 +94,11 @@ it('the goal stands over the box until it is removed', async () => {
   await act(async () => api.pushChat(id, { messages: [cmd('/goal otra')] }))
   expect(within(goal()!).queryByRole('alert')).toBeNull()
   await act(async () => api.pushChat(id, { messages: [cmd('/goal que pasen las pruebas')] }))
+  let sent: () => void = () => undefined
+  vi.mocked(window.atril.status.compose).mockImplementationOnce(() => new Promise((r) => (sent = () => r({ ok: true }))))
   await user.click(remove())
+  expect(remove().disabled).toBe(true)
+  await act(async () => sent())
   expect(within(goal()!).queryByRole('alert')).toBeNull()
   expect(remove().disabled).toBe(false)
   await act(async () => api.pushChat(id, { messages: [cmd('/goal clear')] }))
@@ -112,7 +120,7 @@ it('the goal stands over the box until it is removed', async () => {
 it('what runs in the background is listed and can be asked to stop', async () => {
   const two = [{ id: 'b1', text: 'pnpm dev' }, { id: 'b2', text: 'Long tests' }]
   const every = vi.spyOn(window, 'setInterval')
-  const { api, user, id } = await boot([says('a')], 'done', (w) => ({ background: { [w]: two } }))
+  const { api, user, id } = await boot([says('0'), says('a')], 'done', (w) => ({ background: { [w]: two } }))
   const list = (): HTMLElement => screen.getByText('2 cosas de fondo').closest('details')!
   expect(within(list()).getByText('2 cosas de fondo').nextElementSibling!.textContent).toBe('pnpm dev')
   await user.click(screen.getByText('2 cosas de fondo'))
@@ -124,6 +132,10 @@ it('what runs in the background is listed and can be asked to stop', async () =>
   expect(window.atril.status.compose).not.toHaveBeenCalled()
   // It would write over what is there.
   expect(within(list()).queryByRole('button')).toBeNull()
+  for (const [draft, buttons] of [[{ text: ' ' }, 2], [{ text: '', files: [{ id: 1, name: 'a.png' }] }, 0], [{ files: [] }, 2]] as const) {
+    act(() => setDraft(id, { ...draft, files: [...('files' in draft ? draft.files : [])] }))
+    expect(within(list()).queryAllByRole('button')).toHaveLength(buttons)
+  }
   vi.mocked(window.atril.status.background).mockResolvedValue([two[0]!])
   await act(async () => api.pushChat(id, { messages: [says('b')] }))
   expect(await screen.findByText('1 cosa de fondo')).toBeTruthy()
@@ -134,6 +146,32 @@ it('what runs in the background is listed and can be asked to stop', async () =>
   vi.mocked(window.atril.status.background).mockResolvedValue(two)
   await act(async () => every.mock.calls.filter(([, ms]) => ms === 5000).forEach(([f]) => (f as () => void)()))
   expect(screen.getByText('2 cosas de fondo')).toBeTruthy()
+  // What was asked before is not told after.
+  let late: () => void = () => undefined
+  vi.mocked(window.atril.status.background).mockImplementationOnce(() => new Promise((r) => (late = () => r(two)))).mockResolvedValue([])
+  await act(async () => api.pushChat(id, { messages: [says('c')] }))
+  await act(async () => api.pushChat(id, { messages: [says('d')] }))
+  await act(async () => late())
+  expect(screen.queryByText(/de fondo$/)).toBeNull()
+  cleanup()
+  // Its session took them with it.
+  await boot([says('a')], 'stopped', (w) => ({ background: { [w]: two } }))
+  expect(screen.queryByText(/de fondo$/)).toBeNull()
+})
+
+it('only the work that is seen opens its card', async () => {
+  const { user } = await boot([says('a')], 'done', () => ({ workspaces: [workspace('one1', 'PF-1'), workspace('two2', 'PF-2')], states: { one1: 'done', two2: 'done' } }))
+  const card = (): HTMLElement | null => screen.queryByRole('dialog', { name: 'Modelo y esfuerzo' })
+  act(() => openTune('two2'))
+  expect(card()).toBeNull()
+  await user.click(screen.getByRole('button', { name: /^PF-2/ }))
+  act(() => openTune('one1'))
+  expect(card()).toBeNull()
+  act(() => openTune('two2'))
+  expect(card()).not.toBeNull()
+  const gone = vi.spyOn(window, 'removeEventListener')
+  cleanup()
+  expect(gone).toHaveBeenCalledWith('atril-tune', expect.any(Function))
 })
 
 it('an automation made in the chat opens its screen', async () => {
@@ -141,6 +179,7 @@ it('an automation made in the chat opens its screen', async () => {
   const { user } = await boot([{ id: 'd1', at: NOW.toISOString(), kind: 'did', steps: [step({ automation: 'Payments in Safari' }), step({ failed: true }), step({})] }, says('Ya')], 'done')
   const cards = screen.getAllByRole('group', { name: 'Automatización' })
   expect(cards.map((c) => c.querySelector('small')!.textContent)).toEqual(['Payments in Safari'])
+  expect([cards[0]!.querySelector('b')!.textContent, cards[0]!.nextSibling?.nodeName]).toEqual(['Ha guardado una automatización', 'SPAN'])
   await user.click(within(cards[0]!).getByRole('button', { name: 'Verla en Automatizaciones' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Automatizaciones' })).toBeTruthy()
 })

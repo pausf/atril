@@ -122,10 +122,10 @@ function agentParts(line: Obj): Part[] {
     if (b['type'] !== 'tool_use' || typeof b['name'] !== 'string' || typeof b['id'] !== 'string' || b['name'] === 'AskUserQuestion') return []
     const plan = b['name'] === 'ExitPlanMode' ? obj(b['input'])['plan'] : ''
     if (typeof plan === 'string' && plan.trim()) return [{ kind: 'agent', text: plan }]
-    const made = /^mcp__\w*atril\w*__save_automation$/i.test(b['name']) ? obj(obj(b['input'])['automation'])['name'] : undefined
+    const made = /^mcp__.*atril.*__save_automation$/i.test(b['name']) ? obj(obj(b['input'])['automation'])['name'] : undefined
     const run = b['name'] === 'Bash' ? obj(b['input'])['command'] : undefined
     const command = typeof run !== 'string' ? {} : run.length > MAX_COMMAND ? { command: whole(run.slice(0, MAX_COMMAND), /[^\s"'`:,;()=]+$/), cut: true as const } : { command: run }
-    return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command }, ...(typeof made === 'string' && made.trim() && { made: made.trim() }) }]
+    return [{ kind: 'use', tool: b['id'], step: { name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false, ...command }, ...(typeof made === 'string' && { made: made.trim() }) }]
   })
 }
 

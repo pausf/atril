@@ -33,8 +33,8 @@ it('a kept automation gives its name', async () => {
   const ended = (id: string, is_error = false) => ({ type: 'tool_result', tool_use_id: id, content: 'ok', is_error })
   const keep = 'mcp__atril__save_automation', called = (name: unknown) => ({ automation: { name } })
   writeFileSync(join(home, 'transcripts', sessionName('w1')), file + '\n')
-  writeFileSync(file, line('assistant', [use('a', keep, called(' Safari ')), use('b', keep, called('Failed')), use('c', keep, called(7)), use('d', keep, called(' ')), use('e', keep, called('Waits')), use('f', 'mcp__other__save_automation', called('Not ours')), use('g', keep, {})]) + line('user', ['a', 'b', 'c', 'd', 'f', 'g'].map((id) => ended(id, id === 'b'))))
+  writeFileSync(file, line('assistant', [use('a', keep, called(' Safari ')), use('b', keep, called('Failed')), use('c', keep, called(7)), use('d', keep, called(' ')), use('e', keep, called('Waits')), use('f', 'mcp__other__save_automation', called('Not ours')), use('g', keep, {}), use('h', 'mcp__plugin_atril_atril-2__save_automation', called('Longer')), use('i', `my_${keep}`, called('Before')), use('j', `${keep}_run`, called('After'))]) + line('user', ['a', 'b', 'c', 'd', 'f', 'g', 'h', 'i', 'j'].map((id) => ended(id, id === 'b'))))
   const page = await chatPage('w1')
   const did = 'messages' in page ? page.messages[0] : undefined
-  expect(did?.kind === 'did' && did.steps.map((s) => s.automation)).toEqual(['Safari', undefined, undefined, undefined, undefined, undefined, undefined])
+  expect(did?.kind === 'did' && did.steps.map((s) => s.automation)).toEqual(['Safari', undefined, undefined, undefined, undefined, undefined, undefined, 'Longer', undefined, undefined])
 })

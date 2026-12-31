@@ -52,6 +52,7 @@ const open = async (user: ReturnType<typeof userEvent.setup>, name: string): Pro
   await user.click(await screen.findByRole('button', { name: `Dibujar sobre ${name}` }))
   const box = screen.getByRole('dialog', { name: `Dibujar sobre ${name}` })
   const img = within(box).getByRole('img')
+  expect([img.getAttribute('draggable'), box.querySelector('svg')!.getAttribute('viewBox')]).toEqual(['false', '0 0 1 1'])
   Object.defineProperties(img, { naturalWidth: { value: 800 }, naturalHeight: { value: 400 } })
   fireEvent.load(img)
   return box
@@ -78,10 +79,12 @@ it('a line is drawn over a photo and undone', async () => {
   await give('jpeg', 'webp', 'gif')
   await waitFor(() => expect(within(list()).getAllByRole('img')).toHaveLength(4))
   expect(pens()).toEqual(['Dibujar sobre foto.png', 'Dibujar sobre foto.jpeg', 'Dibujar sobre foto.webp'])
+  expect(within(list()).getAllByTitle('Dibujar encima')).toHaveLength(3)
 
   const box = await open(user, 'foto.png')
   expect([(box as HTMLDialogElement).open, box.getAttribute('aria-modal'), box.querySelector('svg')!.getAttribute('viewBox')]).toEqual([true, 'true', '0 0 800 400'])
   expect([button(box, 'Deshacer').disabled, button(box, 'Listo').disabled]).toEqual([true, true])
+  within(box).getByText('Rodea lo que quieras señalar')
   // Moving with nothing pressed, and the other button, draw nothing.
   fireEvent.pointerMove(box.querySelector('svg')!, { clientX: 1, clientY: 1 })
   fireEvent.pointerDown(box.querySelector('svg')!, { button: 2, clientX: 1, clientY: 1 })
@@ -89,10 +92,10 @@ it('a line is drawn over a photo and undone', async () => {
   // Twice as large as it is seen.
   line(box, [110, 60], [120.2, 60], [120, 80])
   expect(SVGElement.prototype.setPointerCapture).toHaveBeenCalledExactlyOnceWith(7)
-  line(box, [300, 100])
+  line(box, [300, 100], [310, 100])
   fireEvent.pointerMove(box.querySelector('svg')!, { clientX: 1, clientY: 1 })
-  const first = 'M20 20L20 20L40 20L40 60'
-  expect(paths(box)).toEqual([['edge', first, '16'], [null, first, '8'], ['edge', 'M400 100L400 100', '16'], [null, 'M400 100L400 100', '8']])
+  const [first, second] = ['M20 20L20 20L40 20L40 60', 'M400 100L400 100L420 100']
+  expect(paths(box)).toEqual([['edge', first, '16'], [null, first, '8'], ['edge', second, '16'], [null, second, '8']])
   fireEvent.pointerDown(box.querySelector('svg')!, { button: 0, clientX: 300, clientY: 100 })
   fireEvent.pointerCancel(box.querySelector('svg')!)
   fireEvent.pointerMove(box.querySelector('svg')!, { clientX: 1, clientY: 1 })
@@ -133,7 +136,8 @@ it('what was drawn takes the place of the photo', async () => {
   await user.click(button(box, 'Listo'))
   const d = 'M20 20L20 20L40 20'
   expect(asked).toEqual([['foto.jpeg', 0, 0], [d, 16, 'round', 'round', expect.anything()], [d, 8, 'round', 'round', expect.anything()], [800, 400, 'image/png']])
-  expect([screen.queryByRole('dialog'), document.activeElement]).toEqual([null, words()])
+  expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith('2d')
+  expect([screen.queryByRole('dialog'), document.activeElement, document.querySelector('.given-note')]).toEqual([null, words(), null])
   // Not sent until it is kept.
   await user.type(words(), 'esto')
   const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Enviar' })
@@ -147,9 +151,9 @@ it('what was drawn takes the place of the photo', async () => {
 
 it('a drawing that cannot be kept leaves the photo', async () => {
   const { user, give: kept } = await boot()
-  kept.mockResolvedValueOnce({ path: '/h/given/a.png' })
-  await give('png')
-  const src = `data:image/png;base64,${btoa('x')}`
+  kept.mockResolvedValueOnce({ path: '/h/given/a.png' }).mockResolvedValueOnce({ path: '/h/given/b.webp' })
+  await give('png', 'webp')
+  const srcs = ['png', 'webp'].map((x) => `data:image/${x};base64,${btoa('x')}`)
   const seen = (): (string | null)[] => within(list()).getAllByRole('img').map((i) => i.getAttribute('src'))
   for (const [no, why] of [
     [() => kept.mockResolvedValueOnce({ refused: 'big' }), 'No he podido coger foto.png: pasa de 25 MB'],
@@ -162,9 +166,9 @@ it('a drawing that cannot be kept leaves the photo', async () => {
     line(box, [110, 60])
     await user.click(button(box, 'Listo'))
     await waitFor(() => expect(document.querySelector('.given-note')?.textContent).toBe(why))
-    expect(seen()).toEqual([src])
+    expect(seen()).toEqual(srcs)
   }
   await user.type(words(), 'esto')
   await user.click(screen.getByRole('button', { name: 'Enviar' }))
-  expect(vi.mocked(window.atril.status.compose).mock.calls[0]![1]).toBe('esto\n\n- /h/given/a.png')
+  expect(vi.mocked(window.atril.status.compose).mock.calls[0]![1]).toBe('esto\n\n- /h/given/a.png\n- /h/given/b.webp')
 })
