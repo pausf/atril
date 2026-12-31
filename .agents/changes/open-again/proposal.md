@@ -1,0 +1,92 @@
+# Open again where one was
+
+Targets: workspaces
+Durable decisions: the one in Prior decisions below
+
+## The ask
+
+"Volver al trabajo que tenías abierto al reiniciar" (Pau, 2026-12-31).
+
+## The reading
+
+Atril opens with no work chosen: with four in flight one has to find again the one that was open. `seen.json` already keeps when each work was last on screen, and is stamped on quitting (W890).
+
+## Decision log
+
+### Session 2026-12-31
+- Q: keep it in `ui.json`, or read it from `seen.json`? → A: from `seen.json`, that already knows; two records of the same would disagree (assumed)
+- Q: and the section one was in? → A: no: which section Atril opens on is a choice in Settings, and it stays one (assumed)
+- Q: and if the last thing one did was to leave no work chosen? → A: the last that was open comes back all the same (assumed)
+- Q: is its agent started again if it is stopped? → A: no: it is shown as stopped, with its button; opening Atril spends nothing (assumed)
+
+## Outcomes
+
+- Closing Atril and opening it again shows the work that was open, with its conversation, without a click. The same after the Mac restarts or Atril dies.
+- If that work is no longer there, the one open before it.
+- The card of what happened there while one was away (W891) shows, as when choosing it.
+
+## Scope boundaries
+
+In: which work is chosen as the window opens. Out: the section, the tab in front, the panel, what was half written, and how far down the conversation was; starting agents; the phone.
+
+## Constraints
+
+- Nothing chosen meanwhile is taken away: a notice pressed while Atril opens wins.
+- The list that cannot be read (W145) chooses nothing.
+- No new file and no new write.
+
+## Prior decisions
+
+- Which work was last open is read from `seen.json`, never kept twice (2026-12-31, assumed).
+
+## Task breakdown
+
+- the last work opens again
+
+## Verification criteria
+
+- **W1918** When the window asks which of some works was last open, main shall answer the one of them with the newest time in `seen.json`, or none if it has no time for any; and when one work is left for another, the one that is open shall have a newer time than the one that was left, so that Atril dying does not confuse them.
+  Proof: src/main/away.test.ts the last work open is known, also after dying
+- **W1919** When the window has read its list of works for the first time, and no work has been chosen meanwhile, it shall choose the last one open (W1918) among those of the list. It shall not change the section it opens on, nor start an agent. While none was ever open, or the list cannot be read, it shall choose none.
+  Proof: src/renderer/open-again.test.tsx the work that was open comes back
+  Proof: src/renderer/open-again.test.tsx what is chosen meanwhile stays
+
+## Approach
+
+### Summary
+
+A read beside the ones `createAway` has, one channel, and one line where the window first lists its works.
+
+### Technical context
+
+Electron, React 19, vitest. `src/main/away.ts` (`createAway`), `src/main/index.ts` (its channels), `src/preload/{api,index}.ts`, `src/renderer/App.tsx` (the first listing), `src/renderer/mockApi.ts`, and the guard of what other AIs can use (MC8), where the channel is left out: it only tells the window what to show.
+
+### The approach
+
+`away.last(ids)` reads `seen.json` and answers the id with the greatest time. `visit` stamps the one that is left a millisecond before the one that opens: today both get the same, and only quitting tells them apart. The window calls `last` after its first list and sets it only if nothing is chosen.
+
+### The alternatives it beat
+
+| Considered | Why it lost |
+|---|---|
+| `open` in `ui.json` | a write per click, and a second answer to the same question |
+| `localStorage` | the window's own store is not where Atril keeps anything |
+
+### Risks
+
+| Risk | What catches it |
+|---|---|
+| tests that start with no work chosen find one | the double answers none unless told |
+| a work seen long ago comes back after years | it is only one of the works of the list |
+
+### Validation and rollback
+
+The new tests are seen red first; driven in the app by closing and opening it. One revert, nothing migrates.
+
+### Complexity deliberately kept
+
+None.
+
+## Checklist
+
+- [ ] the last work opens again · Closes: W1918, W1919
