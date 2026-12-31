@@ -36,9 +36,12 @@ const helpers = (id: string): (string | null)[] => texts(at(id), '.fc-help butto
 
 it('with the dock the ten steps are a path', async () => {
   // One missing, and one that cannot be read.
-  const items = [...STEPS.filter((s) => s !== 'write-plan').map((n) => item(n, 'atril', n === 'record-work' ? { broken: true } : {})), item('find-work', 'personal', { description: 'x' })]
+  // Neither one's own nor a command with its name stands for the missing one.
+  const items = [item('write-spec', 'personal'), item('write-plan', 'personal'), item('write-plan', 'atril', { kind: 'command', path: '/x/command' }), ...STEPS.filter((s) => s !== 'write-plan').map((n) => item(n, 'atril', n === 'record-work' ? { broken: true } : {})), item('find-work', 'personal', { description: 'x' })]
   await factory(items)
-  expect(tabs()).toEqual(expect.arrayContaining(['Fábrica*', 'Instaladas 10', 'Por instalar 0']))
+  expect(tabs()).toEqual(expect.arrayContaining(['Fábrica*', 'Instaladas 13', 'Por instalar 0']))
+  expect(document.querySelector('.fc > .lead')!.textContent).toBe('El camino de cada tarea, de la idea a la MR. Enciende o apaga una skill y lo verás aquí.')
+  expect(document.querySelector('.fc ol')!.getAttribute('aria-label')).toBe('Los pasos de una tarea')
   expect(screen.queryByRole('searchbox')).toBeNull()
   expect(screen.queryByRole('group', { name: 'Filtro' })).toBeNull()
   expect(screen.queryByRole('group', { name: 'Resumen' })).toBeNull()
@@ -67,7 +70,7 @@ it('with the dock the ten steps are a path', async () => {
   const press = (key: string): void => void fireEvent.keyDown(document.activeElement!, { key })
   screen.getByRole('tab', { name: 'Fábrica' }).focus()
   press('ArrowRight')
-  expect(document.activeElement!.textContent).toBe('Instaladas 10')
+  expect(document.activeElement!.textContent).toBe('Instaladas 13')
   expect(screen.getByRole('searchbox')).toBeTruthy()
   expect(document.querySelector('.fc')).toBeNull()
   press('ArrowRight')
@@ -90,12 +93,12 @@ it('each step has what helps in it', async () => {
       ...STEPS.map((n) => item(n, 'atril')),
       item('evidence', 'atril'),
       item('libretto-pr', 'atril', { kind: 'command' }),
+      item('off-review', 'personal', { state: 'off' }),
+      item('called-review', 'personal', { state: 'user-invocable-only' }),
       item('b-review', 'personal'),
       item('a-review', 'project'),
       item('used-review', 'personal'),
       item('most-review', 'personal', { kind: 'command' }),
-      item('called-review', 'personal', { state: 'user-invocable-only' }),
-      item('off-review', 'personal', { state: 'off' }),
       item('broken-review', 'personal', { broken: true }),
       item('hidden-review', 'project', { shadowedBy: 'personal' }),
       item('their-review', 'plugin', { plugin: 'x@acme' }),
@@ -117,6 +120,7 @@ it('each step has what helps in it', async () => {
   expect(within(at('review-work')).getByRole('list', { name: 'Lo que ayuda en «Revisar»' })).toBeTruthy()
   // Libretto's own do not help in a step, though their names have its words.
   expect(at('create-pull-request').querySelector('.fc-help')).toBeNull()
+  expect([document.querySelector('.fc-all h2')!.textContent, document.querySelector('.fc-all ul')!.getAttribute('aria-label')]).toEqual(['En todos los pasos', 'En todos los pasos'])
   expect(texts(document.querySelector('.fc-all'), 'button')).toEqual(['evidence', 'libretto-pr', 'short'])
   cleanup()
   await factory(STEPS.map((n) => item(n, 'atril')))
@@ -148,13 +152,14 @@ it('one turned off says so in its place', async () => {
 })
 
 it('the works are in the step they are at', async () => {
-  const stages: [string, StageName | null][] = [['w1', 'intake'], ['w2', 'spec'], ['w3', 'plan'], ['w4', 'build'], ['w5', 'done'], ['w6', 'landed'], ['w7', 'build'], ['w8', 'build'], ['w9', 'no-libretto'], ['wa', null], ['wb', 'build'], ['wc', 'build']]
+  const stages: [string, StageName | null][] = [['w1', 'intake'], ['w2', 'spec'], ['w3', 'plan'], ['w4', 'build'], ['w5', 'done'], ['w6', 'landed'], ['w7', 'build'], ['w8', 'build'], ['w9', 'no-libretto'], ['wa', null], ['wb', 'build'], ['wc', 'build'], ['wd', 'plan']]
   const works = stages.map(([id]) => ({ ...workspace(id, `feat/${id}`, true), ...(id === 'wb' && { merged: true as const }) }))
   const states: Record<string, AgentState> = Object.fromEntries(stages.map(([id]) => [id, id === 'wc' ? 'stopped' : 'working']))
   const flows: Record<string, FlowStage> = Object.fromEntries(stages.flatMap(([id, stage]) => (stage ? [[id, { stage, others: [] }]] : [])))
   await factory(STEPS.map((n) => item(n, 'atril')), { workspaces: works, states, flows })
   await waitFor(() => expect(texts(at('find-work'), '.fc-works li')).toEqual(['feat/w1']))
-  expect(path().map((li) => texts(li, '.fc-works li'))).toEqual([['feat/w1'], ['feat/w2'], ['feat/w3'], [], [], ['feat/w4', 'feat/w7', 'y 1 más'], ['feat/w5'], [], [], ['feat/w6']])
+  expect(path().map((li) => texts(li, '.fc-works li'))).toEqual([['feat/w1'], ['feat/w2'], ['feat/w3', 'feat/wd'], [], [], ['feat/w4', 'feat/w7', 'y 1 más'], ['feat/w5'], [], [], ['feat/w6']])
+  expect(path().map((li) => li.querySelector('.fc-works')?.getAttribute('aria-label') ?? null)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ([3, 4, 7, 8].includes(n) ? null : 'Trabajos en este paso')))
   fireEvent.click(within(at('review-work')).getByRole('button', { name: 'feat/w5' }))
   await waitFor(() => expect(document.querySelector('.works [aria-current="true"]')!.closest<HTMLElement>('[data-work]')!.dataset['work']).toBe('w5'))
   expect(document.activeElement!.id).toBe(composerId('w5'))

@@ -42,7 +42,7 @@ function Helpers({ items, open, onOpen, label }: { items: SkillItem[]; open: Ski
           </button>
         </li>
       ))}
-      {(all ? items.length > HELPERS : more > 0) && (
+      {(all || more > 0) && (
         <li>
           <button type="button" className="more" aria-expanded={all} onClick={() => setAll((a) => !a)}>
             {all ? t('Show fewer') : t('and {n} more', { n: more })}

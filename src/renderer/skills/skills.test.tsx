@@ -164,6 +164,7 @@ describe('skills screen', () => {
     expect(within(s).getByText('Nada se llama «zzz».')).toBeTruthy()
     await user.click(within(s).getByRole('button', { name: 'Borrar la búsqueda' }))
     expect((search as HTMLInputElement).value).toBe('')
+    expect(document.activeElement).toBe(search)
     expect(cards()).toHaveLength(6)
     await user.click(tileOf(s, 'Activas'))
     // By kind, alone and with a tile.

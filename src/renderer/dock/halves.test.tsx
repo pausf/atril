@@ -21,10 +21,10 @@ const half = (group: string, name: string): HTMLElement => within(screen.getByRo
 const checks = (): HTMLElement | null => document.querySelector('.speccheck')
 const lessons = (): HTMLElement | null => document.querySelector('.lbles')
 let ask: ReturnType<typeof mockApi>['menu']
-const open = async (look?: UiState['look']) => {
+const open = async (look?: UiState['look'], repos?: RepoView[]) => {
   const user = userEvent.setup()
   const repo = { id: 'shop-web', path: '/r', override: null, health: 'ok' } as unknown as RepoView
-  ask = mockApi({ repos: [repo] }, { tutorialSeen: true, theme: 'light', folded: {}, ...(look && { look }) }).menu
+  ask = mockApi({ repos: repos ?? [repo] }, { tutorialSeen: true, theme: 'light', folded: {}, ...(look && { look }) }).menu
   vi.mocked(window.atril.libretto.state).mockResolvedValue({ queued: [{ name: 'gift-cards', date: '2026-12-01', ask: 'gift cards', started: false }], inFlight: [{ name: 'cart-total', open: 1, closed: 2 }], untracked: false } as unknown as LibrettoState)
   vi.mocked(window.atril.libretto.lessons).mockResolvedValue({ groups: [{ seam: '6→7', lessons: [{ date: '2026-12-01', change: 'cart', text: 'look at the clock', noCheck: true, resolved: false }] }] } as never)
   render(<App />)
@@ -57,6 +57,14 @@ it('the ideas are in tasks and the lessons in skills', async () => {
   expect(half('Skills', 'Lecciones').getAttribute('aria-pressed')).toBe('true')
   await user.click(half('Skills', 'Skills'))
   expect(document.querySelector('.libretto')).toBeNull()
+})
+
+it('the lessons open a project where there is none', async () => {
+  const user = await open('dock', [])
+  await user.click(section('Skills'))
+  await user.click(half('Skills', 'Lecciones'))
+  await user.click(await waitFor(() => within(document.querySelector<HTMLElement>('.libretto')!).getByRole('button', { name: 'Abrir proyecto' })))
+  expect(await screen.findByRole('dialog', { name: 'Abrir proyecto' })).toBeTruthy()
 })
 
 it('the usual look keeps its section whole', async () => {
