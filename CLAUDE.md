@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`first-day` (W1906): what a first day trips on
+`notices-diary` (V30): the notices as a diary, with the dock
 
 ## Next
 

@@ -45,6 +45,11 @@ Who reads a notice finds that work in the sidebar at a glance.
 
 As in `proposal.md`: «Automations» has a list of its own.
 
+### The diary (notices-diary, 31 dic 2026)
+
+- Opening Notices with the dock one reads in a line how many things wait, failed and finished, and below, what happened, by day and hour, the newest first.
+- What waits for an answer is answered there.
+
 ## Scope boundaries
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -92,6 +97,10 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 
 Only the sentence that named what this change moves.
 
+### The diary (notices-diary, 31 dic 2026)
+
+In: how the page looks with the dock. Out: which notices there are and when they are read (V1 to V21), the usual design, the phone, the Mac's notifications.
+
 ## Constraints
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -126,6 +135,12 @@ Only the sentence that named what this change moves.
 ### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
 
 None of its own.
+
+### The diary (notices-diary, 31 dic 2026)
+
+- Nothing of today's page is lost: the filter, «Mark all read», «Close its work», the detail, the empty page.
+- Hours and days in the language and zone of the person.
+- Colour never alone: each row says its kind in words.
 
 ## Prior decisions
 
@@ -257,6 +272,23 @@ A cold reader found, before any code: a stage missing from the list (`sin-libret
 
 None of its own.
 
+### The diary (notices-diary, 31 dic 2026)
+
+- What a notice says is `noticeWords`, one place for the Mac and the phone (V14).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| both designs as a diary | the usual one stays as it is |
+| reuse the rows of `Back.tsx` | those are one per work now; the diary tells what happened, also twice |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: in both designs? → A: only with the dock; the usual one stays as it is (assumed, by «el de siempre»)
+- Q: does it answer a question there? → A: yes, with the same card as everywhere; the sketch has its two answers in the row (assumed)
+- Q: does the card of an absence (V22) go? → A: no: it says it wherever one is; this is the page behind «See notices» (assumed)
+- Q: what does «while you were away» mean on the page? → A: what is not read; with all read it says so (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -372,3 +404,15 @@ None of its own.
   Proof: src/renderer/notices/notices.test.ts an empty feed says what will arrive and hides its controls
 - **V29** While the notices have not been read, Notices shall not say that there are none.
   Proof: src/renderer/notices/notices.test.ts an empty feed is not told before it is read
+
+### The diary (notices-diary, 31 dic 2026)
+
+- **V30** While the design is the dock, Notices shall group its rows by local day, the newest first, under «Today», «Yesterday» or the weekday and date, each row beginning with its hour; while it is not, the page shall be as V13 and V14 say, with neither days nor hours.
+  Proof: src/renderer/notices/diary.test.tsx with the dock the notices are told by day and hour
+  Proof: src/renderer/notices/diary.test.tsx the usual design keeps its list
+- **V31** While the design is the dock and the notices have been read from main (V29), if some notice is not read, the title shall be «While you were away» and the line under it shall say how many of those not read wait for the person, how many failed and how many finished, leaving out what is zero, each work and each MR counted once by its newest and any other notice by itself, or how many news there are when none is any of the three; with all read, the title shall be «Notices» and the line «You are up to date.», and with none at all the page of today. The filter does not change the count.
+  Proof: src/renderer/notices/diary.test.tsx a line sums up what is not read
+- **V32** While the design is the dock, each row shall have the mark of its group: what waits (`ask`, `agent`, `idle`, `review`, `comment`, `leave`, `bot`, `auto`, `quota`, and a `pod` told before it falls), what failed (`ci`, `stuck`, `stopped`, `radar`, a `pod` down, a `qa` with failures, and an `ask` in which Claude failed), what finished (`done`, `cipass`, `merged`, any other `qa`) or news (the rest); and a row that opens something (V6) shall say what for: «Answer» for `ask`, `agent`, `idle` and `comment`, «Review» for `review`, `done` and a `qa` that finished, «See why» for what failed, and «Open» for the rest. Pressing it does what V6 says.
+  Proof: src/renderer/notices/diary.test.tsx each row says its group and what it opens for
+- **V33** While the design is the dock and an agent waits for the person (`needs-you`, also when its turn ended), the newest `ask`, `agent`, `done`, `idle` or `stuck` of its work among the rows shown shall hold the card with which it is answered everywhere (W18), whatever that card has then, and, while it has something, the row shall not repeat the notice's detail; once answered, the card goes. A question of several choices sends to its work, as on the board.
+  Proof: src/renderer/notices/diary.test.tsx a question is answered in the diary
