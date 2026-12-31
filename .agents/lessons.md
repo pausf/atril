@@ -4536,3 +4536,13 @@ Check: src/preload/key.test.ts «a key is asked for by its name in a sentence th
 Class: nit · sometimes · sticks
 A button that sends came back before the chat had the line, and could be pressed twice.
 Check: src/renderer/chat/asks.test.tsx «a service that asks for a sign-in has its card»
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · sometimes · sticks
+A button that floats was placed from the end of the whole chat, and what was added after the conversation came to be under it. It is placed from the end of what it floats over.
+Check: none — how things overlap is only seen in the app, and it was looked at there
+
+## 2026-12-31 · chat-asks-you · 6→7
+Class: should-fix · sometimes · sticks
+A label that could shrink to nothing had inside a box that could not: in a narrow window the next button was drawn over it.
+Check: none — how it wraps is only seen in the app, and it was looked at there

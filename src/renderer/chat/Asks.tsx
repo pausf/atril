@@ -30,7 +30,7 @@ function useKeep(name: string, key: string, onKept: () => void): { button: (labe
   const why = { taken: t('There is already a key with that name.'), refused: t('That is not a key I can keep: up to 1,000 characters, without spaces.'), failed: t('I could not keep it in the Keychain.') }
   return {
     button: (label) => (
-      <button type="button" className="btn p" disabled={busy || key.trim() === '' || !isKeyName(name)} onClick={keep}>
+      <button type="button" className="btn p" disabled={busy || key === '' || !isKeyName(name)} onClick={keep}>
         {went === 'taken' ? t('Replace it') : label}
       </button>
     ),

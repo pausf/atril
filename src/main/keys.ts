@@ -17,7 +17,7 @@ export async function keepKey(name: string, key: string, replace: boolean, run: 
   await run('security', ['-i'], { secret: true, input: `add-generic-password -U ${of.join(' ')} -X ${Buffer.from(key).toString('hex')}\n` })
   // It ends well also when that line failed.
   const back = await run('security', ['find-generic-password', ...of, '-w'], { secret: true })
-  return back.code === 0 && back.stdout.trimEnd() === key ? 'kept' : 'failed'
+  return back.stdout.trimEnd() === key ? 'kept' : 'failed'
 }
 
 export function serveKeys(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
