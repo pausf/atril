@@ -11463,7 +11463,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/main/agent-hook-background.test.ts the rest of the hooks keep it and a new message drops it
 - **W1936** While a work's state file has something in `background` and its session lives, a line over the message box shall say how many there are and the text of the first; pressed, it shall list them all, read again every 5 seconds, each with «Ask it to stop», described by its text, that writes in the box a request with its text and its id and sends nothing. While the box has words or files or takes no messages (W1619), that button shall not be there.
   Proof: src/renderer/chat/goeson.test.tsx what runs in the background is listed and can be asked to stop
-  Proof: src/main/status-background.test.ts only what has its shape is given to the window
+  Proof: src/main/background.test.ts only what has its shape is given to the window
 - **W1937** When a step of the agent is a call of Atril's own `save_automation` that ended well, it shall carry the automation's name, and the chat shall show after that run of steps a card with that name and «See it in Automations», that opens that screen. One that failed, that has not ended, or without a name, has no card.
   Proof: src/main/chat-automation.test.ts a kept automation gives its name
   Proof: src/renderer/chat/goeson.test.tsx an automation made in the chat opens its screen
