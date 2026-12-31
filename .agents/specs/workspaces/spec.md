@@ -1119,6 +1119,12 @@ One section less, and everything it did where one looks for it.
 - In small windows: the mode of a new task, «Pick by hand» in QA, «Ask an agent instead» and the lines found in the pods' logs are in sight.
 - Escape in the new skill's dialog gives the focus back.
 
+### Open again (open-again, 31 dic 2026)
+
+- Closing Atril and opening it again shows the work that was open, with its conversation, without a click. The same after the Mac restarts or Atril dies.
+- If that work is no longer there, the one open before it.
+- The card of what happened there while one was away (W891) shows, as when choosing it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2348,6 +2354,10 @@ In: the criteria below, in the places they name.
 Out: Batuta's layout, the order of its cards and its threads; restoring the open work; the words of third-party skills; a
 tour of its own for the dock (its steps, their order and the usual look's words stay).
 
+### Open again (open-again, 31 dic 2026)
+
+In: which work is chosen as the window opens. Out: the section, the tab in front, the panel, what was half written, and how far down the conversation was; starting agents; the phone.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3370,6 +3380,12 @@ The same screen draws both, so neither can drift from the other.
 
 - React 19, no new dependency. Texts through `t()` with their Spanish. Colours only as tokens.
 - jsdom has no layout: what is only style is proved by reading the stylesheet, as the neighbours do, and looked at in the app at 1440x900, 1000x700 and 760x700.
+
+### Open again (open-again, 31 dic 2026)
+
+- Nothing chosen meanwhile is taken away: a notice pressed while Atril opens wins.
+- The list that cannot be read (W145) chooses nothing, nor does it when it is read later.
+- No new file and no new write.
 
 ## Prior decisions
 
@@ -8128,6 +8144,23 @@ None that lasts.
 - Q: the Name box of a new skill had no style of its own → A: that of the other boxes, with W1912 (assumed)
 - Q: open the last work again after a restart? → A: left for after 0.3 (assumed)
 
+### Open again (open-again, 31 dic 2026)
+
+- Which work was last open is read from `seen.json`, never kept twice (2026-12-31, assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `open` in `ui.json` | a write per click, and a second answer to the same question |
+| `localStorage` | the window's own store is not where Atril keeps anything |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: keep it in `ui.json`, or read it from `seen.json`? → A: from `seen.json`, that already knows; two records of the same would disagree (assumed)
+- Q: and the section one was in? → A: no: which section Atril opens on is a choice in Settings, and it stays one (assumed)
+- Q: and if the last thing one did was to leave no work chosen? → A: the last that was open comes back all the same (assumed)
+- Q: is its agent started again if it is stopped? → A: no: it is shown as stopped, with its button; opening Atril spends nothing (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9468,7 +9501,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts approvals come first as one chip
 ### While you were away (while-away, 9 dic 2026)
 
-- **W890** When the window reports a new selected work (`away.visit(id | null)`), main shall write the current time (epoch ms) to `<ATRIL_HOME>/seen.json` for the work it leaves and for the work it arrives at, keeping every other entry, also when switches overlap (one write at a time); on `before-quit` (`stampNow()`) it shall write it for the work selected then, and nothing when none is. Each write goes through a temp file and a rename, and leaves no temp file. A missing, unreadable or non-object `seen.json`, or a non-number entry, reads as empty and is replaced whole on the next write. Ceiling: one test holds a case per clause; the `before-quit` line in `index.ts` is seen in the real app.
+- **W890** When the window reports a new selected work (`away.visit(id | null)`), main shall write the current time (epoch ms) to `<ATRIL_HOME>/seen.json` for the work it arrives at, and a millisecond before it for the one it leaves, keeping every other entry, also when switches overlap (one write at a time); on `before-quit` (`stampNow()`) it shall write it for the work selected then, and nothing when none is. Each write goes through a temp file and a rename, and leaves no temp file. A missing, unreadable or non-object `seen.json`, or a non-number entry, reads as empty and is replaced whole on the next write. Ceiling: one test holds a case per clause; the `before-quit` line in `index.ts` is seen in the real app.
   Proof: src/main/away.test.ts stamps the work left, the work arrived at and the one selected at quit
   Proof: src/main/away.test.ts switches that overlap keep every stamp
   Proof: src/main/away.test.ts a damaged seen file reads as empty
@@ -11186,3 +11219,11 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/tour/dock-tour.test.tsx the tour of the dock opens the panel it tells about
 - **W1917** While the dock is chosen and the column of works, in Work or in QA, has more of them below what fits, it shall show no scroll bar and its end shall fade out instead of cutting a card; once scrolled, what is gone above shall fade out too, and at its end the last card shall be whole and without fade.
   Proof: src/renderer/look.test.ts the column of works fades out at its end
+
+### Open again (open-again, 31 dic 2026)
+
+- **W1918** When the window asks which of some works was last open, main shall answer the one of them with the newest time in `seen.json`, or none if it has no time for any. Atril dying does not confuse the one that was open with the one left for it (W890).
+  Proof: src/main/away.test.ts the last work open is known, also after dying
+- **W1919** When the window first reads its list of works as it opens, and no work has been chosen meanwhile, it shall choose the last one open (W1918) among those of the list that are not merged. It shall not change the section it opens on, nor start an agent. When none was ever open, or that first reading fails, it shall choose none, then or later. Ceiling: one test holds a case per clause; that no agent starts is that nothing but choosing is done.
+  Proof: src/renderer/open-again.test.tsx the work that was open comes back
+  Proof: src/renderer/open-again.test.tsx what is chosen meanwhile stays

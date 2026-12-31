@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`auto-week` (AU50): the week of the automations, with the dock
+`open-again` (W1918): back to the last work, the diary and the week
 
 ## Next
 
