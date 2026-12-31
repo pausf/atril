@@ -111,7 +111,7 @@ it('each row says its group and what it opens for', async () => {
     ['stuck', w, 'failed', 'Ver por qué'],
     ['stopped', w, 'failed', 'Ver por qué'],
     ['radar', w, 'failed', 'Ver por qué'],
-    ['pod', { vars: pod }, 'failed', 'Ver por qué'],
+    ['pod', { vars: { ...pod, looks: 'No memory' } }, 'failed', 'Ver por qué'],
     ['pod', { vars: { ...pod, ahead: 1 } }, 'waits', 'Abrir'],
     ['qa', { ...w, vars: { f: 2, p: 1 } }, 'failed', 'Ver por qué'],
     ['qa', { ...w, vars: { f: 0, p: 1 } }, 'finished', 'Revisar'],
@@ -123,7 +123,11 @@ it('each row says its group and what it opens for', async () => {
   ]
   const api = await page(cases.map(([kind, o], i) => ({ ...notice(kind, '31T10:00', o), at: at('31T10:00') - i })))
   const rows = [...document.querySelectorAll('.notices-day li')]
+  expect(document.querySelector('.notices-day li')!.parentElement!.childNodes.length).toBe(cases.length)
   expect(rows.map((r, i) => [cases[i]![0], r.className, r.querySelector('.go')?.textContent])).toEqual(cases.map(([kind, , group, word]) => [kind, `is-${group}`, word]))
+  const details = (i: number): (string | null)[] => [...rows[i]!.querySelectorAll('.detail')].map((d) => d.textContent)
+  expect(details(15).at(-1)).toBe('No memory')
+  expect(details(21)).toEqual([])
   fireEvent.click(rows[21]!.querySelector('button')!)
   expect(vi.mocked(window.atril.mr.open)).toHaveBeenCalledWith(u.url)
   expect(api).toBeDefined()

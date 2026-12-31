@@ -26,12 +26,13 @@ const repo: RepoView = { id: 'shop', path: '/r/shop', mode: 'worktree', reason: 
 const auto = (id: string, more: Partial<Automation> = {}): Automation => ({ id, name: `A ${id}`, kind: 'repo', repoId: 'shop', when: { every: 'weekdays', at: 9 }, on: true, since: 0, ...more })
 const run = (id: string, automationId: string, when: string, more: Partial<AutomationRun> = {}): AutomationRun => ({ id, automationId, name: `A ${automationId}`, repoId: 'shop', at: at(when), ms: 10, state: 'fine', lines: [], ...more })
 
-async function open(data: Partial<Automations>, dock = true) {
+async function open(data: Partial<Automations>, dock = true, onChanged: (cb: () => void) => void = () => undefined) {
   mockApi({ repos: [repo], workspaces: [workspace('w1', 'shop')] }, { tutorialSeen: true, theme: 'light', folded: {}, ...(dock && { look: 'dock' }) })
   const a = vi.mocked(window.atril.automations)
   const listeners: ((to: NotifyTarget) => void)[] = []
   window.atril.notify.onOpen = (cb) => (listeners.push(cb), () => undefined)
   a.get.mockResolvedValue({ items: [], runs: [], limit: 50, week: 10, ...data })
+  window.atril.automations.onChange = (cb) => (onChanged(cb), () => undefined)
   render(<App />)
   if (dock) await waitFor(() => expect(document.querySelector('.docked')).not.toBeNull())
   fireEvent.click(await screen.findByRole('button', { name: 'Automatizaciones' }))
@@ -49,6 +50,8 @@ const panel = (): HTMLElement => document.querySelector<HTMLElement>('#auto-pane
 it('with the dock it opens on the week', async () => {
   await open({ items: [auto('a')], runs: [run('r1', 'a', '2026-12-30T09:00')] })
   expect(views()).toEqual(['Semana*', 'Lista', 'Todas las ejecuciones'])
+  expect(screen.getByRole('group', { name: 'Cómo verlas' })).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Semana' })).getByRole('heading', { level: 1 }).textContent).toBe('Automatizaciones')
   expect(document.querySelector('.auto-side')).toBeNull()
   expect(document.querySelector('.auto-week .where')!.textContent).toBe('1 activa')
   expect(panel().hidden).toBe(true)
@@ -103,6 +106,7 @@ it('the week holds what ran and what will run', async () => {
       auto('off', { on: false })
     ],
     runs: [
+      run('r6', 'a', '2026-12-31T09:40', { state: 'failed' }),
       run('r5', 'a', '2026-12-31T09:01'),
       run('r4', 'h', '2026-12-31T08:00'),
       run('r3', 'gone', '2026-12-30T09:00'),
@@ -124,19 +128,52 @@ it('the week holds what ran and what will run', async () => {
   ])
   expect(table()).toEqual([
     ['0:00', 'A offtodo bien', '', '', '', '', '', ''],
-    ['9:00', '', 'A ctodo bien', 'A a2 cosas que mirar', 'A atodo bien', 'A apor venir|A cpor venir', '', ''],
+    ['9:00', '', 'A ctodo bien', 'A a2 cosas que mirar', 'A atodo bien|A ano ha podido acabar', 'A apor venir|A cpor venir', '', ''],
     ['12:00', '', '', '', '', '', 'A dpor venir', ''],
     ['18:00', '', '', '', '', '', '', 'A bpor venir']
   ])
-  expect([...document.querySelectorAll('.auto-ev')].map((b) => b.className.replace('auto-ev ', ''))).toEqual(['fine', 'fine', 'look', 'fine', 'next', 'next', 'next', 'next'])
+  expect([...document.querySelectorAll('.auto-ev')].map((b) => b.className.replace('auto-ev ', ''))).toEqual(['fine', 'fine', 'look', 'fine', 'look', 'next', 'next', 'next', 'next'])
   expect([...document.querySelectorAll('.auto-days td.today')].length).toBe(4)
-  expect(document.querySelector('.auto-week .lead')!.textContent).toBe('Hechas esta semana: 4. Por venir: 4.')
+  expect(document.querySelector('.auto-week .lead')!.textContent).toBe('Hechas esta semana: 5. Por venir: 4.')
+  expect(document.querySelector('.auto-week .where')!.textContent).toBe('5 activas')
   // It is told again as time goes by.
   vi.setSystemTime(at('2027-01-01T10:00'))
   act(() => every.mock.calls.filter(([, ms]) => ms === 60_000).forEach(([tick]) => (tick as () => void)()))
   every.mockRestore()
   expect(document.querySelector('.auto-days th[aria-current]')!.textContent).toBe('vie 1')
-  expect(document.querySelector('.auto-week .lead')!.textContent).toBe('Hechas esta semana: 4. Por venir: 2.')
+  expect(document.querySelector('.auto-week .lead')!.textContent).toBe('Hechas esta semana: 5. Por venir: 2.')
+  // The first moment of Monday is of the next week.
+  cleanup()
+  vi.setSystemTime(at('2026-12-31T12:30'))
+  await open({ items: [auto('z', { when: { every: 'weekdays', at: 0 } })] })
+  expect(document.querySelector('.auto-week .lead')!.textContent).toBe('Hechas esta semana: 0. Por venir: 1.')
+  // One that is due this very moment is not to come.
+  cleanup()
+  vi.setSystemTime(at('2026-12-31T09:00'))
+  await open({ items: [auto('z', { kind: 'disk', when: { every: 'days', days: 1, at: 9 }, since: at('2026-12-30T08:00') })] })
+  expect(document.querySelector('.auto-week .lead')!.textContent).toBe('Hechas esta semana: 0. Por venir: 3.')
+})
+
+it('the week is told again when something runs', async () => {
+  const stop = vi.spyOn(globalThis, 'clearInterval')
+  const every = vi.spyOn(globalThis, 'setInterval')
+  const changed: (() => void)[] = []
+  const { a } = await open({ items: [auto('a'), auto('b')] }, true, (cb) => void changed.push(cb))
+  const lead = (): string | null => document.querySelector('.auto-week .lead')!.textContent
+  expect(lead()).toBe('Hechas esta semana: 0. Por venir: 2.')
+  vi.setSystemTime(at('2027-01-01T09:00'))
+  a.get.mockResolvedValue({ items: [auto('a'), auto('b')], runs: [run('r1', 'a', '2027-01-01T09:00')], limit: 50, week: 10 })
+  await act(async () => changed.forEach((cb) => cb()))
+  expect(lead()).toBe('Hechas esta semana: 1. Por venir: 0.')
+  view('Lista')
+  every.mockClear()
+  view('Semana')
+  const mine = every.mock.results.filter((_, i) => every.mock.calls[i]![1] === 60_000).map((r) => r.value as unknown)
+  view('Lista')
+  expect(mine.length).toBeGreaterThan(0)
+  expect(mine.filter((timer) => !stop.mock.calls.some(([x]) => x === timer))).toEqual([])
+  every.mockRestore()
+  stop.mockRestore()
 })
 
 it('what has no hour is over the days', async () => {
@@ -152,6 +189,7 @@ it('what has no hour is over the days', async () => {
     ],
     runs: [run('r1', 'h', '2026-12-31T12:00', { state: 'failed' }), run('r2', 'ci', '2026-12-30T10:00')]
   })
+  expect(screen.getByRole('list', { name: 'Sin sitio en los días' })).toBeTruthy()
   expect(loose()).toEqual([
     'A h · Cada hora · no ha podido acabar',
     'A ci · Cuando el CI pase a rojo · todo bien',

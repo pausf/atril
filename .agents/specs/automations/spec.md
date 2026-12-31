@@ -48,6 +48,11 @@ A night with the session expired costs one task, not all of them.
 - From then on it runs at its time without spending my plan, and tells me only when there is news.
 - If I want, Claude starts from what the script found, and not from nothing.
 
+### The week (auto-week, 31 dic 2026)
+
+- Opening Automations with the dock one sees the week: what has run and how it went, and what is to come.
+- Pressing one shows it below with all it has today: run now, edit, turn off, its runs.
+
 ## Scope boundaries
 
 ### Automations (add-automations, 25 dic 2026)
@@ -86,6 +91,10 @@ In: opening, starting a run, and the times of the week. Out: a damaged file, tha
 ### Automations as scripts (auto-scripts, 31 dic 2026)
 
 In: a new kind of automation, writing it with Claude, approving, trying, running, what it hands to Claude or a bot, MCP. Out: running with Atril closed; a sandbox beyond what is said in Constraints; sharing scripts; turning the requests one already has into scripts.
+
+### The week (auto-week, 31 dic 2026)
+
+In: the view of the week with the dock. Out: moving an automation by dragging, other weeks, the phone, the usual design, when things run (AU2, AU28).
 
 ## Constraints
 
@@ -130,6 +139,12 @@ None new.
 - It gets no token of Atril: those live only in main.
 - Claude writes only when it is asked: one call for each press.
 - AU1's closed list of kinds gains `script`, new ones off; its text and AU8's, AU17's and AU21's are amended when each box is built, whole, with what AU38, AU44 and AU45 say.
+
+### The week (auto-week, 31 dic 2026)
+
+- What it says will run is what main will run: the same sum of times, not a second one.
+- Every automation is somewhere in the view.
+- A table that a screen reader reads by day and hour; colour never alone.
 
 ## Prior decisions
 
@@ -274,6 +289,25 @@ None new.
 - Q: what happens when it finds something? → A: a notice, and if chosen a Claude that starts from those lines, once per news (assumed)
 - Q: what is offered first? → A: «debería priorizar» the script: writing one's own begins by it, and the request to an agent is the second choice
 
+### The week (auto-week, 31 dic 2026)
+
+- An automation runs once however many of its times were missed (AU2).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a calendar library | a table does it |
+| hours to scale, from 0 to 24 | mostly empty; two things at the same hour would cover each other |
+| the times worked out in the window | they would drift from main's |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: does the list go? → A: no: «Week», «List» and «All the runs», as in the sketch; the week first (assumed)
+- Q: in the usual design? → A: no (assumed, by «el de siempre»)
+- Q: and what has no hour: every hour, when CI turns red, when the disk is full? → A: in a row over the days; every hour in each cell would bury the rest (assumed)
+- Q: other weeks? → A: not yet: the runs that are kept are few (assumed)
+- Q: what of a time that passed with Atril closed? → A: nothing is drawn: the past is what ran (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -345,7 +379,7 @@ None new.
 
 ### The sidebar of Automations is your automations (automations-list, 30 dic 2026)
 
-- **AU21** While «Automatizaciones» is on screen, the sidebar shall hold, in place of the projects, the tasks and the two buttons at its foot, a list with one row for each automation, in the order they are kept, each with its name, when it runs and, in words as well as with a mark, the state of its last run: something to look at, could not finish, did not start, running, all fine or its work is open; «Waits for your approval» for a script without it (AU44), «Off» for one that is off, whatever its last run, and «Not run yet» with none; the row of the one chosen marked as current. The bots (BT11) shall stay under it, the last thing there. ⌘L shall take the focus to this list and ⌘B hide it, as W1573 does elsewhere. Ceiling: one test holds a case per clause.
+- **AU21** While «Automatizaciones» is on screen, but for its «Week» (AU49), the sidebar shall hold, in place of the projects, the tasks and the two buttons at its foot, a list with one row for each automation, in the order they are kept, each with its name, when it runs and, in words as well as with a mark, the state of its last run: something to look at, could not finish, did not start, running, all fine or its work is open; «Waits for your approval» for a script without it (AU44), «Off» for one that is off, whatever its last run, and «Not run yet» with none; the row of the one chosen marked as current. The bots (BT11) shall stay under it, the last thing there. ⌘L shall take the focus to this list and ⌘B hide it, as W1573 does elsewhere. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations-list.test.tsx the sidebar is the person's automations
 - **AU22** When a row is pressed, the right side shall show that automation: what AU8 says of it and its runs among those kept, newest first, the newest open with what it found and each other one with when it was and what it came to, that a press opens and another closes, each on its own; with no run, that it has not run yet and when it will, or that it is off. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations-list.test.tsx one shows what it found, now and before
@@ -418,3 +452,17 @@ None new.
 - **AU47** If the last three runs of an approved script, those `skipped` apart and those cut by closing Atril apart, are `failed`, then the automation shall turn itself off, keep its approval, and leave a notice that says so and opens it, with «Fix it with Claude», which is AU43 with the script and its last error. Turning it on or approving shall begin the count again.
   Proof: src/main/automations.test.ts three failures in a row turn a script off
   Proof: src/renderer/automations/script.test.tsx Claude mends one that fails
+
+### The week (auto-week, 31 dic 2026)
+
+- **AU48** When asked for the times of an automation between two moments, the sum that main uses (AU2, AU28) shall answer them all, in order, in local time, as main would run it with each one run on time: Monday to Friday, a weekday, every so many days from its last run or since it was saved; none for every hour, an event, the free room, or a file whose moment or number of days is not a number.
+  Proof: src/preload/automation-times.test.ts the times of a week
+  Proof: src/main/automations.test.ts each one runs at its time and once
+- **AU49** While the design is the dock and there is some automation, Automations shall open on «Week», beside «List», that is the screen as AU21 to AU26 say, and «All the runs», that is «List» with them chosen; the week takes the place of the list, whose heading and count go over it; a notice about a run (V26) shall open what AU25 says, in «List». With none, or in the usual design, it shall open as AU23 says, with no such buttons.
+  Proof: src/renderer/automations/week.test.tsx with the dock it opens on the week
+  Proof: src/renderer/automations/week.test.tsx a notice opens its run in the list
+- **AU50** The week shall be a table with a column for each day of this week, Monday first, today marked, and a row for each hour that has something. Until now, a cell shall have each run kept that began in it, with its name and what it came to, but for those of an automation of every hour or that is gone; from now on, each time (AU48) of an automation that is on. Each automation with no hour (every hour, an event, the free room), off, waiting for approval, or on and in no cell, shall be in a row over the table, with when it runs and what the list says of it (AU21). Over it all, how many runs the days have and how many times are to come.
+  Proof: src/renderer/automations/week.test.tsx the week holds what ran and what will run
+  Proof: src/renderer/automations/week.test.tsx what has no hour is over the days
+- **AU51** When one is pressed in the week, the screen shall show it under the week as AU22 does, with the run that was pressed open, bring it in sight and mark it; «New automation», over the week, shall show the templates (AU24), and once one is saved it shall be the one shown under the week.
+  Proof: src/renderer/automations/week.test.tsx what is pressed shows below

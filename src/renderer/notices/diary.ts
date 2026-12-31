@@ -11,8 +11,8 @@ const GROUPS: Partial<Record<NoticeKind, Group>> = {
 }
 
 export function groupOf(n: Notice): Group {
-  if (claudeFailed(n.detail) || n.vars?.['stuck'] || (n.kind === 'qa' && Number(n.vars?.['f']) > 0)) return 'failed'
-  if (n.kind === 'pod' && n.vars?.['ahead']) return 'waits'
+  if (claudeFailed(n.detail) || n.vars?.['stuck'] || Number(n.vars?.['f']) > 0) return 'failed'
+  if (n.vars?.['ahead']) return 'waits'
   return GROUPS[n.kind] ?? 'news'
 }
 

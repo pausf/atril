@@ -578,3 +578,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/automations-script.ts | StringLiteral | "" — `setEncoding('')` is utf8 to Node, as `'utf8'` is, on either output; an equivalent mutant
 - src/renderer/automations/ScriptFields.tsx | ArrayDeclaration | ["Stryker was here"] — a list of dependencies with one constant text never changes, as an empty one: the effect runs at mount either way; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | [] — the design and the language are chosen in Settings, which the tour covers while it is open, so its steps are only made when it mounts; an equivalent mutant
+- src/preload/automation-times.ts | EqualityOperator | since <= to — with both the same there is no time between them, and the walk says so too; an equivalent mutant
+- src/renderer/automations/Week.tsx | ArrayDeclaration | ["Stryker was here"] — a list that never changes runs the effect once too; an equivalent mutant
+- src/renderer/automations/Week.tsx | LogicalOperator | run?.id && `${of.id}-${at}` — the key only tells React which button is which; nothing seen changes
+- src/renderer/automations/Week.tsx | StringLiteral | `` — the key only tells React which button is which; nothing seen changes
+- src/renderer/notices/Notices.tsx | ConditionalExpression | true — it would only note a work with no name, that no notice asks for; an equivalent mutant
