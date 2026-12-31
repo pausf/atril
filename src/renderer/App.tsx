@@ -257,7 +257,7 @@ function Shell() {
   // W1882: with the dock the conversation has the whole width until the panel is asked for.
   const [panelKept, togglePanel] = useFolded(dock ? 'dock-panel' : 'panel', dock)
   // W1916: the tour opens what it tells about, and leaves it as it was.
-  const touring = dock && tourOpen && IN_PANEL.includes(reveal?.card ?? '')
+  const touring = dock && IN_PANEL.includes(reveal?.card ?? '')
   const panelFolded = panelKept && !touring
   const panelOpen = panelAsked || touring
   // W1573: hidden by the person; the tutorial, which points at it, and a list that cannot be read, which is told in it, show it meanwhile (W1574).

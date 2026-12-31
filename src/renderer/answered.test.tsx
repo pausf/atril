@@ -33,6 +33,14 @@ it('an answered work says it works wherever its line is', async () => {
     await waitFor(() => expect(document.querySelector(at)?.textContent, where).toBe('Trabajando'))
     act(() => api.pushActivity('aaaaaaa1', [line('Claude dice: **Ya** está')]))
     await waitFor(() => expect(document.querySelector(at)?.textContent, where).toBe('Claude dice: Ya está'))
+    // One that has ended is told as it was, question or not.
+    if (where === 'the works of the dock' || where === '«All»') {
+      act(() => {
+        api.pushState('aaaaaaa1', 'done')
+        api.pushActivity('aaaaaaa1', [line('Te pregunta: ¿Se acumula?')])
+      })
+      await waitFor(() => expect(document.querySelector(at)?.textContent, where).toBe('Te pregunta: ¿Se acumula?'))
+    }
     cleanup()
   }
 })

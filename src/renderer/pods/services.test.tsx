@@ -279,7 +279,7 @@ it('a cluster with nothing in it has no services', async () => {
 })
 
 it('a search comes to the top', async () => {
-  const user = await boot([pod('web', 1)], undefined as never)
+  const user = await boot([pod('web', 1)])
   vi.mocked(window.atril.pods.logs).mockResolvedValue({ pods: 1, read: 1, more: false, wrong: [], kinds: 0, groups: [], lines: [] })
   await user.click(card('web').querySelector<HTMLElement>('.svc-pods i')!)
   const sight = vi.spyOn(Element.prototype, 'scrollIntoView')

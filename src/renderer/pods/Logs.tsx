@@ -107,7 +107,7 @@ export function Logs({ cluster, ns, of, rise, onBack }: { cluster: string; ns: s
     if (!asking) setRound((n) => n + 1)
   }
   const top = useRef<HTMLElement>(null)
-  useEffect(() => void (rise && top.current!.scrollIntoView({ block: 'start' })), [rise])
+  useEffect(() => void (rise && top.current!.scrollIntoView({ block: 'start' })), [])
   const words = typed.trim() && typed.toLowerCase()
   const inside = (r: PodLogs) => {
     const less = r.read < r.pods

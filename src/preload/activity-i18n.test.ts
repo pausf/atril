@@ -42,6 +42,6 @@ describe('activity lines', () => {
 
   it('the line has no markdown signs', () => {
     expect(['Claude dice', 'Te pregunta', 'Le has escrito'].map((who) => workLine(`${who}: **a** \`b\` 2*3`, false, en).split(': ').at(-1))).toEqual(['a b 2*3', 'a b 2*3', 'a b 2*3'])
-    expect(workLine('Ejecuta: echo `date` **', false, en)).toContain('echo `date` **')
+    for (const own of ['Ejecutando echo `date` **', 'Ejecutando echo "Claude dice: `a`"']) expect(workLine(own, false, en)).toBe(localiseActivity(own, en))
   })
 })

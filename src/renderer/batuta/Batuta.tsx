@@ -201,10 +201,9 @@ function bring(note: HTMLElement): (() => void) | undefined {
   const grown = new ResizeObserver(look)
   const stop = (): void => {
     grown.disconnect()
-    clearTimeout(late)
     for (const by of MOVES) column.removeEventListener(by, stop)
   }
-  const late = setTimeout(stop, SETTLED_MS)
+  setTimeout(stop, SETTLED_MS)
   for (const by of MOVES) column.addEventListener(by, stop)
   for (const x of column.querySelectorAll('.bt-work > *')) grown.observe(x)
   look()
@@ -219,8 +218,7 @@ function Work({ w, many, before, newest, stay, state, stopped, flow, act, subs, 
   const running = subs.filter((e) => e.endedAt === undefined).length
   const [question, setQuestion] = useState<Question | null | undefined>(undefined)
   const note = useRef<HTMLDivElement>(null)
-  const asks = question?.holds ? question.key : null
-  useEffect(() => (asks === null ? undefined : bring(note.current!)), [asks])
+  useEffect(() => bring(note.current!), [question?.key])
   // W1827: what has to change for the plan and the review to be read again; nothing is read before the step is known.
   const step = flow === undefined ? null : `${state} ${flow?.stage} ${flow?.change} ${flow?.checklist?.closed}/${flow?.checklist?.total}`
   const planned = step !== null && state === 'needs-you' && question?.stop ? `${step} ${question.key}` : null

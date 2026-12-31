@@ -66,8 +66,7 @@ export const dockSteps = (t: T): readonly Step[] => {
 /** W1916: the steps that are told inside the right panel. */
 export const IN_PANEL = ['flow', 'stages', 'flow-checklist', 'flow-subagents', 'activity']
 
-const found = (target: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)]
-const present = (target: string): boolean => found(target).length > 0
+const present = (target: string): boolean => document.querySelector(`[data-tour="${target}"]`) !== null
 
 /** The next step in a direction that is not skipped; the first and last steps are never optional, so it lands. */
 function hop(steps: readonly Step[], from: number, dir: 1 | -1, gone: ReadonlySet<string>): number {
@@ -158,9 +157,7 @@ export function Tour({ dock, screen, goTo, onStep, onClose, startAt }: Props) {
   useEffect(() => {
     if (!step || step.screen !== screen) return setBox(null)
     const measure = (): void => {
-      // With the dock, the one in the projects' drawer is folded away.
-      const els = found(step.target)
-      const el = els.find((x) => x.getBoundingClientRect().width > 0) ?? els[0]
+      const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)
       el?.scrollIntoView?.({ block: 'nearest' })
       const r = el?.getBoundingClientRect()
       // A target that is there but folded away (display: none) measures 0×0: show it like a missing one.

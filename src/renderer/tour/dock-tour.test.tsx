@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
-import { IN_PANEL } from './Tour'
+import { dockSteps, IN_PANEL, Tour } from './Tour'
+import { UiProvider } from '../ui'
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
@@ -19,6 +20,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 const folded = (): boolean => document.querySelector('.panel-toggle')!.getAttribute('aria-expanded') === 'false'
+
+it('the tour of the dock says where the quota that cannot be read is', async () => {
+  mockSystemTheme(false, true)
+  mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/cart')] }, { tutorialSeen: true, theme: 'auto', folded: {}, look: 'dock' })
+  window.atril.usage.get = async () => ({ error: 'No session', fix: 'claude', detail: '401' })
+  render(<App />)
+  await waitFor(() => expect(document.querySelector('.docked .foot-err')).toBeTruthy())
+  const steps = dockSteps((k) => k)
+  render(
+    <UiProvider>
+      <Tour dock screen="work" startAt={steps.findIndex((s) => s.target === 'usage')} goTo={() => undefined} onStep={() => undefined} onClose={() => undefined} />
+    </UiProvider>
+  )
+  expect(document.querySelector('.tip p')?.textContent).toMatch(/^Arriba va tu cuota de Claude/)
+})
 
 it('the tour of the dock opens the panel it tells about', async () => {
   for (const wide of [true, false]) {

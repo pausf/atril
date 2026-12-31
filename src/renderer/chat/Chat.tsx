@@ -1,4 +1,5 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { workLine } from '../../preload/activity-i18n'
 import type { AgentState, ChatMessage, ChatPage, KeptMessage, OutPlaces } from '../../preload/api'
 import { filesIn, nearer } from '../../preload/words'
 import { Icon } from '../components/Icon'
@@ -564,7 +565,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
                     <i />
                     <i />
                   </i>
-                  <span>{halt ? '' : doing}</span>
+                  <span>{doing !== null && !halt && workLine(doing, true, t)}</span>
                   {arriving.size > 0 && <Skip onSkip={settle} onGone={toBox} />}
                 </p>
               )}
