@@ -14,7 +14,10 @@ vi.mock('./components/Terminal', async () => {
   return { Terminal: ({ id }: { id: string }) => h('div', { 'data-testid': 'term' }, id) }
 })
 
-beforeEach(() => mockSystemTheme(false))
+beforeEach(() => {
+  mockSystemTheme(false)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

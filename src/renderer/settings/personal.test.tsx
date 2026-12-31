@@ -274,6 +274,7 @@ it('every part offers its own choices, with the usual one first', async () => {
       ['Ancho', 'Ancho', 'Estrecho'],
       ['Tus mensajes', 'De tu color', 'Verde', 'Gris'],
       ['Comandos', 'Oscuro', 'Claro', 'Sin verlos'],
+      ['Pasos en el chat', 'Todo', 'Solo lo importante'],
       ['Enviar con', 'Con ↩ solo, ⇧↩ hace una línea nueva.', '⌘↩', '↩'],
       ['Cómo se llama Claude', ['INPUT', 'Cómo se llama Claude', 'Claude', '24']]
     ],

@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`skill-factory` (K55): the skills as the path of a task, with the dock
+`chat-reading` (W1920): read aloud, only what matters and the rail of what you said
 
 ## Next
 

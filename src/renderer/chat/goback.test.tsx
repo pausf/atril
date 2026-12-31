@@ -7,7 +7,10 @@ import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
-beforeEach(() => mockSystemTheme(false, true))
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
 afterEach(cleanup)
 
 const T = Date.parse('2026-12-24T12:00:00Z')

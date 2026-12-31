@@ -13,6 +13,7 @@ export const OWN = {
   order: ['fixed', 'waiting', 'project'],
   bubble: ['main', 'green', 'grey'],
   commands: ['dark', 'light', 'hidden'],
+  steps: ['all', 'matters'],
   width: ['wide', 'narrow'],
   send: ['command', 'enter'],
   tone: ['usual', 'direct', 'close', 'teacher', 'funny']
