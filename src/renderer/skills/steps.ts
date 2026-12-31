@@ -34,7 +34,7 @@ const helps = (): [Step, string][] => [
 ]
 
 const byWords = (text: string): Step | undefined => {
-  const said = new Set(text.toLowerCase().split(/[^a-z0-9]+/))
+  const said = new Set(text.toLowerCase().split(/[^a-z0-9]/))
   return helps().find(([, words]) => words.split(' ').some((w) => said.has(w)))?.[0]
 }
 

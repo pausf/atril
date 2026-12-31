@@ -113,6 +113,7 @@ Selectors:
 Reach: rail click (badge «Avisos: n sin leer»), palette «Avisos», clicking a Mac notification.
 - Header «Avisos», «Marcar todo leído»; filter group «Filtrar por tipo» (`Todos` + kinds: Agente, MR…).
 - Feed rows: te necesita, te pregunta, CI falla, Comentario nuevo, Te piden revisión, Cuota de Claude… Click goes to the MR or workspace and marks it read; «Cerrar su trabajo» on stopped works.
+- With the dock it is a diary: «Mientras no estabas», a line that sums up what is unread, and the days (`.notices-day`, an `h2` each) with hour, dot (`li.is-waits`, `.is-failed`, `.is-finished`) and what each opens for (`.go`); a work that waits is answered in its newest row (`.ask`).
 - Snapshot `notices` shows a fake feed.
 Selectors:
 - `[data-tour="notices"]`, `.notices-filter`, `.notices-list`
@@ -137,6 +138,7 @@ Selectors:
 ## Automations (`automations`)
 
 - Rail → «Automatizaciones». In place of the projects, the sidebar is the list `.auto-side` («Tus automatizaciones»): one row each with its mark, when and the state of its last run, the chosen one `aria-current`; under them the rows «Nueva automatización», «Todas las ejecuciones» and «En fila», and the bots at the foot. It opens on the first one on with something to look at. With the sidebar hidden or under 1240 px, the list is over the right side (`.autos.flat`).
+- With the dock: «Semana», «Lista» and «Todas las ejecuciones» (`.auto-views`). It opens on the week (`.auto-week`): over the days what has no hour (`.auto-loose`), then a table by hours (`.auto-days`) with what ran and what is to come (`.auto-ev`); one pressed shows below.
 - Right side (`.auto-pane`). An automation: its switch, «Ejecutar ahora», «Editar», the newest run open and the older ones («Antes», `.auto-fold`) that open on press.
 - «Nueva automatización»: «Escribir la mía» and the fifteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan»). They and «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
 - «Limpiar el disco» (a free template): in place of the project, the group «Lo que puede borrar» (`.auto-disk`, one checkbox each) and «Cuando encuentre algo»: «Preguntarme antes» / «Borrar y avisarme». «Cuándo» also has «Cada varios días» and, only here, «Cuando quede poco sitio». When its newest run found something, under it `.auto-clean`: a box per thing and «Borrar {size}».
@@ -175,6 +177,7 @@ Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
 Reach: rail click, palette «Skills».
 
 - Two tabs, «Instaladas {n}» and «Por instalar {n}» (`getByRole('tab', …)`, ← →), one search for both, the repo picker.
+- «Fábrica» (only with the dock, and first there): the ten steps from the task to the MR (`.fc`); each with what helps in it (pressed, its detail), what is off or only when called, and the works that are in it now (pressed, the work opens). «En todos los pasos» below.
 - «Instaladas»: kinds «Todo / Skills / Comandos», order, the four tiles, «Hay {n} que no usas.» (`getByRole('region', { name: 'Lo que no usas' })`: «Apagarlas», «Ver cuáles»), Libretto's eight phases as buttons, then the groups.
 - A row: `.skr` opens the detail; its switch is `getByRole('switch', { name: '/{name} activa' })`.
 - The detail (`.skd`): state, use, «Editar», «Duplicar» / «Hacer mi copia», «Borrar» (asks in place; then «Deshacer» for ten seconds).

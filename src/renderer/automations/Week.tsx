@@ -32,7 +32,7 @@ interface Entry {
 export function Week({ items, runs, on, chosen, onPick, onNew, views, said }: Props) {
   const t = useT()
   const locale = useLocale()
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), MINUTE)
     return () => clearInterval(timer)

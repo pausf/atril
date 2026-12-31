@@ -8,12 +8,12 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`first-day` (W1906): what a first day trips on
+`skill-factory` (K55): the skills as the path of a task, with the dock
 
 ## Next
 
 1. Lead several agents, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
-   5 minutes (left: publish a `.dmg`); Libretto easy for
+   5 minutes; Libretto easy for
    newcomers; Codex as second agent.
 2. Last: end-to-end QA and a guided list for Pau (`bocetos/qa-final.html`).
 
