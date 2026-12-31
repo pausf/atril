@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-reading` (W1920): read aloud, only what matters and the rail of what you said
+`chat-figures` (W1924): diagrams, bars and pages to try, in the chat
 
 ## Next
 

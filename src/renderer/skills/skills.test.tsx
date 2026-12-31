@@ -781,6 +781,7 @@ describe('skills editor', () => {
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
     expect(create.mock.calls[1]).toEqual(create.mock.calls[0])
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(s).getByRole('button', { name: '/nueva-1' })).toBeTruthy()
 
     // A name clash is a cause the person fixes: it is the sentence, and its button goes back to the name.
     create.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:skills:create': Error: Ya hay una skill con ese nombre."))
@@ -1247,7 +1248,7 @@ describe('skills dense list', () => {
     const row = rules.filter((r) => r.sel === '.skr')
     expect(row).toHaveLength(1)
     expect(row[0]!.body).toMatch(/(^|;|\s)height:\s*36px/)
-    const others = rules.filter((r) => r.sel !== '.skr' && r.sel.split(',').some((x) => /\.skr(?![\w-])/.test(x)))
+    const others = rules.filter((r) => r.sel !== '.skr' && !r.sel.includes('.fc-list .skr') && r.sel.split(',').some((x) => /\.skr(?![\w-])/.test(x)))
     expect(others.filter((r) => /(^|;|\s)(min-|max-)?height:/.test(r.body)).map((r) => r.sel)).toEqual([])
     const desc = rules.find((r) => r.sel === '.skr-d')
     expect(desc?.body).toMatch(/white-space:\s*nowrap/)

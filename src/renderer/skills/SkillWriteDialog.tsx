@@ -7,7 +7,12 @@ export function SkillWriteDialog({ changes, onYes, onNo }: { changes: Change[]; 
   const t = useT()
   const yes = useRef<HTMLButtonElement>(null)
   const [never, setNever] = useState(false)
-  useEffect(() => yes.current?.focus(), [])
+  // The keyboard goes back to what was pressed.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement
+    yes.current!.focus()
+    return () => before.focus()
+  }, [])
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onNo()

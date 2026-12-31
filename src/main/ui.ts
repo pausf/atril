@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PodSide, CrashLast, DictationId, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
+import { SKILL_STEPS, type SkillPlace, type SkillStep } from '../preload/skill-steps'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
 import { lookOf, ownOf, STYLES, type Style } from '../preload/own'
 import { PALETTES } from '../preload/themes'
@@ -30,6 +31,17 @@ function startWith(v: unknown): UiState['startWith'] {
 /** The entries of a stored map that pass; anything that is not a map has none. */
 const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record<string, V> => Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, V] => ok(e[1], e[0])))
 const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
+/** W1923: a name of a skill, or a repo's. */
+function isName(v: unknown): v is string {
+  return typeof v === 'string' && v !== '' && v.length <= 200
+}
+function isPlace(v: unknown, k: string): v is SkillPlace {
+  return isName(k) && (v === 'all' || SKILL_STEPS.includes(v as SkillStep))
+}
+function isList(v: unknown, k: string): v is unknown[] {
+  return isName(k) && Array.isArray(v)
+}
+const last = <V>(map: Record<string, V>, n: number): Record<string, V> => Object.fromEntries(Object.entries(map).slice(-n))
 const COMMIT = /^[0-9a-f]{40,64}$/
 
 function isAsk(v: unknown, k: string): v is string {
@@ -76,9 +88,11 @@ function clean(raw: unknown): UiState {
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const asks = orNone(entries(r['asks'], isAsk))
   const widths = orNone(entries(r['batutaWidths'], (v): v is number => Number.isInteger(v) && (v as number) >= 150 && (v as number) <= 900))
+  const places = orNone(last(entries(r['skillSteps'], isPlace), 1000))
+  const known = orNone(last(entries(r['skillsSeen'], isList), 100))
   const dictation = dictationOf(r['dictation'])
   const seen = seenOf(r['seen'])
-  const last = crashLast(r['crashLast'])
+  const crash = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
   const compared = comparedOf(r['podsCompare'])
   const own = ownOf(r['own'])
@@ -99,12 +113,14 @@ function clean(raw: unknown): UiState {
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),
     ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] && { librettoRepo: r['librettoRepo'] }),
+    ...(places && { skillSteps: places }),
+    ...(known && { skillsSeen: Object.fromEntries(Object.entries(known).map(([repo, names]) => [repo, names.filter(isName).slice(-2000)])) }),
     ...(big && { bigDismissed: big }),
     ...(ok && { assumedOk: ok }),
     ...(reviewed && { reviewed }),
     ...(seen && { seen }),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
-    ...(last ? { crashLast: last } : {}),
+    ...(crash ? { crashLast: crash } : {}),
     ...(start && { startWith: start }),
     ...(asks && { asks }),
     ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] }),
@@ -138,7 +154,7 @@ export async function readUi(): Promise<UiState> {
 // Patches are serialised: two quick fold clicks must not overwrite each other.
 let queue: Promise<unknown> = Promise.resolve()
 
-/** `folded`, `bigDismissed`, `assumedOk`, `reviewed`, `own` and `asks` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
+/** `folded`, `bigDismissed`, `assumedOk`, `reviewed`, `own`, `asks`, `skillSteps` and `skillsSeen` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
 export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
@@ -151,6 +167,8 @@ export function patchUi(patch: unknown): Promise<UiState> {
       bigDismissed: { ...current.bigDismissed, ...own.bigDismissed },
       assumedOk: { ...current.assumedOk, ...own.assumedOk },
       reviewed: { ...current.reviewed, ...own.reviewed },
+      skillSteps: { ...current.skillSteps, ...entries((patch as { skillSteps?: unknown } | null)?.skillSteps, (v, k): v is SkillPlace | null => v === null || isPlace(v, k)) },
+      skillsSeen: { ...current.skillsSeen, ...own.skillsSeen },
       own: { ...current.own, ...((patch as { own?: object } | null)?.own ?? {}) },
       seen: { ...Object.fromEntries(Object.entries(current.seen ?? {}).filter(([url]) => !(url in touched))), ...touched },
       // One that cannot be kept changes nothing: only the empty text deletes.

@@ -45,6 +45,12 @@ With 150+ skills, the Skills screen reads as a list: one 36 px line per skill wi
 - Opening Skills with the dock one sees the path of a task, what helps in each step, and which works are in each one now.
 - Turning one off there, its place says so at once.
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- One sees the ten pieces, with what is plugged into each and the works that are there.
+- One turns a skill off in the list and sees it come unplugged in its piece.
+- One installs a skill and sees it, marked as new, in its step; and moves it when it is not that one.
+
 ## Scope boundaries
 
 ### Skills: dense list (skills-dense, 26 nov 2026)
@@ -62,6 +68,10 @@ hooks, agents and MCP servers as things to manage here; turning Libretto's piece
 ### Skill factory (skill-factory, 31 dic 2026)
 
 In: the view, with the dock. Out: moving a skill to another step by hand, the skills of plugins one by one, the phone, the usual design, how the list works (K5 to K53).
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+In: «Factory» with the dock. Out: the usual design, «Installed» and «To install», the phone, dragging a skill from one piece to another, turning on or off one skill of a plugin, telling a step what to run.
 
 ## Constraints
 
@@ -121,6 +131,13 @@ In: the view, with the dock. Out: moving a skill to another step by hand, the sk
 - Whatever is on or off is as the list says it, read from the same place.
 - It reads as a list of steps without seeing the drawing; colour never alone.
 - With eighty skills it is still a plan: each step shows a few and says how many more.
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- A write goes the way of today: the first asks (K16), a failure says so (K17), what is locked is not pressed (K47).
+- Nothing has a place of its own: more in a piece pushes what is below, and no name is on top of another.
+- Colour is never the only sign of what is off or new.
+- The keyboard reaches everything, and turning one does not lose its focus.
 
 ## Prior decisions
 
@@ -372,6 +389,31 @@ In: the view, with the dock. Out: moving a skill to another step by hand, the sk
 - Q: does the list go? → A: no: «Factory», «Installed», «To install»; the factory first (assumed)
 - Q: in the usual design? → A: no (assumed, by «el de siempre»)
 
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- The step of a skill is worked out from its words (K54); what the person chose wins over it, and is kept in `ui.json`, never in the skill.
+- What is new is what the person has not had in front in this screen, kept by its name: the date of a file is that of its copy, not of its install.
+- The factory has the skills of plugins, which K56 left out: they are what is installed.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a belt, a metro line, a score, music stands | shown; he chose the pieces |
+| the switch inside each plugged one | too small a target, and four per piece hide the rest |
+| the date of the file to know what is new | a copy keeps the old date, and an update changes it |
+| the step written in the skill's header | it would change a file of the person, or of their team |
+
+#### Decision log, answers as given (2026-12-31)
+- Q: belt, metro, pieces, score or stands? → A: the pieces
+- Q: how are they turned on and off? → A: a list beside, with a switch each
+- Q: a note as the mark of each one? → A: no icons of music; its first letter
+- Q: what does a press on a plugged one do? → A: turns it off or on, when it has a switch of its own; one of a plugin or of Libretto opens its detail (assumed)
+- Q: and the skills of a plugin? → A: they are plugged in too, and are turned on or off with their plugin, from its row in the list (assumed)
+- Q: and one turned off, does it go last? → A: not while it is in sight: it stays where it was pressed (assumed, after the cold reading)
+- Q: "cada vez que instala una skill, se replantea" → A: yes, also one installed outside Atril: it is read again on coming back to the window
+- Q: one that landed in the wrong step? → A: its step is chosen by hand and kept in this Mac (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -515,11 +557,29 @@ In: the view, with the dock. Out: moving a skill to another step by hand, the sk
 
 - **K54** When asked which step a skill or command helps in, the window shall answer by the first of these lists, in this order, that has a word of its name, and with none by the first that has a word of its description, whole words in either case: the review of the work (review, audit, lint), the merge request (pr, mr, pull, merge, changelog, release), saving (commit, commits, git, worktree, worktrees), building (test, tests, testing, debug, debugging, build, implement, refactor, simplify, migration), finding (jira, issue, issues, ticket, tickets, backlog), agreeing (spec, specs, design, figma, requirements, interview), planning (plan, architecture), splitting (tasks, checklist, split), presenting (doc, docs, document, readme, slides, report, video); or that it helps in all, when there is none.
   Proof: src/renderer/skills/steps.test.ts the step of a skill comes from its name, then from its description
-- **K55** While the design is the dock, Skills shall open on «Factory», before «Installed» and «To install» (K45), and the arrows shall move among the three; it shall have neither the search, nor the filters, nor the order. It shall hold, between «Task or idea» and «MR ready», ten steps in order: Libretto's eight (K46) with `review-spec` after `write-tasks` and `create-pull-request` last, each with its plain name, its skill's name and a press that opens its detail (K7), and «Your yes» between the review of the contract and the build. A step whose skill is missing or broken shall be drawn as stepped over, say that it is missing and not be pressable. In the usual design there shall be no «Factory».
+- **K55** While the design is the dock, Skills shall open on «Factory», before «Installed» and «To install» (K45), and the arrows shall move among the three. It shall hold ten steps in order: Libretto's eight (K46) with `review-spec` after `write-tasks` and `create-pull-request` last, each with its plain name, and «Your yes» in the one that reads the contract. A step whose skill is missing or broken shall be drawn as stepped over and say that it is missing. It shall have a search of its own (K59), apart from the one of the other two (K45), which «/» (K43) and what is deleted (K49) shall take the focus to while the factory is in sight; it shall have neither the filters nor the order. In the usual design there shall be no «Factory».
   Proof: src/renderer/skills/factory.test.tsx with the dock the ten steps are a path
   Proof: src/renderer/skills/factory.test.tsx the usual design opens on the list
-- **K56** Each step shall list the personal and project skills and commands that help in it (K54) and that are neither shadowed nor broken: those on (K5), then «Only when you call it», then those off, and in each the ones with most uses in 30 days first (K37) and then by name, or by name while the use is not known; four at most and how many more, that a press shows and hides; one that is not on shall say how it is in words. The pieces of Libretto that are not steps, and those that help in all, shall be in «In every step», in the same way. A press on one shall open its detail, where it is turned on or off, edited, copied or deleted as in the list, and the plan shall show what that changes.
+- **K56** Each step shall have plugged in the personal and project skills and commands, and those of the plugins that are on, that help in it (K54) and that are neither shadowed nor broken: those on (K5), then «Only when you call it», then those off, and in each the ones with most uses in 30 days first (K37) and then by name, or by name while the use is not known; that order shall be the one there was when the factory came in sight, so that one turned on or off does not move; four at most and how many more, a press on which leaves only that step in the list (K59). Each shall have its first letter and its name; one that is not on shall say how it is in words, and one that is off shall be drawn unplugged. The pieces of Libretto that are not steps, and those that help in all, shall be in «In every step», in the same way. A press on one whose switch (K47) can be pressed shall do what the switch does; a press on any other shall open its detail (K7).
   Proof: src/renderer/skills/factory.test.tsx each step has what helps in it
-  Proof: src/renderer/skills/factory.test.tsx one turned off says so in its place
+  Proof: src/renderer/skills/factory.test.tsx one turned off comes unplugged in its place
+  Proof: src/renderer/skills/factory.test.tsx a press on one with no switch opens its detail
 - **K57** Each step shall show the works, neither merged nor stopped, that are in it by their stage: `intake` in finding, `spec` in agreeing, `plan` in planning, `build` in building, `done` in the review of the work and `landed` in the merge request; two at most and how many more; a press shall open the work. One without Libretto, or whose stage is not known, shall be in none.
   Proof: src/renderer/skills/factory.test.tsx the works are in the step they are at
+
+### Skill pieces (skill-pieces, 31 dic 2026)
+
+- **K58** Each step shall be a piece with its number, its icon, its plain name and the works in it (K57), joined to the next one of its row; a piece with works shall stand out and carry their names, and one of more than two lines shall be cut there and have it whole as its title. While the Skills screen itself, not the window, is 1180 px wide or more the pieces shall be in rows of five with the list beside them; narrower, in as many as fit, five at most, with the list below. «In every step» shall be under all the pieces. All the pieces of a row shall be as tall as the tallest, and nothing shall go past the width of the screen.
+  Proof: src/renderer/skills/factory.test.tsx the ten pieces have their icon and their works
+  Proof: src/renderer/look.test.ts the pieces go in rows and the list below when narrow
+- **K59** With the pieces there shall be a list of all that K56 puts in them, under the name of each step in order and «In every step» last, with how many are on of how many; under a step, first the skill of Libretto that is that step, when it is there. Each row shall have its name and, under it, what it does, a press that opens its detail (K7) and, when it is personal or project, its switch (K47); one of a plugin shall say of which. The list shall end with «Plugins», one row with a switch for each, on or off, that turns it whole as the one of «Installed» does. A search shall leave the rows whose name, description or plugin has what is written, in any case, and say when there is none. A press on a piece, on «In every step» or on how many more, shall leave in the list only that step, without the plugins, with its name over the list; a second press on the piece or on «In every step», or «See all», shall bring the rest back and leave what is written in the search, which looks only in what is left. After a switch the focus shall stay on it.
+  Proof: src/renderer/skills/factory.test.tsx the list has every one with its switch
+  Proof: src/renderer/skills/factory.test.tsx a switch in the list unplugs it in its piece
+  Proof: src/renderer/skills/factory.test.tsx a plugin is turned whole
+  Proof: src/renderer/skills/factory.test.tsx a piece leaves only its own in the list
+  Proof: src/renderer/skills/factory.test.tsx the search of the list
+- **K60** While the factory is in sight, one that K56 puts in a piece or in «In every step» and that is not among those seen (W1923) shall be new, whether it was there on opening or came later, installed here or outside, for which the skills shall be read again when the window gets the focus while nothing is being changed: it shall be the first of its place, marked «New» in it and in the list, until the factory stops being in sight, another tab of Skills included; over the pieces it shall say «{name} helps in {step}», or how many are new when they are more than one. Those of a repo that the factory shows for the first time, the plugins that are on only there included, and all of them the first time ever, shall not be new. The detail of a personal, project or plugin skill, and the line of a single new one, shall have «Step», with the ten and «In every step»; what is chosen shall be kept (W1923) by its full name, in whatever repo, and win over K54, and «The one Atril chose» shall forget it.
+  Proof: src/renderer/skills/factory.test.tsx one that was not there is new
+  Proof: src/renderer/skills/factory.test.tsx the first time none is new
+  Proof: src/renderer/skills/factory.test.tsx one installed outside comes on going back to the window
+  Proof: src/renderer/skills/factory.test.tsx its step is chosen by hand
