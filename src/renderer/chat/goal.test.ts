@@ -16,5 +16,7 @@ it('a goal is the last thing the person asked for', () => {
   expect(goalOf([cmd('/goal clear the queue')])).toBe('clear the queue')
   expect(goalOf([cmd('/goal do not stop')])).toBe('do not stop')
   expect([goalOf([goal, cmd('/clear')]), goalOf([goal, me('do this')]), goalOf([me('/goal typed as words')])]).toEqual([null, null, null])
+  // Sent while the agent worked, it comes as it was typed.
+  expect([goalOf([me('/goal while busy', { queued: true })]), goalOf([goal, me('/x while busy', { queued: true })])]).toEqual(['while busy', null])
   expect([goalOf([]), goalOf([says, cmd('/goal')])]).toEqual([undefined, undefined])
 })
