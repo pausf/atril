@@ -7,10 +7,12 @@ const HEADERS = {
   'content-type': 'text/html; charset=utf-8',
   'cache-control': 'no-store',
   'x-dns-prefetch-control': 'off',
-  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; webrtc 'block'; sandbox allow-scripts"
+  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; sandbox allow-scripts"
 }
-// The policy says nothing of a call between two browsers, which reaches any place.
-const FIRST = `<style>html{background:#fff;color:#000}</style><script>for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) delete globalThis[k]</script>`
+// The policy says nothing of a call between two browsers, which reaches any place, nor of a frame with its text in it,
+// where that call would be back: it goes before it loads.
+// ponytail: one hidden in a shadow root is not seen; W1928 names it as its ceiling.
+const FIRST = `<style>html{background:#fff;color:#000}</style><script>for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) delete globalThis[k]; new MutationObserver(() => document.querySelectorAll('iframe').forEach((f) => f.remove())).observe(document, { childList: true, subtree: true })</script>`
 const withFirst = (page: string): string => {
   const type = /^\s*<!doctype[^>]*>/i.exec(page)?.[0] ?? ''
   return `${type || '<!doctype html>'}${FIRST}${page.slice(type.length)}`
