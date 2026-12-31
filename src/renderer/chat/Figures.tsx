@@ -22,7 +22,7 @@ function Figure({ name, tools, children }: { name: string; tools?: ReactNode; ch
     button.current!.focus()
   }
   return (
-    <dialog ref={box} open className="fig" role={large ? undefined : 'group'} aria-label={name} onClose={closed}>
+    <dialog ref={box} open className="fig" role={large ? undefined : 'group'} aria-modal={large || undefined} aria-label={name} onClose={closed}>
       <div className="fig-h">
         <span>{name}</span>
         {/* Hidden, not taken away: coming back, its `autoFocus` would take the focus. */}
