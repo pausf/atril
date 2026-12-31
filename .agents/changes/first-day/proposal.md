@@ -140,7 +140,11 @@ None.
 
 ## Checklist
 
-- [ ] what waits is in sight in Batuta · Closes: W1906
-- [ ] the line of a work says what is true, in clean words · Closes: W1907, W1908
-- [ ] what small windows hide · Closes: W1909, W1910, W1911, W1912, W1913, W1914, W1917
-- [ ] the tour, for each look · Closes: W23, W1915, W1916
+- [x] what waits is in sight in Batuta · Closes: W1906
+  Evidence: the unit project of the window green (1494); driven in the app at 1440, 1000, 900 and 760 px · Mutation: Batuta.tsx 96.9% (31/32), Tour.tsx 96.9% (31/32), ops.ts 100.0% (46/46), activity-i18n.ts 100.0% (14/14), App.tsx 85.0% (17/20), AutomationDialog.tsx 100.0% (10/10), Chat.tsx 100.0% (14/14), AgentsOverview.tsx 100.0% (7/7), Works.tsx 100.0% (21/21), OwnTaskDialog.tsx 100.0% (4/4), Logs.tsx 93.8% (15/16), Pods.tsx 87.5% (7/8), QaScreen.tsx 100.0% (3/3), Skills.tsx 100.0% (7/7); survivors justified in the allowlist
+- [x] the line of a work says what is true, in clean words · Closes: W1907, W1908
+  Evidence: the unit project of the window green (1494); driven in the app at 1440, 1000, 900 and 760 px · Mutation: Batuta.tsx 96.9% (31/32), Tour.tsx 96.9% (31/32), ops.ts 100.0% (46/46), activity-i18n.ts 100.0% (14/14), App.tsx 85.0% (17/20), AutomationDialog.tsx 100.0% (10/10), Chat.tsx 100.0% (14/14), AgentsOverview.tsx 100.0% (7/7), Works.tsx 100.0% (21/21), OwnTaskDialog.tsx 100.0% (4/4), Logs.tsx 93.8% (15/16), Pods.tsx 87.5% (7/8), QaScreen.tsx 100.0% (3/3), Skills.tsx 100.0% (7/7); survivors justified in the allowlist
+- [x] what small windows hide · Closes: W1909, W1910, W1911, W1912, W1913, W1914, W1917
+  Evidence: the unit project of the window green (1494); driven in the app at 1440, 1000, 900 and 760 px · Mutation: Batuta.tsx 96.9% (31/32), Tour.tsx 96.9% (31/32), ops.ts 100.0% (46/46), activity-i18n.ts 100.0% (14/14), App.tsx 85.0% (17/20), AutomationDialog.tsx 100.0% (10/10), Chat.tsx 100.0% (14/14), AgentsOverview.tsx 100.0% (7/7), Works.tsx 100.0% (21/21), OwnTaskDialog.tsx 100.0% (4/4), Logs.tsx 93.8% (15/16), Pods.tsx 87.5% (7/8), QaScreen.tsx 100.0% (3/3), Skills.tsx 100.0% (7/7); survivors justified in the allowlist
+- [x] the tour, for each look · Closes: W23, W1915, W1916
+  Evidence: the unit project of the window green (1494); driven in the app at 1440, 1000, 900 and 760 px · Mutation: Batuta.tsx 96.9% (31/32), Tour.tsx 96.9% (31/32), ops.ts 100.0% (46/46), activity-i18n.ts 100.0% (14/14), App.tsx 85.0% (17/20), AutomationDialog.tsx 100.0% (10/10), Chat.tsx 100.0% (14/14), AgentsOverview.tsx 100.0% (7/7), Works.tsx 100.0% (21/21), OwnTaskDialog.tsx 100.0% (4/4), Logs.tsx 93.8% (15/16), Pods.tsx 87.5% (7/8), QaScreen.tsx 100.0% (3/3), Skills.tsx 100.0% (7/7); survivors justified in the allowlist
