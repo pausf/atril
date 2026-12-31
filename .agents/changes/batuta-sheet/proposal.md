@@ -1,7 +1,6 @@
 # Batuta as the other pages
 
 Targets: bots
-Queued: 2026-12-30
 Durable decisions: none
 
 ## The ask
@@ -61,4 +60,5 @@ Risks: the threads are drawn by measured positions, and the margin moves them: s
 
 ## Checklist
 
-- [ ] one group of bots that talks inside Batuta, on a sheet like the others · Closes: BT27, BT39, BT40
+- [x] one group of bots that talks inside Batuta, on a sheet like the others · Closes: BT27, BT39, BT40
+  Evidence: src/renderer/batuta and src/renderer/dock green; driven in the app at 1440 and 1000 px, light and dark · Mutation: App.tsx 91.7% (33/36), bots.ts 99.3% (133/134), tools.ts 100.0% (0/0), Routines.tsx 100.0% (0/0), Templates.tsx 100.0% (151/151), When.tsx 100.0% (80/80), Batuta.tsx 100.0% (17/17), panel.ts 97.6% (120/123), NewBot.tsx 100.0% (88/88), BotCorner.tsx 100.0% (44/44), bot-templates.ts 100.0% (211/211); survivors justified in the allowlist
