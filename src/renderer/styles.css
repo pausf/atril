@@ -111,6 +111,8 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --ink: #e5322d;
+  --ink-edge: #fff;
   --own-violet: #b79bff;
   --own-orange: #ffab73;
   --own-teal: #5fd6c6;
