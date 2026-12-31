@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { redraw, take, takeOut, type Item } from '../given'
 import { useT } from '../ui'
 import { Draw } from './Draw'
@@ -39,7 +40,8 @@ export function Given({ work, files, onGone }: { work: string; files: Item[]; on
         src={drawing.src!}
         name={drawing.name}
         onClose={(drawn) => {
-          setDrawing(null)
+          // Nothing behind a modal dialog takes the focus while it is there.
+          flushSync(() => setDrawing(null))
           if (drawn) void redraw(work, drawing, drawn, t)
           onGone()
         }}

@@ -4436,3 +4436,13 @@ Check: src/renderer/chat/diagram.test.ts «a flowchart is read with its boxes an
 Class: nit · rare · sticks
 `\s*x\s*` in a replacement of a long run of spaces takes the square of its length. Spaces are joined apart.
 Check: none — a time cannot be tested without being fragile
+
+## 2026-12-31 · chat-naming · 6→7
+Class: blocks · always · sticks
+The focus was given back while the modal dialog was still there: a browser refuses it, jsdom does not, and the test was green.
+Check: src/renderer/draw.test.tsx «a line is drawn over a photo and undone»
+
+## 2026-12-31 · chat-naming · 6→7
+Class: should-fix · rare · sticks
+The menu's shortcuts reach the window under a native modal dialog, and leaving the work threw away what was drawn in it.
+Check: src/renderer/draw.test.tsx «a line is drawn over a photo and undone»
