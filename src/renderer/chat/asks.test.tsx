@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, AgentWait, ChatMessage, ChatStep } from '../../preload/api'
 import { App } from '../App'
+import { setDraft } from '../given'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -48,7 +49,7 @@ const save = (): HTMLButtonElement => within(card()!).getByRole('button', { name
 const field = (): HTMLInputElement => screen.getByLabelText('STRIPE_SECRET_KEY')
 
 it('a key the agent asks for is given apart from the chat', async () => {
-  const { user, go } = await boot([says(NEED), did({}), { id: 'e', at: '', kind: 'event', what: 'recap', text: 'x' }])
+  const { user, go, id } = await boot([says(NEED), did({}), { id: 'e', at: '', kind: 'event', what: 'recap', text: 'x' }])
   expect([field().type, field().autocomplete, save().disabled]).toEqual(['password', 'off', true])
   expect(card()!.textContent).toMatch(/Se guarda en el llavero del Mac y no sale en el chat/)
   await user.type(field(), ' ')
@@ -57,6 +58,11 @@ it('a key the agent asks for is given apart from the chat', async () => {
   await user.type(box(), 'x')
   expect(card()).toBeNull()
   await user.clear(box())
+  act(() => setDraft(id, { files: [{ id: 1, name: 'a.pdf', path: '/a.pdf' }] }))
+  expect(card()).toBeNull()
+  act(() => setDraft(id, { files: [], text: ' ' }))
+  expect(card()).not.toBeNull()
+  act(() => setDraft(id, { text: '' }))
   await user.click(press('Ahora no'))
   expect([card(), document.activeElement]).toEqual([null, box()])
   await go(/^PF-2/)
@@ -136,7 +142,7 @@ it('the agent is told how to read it and never the key', async () => {
   late.compose.mockImplementationOnce(() => new Promise((r) => (fail = () => r({ error: 'gone' }))))
   await late.user.type(field(), 'pk-1')
   await late.user.click(save())
-  await late.user.type(box(), 'Espera')
+  await late.user.type(box(), 'Espera ')
   await act(async () => fail())
   expect(box().value).toMatch(/^Espera\n\nHe guardado STRIPE_SECRET_KEY/)
   cleanup()
@@ -147,9 +153,19 @@ it('the agent is told how to read it and never the key', async () => {
     await b.user.type(field(), 'pk-1')
     await b.user.click(save())
     await waitFor(() => expect(box().value).toContain(READ))
-    expect([card(), box().value.includes('pk-1')]).toEqual([null, false])
+    expect([card(), box().value.includes('pk-1'), box().value.startsWith('He guardado')]).toEqual([null, false, true])
     cleanup()
   }
+  // The same with another work seen by then: it waits in the box of its own.
+  const far = await boot([says(NEED)])
+  far.compose.mockImplementationOnce(() => new Promise((r) => (fail = () => r({ error: 'gone' }))))
+  await far.user.type(field(), 'pk-1')
+  await far.user.click(save())
+  await far.go(/^PF-2/)
+  await act(async () => fail())
+  expect(box().value).toBe('')
+  await far.go(/^PF-1/)
+  expect(box().value).toContain(READ)
 })
 
 it('a key about to be sent is noticed and can be kept instead', async () => {
@@ -158,6 +174,7 @@ it('a key about to be sent is noticed and can be kept instead', async () => {
   await user.type(box(), `Usa ${secret} aquí`)
   const name = (): HTMLInputElement => screen.getByLabelText('Nombre')
   expect([card()!.textContent!.includes('Esto parece una clave'), name().value, press('Enviar').disabled]).toEqual([true, 'STRIPE_SECRET_KEY', false])
+  expect(card()!.textContent).toMatch(/Si la envías, se queda en la conversación/)
   // Not as a request that is saved, which is a file.
   await user.click(press('Guardadas'))
   expect(await screen.findByText('Hay una clave en la caja: no se guarda.')).not.toBeNull()
@@ -193,14 +210,26 @@ it('a service that asks for a sign-in has its card', async () => {
   compose.mockRejectedValueOnce(new Error('ipc'))
   await user.click(press('Seguir sin él'))
   expect(within(sign()!).getByRole('alert').textContent).toMatch(/escribir al agente/)
+  let leave: () => void = () => undefined
+  compose.mockImplementationOnce(() => new Promise((r) => (leave = () => r({ ok: true }))))
+  const heard = vi.fn()
+  window.addEventListener('atril-answered', heard)
   await user.click(press('Seguir sin él'))
+  expect([press('Seguir sin él').disabled, heard.mock.calls.length]).toEqual([true, 0])
+  await act(async () => leave())
+  window.removeEventListener('atril-answered', heard)
+  expect(heard.mock.calls.map(([e]) => (e as CustomEvent).detail as string)).toEqual([id])
   // Its line takes a moment to come.
   expect([compose.mock.calls.at(-1), sign()]).toEqual([[id, 'Sigue sin figma: no voy a entrar.'], null])
   act(() => api.pushChat(id, { messages: [mine('Sigue sin figma')] }))
   expect(sign()).toBeNull()
   cleanup()
   // Its tools are used: it went well. Those of another say nothing.
-  await boot([did(asks(), { name: 'mcp__figma__get_code' })])
+  await boot([did(asks(), { name: 'mcp__figma__get_code' }, {})])
+  expect(sign()).toBeNull()
+  cleanup()
+  // The person has said something since.
+  await boot([did(asks()), mine('No'), says('Vale')])
   expect(sign()).toBeNull()
   cleanup()
   await boot([did(asks(), { name: 'mcp__figma2__get_code' })], 'working')

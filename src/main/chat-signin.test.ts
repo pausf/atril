@@ -27,6 +27,7 @@ it('a sign-in gives its server and its address', async () => {
     ['mcp__figma__authenticate', 'http://figma.example/oauth'],
     ['mcp__figma__authenticate', 'https://['],
     ['mcp__figma__get_code', says],
+    ['mcp__my_claude_ai_x__authenticate', url],
     ['x_mcp__figma__authenticate', says],
     ['mcp__figma__authenticate_all', says]
   ]
@@ -34,5 +35,5 @@ it('a sign-in gives its server and its address', async () => {
   writeFileSync(file, line('assistant', calls.map(([name], i) => ({ type: 'tool_use', id: `t${i}`, name, input: {} }))) + line('user', calls.flatMap(([, content, is_error], i) => (content ? [{ type: 'tool_result', tool_use_id: `t${i}`, content, is_error }] : []))))
   const page = await chatPage('w1')
   const did = 'messages' in page ? page.messages[0] : undefined
-  expect(did?.kind === 'did' && did.steps.map((s) => s.signIn)).toEqual([{ server: 'figma', url }, { server: 'Google Drive', url }, ...Array<undefined>(7).fill(undefined)])
+  expect(did?.kind === 'did' && did.steps.map((s) => s.signIn)).toEqual([{ server: 'figma', url }, { server: 'Google Drive', url }, ...Array<undefined>(5).fill(undefined), { server: 'my claude ai x', url }, undefined, undefined])
 })
