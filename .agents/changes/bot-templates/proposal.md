@@ -148,11 +148,7 @@ When · needs (— none). «Talk»: only when talked to, with no schedule.
 
 ## Checklist
 
-- [x] on the Mac a template is found, fills the form in either language, says what it needs and makes the bot · Closes: BT33, BT34, BT35, BT37, BT25
-  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
-- [x] the routine that comes with the bot, from the switch to OpenBot · waits on box 1 · Closes: BT36
-  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
-- [x] the phone, with the same pieces · waits on boxes 1 and 2 · Closes: BT41
-  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
-- [x] MCP · waits on boxes 1 and 2 · Closes: BT38
-  Evidence: its tests red first, now green; driven in the real app with the fake OpenBot · Mutation: not run yet, before landing
+- [ ] on the Mac a template is found, fills the form in either language, says what it needs and makes the bot · Closes: BT33, BT34, BT35, BT37, BT25
+- [ ] the routine that comes with the bot, from the switch to OpenBot · waits on box 1 · Closes: BT36
+- [ ] the phone, with the same pieces · waits on boxes 1 and 2 · Closes: BT41
+- [ ] MCP · waits on boxes 1 and 2 · Closes: BT38

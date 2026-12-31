@@ -61,5 +61,4 @@ Risks: the threads are drawn by measured positions, and the margin moves them: s
 
 ## Checklist
 
-- [x] one group of bots that talks inside Batuta, on a sheet like the others · Closes: BT27, BT39, BT40
-  Evidence: bots.test.tsx red first, 16/16 green; driven in the real app at 1440 and 1000 px in both themes · Mutation: not run yet, before landing
+- [ ] one group of bots that talks inside Batuta, on a sheet like the others · Closes: BT27, BT39, BT40
