@@ -3532,5 +3532,16 @@ export const ES: Record<string, string> = {
   'Keep mine': 'Dejar lo mío',
   'Back to the templates': 'Volver a las plantillas',
   'Each time it spends from the plan of this bot.': 'Cada vez gasta del plan de este bot.',
-  'It already had instructions of its own.': 'Ya tenía instrucciones propias.'
+  'It already had instructions of its own.': 'Ya tenía instrucciones propias.',
+  'See why': 'Ver por qué',
+  'Today': 'Hoy',
+  'You are up to date.': 'Estás al día.',
+  '1 thing waits for you': '1 cosa te espera',
+  '{n} things wait for you': '{n} cosas te esperan',
+  '1 has failed': '1 ha fallado',
+  '{n} have failed': '{n} han fallado',
+  '1 has finished': '1 ha terminado',
+  '{n} have finished': '{n} han terminado',
+  'There is 1 piece of news.': 'Hay 1 novedad.',
+  'There are {n} pieces of news.': 'Hay {n} novedades.'
 }

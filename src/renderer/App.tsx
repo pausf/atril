@@ -1005,7 +1005,7 @@ function Shell() {
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} onNewTask={() => newWork()} known={listed && wsProblem === null} dock={dock} />}
-          {screen === 'notices' && <Notices notices={notices} open={openNotice} />}
+          {screen === 'notices' && <Notices notices={notices} open={openNotice} waiting={dock ? new Set(workspaces.filter((w) => stateOf(states, w) === 'needs-you').map((w) => w.id)) : undefined} />}
           {screen === 'automations' && (
             <Automations
               bots={botRows}
