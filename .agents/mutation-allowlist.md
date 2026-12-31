@@ -586,3 +586,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/skills/Factory.tsx | StringLiteral | "" — neither the empty word nor `no-libretto` is a stage with a step; an equivalent mutant
 - src/renderer/skills/steps.ts | StringLiteral | "Stryker was here!" — none of its words is in a list, as with no description; an equivalent mutant
 - src/renderer/skills/Skills.tsx | OptionalChaining | (search.current ?? document.querySelector<HTMLElement>('.skills [role="tab"][aria-selected="true"]')).focus — there is always a chosen tab while the screen is; an equivalent mutant
+- src/renderer/skills/Factory.tsx | ArrayDeclaration | ["Stryker was here"] — no skill is called so: a full name begins with `/`; an equivalent mutant
+- src/renderer/skills/SkillWriteDialog.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
+- src/renderer/skills/Skills.tsx | OptionalChaining | opener.current.isConnected — only a photo of development opens a detail nobody pressed; an equivalent mutant

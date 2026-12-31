@@ -781,6 +781,7 @@ describe('skills editor', () => {
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
     expect(create.mock.calls[1]).toEqual(create.mock.calls[0])
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(s).getByRole('button', { name: '/nueva-1' })).toBeTruthy()
 
     // A name clash is a cause the person fixes: it is the sentence, and its button goes back to the name.
     create.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:skills:create': Error: Ya hay una skill con ese nombre."))

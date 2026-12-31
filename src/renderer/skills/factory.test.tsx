@@ -112,8 +112,10 @@ it('each step has what helps in it', async () => {
   expect([document.querySelector('.fc-all b')!.textContent, document.querySelector('.fc-all ul')!.getAttribute('aria-label')]).toEqual(['En todos los pasos', 'En todos los pasos'])
   expect(texts(document.querySelector('.fc-all'), '.fc-help button > span')).toEqual(['evidence', 'libretto-pr', 'short Solo el nombre'])
   cleanup()
-  await factory(STEPS.map((n) => item(n, 'atril')))
+  await factory([...libretto(), ...['a', 'b', 'c', 'd'].map((n) => item(`${n}-review`, 'personal'))])
   expect(document.querySelector('.fc-all')).toBeNull()
+  // Four are all there is room for, and none is left.
+  expect(helpers('review-work')).toEqual(['a-review', 'b-review', 'c-review', 'd-review'])
 })
 
 it('one turned off comes unplugged in its place', async () => {
@@ -164,6 +166,7 @@ it('the ten pieces have their icon and their works', async () => {
   await waitFor(() => expect(at('build-and-check').className).toBe('busy'))
   expect(path().filter((li) => li.className !== '')).toHaveLength(1)
   expect(new Set(path().map((li) => li.querySelector('.fc-i svg')!.innerHTML)).size).toBe(10)
+  expect(path().every((li) => li.querySelector('.fc-i svg')!.innerHTML !== '')).toBe(true)
   expect(path().map((li) => li.querySelector('.fc-n')!.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])
   expect(within(at('build-and-check')).getByRole('button', { name: 'feat/a-long-name' }).title).toBe('feat/a-long-name')
 })
@@ -188,6 +191,7 @@ it('the list has every one with its switch', async () => {
   })
   expect(within(list()).getByRole('heading', { level: 2 }).textContent).toBe('Todas tus skills')
   expect(within(list()).getByRole('status').textContent).toBe('13 de 14 encendidas')
+  expect(texts(list(), 'h3').at(-1)).toBe('Plugins 2')
   expect(texts(list(), 'h3 span')).toEqual(['1', '1', '1', '1', '1', '1', '3', '2', '1', '1', '1', '2'])
   expect(within(list()).getAllByRole('switch').map((s) => [s.getAttribute('aria-label'), s.getAttribute('aria-checked')])).toEqual([['/a-review activa', 'true'], ['/b-review activa', 'false'], ['office@acme activa', 'true'], ['old@acme activa', 'false']])
   fireEvent.click(within(list()).getByRole('button', { name: '/libretto:write-spec' }))
@@ -195,6 +199,10 @@ it('the list has every one with its switch', async () => {
   cleanup()
   await factory([])
   expect(within(list()).getByText('No tienes ninguna.')).toBeTruthy()
+  const search = within(list()).getByRole<HTMLInputElement>('searchbox')
+  fireEvent.change(search, { target: { value: '  ' } })
+  expect(within(list()).getByText('No tienes ninguna.')).toBeTruthy()
+  expect([search.placeholder, search.getAttribute('aria-label')]).toEqual(['Buscar por nombre o por lo que hace', 'Buscar por nombre o por lo que hace'])
 })
 
 it('a switch in the list unplugs it in its piece', async () => {
@@ -280,7 +288,11 @@ it('the search of the list', async () => {
   const look = (value: string): Record<string, string[]> => (fireEvent.change(within(list()).getByRole('searchbox'), { target: { value } }), listed())
   expect(look(' READS ')).toEqual({ Revisar: ['/a-review'] })
   expect(look(' Office ')).toEqual({ Presentar: ['/office:slides'], Plugins: ['office'] })
-  expect(look('zzz')).toEqual({})
+  const none = (): Element | null => list().querySelector('.empty')
+  expect(none()).toBeNull()
+  // Only a row, or only a plugin, is something.
+  expect([look('reads'), none(), look('old'), none()]).toEqual([{ Revisar: ['/a-review'] }, null, { Plugins: ['old'] }, null])
+  expect(look(' zzz ')).toEqual({})
   expect(within(list()).getByText('Nada se llama «zzz».')).toBeTruthy()
   expect(Object.keys(look('  '))).toHaveLength(12)
   expect(list().querySelector('.empty')).toBeNull()
@@ -306,6 +318,7 @@ it('one that was not there is new', async () => {
   await waitFor(() => expect(helpers('review-work')[0]).toBe('z-review Apagada Nueva'))
   expect(news()).toEqual([['z-review Apagada Nueva'], ['/z-review']])
   expect(line()).toBe('/z-review')
+  expect(texts(list(), '.tag.new')).toEqual(['Nueva'])
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Paso de /z-review' }).value).toBe('review-work')
   expect(seenOf(api)).toEqual([{ 'shop-web': ['/p-review', '/z-review'] }])
   // One that comes while it is in sight, too.
@@ -346,6 +359,23 @@ it('the first time none is new', async () => {
   await waitFor(() => expect(seenOf(none)).toEqual([{ '*': ['/a-review'] }]))
 })
 
+it('until what was seen is read none is new nor has its step', async () => {
+  const api = await factory([...libretto(), item('a-review', 'personal')])
+  const rail = within(screen.getByRole('navigation', { name: 'Pantallas' }))
+  fireEvent.click(rail.getByRole('button', { name: /Ajustes/ }))
+  let answer: (u: UiState) => void = () => undefined
+  window.atril.ui.get = () => new Promise((r) => (answer = r))
+  fireEvent.click(rail.getByRole('button', { name: /Skills/ }))
+  await waitFor(() => expect(helpers('review-work')).toEqual(['a-review']))
+  const asked = seenOf(api).length
+  fireEvent.click(within(list()).getByRole('button', { name: '/a-review' }))
+  expect(screen.queryByRole('combobox', { name: 'Paso' })).toBeNull()
+  await act(async () => answer({ skillsSeen: { '*': [] } } as unknown as UiState))
+  expect(helpers('review-work')).toEqual(['a-review Nueva'])
+  expect(screen.getByRole('combobox', { name: 'Paso' })).toBeTruthy()
+  expect(seenOf(api).slice(asked)).toEqual([{ '*': ['/a-review'], 'shop-web': [] }])
+})
+
 it('its step is chosen by hand', async () => {
   const api = await factory([...libretto(), item('evidence', 'atril'), item('a-review', 'personal'), item('b-review', 'personal'), item('bad', 'personal', { broken: true })], {}, true, {}, { skillsSeen: { '*': ['/libretto:evidence', '/b-review'] }, skillSteps: { '/b-review': 'write-plan' } })
   await waitFor(() => expect(line()).toBe('/a-review'))
@@ -359,6 +389,7 @@ it('its step is chosen by hand', async () => {
   // From its detail, and back to Atril's.
   fireEvent.click(within(list()).getByRole('button', { name: '/b-review' }))
   const step = within(screen.getByRole('complementary', { name: '/b-review' })).getByRole<HTMLSelectElement>('combobox', { name: 'Paso' })
+  expect(step.closest('p')!.firstChild!.textContent).toBe('Paso')
   expect([step.value, step.options[11]!.text]).toEqual(['write-plan', 'El que eligió Atril'])
   fireEvent.change(step, { target: { value: '' } })
   expect(api.ui.set).toHaveBeenLastCalledWith({ skillSteps: { '/b-review': null } })
@@ -379,6 +410,18 @@ it('its step is chosen by hand', async () => {
   fireEvent.click(screen.getByRole('tab', { name: /^Instaladas/ }))
   fireEvent.click(screen.getByRole('button', { name: '/bad' }))
   expect(within(screen.getByRole('complementary', { name: '/bad' })).queryByRole('combobox')).toBeNull()
+  cleanup()
+  // Nor for one of a plugin that is off, nor in the usual design, that has no factory.
+  const detail = (name: string): HTMLElement => (fireEvent.click(screen.getByRole('button', { name })), screen.getByRole('complementary', { name }))
+  await factory(some())
+  fireEvent.click(screen.getByRole('tab', { name: /^Instaladas/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^old/ }))
+  const off = detail('/old:gone-tests')
+  expect([within(off).queryByRole('combobox'), off.querySelector('.skd-step')]).toEqual([null, null])
+  expect(within(detail('/a-review')).getByRole('combobox')).toBeTruthy()
+  cleanup()
+  await factory(some(), {}, false)
+  expect(within(detail('/a-review')).queryByRole('combobox')).toBeNull()
 })
 
 it('the works are in the step they are at', async () => {

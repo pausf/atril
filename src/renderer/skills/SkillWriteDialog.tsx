@@ -9,9 +9,9 @@ export function SkillWriteDialog({ changes, onYes, onNo }: { changes: Change[]; 
   const [never, setNever] = useState(false)
   // The keyboard goes back to what was pressed.
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    yes.current?.focus()
-    return () => before?.focus()
+    const before = document.activeElement as HTMLElement
+    yes.current!.focus()
+    return () => before.focus()
   }, [])
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {

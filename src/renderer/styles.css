@@ -9145,7 +9145,7 @@ button.fx-bt {
   position: absolute;
   top: 34px;
   left: -22px;
-  width: 22px;
+  width: 20px;
   border-top: 4px dotted var(--run);
 }
 .fc ol > .busy {

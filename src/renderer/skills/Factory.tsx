@@ -114,7 +114,7 @@ export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWor
       if (was) come.push(...not.filter((i) => i.origin !== 'plugin' || !repo || kept.skillsSeen[repo]).map(fullName))
       if (!was || not.length > 0) seen[of] = [...(was ?? []), ...not.map(fullName)]
     }
-    if (come.length > 0) setFresh((f) => new Set([...f, ...come]))
+    setFresh((f) => new Set([...f, ...come]))
     if (Object.keys(seen).length > 0) onSeen(seen)
   }, [items, kept])
   const news = groups.flatMap((g) => g.helpers).filter((i) => fresh.has(fullName(i)))
@@ -128,7 +128,7 @@ export function Factory({ items, repo, kept, onSeen, onStep, useOf, works, onWor
             t('{n} new skills, each in its step.', { n: news.length })
           ) : (
             <>
-              <b>{fullName(news[0]!)}</b> {t('helps in')} <StepPick item={news[0]!} chosen={kept?.skillSteps[fullName(news[0]!)]} label={t('Step of {name}', { name: fullName(news[0]!) })} onPick={(p) => onStep(news[0]!, p)} />
+              <b>{fullName(news[0]!)}</b> {t('helps in')} <StepPick item={news[0]!} chosen={kept!.skillSteps[fullName(news[0]!)]} label={t('Step of {name}', { name: fullName(news[0]!) })} onPick={(p) => onStep(news[0]!, p)} />
             </>
           )}
         </p>

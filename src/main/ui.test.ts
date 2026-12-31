@@ -250,7 +250,7 @@ describe('ui store', () => {
   })
 
   it('the steps chosen and the skills seen are kept clean', async () => {
-    await patchUi({ skillSteps: { '/a': 'write-plan', '/b': 'all', '/c': 'dance', '': 'all', ['x'.repeat(201)]: 'all', ['y'.repeat(200)]: 'all' }, skillsSeen: { '*': ['/a', 3, '', 'x'.repeat(201), 'y'.repeat(200)], web: [], bad: 'x', '': ['/a'] } })
+    await patchUi({ skillSteps: { '/a': 'write-plan', '/b': 'all', '/c': 'dance', '': 'all', ['x'.repeat(201)]: 'all', ['y'.repeat(200)]: 'all' }, skillsSeen: { '*': ['/a', 3, ['/a'], '', 'x'.repeat(201), 'y'.repeat(200)], web: [], bad: 'x', '': ['/a'] } })
     await patchUi({ theme: 'dark' })
     expect(await readUi()).toMatchObject({ skillSteps: { '/a': 'write-plan', '/b': 'all', ['y'.repeat(200)]: 'all' }, skillsSeen: { '*': ['/a', 'y'.repeat(200)], web: [] } })
     expect(Object.keys((await readUi()).skillSteps!)).toHaveLength(3)
@@ -262,6 +262,7 @@ describe('ui store', () => {
     await patchUi({ skillSteps: Object.fromEntries(many(1001).map((n) => [n, 'all'])), skillsSeen: { ...Object.fromEntries(many(101).map((n) => [n, []])), web: many(2001) } })
     const kept = await readUi()
     expect([Object.keys(kept.skillSteps!).length, kept.skillSteps!['/a'], kept.skillSteps!['/n0']]).toEqual([1000, undefined, undefined])
+    expect([kept.skillsSeen!['web']!.length, kept.skillsSeen!['web']![0]]).toEqual([2000, '/n1'])
     expect([Object.keys(kept.skillsSeen!).length, kept.skillsSeen!['*'], kept.skillsSeen!['/n100']]).toEqual([100, undefined, []])
   })
 

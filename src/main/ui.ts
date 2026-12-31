@@ -32,9 +32,15 @@ function startWith(v: unknown): UiState['startWith'] {
 const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record<string, V> => Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, V] => ok(e[1], e[0])))
 const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
 /** W1923: a name of a skill, or a repo's. */
-const isName = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= 200
-const isPlace = (v: unknown, k: string): v is SkillPlace => isName(k) && (v === 'all' || SKILL_STEPS.includes(v as SkillStep))
-const isList = (v: unknown, k: string): v is unknown[] => isName(k) && Array.isArray(v)
+function isName(v: unknown): v is string {
+  return typeof v === 'string' && v !== '' && v.length <= 200
+}
+function isPlace(v: unknown, k: string): v is SkillPlace {
+  return isName(k) && (v === 'all' || SKILL_STEPS.includes(v as SkillStep))
+}
+function isList(v: unknown, k: string): v is unknown[] {
+  return isName(k) && Array.isArray(v)
+}
 const last = <V>(map: Record<string, V>, n: number): Record<string, V> => Object.fromEntries(Object.entries(map).slice(-n))
 const COMMIT = /^[0-9a-f]{40,64}$/
 
