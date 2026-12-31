@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillCopied, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillTo, SkillTrashed, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
+import { Factory } from './Factory'
 import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
 import { Idle, Phases, Said, Tabs, type View } from './Room'
@@ -45,7 +46,7 @@ const matches = (i: SkillItem, q: string): boolean => {
 }
 
 /** Read-only list of what Claude Code loads for a repo: folders and settings, never Claude (K5–K8). */
-export function Skills() {
+export function Skills({ factory }: { factory?: Pick<ComponentProps<typeof Factory>, 'works' | 'onWork'> }) {
   const t = useT()
   const locale = useLocale()
   // undefined: still loading; null: the repo list failed.
@@ -54,7 +55,7 @@ export function Skills() {
   const [data, setData] = useState<SkillsList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
-  const [view, setView] = useState<View>('have')
+  const [view, setView] = useState<View>(factory ? 'plan' : 'have')
   const [kind, setKind] = useState<Kind>('all')
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<'recent' | 'name'>('recent')
@@ -267,6 +268,8 @@ export function Skills() {
     setData(d)
     setOpen((prev) => (prev && d.items.find((i) => (i.origin === 'personal' || i.origin === 'project') && i.path === prev.path)) || prev)
   }
+  /** What was pressed goes away: the search, or in the factory, that has none, its tab. */
+  const toStart = (): void => (search.current ?? document.querySelector<HTMLElement>('.skills [role="tab"][aria-selected="true"]'))?.focus()
   const say = (text: string, undo?: () => Promise<SkillsList>): void => {
     setNote(null)
     setPluginNote(null)
@@ -279,12 +282,12 @@ export function Skills() {
     say(t('{name} is in the Trash.', { name: fullName(item) }), undo === undefined ? undefined : () => window.atril.skills.untrash(undo))
     if (forRepo === repoNow.current) setData(r.list)
     setOpen((prev) => (prev?.path === item.path ? null : prev))
-    search.current?.focus()
+    toStart()
   }
   const undoSaid = async (undo: () => Promise<SkillsList>, forRepo: string | undefined): Promise<void> => {
     setSaid(null)
     setBusy(true)
-    search.current!.focus()
+    toStart()
     try {
       const d = await undo()
       if (forRepo === (repoNow.current || undefined)) setData(d)
@@ -314,7 +317,7 @@ export function Skills() {
       const d = await window.atril.skills.setMany(repoId, to('off'))
       say(all.length === 1 ? t('1 turned off.') : t('{n} turned off.', { n: all.length }), () => window.atril.skills.setMany(repoId, to()))
       if (repoId === (repoNow.current || undefined)) setData(d)
-      search.current?.focus()
+      toStart()
     } catch (e) {
       const first = all[0]!
       setFail({ error: e instanceof Error ? e.message : String(e), ref: { origin: first.origin, name: first.name, kind: first.kind, repoId } })
@@ -457,8 +460,8 @@ export function Skills() {
       )}
 
       <div className="sk-bar">
-        <Tabs view={view} have={items.length} shop={catalog && !catalogFail ? missingPlugins(catalog).length : null} onView={goTo} />
-        <input ref={search} type="search" placeholder={t('Search by name or by what it does')} aria-label={t('Search by name or by what it does')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onArrows} />
+        <Tabs view={view} plan={factory !== undefined} have={items.length} shop={catalog && !catalogFail ? missingPlugins(catalog).length : null} onView={goTo} />
+        {view !== 'plan' && <input ref={search} type="search" placeholder={t('Search by name or by what it does')} aria-label={t('Search by name or by what it does')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onArrows} />}
         {repos && repos.length > 0 && (
           <select aria-label={t('Project repo')} value={repoName} disabled={busy || saving || pluginBusy} onChange={(e) => {
               const v = e.target.value
@@ -525,6 +528,7 @@ export function Skills() {
         />
       )}
 
+      {view === 'plan' && data && <Factory items={items} useOf={useOf} open={open} onOpen={show} {...factory!} />}
       {view === 'shop' && (
         <Shop
           catalog={catalog}
@@ -569,7 +573,7 @@ export function Skills() {
                 className="btn"
                 onClick={() => {
                   setQ('')
-                  search.current?.focus()
+                  toStart()
                 }}
               >
                 {t('Clear the search')}

@@ -50,15 +50,16 @@ export function Phases({ items, onOpen }: { items: SkillItem[]; onOpen: (i: Skil
   )
 }
 
-export type View = 'have' | 'shop'
+export type View = 'plan' | 'have' | 'shop'
 
-/** K45: the screen's two views; ← and → move between them. */
-export function Tabs({ view, have, shop, onView }: { view: View; have: number; shop: number | null; onView: (v: View) => void }) {
+/** K45, K55: the screen's views; ← and → move among them. */
+export function Tabs({ view, plan, have, shop, onView }: { view: View; plan: boolean; have: number; shop: number | null; onView: (v: View) => void }) {
   const t = useT()
   const onKey = (e: KeyboardEvent<HTMLButtonElement>): void => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
-    const other = e.currentTarget.parentElement!.querySelector<HTMLButtonElement>('[aria-selected="false"]')!
+    const all = [...e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    const other = all.at((all.indexOf(e.currentTarget) + (e.key === 'ArrowRight' ? 1 : -1)) % all.length)!
     other.focus()
     other.click()
   }
@@ -66,6 +67,7 @@ export function Tabs({ view, have, shop, onView }: { view: View; have: number; s
     <div className="seg" role="tablist" aria-label={t('View')}>
       {(
         [
+          ...(plan ? [['plan', t('Factory'), null] as const] : []),
           ['have', t('Installed@@skills'), have],
           ['shop', t('To install@@skills'), shop]
         ] as const

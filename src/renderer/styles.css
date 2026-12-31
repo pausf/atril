@@ -9104,6 +9104,169 @@ button.fx-bt {
   background: var(--card);
   color: var(--text);
 }
+/* K55: the plan of the factory: five steps a row, each with what helps under it. */
+.fc-path {
+  display: grid;
+  gap: 10px;
+}
+.fc-end {
+  justify-self: start;
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--card);
+  font-weight: 600;
+}
+.fc-end.done {
+  justify-self: end;
+}
+.fc ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fc ol > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+}
+.fc ol > li:not(:last-child)::after,
+.fc ol > li:nth-child(6)::before {
+  content: '→';
+  position: absolute;
+  top: 16px;
+  right: -21px;
+  color: var(--sub);
+}
+/* The second row goes on from the first. */
+.fc ol > li:nth-child(6)::before {
+  right: auto;
+  left: -21px;
+}
+.fc-step {
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+}
+.fc-step b {
+  font-size: 14.5px;
+}
+.fc small {
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.fc-step:hover:enabled,
+.fc-help button:hover,
+.fc-works button:hover {
+  background: var(--hover);
+}
+.fc-step[aria-current],
+.fc-help [aria-current] {
+  border-color: var(--text);
+}
+.fc .gone .fc-step {
+  border-style: dashed;
+  background: none;
+}
+.fc .gone b {
+  text-decoration: line-through;
+}
+.fc-help,
+.fc-works {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fc-help li,
+.fc-works li {
+  max-width: 100%;
+}
+.fc-help button {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.fc-help .dim {
+  border-style: dashed;
+  color: var(--sub);
+}
+.fc-help .dim small {
+  margin-left: 5px;
+}
+.fc-help .more {
+  border-color: transparent;
+  color: var(--sub);
+}
+.fc-works li {
+  font-size: 12px;
+  color: var(--sub);
+}
+.fc-works button {
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--mode-bg);
+  color: var(--mode-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fc-yes {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ask-bg);
+  color: var(--you-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.fc-all {
+  margin-top: 22px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+}
+.fc-all h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .fc ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .fc ol > li:not(:last-child)::after,
+  .fc ol > li:nth-child(6)::before {
+    content: none;
+  }
+  .fc-end.done {
+    justify-self: start;
+  }
+}
 .sksum {
   display: flex;
   flex-wrap: wrap;

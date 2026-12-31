@@ -3549,5 +3549,18 @@ export const ES: Record<string, string> = {
   'How to see them': 'Cómo verlas',
   'Run this week: {n}. To come: {m}.': 'Hechas esta semana: {n}. Por venir: {m}.',
   'With no place in the days': 'Sin sitio en los días',
-  'to come': 'por venir'
+  'to come': 'por venir',
+  'Factory': 'Fábrica',
+  'Read it fresh': 'Releer',
+  'Open the MR': 'Abrir la MR',
+  'The path of each task, from the idea to the MR. Turn a skill on or off and you will see it here.': 'El camino de cada tarea, de la idea a la MR. Enciende o apaga una skill y lo verás aquí.',
+  'Task or idea': 'Tarea o idea',
+  'MR ready': 'MR lista',
+  'The steps of a task': 'Los pasos de una tarea',
+  'It is missing: it is stepped over': 'Falta: se salta',
+  'Works in this step': 'Trabajos en este paso',
+  'What helps in «{step}»': 'Lo que ayuda en «{step}»',
+  'Your yes': 'Tu sí',
+  'In every step': 'En todos los pasos',
+  'Show fewer': 'Ver menos'
 }

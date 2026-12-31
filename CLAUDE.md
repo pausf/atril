@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`open-again` (W1918): back to the last work, the diary and the week
+`skill-factory` (K55): the skills as the path of a task, with the dock
 
 ## Next
 

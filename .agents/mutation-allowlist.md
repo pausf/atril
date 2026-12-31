@@ -583,3 +583,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/automations/Week.tsx | LogicalOperator | run?.id && `${of.id}-${at}` — the key only tells React which button is which; nothing seen changes
 - src/renderer/automations/Week.tsx | StringLiteral | `` — the key only tells React which button is which; nothing seen changes
 - src/renderer/notices/Notices.tsx | ConditionalExpression | true — it would only note a work with no name, that no notice asks for; an equivalent mutant
+- src/renderer/skills/Factory.tsx | StringLiteral | "" — neither the empty word nor `no-libretto` is a stage with a step; an equivalent mutant
+- src/renderer/skills/steps.ts | StringLiteral | "Stryker was here!" — none of its words is in a list, as with no description; an equivalent mutant
+- src/renderer/skills/Skills.tsx | OptionalChaining | (search.current ?? document.querySelector<HTMLElement>('.skills [role="tab"][aria-selected="true"]')).focus — there is always a chosen tab while the screen is; an equivalent mutant
