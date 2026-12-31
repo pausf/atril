@@ -216,10 +216,11 @@ describe('a followed conversation', () => {
     pass(500)
     expect(left()).toBe(1)
     pass(400)
-    expect([left(), vi.getTimerCount()]).toEqual([0, 0])
+    // The one left reads what runs in the background, W1936.
+    expect([left(), vi.getTimerCount()]).toEqual([0, 1])
     unmount()
     const again = await chat(page([]), [{ key: 1, text: 'x', at: Date.now() }])
-    expect(vi.getTimerCount()).toBeGreaterThan(0)
+    expect(vi.getTimerCount()).toBeGreaterThan(1)
     again.unmount()
     expect(vi.getTimerCount()).toBe(0)
   })

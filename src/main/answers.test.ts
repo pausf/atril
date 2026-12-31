@@ -5,7 +5,7 @@ import * as status from './status'
 import * as subagent from './tell'
 
 vi.mock('./allowed', () => ({ allowed: vi.fn(), askAgain: vi.fn() }))
-vi.mock('./status', () => ({ composeAgent: vi.fn(), answerLanded: vi.fn() }))
+vi.mock('./status', () => ({ composeAgent: vi.fn(), answerLanded: vi.fn(), backgroundOf: vi.fn() }))
 vi.mock('./tell', () => ({ tellSubagent: vi.fn() }))
 
 it('the window reaches what answers an agent', () => {
@@ -13,7 +13,7 @@ it('the window reaches what answers an agent', () => {
   const run = vi.fn()
   serveAnswers({ handle: (channel, f) => void by.set(channel, f as never) }, run)
   const call = (name: string, ...args: unknown[]): unknown => by.get(`atril:status:${name}`)!({}, ...args)
-  expect([...by.keys()]).toEqual(['compose', 'tell', 'answer', 'allowed', 'askAgain'].map((n) => `atril:status:${n}`))
+  expect([...by.keys()]).toEqual(['compose', 'tell', 'answer', 'background', 'allowed', 'askAgain'].map((n) => `atril:status:${n}`))
   for (const [name, does, given, got] of [
     ['compose', status.composeAgent, ['w1', 'go'], ['w1', 'go', run]],
     // What is no text is nothing to say.
@@ -23,6 +23,7 @@ it('the window reaches what answers an agent', () => {
     ['tell', subagent.tellSubagent, ['w1', 's1', 'go'], ['w1', 's1', 'go', run]],
     ['tell', subagent.tellSubagent, [5, 6, null], ['5', '6', '', run]],
     ['answer', status.answerLanded, ['w1', { allow: true }], ['w1', { allow: true }, run]],
+    ['background', status.backgroundOf, ['w1'], ['atril-w1']],
     ['allowed', allowed.allowed, ['w1'], ['w1']],
     ['askAgain', allowed.askAgain, ['w1', 'pnpm test'], ['w1', 'pnpm test']]
   ] as const) {
