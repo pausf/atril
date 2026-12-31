@@ -17,13 +17,13 @@ export interface Flow {
 const MAX_NODES = 30
 const MAX_LINKS = 60
 const FIRST = /^(?:graph|flowchart)\s+(LR|TD|TB)$/
-const ASIDE = /^(?:%%|(?:style|classDef|class|linkStyle)\s)/
+const ASIDE = /^(?:%%|(?:style|classDef|class|linkStyle)\s+(?!--|-\.|==))/
 const ID = /[\p{L}\d_]+(?:[-.][\p{L}\d_]+)*/uy
 const SHAPE = /(\(\[|\(\(|\[|\(|\{)("[^"]+"|[^[\](){}"]+)(\]\)|\)\)|\]|\)|\})/y
 const CLOSES: Record<string, string> = { '([': '])', '((': '))', '[': ']', '(': ')', '{': '}' }
 const LINK = /\s*(-->|---|-\.->|==>)(?:\|([^|]+)\|)?\s*/y
 const KINDS: Record<string, Kind> = { '-.->': 'dashed', '==>': 'thick' }
-const clean = (text: string): string => text.trim().replace(/^"|"$/g, '').replace(/\s*<br\s?\/?>\s*/g, ' ').trim()
+const clean = (text: string): string => text.trim().replace(/^"|"$/g, '').replace(/<br\s?\/?>/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** W1924: a flowchart that can be drawn whole, or null: nothing is drawn by halves. */
 export function readFlow(text: string): Flow | null {
@@ -59,7 +59,9 @@ export function readFlow(text: string): Flow | null {
       from = to
     }
   }
-  return nodes.size > 0 && nodes.size <= MAX_NODES && links.length <= MAX_LINKS ? { across: way[1] === 'LR', nodes, links } : null
+  // Two from a node to itself would be one on the other.
+  const selves = links.filter((l) => l.from === l.to).map((l) => l.from)
+  return new Set(selves).size === selves.length && nodes.size > 0 && nodes.size <= MAX_NODES && links.length <= MAX_LINKS ? { across: way[1] === 'LR', nodes, links } : null
 }
 
 export const BOX = { w: 150, h: 48 }
@@ -96,7 +98,9 @@ export function layOut({ across, nodes, links }: Flow): Drawing {
   for (const id of order) for (const l of links) if (l.from === id && !loops.has(l)) rank.set(l.to, Math.max(rank.get(l.to)!, rank.get(id)! + 1))
 
   const [long, wide] = across ? [BOX.w, BOX.h] : [BOX.h, BOX.w]
-  const round = [...loops].filter((l) => l.from !== l.to)
+  // Straight on, one that skips a box would go under it, and a second one between the same two, under the first.
+  const beaten = (l: Link): boolean => links.find((x) => x.from === l.from && x.to === l.to) !== l
+  const round = links.filter((l) => l.from !== l.to && (loops.has(l) || rank.get(l.to)! - rank.get(l.from)! > 1 || beaten(l)))
   // A label needs room between two boxes; the links that go round, a lane each.
   const gap = (across && links.some((l) => l.label) ? 110 : 56) + round.length * LANE
   const start = EDGE + round.length * LANE
@@ -112,8 +116,10 @@ export function layOut({ across, nodes, links }: Flow): Drawing {
     const t = place.get(l.to)!
     const rest = { kind: l.kind, label: l.label }
     if (l.from === l.to) {
-      const mid = f.a + long / 2
-      return { ...rest, d: `M${at(mid - 12, f.b)}C${at(mid - 12, f.b - 18)} ${at(mid + 12, f.b - 18)} ${at(mid + 12, f.b)}`, head: l.head ? `M${at(mid + 8, f.b - 7)}L${at(mid + 12, f.b)}L${at(mid + 16, f.b - 7)}` : '', ...spot(mid, f.b - 13) }
+      // Over the box, away from where the others come in.
+      const { x: left, y } = spot(f.a, f.b)
+      const x = left + (across ? BOX.w / 2 : 28)
+      return { ...rest, d: `M${x - 12} ${y}C${x - 12} ${y - 18} ${x + 12} ${y - 18} ${x + 12} ${y}`, head: l.head ? `M${x + 8} ${y - 7}L${x + 12} ${y}L${x + 16} ${y - 7}` : '', x, y: y - 13 }
     }
     const out = f.a + long
     const from = f.b + wide / 2
@@ -125,7 +131,6 @@ export function layOut({ across, nodes, links }: Flow): Drawing {
       const side = EDGE + beside + off
       return { ...rest, d: `M${at(out, from)}L${at(out + off, from)}L${at(out + off, side)}L${at(t.a - off, side)}L${at(t.a - off, to)}L${at(t.a, to)}`, head, ...spot((out + t.a) / 2, side) }
     }
-    // ponytail: straight on, under the boxes between when it skips a rank; go round them if it is hard to follow.
     const mid = (out + t.a) / 2
     return { ...rest, d: `M${at(out, from)}C${at(mid, from)} ${at(mid, to)} ${at(t.a, to)}`, head, ...spot(mid, (from + to) / 2) }
   })

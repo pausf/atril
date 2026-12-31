@@ -18,6 +18,9 @@ describe('W1924', () => {
         { from: 'fin-1', to: 'cart', label: '', kind: 'plain', head: true }
       ]
     })
+    // A word that is kept for styles may be a name.
+    expect(flow('class --> b', 'style-->b')!.links).toHaveLength(2)
+    expect(flow('a["One  <br>  two "]')!.nodes.get('a')).toBe('One two')
     // With no text of its own, its name; and the text may come later.
     expect([...flow('año --> b', 'b[Two]', 'b --> año')!.nodes]).toEqual([['año', 'año'], ['b', 'Two']])
     expect([readFlow('graph LR\na')!.across, readFlow('graph TB\na')!.across]).toEqual([true, false])
@@ -25,7 +28,7 @@ describe('W1924', () => {
 
   it('what is no flowchart of ours stays as its text', () => {
     for (const text of ['', 'graph LR', 'sequenceDiagram\na->>b: hi', 'graph RL\na-->b', 'graph\na-->b', 'my graph LR\na', 'graph LR x\na', 'stylegraph LR\na']) expect(readFlow(text), text).toBeNull()
-    for (const line of ['subgraph one', 'a & b --> c', 'a -->', '--> a', 'a b', 'a[x) --> b', 'a[x --> b', 'a[] --> b', 'a -- text --> b', 'a --> b c', 'a ~~~ b', 'a -->|x b', 'styled x']) expect(flow(line), line).toBeNull()
+    for (const line of ['subgraph one', 'a & b --> c', 'a -->', '--> a', 'a b', 'a[x) --> b', 'a[x --> b', 'a[] --> b', 'a -- text --> b', 'a --> b c', 'a ~~~ b', 'a -->|x b', 'styled x', 'a --> a --> a']) expect(flow(line), line).toBeNull()
     const chain = (n: number): string => Array.from({ length: n }, (_, i) => `n${i}`).join('-->')
     expect([flow(chain(30))?.nodes.size, flow(chain(31))]).toEqual([30, null])
     const many = (n: number): string[] => Array.from({ length: n }, () => 'a --> b')
@@ -69,11 +72,20 @@ describe('W1925', () => {
     expect(far).toEqual({ d: 'M732 44L746 44L746 82L20 82L20 44L34 44', head: 'M26 39L34 44L26 49', kind: 'plain', label: '', x: 383, y: 82 })
     expect(near).toEqual({ d: 'M458 44L479 44L479 89L13 89L13 44L34 44', head: 'M26 39L34 44L26 49', kind: 'dashed', label: 'again', x: 246, y: 89 })
     expect([d.width, d.height]).toEqual([766, 116])
-    const self = draw('a-->a', 'a---a')
+    const self = draw('a-->a')
     expect(self.lines).toEqual([
-      { d: 'M83 20C83 2 107 2 107 20', head: 'M103 13L107 20L111 13', kind: 'plain', label: '', x: 95, y: 7 },
-      { d: 'M83 20C83 2 107 2 107 20', head: '', kind: 'plain', label: '', x: 95, y: 7 }
+      { d: 'M83 20C83 2 107 2 107 20', head: 'M103 13L107 20L111 13', kind: 'plain', label: '', x: 95, y: 7 }
     ])
     expect([self.width, self.height]).toEqual([190, 88])
+    // From the top, beside where the others come in; and with its label in sight.
+    expect(layOut(readFlow('graph TD\na---|again|a')!).lines).toEqual([{ d: 'M36 20C36 2 60 2 60 20', head: '', kind: 'plain', label: 'again', x: 48, y: 7 }])
+  })
+
+  it('a link that would be under a box or under another goes round too', () => {
+    const d = draw('a-->b-->c', 'a-->|no|c')
+    expect(d.lines.map((l) => l.d)).toEqual(['M177 44C235.5 44 235.5 44 294 44', 'M444 44C502.5 44 502.5 44 561 44', 'M177 44L191 44L191 82L547 82L547 44L561 44'])
+    const twice = draw('a-->|ok|b', 'a-->|retry|b', 'a-->b').lines
+    expect(new Set(twice.map((l) => l.d)).size).toBe(3)
+    expect(twice.map((l) => l.y)).toEqual([44, 82, 89])
   })
 })

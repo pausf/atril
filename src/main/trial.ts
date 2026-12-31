@@ -7,15 +7,24 @@ const HEADERS = {
   'content-type': 'text/html; charset=utf-8',
   'cache-control': 'no-store',
   'x-dns-prefetch-control': 'off',
-  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; sandbox allow-scripts"
+  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default; sandbox allow-scripts"
 }
-// The policy says nothing of a call between two browsers, which reaches any place, nor of a frame with its text in it,
-// where that call would be back: it goes before it loads.
-// ponytail: one hidden in a shadow root is not seen; W1928 names it as its ceiling.
-const FIRST = `<style>html{background:#fff;color:#000}</style><script>for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) delete globalThis[k]; new MutationObserver(() => document.querySelectorAll('iframe').forEach((f) => f.remove())).observe(document, { childList: true, subtree: true })</script>`
+/**
+ * The policy says nothing of a call between two browsers, which reaches any place with what is typed. It goes, and so
+ * does every way to a frame with its text in it, where the call would be back: those words of the page are only words,
+ * and what a script writes later passes by the browser's own gate, `trustedTypes`, whose one rule is made here first.
+ */
+const FRAMES = /<(?=\/?(?:i|fenced)frame)/gi
+const FIRST = `<style>html{background:#fff;color:#000}</style><script>
+for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'XSLTProcessor']) delete globalThis[k]
+trustedTypes.createPolicy('default', {
+  createHTML: (s, _, to) => /srcdoc|^Document write/.test(to) ? '' : s.replace(${FRAMES}, '&lt;'),
+  createScript: (s) => s,
+  createScriptURL: (s) => s
+})</script>`
 const withFirst = (page: string): string => {
   const type = /^\s*<!doctype[^>]*>/i.exec(page)?.[0] ?? ''
-  return `${type || '<!doctype html>'}${FIRST}${page.slice(type.length)}`
+  return `${type || '<!doctype html>'}${FIRST}${page.slice(type.length).replace(FRAMES, '&lt;')}`
 }
 
 /** Before the app is ready: an address of its own, so that Atril's own policy stays shut. */

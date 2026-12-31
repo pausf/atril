@@ -39,7 +39,7 @@ function Figure({ name, tools, children }: { name: string; tools?: ReactNode; ch
 /** W1924: `code` is the same as text. */
 export function Diagram({ flow, code }: { flow: Flow; code: ReactNode }) {
   const t = useT()
-  const [asText, setAsText] = useState(false)
+  const [asText, setAsText] = useState<boolean>()
   if (asText) {
     return (
       <div className="fig-text">
@@ -52,9 +52,10 @@ export function Diagram({ flow, code }: { flow: Flow; code: ReactNode }) {
   }
   const { width, height, boxes, lines } = layOut(flow)
   const named = (id: string): string => flow.nodes.get(id)!
-  const said = flow.links.map((l) => `${named(l.from)} → ${named(l.to)}${l.label && ` (${l.label})`}`).join('; ') || [...flow.nodes.values()].join('; ')
+  const alone = [...flow.nodes.keys()].filter((id) => !flow.links.some((l) => l.from === id || l.to === id))
+  const said = [...flow.links.map((l) => `${named(l.from)} → ${named(l.to)}${l.label && ` (${l.label})`}`), ...alone.map(named)].join('; ')
   return (
-    <Figure name={t('Diagram')} tools={<button type="button" onClick={() => setAsText(true)}>{t('See its text')}</button>}>
+    <Figure name={t('Diagram')} tools={<button type="button" autoFocus={asText === false} onClick={() => setAsText(true)}>{t('See its text')}</button>}>
       <div className="fig-scroll" tabIndex={0} role="img" aria-label={said}>
         <div className="fig-draw" style={{ width, height, '--w': width, '--h': height } as object}>
           <svg width={width} height={height} aria-hidden="true">
