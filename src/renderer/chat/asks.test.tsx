@@ -194,6 +194,16 @@ it('a key about to be sent is noticed and can be kept instead', async () => {
   await act(async () => keep())
   expect(key.mock.calls).toEqual([['MY_KEY', secret, false], ['MY_KEY_2', secret, false]])
   expect([box().value, card(), document.activeElement, compose.mock.calls]).toEqual(['Usa $(security find-generic-password -s atril-MY_KEY_2 -w) aquí ya', null, box(), []])
+  cleanup()
+  // Another work is seen before it is kept: the key goes from the words of its own all the same.
+  const slow = await boot([says('Hi')])
+  slow.key.mockImplementationOnce(() => new Promise((r) => (keep = () => r('kept'))))
+  await slow.user.type(box(), secret)
+  await slow.user.click(press('Guardarla en el llavero'))
+  await slow.go(/^PF-2/)
+  await act(async () => keep())
+  await slow.go(/^PF-1/)
+  expect(box().value).toBe(READ)
 })
 
 it('a service that asks for a sign-in has its card', async () => {
