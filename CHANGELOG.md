@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.4.0](https://github.com/pausf/atril/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* **automations:** with the dock, the week of what runs by itself ([91f09fd](https://github.com/pausf/atril/commit/91f09fd2496bdc42b6e33105a13074f346cbbdfa))
+* back to the last work, a diary of notices and the week of the automations ([e7e9352](https://github.com/pausf/atril/commit/e7e93520b1fcfabadef563c291672b61a5de0c75))
+* **chat:** a flowchart is drawn, and a table of figures seen as bars ([5c171a2](https://github.com/pausf/atril/commit/5c171a2fe419b5678571ec603de44bb844e6ec42))
+* **chat:** a key apart from the chat, and a card to sign in ([906d646](https://github.com/pausf/atril/commit/906d646849e82e75d9055839e1df9b714f277515))
+* **chat:** a key goes to the Keychain and not to the chat, and a sign-in has its card ([1b846b0](https://github.com/pausf/atril/commit/1b846b0f04626f9a518d30cd51e09934129a6630))
+* **chat:** a page of the agent is tried in its message, apart from everything ([555427b](https://github.com/pausf/atril/commit/555427bc3cbb98032047f0acb0c9a3f16864da29))
+* **chat:** a question apart, answered without the agent nor the conversation knowing ([51a8cd0](https://github.com/pausf/atril/commit/51a8cd091e0146624a7ebc7ece523682029024b7))
+* **chat:** a question apart, that the agent never hears of ([75ec984](https://github.com/pausf/atril/commit/75ec98438bce303bd05fb84723e06c54b9fde39a))
+* **chat:** diagrams, bars and pages one can try ([007f6a3](https://github.com/pausf/atril/commit/007f6a3bcc415823c5a346a1b47272d65e2c2bc7))
+* **chat:** name a request or a task with a hash, and draw on a photo ([13d09a6](https://github.com/pausf/atril/commit/13d09a62d3f54a5fdd19f2c8156ef9212de90e3a))
+* **chat:** name a request with «#» and draw on a photo ([5dd527e](https://github.com/pausf/atril/commit/5dd527e5994b5d2807995f54899ed1d57623449b))
+* **chat:** read aloud, only what matters and what you said ([e0028f3](https://github.com/pausf/atril/commit/e0028f3c39f84705823b1c44cf6ba7646f8473e2))
+* **chat:** read aloud, only what matters and what you said ([796e2f0](https://github.com/pausf/atril/commit/796e2f02c5fa7bace19f2c82f340b9c69f3a029f))
+* **chat:** the plan's limit, the goal, the background and the automations it keeps ([c8dcafe](https://github.com/pausf/atril/commit/c8dcafefe90adbe29132577b841a5b0225c35fe3))
+* **chat:** what the agent goes on with by itself ([4248458](https://github.com/pausf/atril/commit/42484589aa5096d53913f9cc86f0f196f246b2fe))
+* **notices:** with the dock, the day told by hours ([766c445](https://github.com/pausf/atril/commit/766c445126e95ecf33697a96e8df1fd5ac53cbe2))
+* **open-again:** the work that was open comes back ([f224727](https://github.com/pausf/atril/commit/f2247276201612eb4a5c56c1645e2db32a707c56))
+* **skills:** the factory in pieces, with the list beside it ([3cd585d](https://github.com/pausf/atril/commit/3cd585d1af70b29ddc7a824ecc398262c4baa5af))
+* **skills:** the pieces of the factory and its list ([4832c89](https://github.com/pausf/atril/commit/4832c8994c57606771e7d33f84c998868ad69aa5))
+* **skills:** the plan of the factory, with the dock ([fee1420](https://github.com/pausf/atril/commit/fee14202cc3c0d29f2868e6f81b4289e439fd4e8))
+* **skills:** what is new, and its step chosen by hand ([dc5cfd1](https://github.com/pausf/atril/commit/dc5cfd16e40657e2cadccf7b33aa317ee412da09))
+* **skills:** with the dock, the skills as the path of a task ([b382c1c](https://github.com/pausf/atril/commit/b382c1c62849d15e51bd7b6a3a1924fc987c29a4))
+
+
+### Bug Fixes
+
+* **auto-week,notices-diary:** what the cold review found ([f3c5552](https://github.com/pausf/atril/commit/f3c555202521a4badbff3279af9002c946c4c12c))
+* **chat:** a console whose failure is folded is not hidden ([2dbba70](https://github.com/pausf/atril/commit/2dbba70afe5e4e7aa6f9e885099af76e110711ad))
+* **chat:** a goal set while the agent works is one ([e3b2f29](https://github.com/pausf/atril/commit/e3b2f29fbe1a41fabaca618168d685c037d9dc37))
+* **chat:** a page of the agent puts no frame in itself ([60b7899](https://github.com/pausf/atril/commit/60b7899c12ca002ba231c0b37dbafffc47903c64))
+* **chat:** Escape in a large figure closes nothing else ([c76d3b2](https://github.com/pausf/atril/commit/c76d3b2c3599c232aa454c08261ffb74f1262bb8))
+* **chat:** nothing floats over the cards, and a key has its room in a narrow window ([5b4ec87](https://github.com/pausf/atril/commit/5b4ec87819582cd4c59a8d069cb6b37a5b290133))
+* **chat:** the buttons of a drawing look as the rest ([5284afd](https://github.com/pausf/atril/commit/5284afda62fe65e25d2aec1f122619fb71b3af41))
+* **chat:** the focus goes back to the box, and no shortcut leaves a drawing ([1a052ce](https://github.com/pausf/atril/commit/1a052ceaff1687ef78cebafa766b373efa376737))
+* **chat:** the large figure is where the browser puts it ([437e4dc](https://github.com/pausf/atril/commit/437e4dc881ea217a070c12d0ce05336e8127cb35))
+* **chat:** the marks have air, and the choice goes last ([0eecc1b](https://github.com/pausf/atril/commit/0eecc1b4593e47332c5f2ccac1552296430d14ff))
+* **chat:** the note of the question apart keeps its width in a narrow window ([c4b2c5c](https://github.com/pausf/atril/commit/c4b2c5ce738a5085f7c2435ebcb8ac1b87b3353f))
+* **chat:** the red of a drawing is the same in every theme ([9705587](https://github.com/pausf/atril/commit/970558770a5fbf1cd2f3787a60e87df67c45f040))
+* **chat:** what the cold review found ([064e014](https://github.com/pausf/atril/commit/064e014c6c88ec24167a21e2e763f92dfd65769d))
+* **chat:** what the cold review of the figures found ([c4f4f24](https://github.com/pausf/atril/commit/c4f4f2486f3801aba58f370f96d607fa0fe875e5))
+* **chat:** what the cold review of the question apart found ([3cea141](https://github.com/pausf/atril/commit/3cea141ab75715a210099107d46a143bf593eca7))
+* **chat:** what the cold review of what goes on found ([46a4216](https://github.com/pausf/atril/commit/46a4216c2f7c0ae9f4065a9910243decb3099c2a))
+* **chat:** what the cold review of what it asks for found ([e513908](https://github.com/pausf/atril/commit/e513908b8564c5ab5791f8514f59fe00c2568424))
+* **i18n:** a word nothing says ([3ea40c0](https://github.com/pausf/atril/commit/3ea40c0ddd60a31bc46608dfd5f5f515caf83db3))
+* **skills:** names stay in their column of the plan ([2133df6](https://github.com/pausf/atril/commit/2133df6ce00e8a52e02398a779fabb3a4fbb7166))
+* **skills:** the focus and the last pressed stay in the plan ([e6ac853](https://github.com/pausf/atril/commit/e6ac853918dac89f5c57b22cf66085fbe07c4d77))
+* **skills:** the tabs in line with the pieces, five a row at most, whole names ([f6bbe44](https://github.com/pausf/atril/commit/f6bbe444b2b1efd052c85287008192014246b0b0))
+* **skills:** what the cold review found ([cb79b4a](https://github.com/pausf/atril/commit/cb79b4a89dea7698b8b54ad88cb82ba49756174f))
+
 ## [0.3.0](https://github.com/pausf/atril/compare/v0.1.0...v0.3.0) (2026-12-31)
 
 
