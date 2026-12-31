@@ -428,6 +428,7 @@ export const LEFT_OUT: Record<string, string> = {
   'atril:bots:is-new': 'which of the bots is the one that was asked for is known only by the person who made it',
   'atril:bots:open': IN_FRONT,
   'atril:chat:open': IN_FRONT,
+  'atril:chat:key': 'a key is given by the person, in the window; no program keeps nor reads one',
   'atril:chat:known': 'it is for the box a person types in; the lists of MRs and tasks have their own tools',
   'atril:chat:trial': 'the page is for the window to show; the message that has it is in read_chat',
   'atril:code:edit': IN_FRONT,

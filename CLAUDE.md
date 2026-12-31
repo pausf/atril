@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`chat-goes-on` (W1933): the goal, what runs in the background, a used up plan
+`chat-asks-you` (W1938): a key it asks for goes to the Keychain, and sign-ins
 
 ## Next
 

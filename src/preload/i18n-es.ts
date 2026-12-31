@@ -3600,5 +3600,19 @@ export const ES: Record<string, string> = {
   'Draw on {name}': 'Dibujar sobre {name}',
   'Draw on it': 'Dibujar encima',
   'Draw a ring over what you mean': 'Rodea lo que quieras señalar',
-  'Done@@finish': 'Listo'
+  'Done@@finish': 'Listo',
+  'A key': 'Una clave',
+  'Replace it': 'Cambiarla',
+  'There is already a key with that name.': 'Ya hay una clave con ese nombre.',
+  'That is not a key I can keep: up to 1,000 characters, without spaces.': 'Eso no es una clave que pueda guardar: hasta 1.000 caracteres, sin espacios.',
+  'I could not keep it in the Keychain.': 'No la he podido guardar en el llavero.',
+  'I have kept {name} in the Mac’s Keychain. Read it inside the command that needs it, with {command}, and neither print it nor write it in a file.': 'He guardado {name} en el llavero del Mac. Léela dentro del mando que la necesite, con {command}, y ni la muestres ni la escribas en un fichero.',
+  'It is kept in the Mac’s Keychain and is not in the chat.': 'Se guarda en el llavero del Mac y no sale en el chat.',
+  'This looks like a key': 'Esto parece una clave',
+  'Keep it in the Keychain': 'Guardarla en el llavero',
+  'If you send it, it stays in the conversation. In the Keychain, Claude gets only how to read it.': 'Si la envías, se queda en la conversación. En el llavero, Claude recibe solo cómo leerla.',
+  'Go on without {server}: I am not signing in.': 'Sigue sin {server}: no voy a entrar.',
+  '{server} asks you to sign in': '{server} pide que entres',
+  'Go on without it': 'Seguir sin él',
+  'There is a key in the box: it is not saved.': 'Hay una clave en la caja: no se guarda.'
 }

@@ -256,6 +256,11 @@ export function Workspace({
   const onLanded = useCallback((key: number) => setSent((s) => ({ ...s, items: s.items.filter((x) => x.key !== key) })), [])
   // W1568: told by the card, which knows what the agent waits for.
   const [asks, setAsks] = useState<Asks>(null)
+  const [waits, setWaits] = useState(true)
+  const onAsks = useCallback((question: Asks, waiting: boolean): void => {
+    setAsks(question)
+    setWaits(waiting)
+  }, [])
   const onSending = (text: string): (() => void) => {
     const key = ++serial.current
     setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
@@ -371,7 +376,7 @@ export function Workspace({
             <FilesOf.Provider value={ws.id}>
             <CodeLinks.Provider value={links}>
             {/* Its own key: with the bar's, a stopped work got two bars. */}
-            <Chat key={`chat ${ws.id}`} tunes={!big && ws.mode !== 'review'} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? own.working ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
+            <Chat key={`chat ${ws.id}`} waits={waits} tunes={!big && ws.mode !== 'review'} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa && { ...qa, shown: qa.shown !== false && !alone, liveTab: front?.kind === 'live' }} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? own.working ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} goTo={find.to} onFound={endFind} />
             </CodeLinks.Provider>
             </FilesOf.Provider>
             </OpenTab.Provider>
@@ -389,7 +394,7 @@ export function Workspace({
       </div>
       {ws && !big && stateOf(states, ws) === 'needs-you' && (
         <div className="term-ask">
-          <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={setAsks} told={chat} />
+          <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={onAsks} told={chat} />
         </div>
       )}
       {ws && !big && <Composer key={ws.id} workspaceId={ws.id} folder={ws.path} over={over} stopped={stopped} asks={asks} onSending={onSending} tools={

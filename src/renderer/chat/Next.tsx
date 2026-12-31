@@ -9,8 +9,8 @@ import { nextOf } from './turns'
 /** The person reads it there and sends it. */
 export function writeInBox(work: string, said: string): void {
   flushSync(() => setDraft(work, { text: said }))
-  // Its cursor is at the end: that is where a new value leaves it.
-  document.getElementById(composerId(work))!.focus()
+  // Its cursor is at the end: that is where a new value leaves it. Another work may be seen by now.
+  document.getElementById(composerId(work))?.focus()
 }
 
 /** W1651, W1652: written in the message box by a press, and never sent by it. */

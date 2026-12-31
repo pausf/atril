@@ -10849,6 +10849,37 @@ details.ch-on {
   gap: 9px;
   min-height: 28px;
 }
+.ch-key label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: min(100%, 300px);
+}
+.ch-key label > * {
+  flex: none;
+}
+.ch-key input {
+  flex: 1;
+  min-width: 120px;
+  height: 28px;
+  padding: 0 9px;
+  color: var(--text);
+  font: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+/* The whole address: cut, it could pass for another. */
+.ch-key > span {
+  flex-basis: 100%;
+  order: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ch-key > small:not([role]) {
+  color: var(--sub);
+}
 .ch-runs {
   flex: none;
   width: 8px;
@@ -11635,11 +11666,14 @@ p.ch-ev :is(span, code) {
 .ch-older {
   align-self: center;
 }
+/* Over the end of the conversation and of nothing that comes after it, taking no room. */
 .ch-new {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: center;
+  height: 32px;
+  margin: -44px 0 12px;
   box-shadow: 0 6px 18px var(--shadow);
 }
 .ch-doing {

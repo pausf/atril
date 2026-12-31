@@ -11,6 +11,7 @@ import { CodeLinks } from '../code/useCode'
 import { setDraft } from '../given'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
+import { KeyCard, SignIn } from './Asks'
 import { Background, GoalLine, Made } from './GoesOn'
 import { Next } from './Next'
 import { Places } from './Post'
@@ -179,7 +180,7 @@ function Steps() {
 
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, tunes = false, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, goTo, onFound }: { /** W1933: the card of its model is under it. */ tunes?: boolean; /** W1668: the message the search opens at; `n` is another each time. */ goTo?: (GoTo & { n: number }) | undefined; /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, waits = true, tunes = false, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, goTo, onFound }: { /** W1938: `needs-you` is for an answer, not the end of a turn. */ waits?: boolean; /** W1933: the card of its model is under it: neither a review nor a conversation without a task. */ tunes?: boolean; /** W1668: the message the search opens at; `n` is another each time. */ goTo?: (GoTo & { n: number }) | undefined; /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const way = useContext(MrLinks)
   const { own } = useUi()
   const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
@@ -466,6 +467,7 @@ export function Chat({ id, tunes = false, talk, folder, qa, doing, state, stoppe
   /** Something was sent since, and its line is not here yet. */
   const answered = sent.some((s) => s.at > Date.parse(end?.at ?? ''))
   const halt = halts(end) && !answered ? end : undefined
+  const quiet = takes && state !== 'working' && !(state === 'needs-you' && waits)
   const doingNow = doing !== null && !halt ? workLine(doing, true, t) : null
   const byAgent = (m: ChatMessage | undefined): boolean => m?.kind === 'agent' || m?.kind === 'did'
   const cardAt = (i: number) => cards.findLast((c) => c[0] === i)
@@ -621,6 +623,12 @@ export function Chat({ id, tunes = false, talk, folder, qa, doing, state, stoppe
         <>
           <GoalLine work={id} messages={messages} state={state} takes={takes} />
           <Background work={id} last={messages.at(-1)?.id} state={state} takes={takes} />
+          {tunes && !talk && !answered && (
+            <>
+              <SignIn work={id} messages={messages} quiet={quiet} />
+              <KeyCard work={id} messages={messages} quiet={quiet} />
+            </>
+          )}
         </>
       )}
       {!unread && takes && unreadable === null && messages && !answered && <Next work={id} messages={messages} state={state} />}

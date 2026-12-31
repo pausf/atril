@@ -5,6 +5,7 @@ import { createActivity } from './activity'
 import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
+import { serveKeys } from './keys'
 import { serveLinks } from './links'
 import { claimTrials, serveTrials } from './trial'
 import { serveOut } from './out'
@@ -823,6 +824,7 @@ app.whenReady().then(async () => {
   serveBack(ipcMain, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
   serveTrials(ipcMain, protocol)
+  serveKeys(ipcMain, run)
   serveLinks(ipcMain, async () => ({
     mrs: lastMrs?.lists ?? null,
     issues: lastInbox && 'issues' in lastInbox ? lastInbox.issues : [],
