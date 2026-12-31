@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`baton` (W1874): the baton over the box
+`dock-qa` (W1883): QA with the dock
 
 ## Next
 

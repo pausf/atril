@@ -1095,6 +1095,10 @@ With the dock chosen there is no bar at the sides: the sections are below, with 
 
 In Batuta, over the box, a baton in a disc from which every thread leaves, dotted; it turns to whom the person writes to. What one agent tells another can be read without following it with the eyes.
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+One screen says what fails, in which work, shows the devices while they are tested, and has every button QA had.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -2301,6 +2305,10 @@ In: the window's frame. Out: what each section draws inside, the chat, the phone
 
 In: the desktop. Out: the phone, and ten projects at once.
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+In: the layout of QA with the dock. Out: testing each worktree apart, recording from here, asking for a test in words, the times before; the usual look, which does not change.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -3302,6 +3310,10 @@ Without the choice, nothing changes on screen.
 ### The baton over the box (baton, 30 dic 2026)
 
 Only `transform` and `opacity` move, but for the dots of a line, as before.
+
+### QA with the dock (dock-qa, 31 dic 2026)
+
+Nothing QA does today is lost. The reports are asked for as the list of all the tests does: every 3 s and only on screen.
 
 ## Prior decisions
 
@@ -7997,6 +8009,17 @@ Everything else of Batuta stays as it was (the person, 30 Dec).
 
 - Q: and when it is for all of them? → A: «Cuando vas avisar a todos los agentes vamos hacer una animación chula ya que la batuta no puede señalar a todos» · «Que hagas como un movimiento de los oesquetradores de música de verdad es decir lo dirdctoriess con su batuta»
 
+### QA with the dock (dock-qa, 31 dic 2026)
+
+- QA with the dock is the same screen in another order: one component with the state, so a fix of one look is a fix of both.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: works above or beside? → A: beside, as in Work, for the height
+- Q: how does an AI choose the device? → A: «desde la IA cuando le digo haz la pruebas en iOS» it picks iOS and only iOS is shown, not the three · «Recuerda que atril tiene que estar abierto en mcp»: one launch for both
+- Q: how are the bots seen? → A: of five sketches, «del muelle me gusta» (a bar of their own beside the dock) · «Me gusta la de habla en un bocadillo»
+- Q: notifications? → A: «tenemos que tener notificaciones»: the Mac's are there; the number on the icon was missing
+- Q: QA by worktree? → A: the worktrees are shown, the QA is still of the work: main tests one folder for each work (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -10926,7 +10949,7 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/dock/dock.test.tsx choosing a work anywhere closes the projects
   Proof: src/renderer/dock/dock.test.tsx without works the projects are still there
   Proof: src/renderer/dock/dock.test.tsx a close asked from outside opens the projects
-- **W1881** While the dock is chosen, the bots shall be beside it, up to four with their name and what they do, those that wait first, and a button to the rest; the first that waits shall say it in a bubble that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
+- **W1881** While the dock is chosen, the bots shall be in a bar of their own beside it, up to four in the order they always have, each with its face, its name and a dot that says whether it waits, works or rests, and what it does on pointing at it; those that wait shall never be left out by those that do not, and a button leads to the rest; the first that waits shall say it in a bubble over it that stands still, with a button to talk and another to close it; closed, it comes back only with something new.
   Proof: src/renderer/dock/bots.test.tsx the bots say what they do
   Proof: src/renderer/dock/bots.test.tsx one that waits says it in a bubble
 - **W1882** While the dock is chosen, the conversation shall have the height first: the works beside it with all they say, or in one line above, each with its name and state, by a button; the box to write in one line until its words need more, and a line to read never wider than 1080 px; the panel at the right being hidden until it is asked for and then kept as it was left, and so the works.
@@ -10937,3 +10960,34 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
 
 - **W1874** Over Batuta's box, in its middle, a baton shall stand in a disc, drawn with the threads (W1817) and hidden from a screen reader, turned to the foot of the column of the project the box writes to; straight up when that is none, several or one with no thread. While a message runs to one project it shall be turned to that one and beat once, and then go back; to several, on screen or not, it shall conduct a bar of four (down, left, right, up) with its tip drawing it, and the dots shall leave with the last beat. It shall follow the last message to leave and the window's size, and turn at once and not beat for who prefers less motion. One test holds a case per clause.
   Proof: src/renderer/batuta/threads.test.tsx the baton points at whom it is written to
+
+### QA with the dock (dock-qa, 31 dic 2026)
+
+- **W1883** While the dock is chosen, QA shall have its works in a column, those that fail first: each with its name, project, branch, worktrees, a mark for each criterion, how many fail, pass or are untested and since when; the first is open unless a notice asked for another, and pressing one opens it; above them, buttons with how many works fail, are untested and pass leave only those.
+  Proof: src/renderer/dock/qa.test.tsx the works of qa say how each went
+  Proof: src/renderer/dock/qa.test.tsx only those that fail are left
+- **W1884** While the dock is chosen, the middle of QA shall show the devices under test live, with taking control of them; with none, what would be opened and a button to test it live; below, how it is opened and the captures.
+  Proof: src/renderer/dock/qa.test.tsx what is tested is seen live
+  Proof: src/renderer/dock/qa.test.tsx with nothing live there is a button to start
+- **W1885** While the dock is chosen, the right of QA shall say what the change promises and how each point went, with its steps, before and after, trying it again, seeing how and marking it as a bug, and buttons to have it fixed, to test all again, to open the chat and to publish on the MR.
+  Proof: src/renderer/dock/qa.test.tsx each promise has its buttons
+  Proof: src/renderer/dock/qa.test.tsx what keeps a test from starting is said with its fix
+  Proof: src/renderer/dock/qa.test.tsx a work with no criteria has its chat at hand
+- **W1886** While the dock is chosen, each work of QA shall say where it is tested, Web, Android or iPhone, by its chosen target and the phones tested along with it, and each device seen live shall have its name and its shape.
+  Proof: src/renderer/dock/qa.test.tsx each work says where it is tested
+- **W1889** While there are notices not read, the icon of Atril in the Mac's Dock shall carry how many; with none, no number.
+  Proof: src/main/notices.test.ts the icon counts what is not read
+- **W1890** While the dock is chosen, the right panel shall open on the code and have a tab with what QA tested of the work and how it went, from which it is tested again, sent to be fixed and opened in QA; until something is asked for about a line, the code shall say how one or several are pointed at to tell Claude; in the usual look the panel stays as it was.
+  Proof: src/renderer/dock/panel.test.tsx the panel opens on the code and has its tests
+  Proof: src/renderer/dock/panel.test.tsx the usual panel is as it was
+  Proof: src/renderer/code/asks.test.tsx a line takes a request
+- **W1887** When a test is started with the places it is for (the third argument of `atril:qa:launch`, `on` in MCP's `start_tests`), main shall open just those, ending what that work was testing once nothing refuses them: on the chosen target when it is one of them, else on a target of one of them, else on a page that those phones can open; only those shall be seen live. If the project cannot be tested on them, it shall say so and open nothing.
+  Proof: src/main/qa.test.ts a test opens only the places asked for
+  Proof: src/main/qa.test.ts a place the project has not is said
+  Proof: src/main/qa-ask.test.ts only places are taken
+  Proof: src/main/qa-ask.test.ts the places go with the launch
+  Proof: src/main/mcp/tools.test.ts a test can be asked for on some devices only
+- **W1888** When the agent of a work runs `atril-test` with `web`, `android` or `iphone`, or none, its hook shall ask Atril for that work's test on those, wait at most 40 s and give the agent what Atril says instead of running a command, with no permission asked; and when the person's message names a device, a browser or QA, it shall tell the agent of that order. A review and a talk are not told.
+  Proof: src/main/qa-ask.test.ts the agent is answered
+  Proof: src/main/agent-hook-test.test.ts the agent asks for a test and hears of it
+  Proof: src/main/agent-hook-test.test.ts only a message about devices tells how
