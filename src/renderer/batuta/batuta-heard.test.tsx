@@ -114,13 +114,24 @@ it('what matters opens beside the bots', async () => {
   expect(document.querySelector('footer.bt-foot')!.firstElementChild).toBe(button())
   // With the last work gone it closes, and the focus does not go with it.
   cleanup()
-  const { user: other, api } = await open()
+  const { user: other, api } = await open({ workspaces: [work('a', 'Prices'), { ...work('m', 'Old'), merged: true }] })
   await other.click(button())
   within(panel()!).getByRole('button', { name: 'Cerrar' }).focus()
-  window.atril.workspaces.list = async () => []
+  window.atril.workspaces.list = async () => [{ ...work('m', 'Old'), merged: true }]
   await act(async () => api.pushHistory([]))
   await waitFor(() => expect(panel()).toBeNull())
   expect(document.activeElement).toBe(document.querySelector('.bt-none button'))
+
+  // A focus that is somewhere else stays there.
+  cleanup()
+  const { user: fourth, api: away } = await open()
+  await fourth.click(button())
+  const elsewhere = screen.getByRole('button', { name: 'Trabajo' })
+  act(() => elsewhere.focus())
+  window.atril.workspaces.list = async () => []
+  await act(async () => away.pushHistory([]))
+  await waitFor(() => expect(panel()).toBeNull())
+  expect(document.activeElement).toBe(elsewhere)
 
   // With a task held there is a place for it instead of «New task», and nothing to focus.
   cleanup()

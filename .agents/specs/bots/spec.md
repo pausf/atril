@@ -1,6 +1,6 @@
 # Bots
 
-Governs: src/main/bots* src/renderer/bots/** src/preload/bot-faces.ts
+Governs: src/main/bots* src/renderer/bots/** src/preload/bot-faces.ts src/preload/bot-templates.ts
 
 The bots of the person's OpenBot, read and written through its door for local scripts: what each one is doing, what it asks, what it does by itself, and the word of an automation that found something. Looking spends nothing; only a message sent on purpose does.
 
@@ -39,6 +39,17 @@ With Batuta open the person sees their bots, which of them needs them, and talks
 
 - One answer that fails does not take the other bots off the screen.
 
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+With the dock, Batuta is one more page: a sheet with air around it, the menu below and the bots below, once.
+
+### Bot templates (bot-templates, 31 dic 2026)
+
+- I press «New bot» and see 28 bots by what they are for. I press one and the form is filled: face, name, what it has to do. I change what I like and create it.
+- If I turn on «Let it do it by itself», the bot has its routine as soon as it exists, without going to look for it.
+- One that needs my mail, my calendar, Jira or GitHub tells me before I create it, and where to connect it.
+- All of it reads whole in Spanish and in English, on the Mac and on the phone, and another AI can list the templates through MCP.
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -74,6 +85,15 @@ In: the faces, the conversation at the right, on the Mac's Batuta. Out: making, 
 ### Each message to its agent, each work in its place (right-place, 30 dic 2026)
 
 In: what each look asks bot by bot. Out: OpenBot closed or away, that goes on saying so.
+
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+In: Batuta with the dock chosen. Out: the usual look, where nothing changes; what is inside the columns; «What matters», that stays at the left of the box; the phone.
+
+### Bot templates (bot-templates, 31 dic 2026)
+
+In: the gallery and the form of a new bot on the Mac and the phone, the routine of the one that waits, the MCP tools, the two languages.
+Out: templates that need Slack; templates of one's own; checking in OpenBot what a bot has connected, that its local door does not say; connecting anything from Atril; creating the bot in OpenBot by itself (BT25 stays).
 
 ## Constraints
 
@@ -118,6 +138,17 @@ In: what each look asks bot by bot. Out: OpenBot closed or away, that goes on sa
 ### Each message to its agent, each work in its place (right-place, 30 dic 2026)
 
 - No more requests than today.
+
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+No function of today is lost: talking to a bot without leaving Batuta stays.
+
+### Bot templates (bot-templates, 31 dic 2026)
+
+- A template never asks a bot to write, publish, merge, delete or answer by itself: it looks and tells. The person can write otherwise.
+- Names of their own; no picture nor text taken from another product.
+- No fixed colours nor sizes under 44 px on the phone.
+- One bot waits at a time (BT25).
 
 ## Prior decisions
 
@@ -259,6 +290,27 @@ After the cold reading, all (assumed):
 
 - **Only the list of bots decides who there is**, 2026-12-30.
 
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+BT27 and BT28 stay whole in the usual look.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: which of the two groups of bots goes? → A: Batuta's; the one below is the same on every page (assumed)
+- Q: pressing a bot below while in Batuta → A: its conversation opens in Batuta, as it does today with Batuta's own faces, and does not take the person to «Bots» (assumed)
+
+### Bot templates (bot-templates, 31 dic 2026)
+
+- Turning on a routine spends the bot's plan: it is off until the person turns it on, with the cost beside it (BT6 says the same of one made by hand).
+- What a template needs is said, not checked: OpenBot's local door does not say what a bot has connected. When it does, the notice can go away once connected.
+- Templates are data in `src/preload`, not in the window, so that the phone and MCP have the same ones.
+
+#### Decision log, answers as given (2026-12-31)
+- Q: which ones? → A: all those in the pictures and more, «No hagas las de slack»
+- Q: in which languages? → A: «Atril se puede poner en inglés también»: both
+- Q: does a bot from a template start working by itself? → A: no, its switch is off, with what it costs beside it (assumed; if wrong, only the default changes)
+- Q: what does a template that needs an account do without it? → A: it says so before creating it and does not stop it: Atril cannot know what a bot has connected (assumed)
+- Q: approach → A: the templates are data shared by the window, the phone and MCP, and the routine travels with the bot that waits (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -343,7 +395,7 @@ After the cold reading, all (assumed):
 - **BT24** When the field that says what a new bot is for loses the focus with 10 characters or more, for the first time, or «Choose again» is pressed, main shall ask Claude once (Haiku, `oneShot`) for a label in the language of the text and one of the icons, and the window shall put them where the person has not chosen, saying «Chosen by Claude»; meanwhile, and if it fails or takes over 20 s, those of the words that match, without a word about it. The same text shall not be asked twice, and an answer with an unknown icon or an empty label shall count as none. One that comes after «Create bot» shall go to the bot that waits, where the person had not chosen.
   Proof: src/main/bots-label.test.ts claude is asked once and only a known icon counts
   Proof: src/renderer/bots/newbot.test.tsx what the person chose is not gone over
-- **BT25** «+» beside «Bots» of the sidebar, and «New bot» of the screen «Bots», shall open a dialog with a face, that a press changes for another, its name, what it is wanted to do, label and icon. «Create bot», off without a name or without what to do, shall make main keep it as the one that waits, copy what it has to do, open OpenBot and show what is left: «Create it in OpenBot with this name», with the name and «Copy», and «paste its instructions: they are copied», and «Let Atril in», with where, «Open OpenBot» and «Forget it». Without OpenBot installed, «New bot» shall not be there and the screen shall be BT9's. With one already waiting, «+» shall show that one.
+- **BT25** «+» beside «Bots» of the sidebar, and «New bot» of the screen «Bots», shall open a dialog with the templates (BT34) and a form with a face, that a press changes for another, its name, what it is wanted to do, label and icon. «Create bot», off without a name or without what to do, shall make main keep it as the one that waits, copy what it has to do, open OpenBot and show what is left: «Create it in OpenBot with this name», with the name and «Copy», and «paste its instructions: they are copied», and «Let Atril in», with where, «Open OpenBot» and «Forget it». Without OpenBot installed, «New bot» shall not be there and the screen shall be BT9's. With one already waiting, «+» shall show that one.
   Proof: src/renderer/bots/newbot.test.tsx a bot is asked for and what is left is said
 - **BT26** Main shall keep the id of every bot it has met. While one waits, when a look (BT4) finds one never met before with that name, whatever its capitals and spaces around, main shall give it the face, the label and the icon, write the instructions only if it has none, stop waiting, and leave one notice «{name} is ready»; what OpenBot refuses shall be said in it and the rest shall stay done, and the instructions shall be kept and tried again at each look until OpenBot has them, or some of its own. Never met but with another name, the one that waits shall ask «Is it {name}?», with «Yes», that does the same and sends its name, and «No», that is remembered for that bot. A bot already met shall never be touched. Looks shall be every 5 s while one waits, for an hour at most, then as usual. It shall survive closing Atril.
   Proof: src/main/bots.test.ts the new bot is recognised and dressed, once
@@ -351,8 +403,8 @@ After the cold reading, all (assumed):
 
 ### Your bots in Batuta (batuta-bots, 30 dic 2026)
 
-- **BT27** While Batuta is open and OpenBot answers with one bot or more, Batuta shall have at its bottom left a group «Your bots» with a button for each, holding its face, its name, and «Needs you» when it waits for the person, else «Working…» while it has a turn queued or running. There shall be at most four, those that wait first and then in OpenBot's order; past four, a button «+{n}» named «See all the bots» shall open Bots. With no bots, or OpenBot not answering, there shall be no group, unless a conversation is open (BT28). The bot whose conversation is open shall keep its button, in the last place if it is not among the four.
-  Proof: src/renderer/batuta/bots.test.tsx the bots are at hand in batuta
+- **BT27** While Batuta is open without the dock and OpenBot answers with one bot or more, Batuta shall have its own group of bots, as it has today; with the dock it shall not, and the bots' bar (W1881) is the only one.
+  Proof: src/renderer/batuta/bots.test.tsx with the dock the bots are once and talk inside batuta
 - **BT28** When the person presses a bot in Batuta, its conversation shall open at the right, in a region with its name and the focus in its box: what was said to it, each answer with its face beside it, what it waits for with its buttons, «Create task» under each answer (BT8), and the box to write, whose text goes only to that bot; ⌘↩ with the focus in it shall send it. The button shall say it is pressed. «Close», Escape with the focus in the conversation or on its button, or pressing the bot again shall close it and give the focus back to the button; another bot shall take its place. While it is open and OpenBot does not answer, it shall stay with what it last had and say so as Bots does. If its bot no longer exists, it shall close.
   Proof: src/renderer/batuta/bots.test.tsx a bot's conversation opens beside the projects
   Proof: src/renderer/batuta/bots.test.tsx what is written goes only to that bot
@@ -374,3 +426,36 @@ After the cold reading, all (assumed):
 - **BT32** If what a bot waits for, or what came of a message to it, cannot be read in a look, then that bot shall keep what was known of it, the others shall be read as always, and the next look shall ask again; one never read well is listed as waiting for nothing. If what a look found cannot be written, it shall be shown and told all the same, once. When the list of bots or Atril's own record of them cannot be read, or OpenBot is away, it goes on as BT1 and BT4 say. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts one answer that fails hides no bot
   Proof: src/main/bots.test.ts a write that fails in a look hides no bot and loses no notice
+
+### Batuta as a sheet (batuta-sheet, 31 dic 2026)
+
+- **BT39** While the dock is chosen and Batuta is on screen, pressing a bot of the bots' bar shall open its conversation as BT28 does, without leaving Batuta. Its button shall say it is pressed while it is open, and that bot shall not leave the bar meanwhile, even if others wait. Pressing it again, or Escape on it, shall close it; «Talk» in its bubble opens it and, if it is open, leaves it open. When it is closed, the focus shall go to its button, or, if it is no longer in the bar, to the bar's last button. Leaving Batuta closes it, and on any other section no button of the bar shall say it is pressed.
+  Proof: src/renderer/batuta/bots.test.tsx with the dock the bots are once and talk inside batuta
+  Proof: src/renderer/batuta/bots.test.tsx with the dock a bot is closed from its button
+- **BT40** While the dock is chosen, Batuta shall be a sheet with the margin, border, corners and background of the other sections.
+  Proof: src/renderer/batuta/bots.test.tsx with the dock batuta is a sheet like the others
+
+### Bot templates (bot-templates, 31 dic 2026)
+
+- **BT33** There shall be 28 templates in six groups: «Code» (MR reviewer, Bug detective, Dependencies, Not reviewed, Tidy works, Security, Missing tests), «Releases and CI» (Next release, Release notes, Red CI, Deploys), «Pods» (Pod guard, Pod usage, Errors in the logs), «Plan» (The week, Docs up to date, Writes specs, Clean Jira, Splits tasks, Issues in order), «For you» (The daily, Important mail, Before the meeting, Your AI spend) and «Shop and web» (Shop open, Translations, Fast web, Accessible). Each shall have an id, a name of 80 characters at most, one line about it, what it has to do in at most 600 characters, a character and a colour of BT12, a label and an icon of BT23, and, unless it works only when talked to, a schedule that BT6 takes. What it has to do shall end by saying what it must not do by itself: write to others, publish, merge, delete or change files, whichever its work comes near. No two shall share a name, nor two neighbours of a group a colour. With Atril in Spanish every one of their texts shall be in Spanish, and with Atril in English none shall be.
+  Proof: src/preload/bot-templates.test.ts every template is whole and can be made
+  Proof: src/preload/bot-templates.test.ts every template reads in both languages
+  Proof: src/preload/bot-templates.test.ts every template says what it leaves to the person
+- **BT34** «New bot» shall show the templates by group, each a button with its face, name, line, when it would run or «When you talk to it», and what it needs; over them one choice among «All», with how many there are, and each group; a box that keeps those whose name, line or group contain what is written, whatever its case and accents; and «Blank bot», always last, whatever is searched or chosen. The choice and the box shall hold together, and with nothing found it shall say so.
+  Proof: src/renderer/bots/templates.test.tsx a template is found by group and by word
+- **BT35** Pressing a template shall fill the form of BT25 with its face, name, what it has to do, label and icon, beside the gallery, with the focus on the name, and mark it as pressed; Its label and icon count as Claude's, not as the person's: Claude shall not be asked for them (BT24) while what it has to do is the template's, and, once the person changes it, BT24 holds as for any text. «Blank bot» shall empty the form. If the person has changed the name or what it has to do, pressing another template or «Blank bot» shall first ask «Replace what you have written?», with «Keep mine», that has the focus, and «Replace». Under 900 px wide the form shall take the gallery's place, with «Back to the templates», that keeps what is written, the group and the search.
+  Proof: src/renderer/bots/templates.test.tsx a template fills the form and never goes over what is written
+  Proof: src/renderer/bots/templates.test.tsx in a narrow window one is in the place of the other
+  Proof: src/renderer/bots/templates.test.tsx going back to the same template keeps the whole form
+  Proof: src/renderer/bots/templates.test.tsx escape says no to the question, and only that
+- **BT41** On the phone, «New bot» shall have BT34, BT35 as under 900 px, BT36's switch and BT37, each thing to press at least 44 px high.
+  Proof: src/renderer/phone/bot.test.tsx a bot is made from a template on the phone
+- **BT36** The form of a template with a schedule shall have «Let it do it by itself», off, with when and that each time spends the bot's plan, and «Change», that shows the fields of BT6. Created with it on, main shall keep the routine with the bot that waits, and when the bot is recognised (BT26) make it once, with the bot's name, the schedule, and «Do what your instructions say.» as instruction, only after OpenBot has taken the instructions of the person. If the bot already had some of its own (BT14), other than these, no routine shall be made, and that shall be its why. While OpenBot cannot be reached, or says to wait, nothing has been sent and main shall try at each look. Once sent, it shall never be sent again: refused, or with its answer lost, it is over. What came of it other than well shall be said in a notice of that bot: «The routine of {name} was not made: {why}», or, with the answer lost, «Look in {name} whether its routine is there: OpenBot did not answer». With it off, no routine shall be made. It shall survive closing Atril, and «Forget it» shall forget it too.
+  Proof: src/renderer/bots/templates.test.tsx it does nothing by itself unless it is asked to
+  Proof: src/main/bots.test.ts the routine comes with the new bot, once
+  Proof: src/main/bots.test.ts the routine is not lost with the answer to its instructions, nor made twice by two at once
+  Proof: src/main/bots.test.ts a routine that OpenBot refuses is said and not insisted on
+- **BT37** The form of a template that needs an account (mail, calendar, Jira or GitHub) shall say which before «Create bot» and that it is connected in OpenBot, in «Apps»; and what is left to do (BT25) shall have it as one more step, last. It shall not stop creating the bot.
+  Proof: src/renderer/bots/templates.test.tsx what it needs is said before and after
+- **BT38** Through MCP, `bot_templates` shall list every template with its id, group, name, line, what it has to do, label, icon, schedule and what it needs, in Atril's language, and spend nothing; and `new_bot` shall take a schedule, that is BT36's switch turned on, and what it needs, that is BT37's step, and say in its description that a schedule spends the bot's plan.
+  Proof: src/main/mcp/tools.test.ts another AI makes a bot from a template

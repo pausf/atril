@@ -2,9 +2,12 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import type { BotDraft, BotResult, NextBot } from '../../preload/api'
 import { CHARACTERS, FACE_COLOURS, faceOf, type BotFace } from '../../preload/bot-faces'
 import { filled, type BotLabel } from '../../preload/bot-labels'
+import type { BotTemplate } from '../../preload/bot-templates'
 import { Problem, rejection } from '../components/Problem'
 import { useModalKeys } from '../flow/modalKeys'
-import { useT } from '../ui'
+import { useLocale, useT } from '../ui'
+import { accountOf, BotMaker } from './Templates'
+import { Schedule, whenOf } from './When'
 import { Drawn } from './BotFace'
 import { Label, type Chosen } from './Label'
 
@@ -12,7 +15,7 @@ import { Label, type Chosen } from './Label'
 const LEAST = 10
 const after = <X,>(all: readonly X[], one: X): X => all[(all.indexOf(one) + 1) % all.length]!
 
-interface FormProps {
+export interface FormProps {
   name: string
   onName: (to: string) => void
   text: string
@@ -22,17 +25,26 @@ interface FormProps {
   onMake: (draft: BotDraft) => Promise<boolean>
   onCancel: () => void
   failed: ReactNode
+  /** BT35: what it begins with; another one is another form. */
+  start?: BotTemplate | undefined
+  /** Whether it opens to be written in. */
+  focus: boolean
 }
 
 /** BT24, BT25: what a new bot is wanted for; the phone's too. */
-export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, failed }: FormProps) {
+export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, failed, start, focus }: FormProps) {
   const t = useT()
-  const [face, setFace] = useState<BotFace>(() => faceOf(String(Date.now())))
+  const locale = useLocale()
+  const [face, setFace] = useState<BotFace>(() => start?.face ?? faceOf(String(Date.now())))
   const [chosen, choose] = useState<Chosen>({})
   /** What Claude said, and of what. */
-  const [said, setSaid] = useState<{ of: string; is: BotLabel | null | undefined } | null>(null)
+  const [said, setSaid] = useState<{ of: string; is: BotLabel | null | undefined } | null>(start ? { of: start.text, is: { label: start.label, icon: start.icon } } : null)
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** BT36: it spends, so it is asked for. */
+  const [alone, setAlone] = useState(false)
+  const [schedule, setSchedule] = useState(start?.schedule)
+  const [changing, setChanging] = useState(false)
   const wish = text.trim()
   const open = (chosen.label === undefined || chosen.icon === undefined) && wish.length >= LEAST
 
@@ -45,7 +57,7 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
     e.preventDefault()
     const { label, icon } = chosen
     setBusy(true)
-    setBusy(await onMake({ name: name.trim(), text: wish, face, ...(label !== undefined && { label }), ...(icon && { icon }), ...(said?.is && { guess: said.is }) }))
+    setBusy(await onMake({ name: name.trim(), text: wish, face, ...(label !== undefined && { label }), ...(icon && { icon }), ...(said?.is && { guess: said.is }), ...(alone && schedule && { schedule }), ...(start?.needs && { needs: start.needs }) }))
   }
 
   return (
@@ -55,11 +67,11 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
           <Drawn face={face} state="awake" size={52} />
           <small>{t('Another face')}</small>
         </button>
-        <input aria-label={t('Name')} placeholder={t('Name')} value={name} maxLength={80} onChange={(e) => onName(e.target.value)} />
+        <input aria-label={t('Name')} placeholder={t('Name')} value={name} maxLength={80} autoFocus={focus} onChange={(e) => onName(e.target.value)} />
       </div>
       <label>
         {t('What you want it to do')}
-        <textarea rows={2} value={text} maxLength={32_000} placeholder={t('Tell me if a payment fails')} onChange={(e) => onText(e.target.value)} onBlur={() => void (open && !said && !asking && ask())} />
+        <textarea rows={start ? 7 : 2} value={text} maxLength={32_000} placeholder={t('Tell me if a payment fails')} onChange={(e) => onText(e.target.value)} onBlur={() => void (open && !said && !asking && ask())} />
       </label>
       <Label
         shown={filled(t, chosen, said?.is ?? undefined, text)}
@@ -69,7 +81,7 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
         onChoose={choose}
         note={
           <small role="status">
-            {!open ? (
+            {!open || wish === start?.text ? (
               ''
             ) : asking ? (
               t('Claude is choosing…')
@@ -85,6 +97,20 @@ export function BotForm({ name, onName, text, onText, guess, onMake, onCancel, f
           </small>
         }
       />
+      {schedule && (
+        <div className="bot-alone">
+          <button type="button" role="switch" className="sw" aria-checked={alone} aria-label={t('Let it do it by itself')} onClick={() => setAlone(!alone)} />
+          <span>
+            <b>{t('Let it do it by itself')}</b>
+            <small>{whenOf(t, locale, schedule)}. {t('Each time it spends from the plan of this bot.')}</small>
+          </span>
+          <button type="button" className="btn" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            {t('Change')}
+          </button>
+          {changing && <Schedule from={schedule} onChange={setSchedule} />}
+        </div>
+      )}
+      {start?.needs && <p className="bot-needs">{t('It needs your {account}: you connect it in OpenBot, in «Apps».', { account: accountOf(t, start.needs) })}</p>}
       {failed}
       <div className="acts">
         <button type="button" className="btn" onClick={onCancel}>
@@ -127,6 +153,12 @@ export function Left({ next, paste, copied, copy }: { next: NextBot; paste: stri
         <b>{t('Let Atril in')}</b>
         <p>{t('In OpenBot, open the settings of the bot, «Permissions», and turn on «Local scripts».')}</p>
       </li>
+      {next.needs && (
+        <li>
+          <b>{t('Connect your {account}', { account: accountOf(t, next.needs) })}</b>
+          <p>{t('In OpenBot, open «Apps» and sign in.')}</p>
+        </li>
+      )}
     </ol>
   )
 }
@@ -166,10 +198,10 @@ export function NewBot({ next, onClose }: { next: NextBot | undefined; onClose: 
   const problem = failed && <Problem what={failed.error} detail={failed.detail ?? ''} />
   return (
     <div className="modal" onKeyDown={keys}>
-      <div className="dlg open auto-dlg" role="dialog" aria-modal="true" aria-labelledby="new-bot-title" tabIndex={-1} ref={dialog}>
+      <div className={`dlg open auto-dlg${next ? '' : ' bot-dlg'}`} role="dialog" aria-modal="true" aria-labelledby="new-bot-title" tabIndex={-1} ref={dialog}>
         <h3 id="new-bot-title">{next ? t('What is left for {name}', { name: next.name }) : t('New bot')}</h3>
         {!next ? (
-          <BotForm name={name} onName={setName} text={text} onText={setText} guess={window.atril.bots.guess} onMake={make} onCancel={onClose} failed={problem} />
+          <BotMaker name={name} onName={setName} text={text} onText={setText} guess={window.atril.bots.guess} onMake={make} onCancel={onClose} failed={problem} />
         ) : (
           <>
             {next.is && (

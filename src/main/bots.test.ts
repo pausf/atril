@@ -795,6 +795,145 @@ it('what a new bot has to do is kept until openbot has it', async () => {
   expect([await after.b.instructions('agent-vega'), JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).owed]).toEqual([{ text: 'Lo suyo.' }, {}])
 })
 
+it('a write OpenBot turns down is not given up while what it has cannot be read', async () => {
+  let down = true
+  const f = await openbot((url, seen) => (!down || !url.endsWith('/instructions') ? undefined : (seen.at(-1) as { method: string }).method === 'POST' ? 409 : 500))
+  const { b, tell } = set()
+  await b.look()
+  await b.create(LYNX)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  expect(tell.mock.calls.at(-1)![1]).toContain('Atril seguirá probando')
+  down = false
+  await set().b.look()
+  expect(await b.instructions('agent-lynx')).toEqual({ text: LYNX.text })
+})
+
+const DUE = { ...LYNX, schedule: { kind: 'weekdays', time: '09:00' }, needs: 'mail' }
+const hired = (f: Fake): object[] => f.seen.filter((x) => x.method === 'POST' && x.url.endsWith('/routines')).map((x) => x.body)
+const due = (): unknown => JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8')).dues
+
+it('the routine comes with the new bot, once', async () => {
+  let no: number | undefined = 500
+  const f = await openbot((url, seen) => ((seen.at(-1) as { method: string }).method === 'POST' && url.endsWith('/instructions') ? no : undefined))
+  const { b, tell } = set()
+  await b.look()
+  expect(await b.create({ ...DUE, schedule: { kind: 'daily', time: '25:00' } })).toEqual({ error: 'Un bot no puede tener ese horario.' })
+  expect(await b.create({ ...DUE, needs: 'fax' })).toEqual({ ok: true })
+  expect(await next(b)).not.toHaveProperty('needs')
+  await b.forgetNew()
+  await b.create(DUE)
+  expect(await next(b)).toMatchObject({ schedule: DUE.schedule, needs: 'mail' })
+  // It outlives Atril, before and after the bot is there; and waits for what it has to do.
+  const after = set()
+  expect(await next(after.b)).toMatchObject({ schedule: DUE.schedule, needs: 'mail' })
+  lets(f, 'agent-lynx', 'Lince')
+  await after.b.look()
+  await after.b.look()
+  expect([hired(f), due()]).toEqual([[], { 'agent-lynx': DUE.schedule }])
+  no = undefined
+  const last = set()
+  await last.b.look()
+  const made = { name: 'Lince', instruction: 'Haz lo que dicen tus instrucciones.', schedule: DUE.schedule }
+  expect([hired(f), due()]).toEqual([[made], {}])
+  await last.b.look()
+  await set().b.look()
+  expect(hired(f)).toEqual([made])
+  expect([tell.mock.calls, after.tell.mock.calls.length, last.tell.mock.calls]).toEqual([[], 1, []])
+  // Without it, none; and at once when nothing is in the way.
+  await last.b.create({ ...LYNX, name: 'Vega' })
+  lets(f, 'agent-vega', 'Vega')
+  await last.b.look()
+  expect(hired(f)).toEqual([made])
+  await last.b.create({ ...DUE, name: 'Lira' })
+  lets(f, 'agent-lira', 'Lira')
+  await last.b.look()
+  expect(hired(f).at(-1)).toEqual({ ...made, name: 'Lira' })
+  // One with instructions of its own would do something else.
+  await last.b.create({ ...DUE, name: 'Orion' })
+  lets(f, 'agent-orion', 'Orion', { text: 'Lo suyo.' })
+  await last.b.look()
+  await last.b.look()
+  expect([hired(f).length, due()]).toEqual([2, {}])
+  expect(last.tell.mock.calls.map(([, said]) => said).slice(-2)).toEqual(['No se ha creado la rutina de Orion: Ya tenía instrucciones propias.', 'Orion ya está listo'])
+  // Forgotten, it is forgotten whole.
+  await last.b.create({ ...DUE, name: 'Zeta' })
+  await last.b.forgetNew()
+  lets(f, 'agent-zeta', 'Zeta')
+  await last.b.look()
+  expect(hired(f)).toHaveLength(2)
+})
+
+it('the routine is not lost with the answer to its instructions, nor made twice by two at once', async () => {
+  let cut = true
+  const f = await openbot((url, seen) => {
+    const { method, body } = seen.at(-1)! as unknown as { method: string; body: { text: string } }
+    if (method !== 'POST' || !url.endsWith('/agent-lynx/instructions') || !cut) return undefined
+    // They arrive, and it is the answer that is lost.
+    cut = false
+    f.agents.find((a) => a.id === 'agent-lynx')!.text = body.text
+    return 'cut'
+  })
+  const { b, tell } = set()
+  await b.look()
+  await b.create(DUE)
+  lets(f, 'agent-lynx', 'Lince')
+  await b.look()
+  expect(hired(f)).toEqual([])
+  await b.look()
+  await b.look()
+  expect([hired(f).length, due(), tell.mock.calls.length]).toEqual([1, {}, 1])
+
+  // «Yes, it is that one», with a look that comes in the middle of each step.
+  for (const [i, step] of [['POST', '/instructions'], ['GET', '/routines']].entries()) {
+    const [id, name] = [`agent-${i}`, `Uno ${i}`]
+    await b.create({ ...DUE, name })
+    lets(f, id, 'Equis')
+    await b.look()
+    const real = globalThis.fetch
+    let came = 0
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (to, init) => {
+      if (String(to).endsWith(`/${id}${step[1]}`) && (init?.method ?? 'GET') === step[0] && came++ === 0) await b.look()
+      return real(to, init)
+    })
+    expect(await b.isNew(id, true)).toEqual({ ok: true })
+    spy.mockRestore()
+    expect([came > 0, hired(f).slice(1 + i), due()]).toEqual([true, [expect.objectContaining({ name })], {}])
+    expect(tell.mock.calls.length).toBe(2 + i)
+  }
+})
+
+it('a routine that OpenBot refuses is said and not insisted on', async () => {
+  let no: { GET?: number | 'cut'; POST?: number | 'cut' } = { GET: 429 }
+  const f = await openbot((url, seen) => (url.endsWith('/routines') ? no[(seen.at(-1) as { method: 'GET' }).method] : undefined))
+  const { b, tell } = set()
+  await b.look()
+  const comes = async (name: string): Promise<void> => {
+    await b.create({ ...DUE, name })
+    lets(f, `agent-${name}`, name)
+    await b.look()
+  }
+  const said = (): unknown => tell.mock.calls.at(-1)
+  await comes('Uno')
+  no = { GET: 'cut' }
+  await b.look()
+  // Nothing was sent: it goes on trying, and says nothing.
+  expect([hired(f), due(), said()]).toEqual([[], { 'agent-Uno': DUE.schedule }, [{ id: 'agent-Uno', name: 'Uno' }, 'Uno ya está listo']])
+  no = { POST: 400 }
+  await b.look()
+  await b.look()
+  expect([hired(f).length, due(), said()]).toEqual([1, {}, [{ id: 'agent-Uno', name: 'Uno' }, 'No se ha creado la rutina de Uno: OpenBot ha dicho que no: no •••']])
+  no = { POST: 'cut' }
+  await comes('Dos')
+  await b.look()
+  expect([hired(f).length, due(), said()]).toEqual([2, {}, [{ id: 'agent-Dos', name: 'Dos' }, 'Mira en Dos si está su rutina: OpenBot no ha contestado.']])
+  no = { GET: 403 }
+  await comes('Tres')
+  await b.look()
+  expect([hired(f).length, due(), said()]).toEqual([2, {}, [{ id: 'agent-Tres', name: 'Tres' }, 'No se ha creado la rutina de Tres: Ese bot ya no deja entrar a Atril.']])
+  expect(tell).toHaveBeenCalledTimes(6)
+})
+
 it('a new bot at its limits, and one its words say nothing of', async () => {
   const f = await openbot()
   const { b, tell } = set()

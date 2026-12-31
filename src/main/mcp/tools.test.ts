@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 import { ES } from '../../preload/i18n-es'
 import { createAutomations, serveAutomations } from '../automations'
+import type { BotTemplates } from '../../preload/bot-templates'
+import { serveBots } from '../bots'
 import { cleanTmp, tmp } from '../test-helpers'
 import { ACTS, LEFT_OUT, LOOKS, type Tool } from './tools'
 
@@ -9,8 +11,8 @@ it('nothing of Atril is forgotten', () => {
   // Under `pnpm mutate` the file on disk is Stryker's instrumented copy.
   const channels = (file: string, call: string): string[] => [...readFileSync(file, 'utf8').matchAll(new RegExp(`${call}\\((?:stryMutAct_[^']*)?'(atril:[\\w:-]+)'`, 'g'))].map((m) => m[1]!)
   const asked = [...readFileSync('src/main/phone/ops.ts', 'utf8').matchAll(/>\((?:stryMutAct_[^']*)?'([a-z]+:[\w-]+)'/g)].map((m) => `atril:${m[1]}`)
-  // The window's, and those that only a phone asks for.
-  const invoked = [...new Set([...channels('src/preload/index.ts', 'invoke'), ...channels('src/main/phone/files.ts', 'handle'), ...asked])]
+  // The window's, those that only a phone asks for, and what the window has without asking.
+  const invoked = [...new Set(['atril:bots:templates', ...channels('src/preload/index.ts', 'invoke'), ...channels('src/main/phone/files.ts', 'handle'), ...asked])]
   expect(invoked.length).toBeGreaterThan(200)
   const placed = [...LOOKS.map((t) => t.channel), ...new Set(ACTS.map((t) => t.channel)), ...Object.keys(LEFT_OUT)]
   expect(placed.filter((c, i) => placed.indexOf(c) !== i), 'in two places').toEqual([])
@@ -195,10 +197,25 @@ it('a bot is labelled and asked for from outside', () => {
   // Its own label or none: then its words say it, and Claude is not asked.
   const fresh = tool('new_bot')
   const [, draft] = fresh.args[0]! as [string, unknown] as [string, { required: string[]; properties: object }]
-  expect([fresh.channel, draft.required, Object.keys(draft.properties)]).toEqual(['atril:bots:new', ['name', 'text'], ['name', 'text', 'label', 'icon']])
+  expect([fresh.channel, draft.required, Object.keys(draft.properties)]).toEqual(['atril:bots:new', ['name', 'text'], ['name', 'text', 'label', 'icon', 'schedule', 'needs']])
   expect([tool('forget_new_bot').channel, tool('forget_new_bot').args]).toEqual(['atril:bots:forget-new', []])
   expect(LEFT_OUT['atril:bots:guess']).toMatch(/plan.*already knows/)
   expect(LEFT_OUT['atril:bots:is-new']).toMatch(/only by the person/)
+})
+
+it('another AI makes a bot from a template', async () => {
+  const handled = new Map<string, (...a: unknown[]) => unknown>()
+  serveBots({ handle: (c: string, f: (...a: unknown[]) => unknown) => void handled.set(c, f), on: () => undefined } as never, {} as never, (() => undefined) as never)
+  const all = LOOKS.find((t) => t.name === 'bot_templates')!
+  expect([all.channel, all.args, all.say]).toEqual(['atril:bots:templates', [], expect.stringContaining('Spends nothing')])
+  const given = (await handled.get(all.channel)!()) as BotTemplates[]
+  expect([given.length, given.flatMap((g) => g.items).length, given[0]!.title]).toEqual([6, 28, 'Código'])
+  // What it gives is what the other takes.
+  const fresh = tool('new_bot')
+  const { properties: draft } = fresh.args[0]![1] as unknown as { properties: { schedule: { required: string[]; properties: object }; needs: { enum: string[] } } }
+  expect(fresh.say).toMatch(/With `schedule` it also works by itself, and each time spends from the bot's plan/)
+  expect([draft.needs.enum, draft.schedule.required]).toEqual([['mail', 'calendar', 'jira', 'github'], ['kind']])
+  for (const { schedule } of given.flatMap((g) => g.items)) expect(Object.keys(schedule ?? {}).filter((k) => !(k in draft.schedule.properties))).toEqual([])
 })
 
 it('the models of dictation are used from outside', () => {

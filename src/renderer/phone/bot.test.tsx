@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { BotTurn, BotWait, NextBot } from '../../preload/api'
 import type { PhoneBot, PhoneTalk } from '../../preload/phone'
@@ -151,7 +152,7 @@ it('a bot is asked for from the phone', async () => {
   await press('Nuevo bot')
   const sheet = (): HTMLElement => screen.getByRole('dialog')
   expect([sheet().tabIndex, document.activeElement]).toEqual([-1, sheet()])
-  expect(sheet().getAttribute('aria-labelledby') && within(sheet()).getByRole('heading').textContent).toBe('Nuevo bot')
+  expect(sheet().getAttribute('aria-labelledby') && within(sheet()).getByRole('heading', { level: 2 }).textContent).toBe('Nuevo bot')
   // What is behind stays there.
   expect(title()).toBe('Todo al día')
   mac['bot-guess'] = { ok: { label: 'Cobros', icon: 'coins' } }
@@ -211,7 +212,7 @@ it('the sheet of a new bot is there before the Mac answers', async () => {
   mac = { now: { silent: true } }
   render(<Phone />)
   await settled()
-  expect(within(screen.getByRole('dialog')).getByRole('heading').textContent).toBe('Nuevo bot')
+  expect(within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).textContent).toBe('Nuevo bot')
 })
 
 it('a new bot is offered alone, or not at all', async () => {
@@ -301,4 +302,23 @@ it('what is given takes to the end though the look comes before the answer', asy
   expect(calls('bot-allow')).toHaveLength(1)
   expect(await more(1000, 'allowed', [])).toBe(1000)
   await act(async () => answer({ ok: { ok: true } }))
+})
+
+it('a bot is made from a template on the phone', async () => {
+  await start({ bots: [{ id: 'a', name: 'Ada', waits: [] }], asks: true })
+  mac['bot-new'] = { ok: { ok: true } }
+  await press('Nuevo bot')
+  const card = [...document.querySelectorAll('.bot-card')].find((c) => c.textContent!.startsWith('Correo importante'))!
+  await act(async () => void fireEvent.click(card))
+  expect(document.querySelector('.bot-maker')!.className).toBe('bot-maker writing')
+  expect(document.querySelector('.bot-needs')!.textContent).toBe('Necesita tu correo: se conecta en OpenBot, en «Apps».')
+  await act(async () => void fireEvent.click(screen.getByRole('switch', { name: 'Que lo haga solo' })))
+  await press('Crear bot')
+  expect(calls('bot-new')).toEqual([[expect.objectContaining({ name: 'Correo importante', schedule: { kind: 'daily', time: '09:00' }, needs: 'mail' })]])
+  // One thing at a time, and big enough for a finger.
+  const css = readFileSync('src/renderer/phone/page.css', 'utf8')
+  const rule = (of: string): string => css.slice(css.indexOf(`\n${of} {`)).split('}')[0]!
+  expect(css).toMatch(/\n\.bot-maker\.writing > \.bot-gallery,\n\.bot-maker:not\(\.writing\) > \.bot-form \{\n {2}display: none;/)
+  for (const of of ['.bot-groups button', '.bot-back']) expect(rule(of)).toContain('min-height: 44px')
+  for (const of of ['.bot-gallery input', '.bot-when :is(select, input)']) expect(rule(of)).toContain('min-height: 46px')
 })

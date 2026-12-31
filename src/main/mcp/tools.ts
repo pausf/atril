@@ -3,6 +3,7 @@ import { HIDES, OWN } from '../../preload/own'
 import { ICONS, LABEL_MOST } from '../../preload/bot-labels'
 import { MODELS } from '../../preload/models'
 import { CONTROL } from '../tmux'
+import { NEEDS } from '../../preload/bot-templates'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
 interface Kind {
@@ -113,6 +114,7 @@ export const LOOKS: Tool[] = [
   tool('list_automations', 'auto:get', 'The automations, with what each did last.'),
   tool('list_line', 'line:get', 'The tasks lined up to be done one after another.'),
   tool('list_bots', 'bots:get', "The bots, their messages, what they wait for, and the label and icon that say what each takes care of; `next`, the one that waits to be made in OpenBot."),
+  tool('bot_templates', 'bots:templates', 'What a new bot can begin as, by group: name, what it has to do, label, icon, the schedule it suggests and the account it needs. Spends nothing.'),
   tool('bot_routines', 'bots:routines', 'The routines of a bot.', { bot: BOT }),
   tool('bot_instructions', 'bots:instructions', 'The instructions of a bot.', { bot: BOT }),
   tool('list_clusters', 'pods:clusters', "The person's Kubernetes clusters."),
@@ -352,7 +354,7 @@ export const ACTS: Tool[] = [
   theBot(ask('Change what a bot is told', 'instruct_bot', 'bots:instruct', 'Changes the instructions of a bot.', { bot: BOT, text: text('What it is told now'), before: text('What bot_instructions gave') })),
   act('name_bot', 'bots:profile', 'Changes the name, title or description of a bot.', { bot: BOT, to: shape('Which', { name: text('Its name'), title: text('Its title'), description: text('What it does') }, []) }),
   act('label_bot', 'bots:label', 'Changes what a bot is said to take care of; an empty label takes it off.', { bot: BOT, to: shape('Which', { label: LABEL, icon: ICON }, ['label']) }),
-  ask('Ask for a new bot', 'new_bot', 'bots:new', "Keeps a bot as the one that waits to be made, copies its instructions in the person's clipboard and opens OpenBot, where the person makes it; one at a time.", { bot: shape('Which', { name: text('Its name'), text: text('What it has to do: its instructions'), label: LABEL, icon: ICON }, ['name', 'text']) }),
+  ask('Ask for a new bot', 'new_bot', 'bots:new', "Keeps a bot as the one that waits to be made, copies its instructions in the person's clipboard and opens OpenBot, where the person makes it; one at a time. With `schedule` it also works by itself, and each time spends from the bot's plan.", { bot: shape('Which', { name: text('Its name'), text: text('What it has to do: its instructions'), label: LABEL, icon: ICON, schedule: shape('As bot_templates gives it: `minute` with hourly, `time` with the others, and `weekday` too, 0 for Sunday, with weekly', { kind: oneOf('How often', 'hourly', 'daily', 'weekdays', 'weekly'), minute: num('Of each hour'), time: text('HH:MM'), weekday: num('0 to 6') }, ['kind']), needs: oneOf('The account it needs, that the person connects in OpenBot', ...NEEDS) }, ['name', 'text']) }),
   seeing(ask('Forget the new bot', 'forget_new_bot', 'bots:forget-new', 'Forgets the bot that waits to be made; one that is already there stays.'), 'bots:get', [], (b) => some(obj(b)['next'] as Row | undefined, 'name', 'text')),
   act('dress_bot', 'bots:face', 'Changes the face of a bot.', { bot: BOT, face: { type: 'object', description: 'As list_bots gives it', properties: {}, additionalProperties: true } }),
   theBot(ask('Give a bot a routine', 'add_routine', 'bots:add-routine', 'Has a bot do something every so often.', { bot: BOT, routine: { type: 'object', description: 'Its name, instruction and schedule', properties: { name: text('Its name'), instruction: text('What to do'), schedule: { type: 'object', description: 'As bot_routines gives it' } }, required: ['name', 'instruction', 'schedule'], additionalProperties: false } })),

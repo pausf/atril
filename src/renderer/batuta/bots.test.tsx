@@ -22,9 +22,9 @@ const ok = (...bots: Bot[]): Bots => ({ state: 'ok', bots })
 const there: Bot['waits'] = [{ id: 's', kind: 'there', inOpenBot: true }]
 
 type Options = NonNullable<Parameters<typeof mockApi>[0]>
-async function open(data: Bots, o: Options = {}) {
+async function open(data: Bots, o: Options = {}, look?: 'dock') {
   const user = userEvent.setup()
-  const api = mockApi({ repos: [{ id: 'shop', path: '/r/shop', mode: 'worktree', reason: '', health: 'ok' }], workspaces: [{ ...workspace('a', 'b-a', true), repoId: 'shop', title: 'Prices' }], ...o }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta' })
+  const api = mockApi({ repos: [{ id: 'shop', path: '/r/shop', mode: 'worktree', reason: '', health: 'ok' }], workspaces: [{ ...workspace('a', 'b-a', true), repoId: 'shop', title: 'Prices' }], ...o }, { tutorialSeen: true, theme: 'auto', folded: {}, view: 'batuta', look: look as never })
   const b = vi.mocked(window.atril.bots)
   b.get.mockResolvedValue(data)
   render(<App />)
@@ -220,6 +220,8 @@ it('a message that does not leave says so', async () => {
   await act(async () => fail({ error: 'No ha llegado.' }))
   expect(within(open2).queryByRole('alert')).toBeNull()
   await user.click(face('Otto'))
+  // «What matters» is nobody's conversation: it takes no bot's notice with it.
+  await user.click(screen.getByRole('button', { name: 'Lo importante' }))
   expect(within(await press('Ada')).getByRole('alert').textContent).toContain('No ha llegado.')
 })
 
@@ -282,4 +284,72 @@ it('closing a bot that had its face only for being open leaves the focus on the 
   await user.click(within(region).getByRole('button', { name: 'Cerrar' }))
   expect(faces()).not.toContain('Ada')
   expect(document.activeElement).toBe(within(group()).getByRole('button', { name: 'Ver todos los bots' }))
+})
+
+const inDock = (name: string): HTMLElement => within(screen.getByRole('region', { name: 'Tus bots' })).getByRole('button', { name: new RegExp(name) })
+const dockBots = (): (string | null)[] => [...document.querySelectorAll('.corner-bot')].map((e) => `${e.querySelector('b')!.textContent} ${e.getAttribute('aria-pressed')}`)
+
+it('with the dock the bots are once and talk inside batuta', async () => {
+  const { user, set } = await open({ state: 'missing' }, {}, 'dock')
+  // With no OpenBot on the Mac there is no bar to make one from.
+  await set({ state: 'missing' })
+  expect(screen.queryByRole('region', { name: 'Tus bots' })).toBeNull()
+  const calm = ['Ada', 'Otto', 'Vera', 'Dan', 'Eve'].map((n) => bot(n))
+  await set(ok(...calm))
+  expect(noGroup()).toBeNull()
+  expect(dockBots()).toEqual(['Ada false', 'Otto false', 'Vera false', 'Dan false'])
+  await user.click(inDock('Ada'))
+  expect(talk('Ada')!.closest('aside.bt-side')).not.toBeNull()
+  expect(current()).toMatch(/^Batuta/)
+  // It stays while it is open, though four others wait.
+  await set(ok(calm[0]!, ...calm.slice(1).map((b) => ({ ...b, waits: there }))))
+  expect(dockBots()).toEqual(['Ada true', 'Otto false', 'Vera false', 'Dan false'])
+  // «Talk» opens the one that speaks, and leaves it open.
+  await user.click(screen.getByRole('button', { name: 'Hablar' }))
+  expect([talk('Ada'), !!talk('Otto')]).toEqual([null, true])
+  await user.click(screen.getByRole('button', { name: 'Hablar' }))
+  expect(talk('Otto')).not.toBeNull()
+  // Nor does it leave while OpenBot is quiet; with none open, the bar says what there is.
+  await set({ state: 'off' })
+  expect([!!talk('Otto'), dockBots()[0]]).toEqual([true, 'Otto true'])
+  await user.click(inDock('Otto'))
+  expect([talk('Otto'), dockBots()]).toEqual([null, []])
+  await set(ok(calm[0]!, ...calm.slice(1).map((b) => ({ ...b, waits: there }))))
+  await user.click(inDock('Otto'))
+  // Leaving Batuta closes it, and a bot of another page opens «Bots».
+  const go = (name: RegExp): Promise<void> => user.click(within(document.querySelector<HTMLElement>('.rail')!).getByRole('button', { name }))
+  await go(/^Tareas/)
+  expect(dockBots()).toEqual(['Otto null', 'Vera null', 'Dan null', 'Eve null'])
+  await go(/^Batuta/)
+  expect([talk('Otto'), dockBots()[0]]).toEqual([null, 'Otto false'])
+  await go(/^Tareas/)
+  await user.click(inDock('Vera'))
+  expect(current()).toMatch(/^Bots/)
+})
+
+it('with the dock a bot is closed from its button', async () => {
+  const { user, set } = await open({ state: 'missing' }, {}, 'dock')
+  const many = ['Ada', 'Otto', 'Vera', 'Dan', 'Eve'].map((n) => bot(n))
+  await set(ok(...many))
+  await user.click(inDock('Ada'))
+  await user.click(inDock('Ada'))
+  expect([talk('Ada'), document.activeElement === inDock('Ada')]).toEqual([null, true])
+  await user.click(inDock('Ada'))
+  // The key of another's button is not for it.
+  fireEvent.keyDown(inDock('Otto'), { key: 'Escape' })
+  expect(talk('Ada')).not.toBeNull()
+  fireEvent.keyDown(inDock('Ada'), { key: 'Escape' })
+  expect([talk('Ada'), document.activeElement === inDock('Ada')]).toEqual([null, true])
+  // One that was only there for being open leaves the focus on the last button.
+  await user.click(inDock('Ada'))
+  await set(ok(many[0]!, ...many.slice(1).map((b) => ({ ...b, waits: there }))))
+  await user.click(within(talk('Ada')!).getByRole('button', { name: 'Cerrar' }))
+  expect(dockBots()).toEqual(['Otto false', 'Vera false', 'Dan false', 'Eve false'])
+  expect(document.activeElement).toBe(document.querySelector('.corner-more'))
+})
+
+it('with the dock batuta is a sheet like the others', () => {
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  const sheet = css.split('\n').filter((l) => l.startsWith('.docked .shell > :not('))
+  expect(sheet).toEqual(['.docked .shell > :not(.work, .deck, .works, .qa-desk:not(.tasks-screen)) {'])
 })

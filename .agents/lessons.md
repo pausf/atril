@@ -4261,3 +4261,33 @@ Check: src/renderer/chat/recall.test.tsx «the arrow up brings back what was sai
 Class: nit · sometimes · sticks
 The header and the finished row went on printing the value itself, "claude-opus-5-5": giving a value a name reached the places where it is chosen and not the ones where it is only shown. The change looks for every reader of the value, not for its pickers.
 Check: src/renderer/workheader.test.ts «the work header names the repo and model, never claude»
+
+## 2026-12-30 · bot-templates · 6→7
+Class: blocks · rare · sticks
+A 409 was read as "it has its own", when it can be our own write whose answer was lost: what is there is read and compared before anything is given up.
+Check: src/main/bots.test.ts «the routine is not lost with the answer to its instructions, nor made twice by two at once»
+
+## 2026-12-30 · bot-templates · 6→7
+Class: should-fix · rare · sticks
+What may be sent only once was read, waited on and then removed, so two at once both sent it. It is taken in one step, and only who took it sends it.
+Check: src/main/bots.test.ts «the routine is not lost with the answer to its instructions, nor made twice by two at once»
+
+## 2026-12-30 · bot-templates · 6→7
+Class: should-fix · rare · sticks
+Something asked for was dropped with no word: each way of not doing it says so.
+Check: src/main/bots.test.ts «the routine comes with the new bot, once»
+
+## 2026-12-30 · bot-templates · 6→7
+Class: should-fix · sometimes · sticks
+Pressing the template already in the form began it again, and the switch and the label written were lost: only two of its fields were compared.
+Check: src/renderer/bots/templates.test.tsx «going back to the same template keeps the whole form»
+
+## 2026-12-30 · bot-templates · 6→7
+Class: should-fix · sometimes · sticks
+Escape in a question inside a dialog closed the whole dialog: the question takes the key for itself.
+Check: src/renderer/bots/templates.test.tsx «escape says no to the question, and only that»
+
+## 2026-12-30 · batuta-sheet · 6→7
+Class: should-fix · sometimes · self-heals
+A button moved to another component lost the data kept for when the other side is quiet: what a panel keeps goes with its button.
+Check: src/renderer/batuta/bots.test.tsx «with the dock the bots are once and talk inside batuta»

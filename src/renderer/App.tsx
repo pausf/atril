@@ -48,6 +48,7 @@ import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
 import { Batuta } from './batuta/Batuta'
+import { useOpenPanel } from './batuta/panel'
 import { newQaSeen, QaOnBatuta } from './batuta/Testing'
 import { useBotTalk } from './bots/BotTalk'
 import { SILENT } from './batuta/Say'
@@ -171,6 +172,7 @@ function Shell() {
   const [botOn, setBotOn] = useState<string | null>(null)
   /** BT29: what is half written to each bot in Batuta. */
   const botTalk = useBotTalk()
+  const batutaPanel = useOpenPanel(openbot, botTalk, screen === 'batuta', workspaces.some((w) => !w.merged))
   useEffect(() => {
     const load = (): void => void window.atril.bots.get().then(setOpenbot, () => undefined)
     load()
@@ -852,7 +854,7 @@ function Shell() {
           {dock ? (
             <div className="deck">
               {rail}
-              <BotCorner data={openbot} onPick={showBot} onNew={() => setNewBot(true)} onAll={() => go('bots')} />
+              <BotCorner {...(screen === 'batuta' ? { data: batutaPanel.data, open: batutaPanel.open, onPick: batutaPanel.press, onEscape: batutaPanel.onEscape } : { data: openbot, onPick: showBot })} onNew={() => setNewBot(true)} onAll={() => go('bots')} />
             </div>
           ) : (
             rail
@@ -956,7 +958,7 @@ function Shell() {
           </div>
           {screen === 'batuta' && (
             <QaOnBatuta.Provider value={{ seen: qaSeen, order: inOrder(repos ?? [], workspaces).flatMap((w) => (w.merged ? [] : [w.id])), open: openQaFromBatuta }}>
-              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} mrs={mrs.result?.mine} onMr={openMr} />
+              <Batuta listed={listed} projects={projectsOf(repos ?? [], workspaces)} states={states} onOpen={(id) => (qaSeen.press([id]), openFromBatuta(id))} onChanges={changesFromBatuta} onNewTask={newWork} onOpenProject={() => setOpeningProject({})} openbot={openbot} talk={botTalk} onBots={() => go('bots')} onTask={seedTask} said={saying} onSaid={setSaying} waiting={next.flatMap((n) => (n.kind === 'agent' ? [n.id] : []))} starting={{ inbox, works: workspaces, onStart: (i) => beginStart(i, false, true), onTask: seeTask }} mrs={mrs.result?.mine} onMr={openMr} panel={batutaPanel} dock={dock} />
             </QaOnBatuta.Provider>
           )}
           {/* One place for the two, so that the button just pressed stays, with the focus. */}

@@ -1,7 +1,8 @@
 import { useContext, useRef, useState } from 'react'
 import type { BotDraft, BotResult, NextBot } from '../../preload/api'
 import type { BotLabel } from '../../preload/bot-labels'
-import { BotForm, Left, useWaited } from '../bots/NewBot'
+import { Left, useWaited } from '../bots/NewBot'
+import { BotMaker } from '../bots/Templates'
 import { useModalKeys } from '../flow/modalKeys'
 import { useT } from '../ui'
 import { MacContext, refusal } from './mac'
@@ -46,7 +47,7 @@ export function NewBotSheet({ next, onClose }: { next: NextBot | undefined; onCl
       <section className="ph-sheet" role="dialog" aria-modal="true" aria-labelledby="new-bot-title" tabIndex={-1} ref={sheet}>
         <h2 id="new-bot-title">{next ? t('What is left for {name}', { name: next.name }) : t('New bot')}</h2>
         {!next ? (
-          <BotForm name={name} onName={setName} text={text} onText={setText} guess={guess} onMake={make} onCancel={onClose} failed={failed} />
+          <BotMaker name={name} onName={setName} text={text} onText={setText} guess={guess} onMake={make} onCancel={onClose} failed={failed} />
         ) : (
           <>
             {next.is && <p>{t('Is it {name}? Say so in Atril, on your Mac.', { name: next.is.name })}</p>}

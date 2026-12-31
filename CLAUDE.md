@@ -8,7 +8,7 @@ below are on Pau's disk only.
 
 ## Last landed
 
-`auto-scripts` (AU38): automations as scripts
+`bot-templates` (BT33): bot templates
 
 ## Next
 

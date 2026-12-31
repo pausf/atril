@@ -1,6 +1,5 @@
-import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react'
-import { flushSync } from 'react-dom'
-import type { ActivityLine, AgentState, Bot, Bots, FlowStage, MrItem, SubagentEntry, WorkspaceView } from '../../preload/api'
+import { useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import type { ActivityLine, AgentState, Bots, FlowStage, MrItem, SubagentEntry, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { mrOn } from '../../preload/mr-place'
 import { BotFaces } from './BotFaces'
@@ -26,6 +25,7 @@ import { Proof } from './Proof'
 import { Say, type Saying } from './Say'
 import { QaOnBatuta, Testing } from './Testing'
 import { useNumbers } from './numbers'
+import { HEARD, type OpenPanel } from './panel'
 import { placeOf, useTalks, type Talk, type Hold } from './talks'
 import { useTray, type Starting } from './Tray'
 import { Threads, type Sent } from './Threads'
@@ -54,10 +54,13 @@ interface Props {
   /** The person's own, when the lists have been read. */
   mrs?: MrItem[]
   onMr: (url: string) => void
+  /** Kept above too: with the dock, its bots open it. */
+  panel: OpenPanel
+  dock: boolean
 }
 
 /** W1803: every project with work in progress, side by side. */
-export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid, waiting, starting, mrs, onMr }: Props) {
+export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask, onOpenProject, openbot, talk, onBots, onTask, said, onSaid, waiting, starting, mrs, onMr, panel, dock }: Props) {
   const t = useT()
   const { seen } = useContext(QaOnBatuta)
   const shown = projects.filter((p) => p.works.length > 0)
@@ -79,7 +82,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
   // Where a task can be left whose project has no column.
   const places = (held?.repoId ? [held.repoId] : held ? projects.flatMap((p) => (p.repo?.health === 'ok' ? [p.id] : [])) : []).filter((id) => !shown.some((p) => p.id === id))
   const telling: Told = { talks, hold, onTold: onOpen, picked, onPick: (place) => setPicked((was) => (was === place ? null : place)), heard }
-  const { bots, bot, open, listening, press, close, onEscape } = useOpenPanel(openbot, talk, shown.length > 0)
+  const { bots, bot, open, listening, press, close, onEscape } = panel
   const [pressed, setPressed] = useState<{ id: string } | null>(null)
   const [aim, setAim] = useState<string[]>([])
   const [sent, setSent] = useState<Sent | null>(null)
@@ -156,7 +159,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
           </aside>
         )}
       </div>
-      {(says || bots.length > 0) && (
+      {(says || (!dock && bots.length > 0)) && (
         <footer className="bt-foot">
           {shown.length > 0 && (
             <button type="button" className="bt-heard" aria-pressed={listening} onClick={() => press(HEARD)} onKeyDown={onEscape}>
@@ -164,7 +167,7 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
               <b>{t('What matters')}</b>
             </button>
           )}
-          {bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
+          {!dock && bots.length > 0 && <BotFaces bots={bots} open={open} onPress={press} onEscape={onEscape} onAll={onBots} />}
           {says && (
             <div className="bt-say">
               <span className="bt-podium" data-thread="box" />
@@ -176,53 +179,6 @@ export function Batuta({ listed, projects, states, onOpen, onChanges, onNewTask,
       {says && <Threads chosen={aim} sent={sent} talks={talks} before={heard(over, focused, picked)} onHold={hold} onOpen={onOpen} />}
     </section>
   )
-}
-
-/** The panel that is not a bot's. */
-const HEARD = Symbol('heard')
-
-/** BT28, W1841: which panel is open at the right, a bot's or «What matters»; OpenBot is asked more often while it is a bot's (BT4). */
-function useOpenPanel(openbot: Bots, talk: BotTalking, anyWork: boolean) {
-  const [open, setOpen] = useState<string | typeof HEARD | null>(null)
-  const openBot = typeof open === 'string' ? open : null
-  // What it last had, for while OpenBot is quiet.
-  const [kept, setKept] = useState<Bot[]>([])
-  if (openbot.state === 'ok' && openbot.bots !== kept) setKept(openbot.bots)
-  const bots = openbot.state === 'ok' ? openbot.bots : openBot === null ? [] : kept
-  const bot = bots.find((b) => b.id === openBot)
-  if ((openBot !== null && !bot) || (open === HEARD && !anyWork)) setOpen(null)
-  const watching = openBot !== null
-  useEffect(() => {
-    if (!watching) return
-    window.atril.bots.watch(true)
-    return () => window.atril.bots.watch(false)
-  }, [watching])
-  // Closed by itself with the last work, the focus goes to what is there now.
-  const wasHeard = useRef(false)
-  useEffect(() => {
-    if (wasHeard.current && !anyWork && document.activeElement === document.body) document.querySelector<HTMLElement>('.bt-none button')?.focus()
-    wasHeard.current = open === HEARD
-  }, [open])
-  const close = (): void => {
-    const button = (): HTMLElement | null => document.querySelector(openBot === null ? '.bt-heard' : `.bt-bots [data-bot="${openBot}"]`)
-    button()!.focus()
-    flushSync(() => setOpen(null))
-    // One that was only there for being open has gone with it.
-    if (!button()) document.querySelector<HTMLElement>('.bt-bots button:last-child')?.focus()
-  }
-  const press = (id: string | typeof HEARD): void => {
-    if (id === open) return close()
-    if (typeof id === 'string' && talk.failed?.to !== id) talk.setFailed(null)
-    setOpen(id)
-  }
-  const onEscape = (e: KeyboardEvent): void => {
-    // The button of another panel.
-    if (e.currentTarget.getAttribute('aria-pressed') === 'false') return
-    if (e.key !== 'Escape' || open === null || e.nativeEvent.isComposing || document.querySelector('[aria-modal="true"]')) return
-    e.preventDefault()
-    close()
-  }
-  return { bots, bot, open: openBot, listening: open === HEARD, press, close, onEscape }
 }
 
 /** W1804, W1805, W1807, W1819, W1825–W1827, W1857. */
