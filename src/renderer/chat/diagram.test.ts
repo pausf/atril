@@ -21,6 +21,8 @@ describe('W1924', () => {
     // A word that is kept for styles may be a name.
     expect(flow('class --> b', 'style-->b')!.links).toHaveLength(2)
     expect(flow('a["One  <br>  two "]')!.nodes.get('a')).toBe('One two')
+    expect(flow('a[x;y<br />z] --> b ;')!.nodes).toEqual(new Map([['a', 'x;y z'], ['b', 'b']]))
+    expect(flow('a --> a', 'b --> b')!.links).toHaveLength(2)
     // With no text of its own, its name; and the text may come later.
     expect([...flow('año --> b', 'b[Two]', 'b --> año')!.nodes]).toEqual([['año', 'año'], ['b', 'Two']])
     expect([readFlow('graph LR\na')!.across, readFlow('graph TB\na')!.across]).toEqual([true, false])
@@ -84,6 +86,8 @@ describe('W1925', () => {
   it('a link that would be under a box or under another goes round too', () => {
     const d = draw('a-->b-->c', 'a-->|no|c')
     expect(d.lines.map((l) => l.d)).toEqual(['M177 44C235.5 44 235.5 44 294 44', 'M444 44C502.5 44 502.5 44 561 44', 'M177 44L191 44L191 82L547 82L547 44L561 44'])
+    // Two that part from one, or that meet in one, are straight.
+    for (const both of [['a-->b', 'a-->c'], ['a-->c', 'b-->c']]) for (const l of draw(...both).lines) expect(l.d).toContain('C')
     const twice = draw('a-->|ok|b', 'a-->|retry|b', 'a-->b').lines
     expect(new Set(twice.map((l) => l.d)).size).toBe(3)
     expect(twice.map((l) => l.y)).toEqual([44, 82, 89])

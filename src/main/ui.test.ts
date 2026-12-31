@@ -249,6 +249,23 @@ describe('ui store', () => {
     expect((await readUi()).skillsWriteOk).toBeUndefined()
   })
 
+  it('the steps chosen and the skills seen are kept clean', async () => {
+    await patchUi({ skillSteps: { '/a': 'write-plan', '/b': 'all', '/c': 'dance', '': 'all', ['x'.repeat(201)]: 'all', ['y'.repeat(200)]: 'all' }, skillsSeen: { '*': ['/a', 3, ['/a'], '', 'x'.repeat(201), 'y'.repeat(200)], web: [], bad: 'x', '': ['/a'] } })
+    await patchUi({ theme: 'dark' })
+    expect(await readUi()).toMatchObject({ skillSteps: { '/a': 'write-plan', '/b': 'all', ['y'.repeat(200)]: 'all' }, skillsSeen: { '*': ['/a', 'y'.repeat(200)], web: [] } })
+    expect(Object.keys((await readUi()).skillSteps!)).toHaveLength(3)
+    // By name and by repo; what cannot be kept changes nothing, and null forgets.
+    await patchUi({ skillSteps: { '/a': 'dance', '/b': null, '/d': 'find-work' }, skillsSeen: { web: ['/w'] } })
+    expect((await readUi()).skillSteps).toEqual({ '/a': 'write-plan', ['y'.repeat(200)]: 'all', '/d': 'find-work' })
+    expect((await readUi()).skillsSeen).toEqual({ '*': ['/a', 'y'.repeat(200)], web: ['/w'] })
+    const many = (n: number): string[] => Array.from({ length: n }, (_, i) => `/n${i}`)
+    await patchUi({ skillSteps: Object.fromEntries(many(1001).map((n) => [n, 'all'])), skillsSeen: { ...Object.fromEntries(many(101).map((n) => [n, []])), web: many(2001) } })
+    const kept = await readUi()
+    expect([Object.keys(kept.skillSteps!).length, kept.skillSteps!['/a'], kept.skillSteps!['/n0']]).toEqual([1000, undefined, undefined])
+    expect([kept.skillsSeen!['web']!.length, kept.skillsSeen!['web']![0]]).toEqual([2000, '/n1'])
+    expect([Object.keys(kept.skillsSeen!).length, kept.skillsSeen!['*'], kept.skillsSeen!['/n100']]).toEqual([100, undefined, []])
+  })
+
   it("remembers crash report consent and the last send", async () => {
     await patchUi({ crashReports: 'on' })
     await patchUi({ theme: 'dark' })

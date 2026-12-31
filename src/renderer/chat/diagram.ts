@@ -23,12 +23,12 @@ const SHAPE = /(\(\[|\(\(|\[|\(|\{)("[^"]+"|[^[\](){}"]+)(\]\)|\)\)|\]|\)|\})/y
 const CLOSES: Record<string, string> = { '([': '])', '((': '))', '[': ']', '(': ')', '{': '}' }
 const LINK = /\s*(-->|---|-\.->|==>)(?:\|([^|]+)\|)?\s*/y
 const KINDS: Record<string, Kind> = { '-.->': 'dashed', '==>': 'thick' }
-const clean = (text: string): string => text.trim().replace(/^"|"$/g, '').replace(/<br\s?\/?>/g, ' ').replace(/\s+/g, ' ').trim()
+const clean = (text: string): string => text.replace(/"/g, '').replace(/<br\s?\/?>/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** W1924: a flowchart that can be drawn whole, or null: nothing is drawn by halves. */
 export function readFlow(text: string): Flow | null {
   const [first, ...lines] = text.split('\n').map((l) => l.trim().replace(/;$/, '').trimEnd()).filter((l) => l !== '' && !ASIDE.test(l))
-  const way = FIRST.exec(first ?? '')
+  const way = FIRST.exec(String(first))
   if (!way) return null
   const nodes = new Map<string, string>()
   const links: Link[] = []
@@ -82,15 +82,15 @@ export interface Drawing {
 export function layOut({ across, nodes, links }: Flow): Drawing {
   const ids = [...nodes.keys()]
   const loops = new Set<Link>()
-  const state = new Map<string, 'open' | 'done'>()
+  const state = new Map<string, boolean>()
   const order: string[] = []
   const visit = (id: string): void => {
-    state.set(id, 'open')
+    state.set(id, true)
     for (const l of links.filter((x) => x.from === id)) {
-      if (state.get(l.to) === 'open') loops.add(l)
+      if (state.get(l.to)) loops.add(l)
       else if (!state.has(l.to)) visit(l.to)
     }
-    state.set(id, 'done')
+    state.set(id, false)
     order.unshift(id)
   }
   for (const id of ids) if (!state.has(id)) visit(id)
