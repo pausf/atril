@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/pausf/atril/compare/v0.4.0...v0.4.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **dock:** keep the sections bar at the bottom in Automations ([7005435](https://github.com/pausf/atril/commit/7005435527fff8e7feaae74b2cd58fd3693b3f2d))
+* **settings:** keep the index in the same place in every section ([67c9f04](https://github.com/pausf/atril/commit/67c9f040b193d52def5922a9b5f976b3d2c4cc51))
+* the bar of sections and the index of Settings stay in their place ([8252472](https://github.com/pausf/atril/commit/8252472c7c50d6b3017ed7b6d2b7729ab4d18edc))
+
 ## [0.4.0](https://github.com/pausf/atril/compare/v0.3.0...v0.4.0) (2026-12-31)
 
 
