@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -264,4 +265,10 @@ it('automations keeps its own list at the side, with the dock or with the bar op
     return there
   }
   expect([await side({ look: 'dock' }, true), await side({ look: 'dock' }, false), await side({}, true)]).toEqual([true, false, true])
+})
+
+it('the sections bar stays in sight however long a section is', () => {
+  const css = readFileSync('src/renderer/styles.css', 'utf8')
+  const sheet = css.split('\n.docked .shell > :not(.work, .deck, .works, .qa-desk:not(.tasks-screen)) {')[1]!.split('}')[0]!
+  expect(sheet).toContain('  min-height: 0;')
 })

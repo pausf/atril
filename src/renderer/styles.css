@@ -3456,7 +3456,7 @@ svg.ask-look {
 /* S31, S51: the index beside the section chosen; in a narrow window, a row over it. */
 .set-body {
   display: grid;
-  grid-template-columns: 220px minmax(0, 760px);
+  grid-template-columns: 220px minmax(0, 1080px);
   justify-content: center;
   align-items: start;
   gap: 28px;
@@ -3507,6 +3507,9 @@ svg.ask-look {
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+}
+.set-section:not(.wide) {
+  max-width: 760px;
 }
 .set-section[hidden] {
   display: none;
@@ -17454,6 +17457,7 @@ button.svc-open,
 }
 /* Each of the other sections is a sheet of its own. */
 .docked .shell > :not(.work, .deck, .works, .qa-desk:not(.tasks-screen)) {
+  min-height: 0;
   margin: 0 18px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -17856,9 +17860,6 @@ button.svc-open,
 [data-own-hide~='card-changes'] .wk-lines,
 [data-own-hide~='card-time'] .wk-foot time {
   display: none;
-}
-.set-body:has(> .wide:not([hidden])) {
-  grid-template-columns: 220px minmax(0, 1080px);
 }
 .own-body {
   display: grid;
