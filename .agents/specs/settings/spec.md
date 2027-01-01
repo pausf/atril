@@ -682,6 +682,7 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
   next to that field without calling main. One test holds a case per clause.
   Proof: src/renderer/settings/connections.test.ts connect guides in three steps
 - **S31** `.settings` shall show the index at the left, 220 px wide, and the section at its right, 760 px wide at most,
+  or 1080 px «To your taste» (the index in the same place in every section),
   while the window is at least 1000 px wide; below that the index shall be a row over the section, with its icons and names
   and without how they stand, which scrolls sideways if it does not fit. Its rows shall not move when how each stands is read,
   and the one under the pointer shall not look like the one chosen.

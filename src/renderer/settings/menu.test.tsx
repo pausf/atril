@@ -168,7 +168,10 @@ it('what is asked for from outside opens its section', async () => {
 it('the index is beside the section, or a row over it in a narrow window', () => {
   const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
   const rule = (from: string, sel: string): string => from.split(`${sel} {`)[1]?.split('}')[0] ?? ''
-  expect(rule(css, '\n.set-body')).toContain('grid-template-columns: 220px minmax(0, 760px)')
+  expect(rule(css, '\n.set-body')).toContain('grid-template-columns: 220px minmax(0, 1080px)')
+  expect(rule(css, '\n.set-section:not(.wide)')).toContain('max-width: 760px')
+  // The box is centred: a section that made it wider would move the index.
+  expect(css).not.toMatch(/\.set-body:has\(/)
   // Nothing moves when how each stands is read, and the one under the pointer is not taken for the one chosen.
   expect(rule(css, '\n.set-index button')).toContain('grid-template-rows: auto 18px')
   expect(rule(css, '\n.set-index button:hover:not([aria-current])')).not.toContain('background: var(--chip)')
