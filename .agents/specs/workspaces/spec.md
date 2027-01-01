@@ -11333,6 +11333,8 @@ And in `spec-mobile.md`: PH5 and PH8 (amended), PH60.
   Proof: src/renderer/dock/dock.test.tsx the title bar says who waits
   Proof: src/renderer/dock/status.test.tsx how the works go is said in words
   Proof: src/renderer/dock/status.test.tsx the sections count what waits
+- **W1947** While the dock is chosen, a section longer than the window shall scroll inside itself, and the bar of the sections shall stay whole at the bottom of the window.
+  Proof: src/renderer/dock/dock.test.tsx the sections bar stays in sight however long a section is
 - **W1879** While the dock is chosen, Work shall have its works not merged in sight, in the sidebar's order: each with its project, name, branch, step, state and since when, what it asks when it needs the person, and its worktrees. The open one shall also have its key, how it was started when it is not the usual way (review, model, auto), and the lines it adds and takes. Pressing one opens it.
   Proof: src/renderer/dock/works.test.tsx each work says what it is and how it goes
   Proof: src/renderer/dock/works.test.tsx the open one has its changes and worktrees

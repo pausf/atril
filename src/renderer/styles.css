@@ -17454,6 +17454,7 @@ button.svc-open,
 }
 /* Each of the other sections is a sheet of its own. */
 .docked .shell > :not(.work, .deck, .works, .qa-desk:not(.tasks-screen)) {
+  min-height: 0;
   margin: 0 18px;
   border: 1px solid var(--line);
   border-radius: 20px;
